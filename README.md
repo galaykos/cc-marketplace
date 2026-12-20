@@ -157,11 +157,11 @@ install line for the missing half:
 
 ## After you install
 
-[practice.md](practice.md) shows what to type: example prompts, which plugin to reach for when, and the hooks you will notice with their off switches.
+[practice.md](practice.md) shows what to type: example prompts, which plugin to reach for when, how to create and run task cards, the common workflows, and the hooks you will notice with their off switches.
 
 ### Is any of this actually working?
 
-Every guard here fails open by design, so silence is the output of a clean install and
+Almost every guard here fails open by design, so silence is the output of a clean install and
 of a broken one alike. Three read-only checks tell them apart — none of them changes
 anything, and all three work from the marketplace clone `claude plugin marketplace add
 galaykos/cc-marketplace` already put on your disk:
@@ -224,7 +224,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_SECRET_COMMIT_SCAN` | secret-scanning | on | Refuse a git commit or push whose added lines hold a high-confidence secret: on or off |
 | `CC_SECRET_OUTPUT_SCAN` | secret-scanning | on | Name, by its label and never its value, a secret found in a tool's output, after the call: on or off |
 | `CC_SECRET_PROMPT` | secret-scanning | on | Mark a secret typed or pasted into the prompt box and ask before sending it (mask, send as typed, or can … |
-| `CC_SECRET_SCAN` | secret-scanning | on | Refuse a write or shell command that puts a high-confidence secret on disk: on or off |
+| `CC_SECRET_SCAN` | secret-scanning | on | Refuse a file write, or a shell heredoc or echo into a file, that carries a high-confidence secret: on o … |
 | `CC_SECURITY_SCAN` | security | on | Warn when a write introduces a known-dangerous sink such as eval or shell-string exec: on or off |
 | `CC_SKILL_LOG` | hindsight | on | Log each skill invocation to a machine-local ledger under ~/.claude/hindsight: on or off |
 | `CC_SPAWN_CAP` | task-runner | 20 | Notify once a session's subagent dispatches pass this count, then at every doubling: a number or off |
@@ -237,7 +237,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_UNICODE_SCAN` | secret-scanning | on | Warn when written or read text carries zero-width or bidirectional-override characters: on or off |
 | `CC_VERSION_PINS` | stack-scan | on | Prepend the installed npm or composer version to a skill whose Last verified stamp names that package: o … |
 | `CC_WORKFLOW_GUARD` | devops | on | Refuse a GitHub workflow write that hands secrets or a write token to untrusted code: on or off |
-| `CLAUDE_AI_TRAILER` | git-workflow | — | CLAUDE_AI_TRAILER=allow for that one command |
+| `CLAUDE_AI_TRAILER` | git-workflow | — | CLAUDE_AI_TRAILER=allow in the hook's environment (a settings env block, or the shell Claude Code starts … |
 | `CLAUDE_DESTRUCTIVE_GUARD` | command-guard | deny | Destructive-command guard: deny (hard stops plus asks), ask (prompt instead), deny-only or off |
 | `CRAFT_BOOST` | craft-layer | on | The ultra-craft prompt boost that raises model and effort: on or off |
 | `ORCHESTRATION_BOOST` | task-runner | on | The ultra-assess prompt boost that raises model and effort: on or off |
@@ -256,10 +256,12 @@ and its sentence is the hook's own, read out of its header, or the generator's f
 a switch only the shared mod kit reads.
 Turning a guard off is not a fix, and it lasts as long as the handle you used — a shell
 export for that shell, a settings.json `env` entry or a `/config` option until you remove
-it. The guards that can refuse a
-tool call fail open on every error path already, so silence is what a clean install and
+it. Almost every guard that can refuse a
+tool call fails open on an error, so silence is what a clean install and
 a broken one both look like — `/skill-doctor` and the three read-only checks above are
-how you tell those apart.
+how you tell those apart. Two fail closed: command-guard, when its script cannot start or
+times out (Claude Code 2.1.295 or newer), and secret-scanning, when its pattern file is
+missing or malformed.
 
 <!-- end:offswitch-table -->
 
@@ -380,7 +382,7 @@ the version the model happens to remember.
 
 | Plugin | What it carries | Reach for it when |
 |--------|-----------------|-------------------|
-| **[database](plugins/database)** | the engine-agnostic `sql` skill and the `mariadb` dialect skill (the fan-in detects the engine first), a `database-engineer` worker that applies schema/migration/index/pool work, and a **PreToolUse guard** that asks when a Write/Edit or a Bash heredoc written to a file puts a `DROP` / `TRUNCATE` / unqualified `DELETE`-`UPDATE` into a migration or script (the same statement typed at the shell is `command-guard`'s) | Any SQL, migration, or schema work — and a seatbelt on destructive statements |
+| **[database](plugins/database)** | the engine-agnostic `sql` skill and the `mariadb` dialect skill (the fan-in detects the engine first), a `database-engineer` worker that applies schema/migration/index/pool work, and a **PreToolUse guard** that notes, without stopping the write, when a Write/Edit or a Bash heredoc written to a file puts a `DROP` / `TRUNCATE` / unqualified `DELETE`-`UPDATE` into a migration or script (the same statement typed at the shell is `command-guard`'s, which does block or ask) | Any SQL, migration, or schema work — and a seatbelt on destructive statements |
 
 **Using them.** On SQL or a migration `/code-review:review` detects the engine first,
 runs the engine-agnostic pass over statements and the shape that persists them, and
@@ -402,19 +404,21 @@ The expand → migrate → contract sequence, the rollback-path rule, and the
 
 | Plugin | What it carries | Reach for it when |
 |--------|-----------------|-------------------|
-| **[ui-ux](plugins/ui-ux)** | shadcn/ui and Tailwind rules, design tokens, a theming system, motion best practices, the WCAG audit, plus `ui-ux-engineer` + `ui-ux-reviewer`, and a blocking Stop check (`hooks/ui-check.sh`) that sends the turn back once when a UI file changed and was not checked in a browser (with no browser tool installed it only warns) | Building or restyling any interface — install `ui-libraries` with it ([companions](#companions-install-these-together)) |
-| **[ui-libraries](plugins/ui-libraries)** | component-library rules split out of ui-ux: Material UI (MUI X), Astryx, ReUI, Aceternity, and any other React or Vue library via `component-libraries` | The project already uses a component library other than shadcn |
+| **[ui-ux](plugins/ui-ux)** | shadcn/ui and Tailwind rules, design tokens, a theming system, motion best practices, the WCAG audit, `/ui-ux:reuse` (repeated markup turned into shared components), plus `ui-ux-engineer` + `ui-ux-reviewer`, and a blocking Stop check (`hooks/ui-check.sh`) that sends the turn back once when a UI file changed and was not checked in a browser (with no browser tool installed it only warns) | Building or restyling any interface — install `ui-libraries` with it ([companions](#companions-install-these-together)) |
+| **[ui-libraries](plugins/ui-libraries)** | component-library rules split out of ui-ux: Material UI (MUI X), PrimeReact, Astryx, ReUI, Aceternity, and any other React or Vue library via `component-libraries` | The project already uses a component library other than shadcn |
 | **[design-kit](plugins/design-kit)** | the Claude Desktop design picker as local, own-your-files skills: an HTML deck with PDF/PPTX export, an artboard canvas with knobs and PNG export, designs rendered with the project's own components plus handoff-bundle intake, a design system extracted from the repo or a URL (DTCG tokens, a record the host reads, a UI kit), self-contained artifacts in a local gallery, a static design animated into a looping showcase with MP4 and GIF exports, and a beat-synced product film made from a brief with its facts, sync, contrast and loudness checked by script | Slides, mockups, a design system, a shareable page, a motion showcase or a launch film without leaving the repo |
-| **[craft-layer](plugins/craft-layer)** | the studio pipeline: creative direction, design research, asset sourcing with a licence gate, information design, and a five-tier motion catalogue with mandatory reduced-motion and reduced-bundle fallbacks | The result has to look designed, not generated — needs `ui-ux` and `ui-libraries` installed too ([companions](#companions-install-these-together)) |
+| **[craft-layer](plugins/craft-layer)** | the studio pipeline: creative direction, design research, asset sourcing with a licence gate, information design, a five-tier motion catalogue with mandatory reduced-motion and reduced-bundle fallbacks, and a zero-dependency motion kit you own (`/craft-layer:motion`) | The result has to look designed, not generated — needs `ui-ux` and `ui-libraries` installed too ([companions](#companions-install-these-together)) |
 
 **Using them.**
 
 ```bash
 /ui-ux:theme                  # create or restyle a colour theme, live preview URL
 /ui-ux:build                  # build or restyle a component/layout
-/ui-ux:audit                   # WCAG 2.2 AA, one line per violation with the fix
+/ui-ux:audit                  # WCAG 2.2 AA, one line per violation with the fix
+/ui-ux:reuse                  # find repeated markup, extract shared components
 /craft-layer:craft            # the full studio pipeline, end to end
 /craft-layer:sections         # decide a page section by section, with you
+/craft-layer:motion           # list, add or audit motion: effects you own, durations as tokens
 /craft-layer:audit            # audit a shipped tree: motion, assets, divergence gates
 /taskmaster:task              # mockups, and its real-component rung when you have a host
 ```
@@ -426,8 +430,8 @@ The expand → migrate → contract sequence, the rollback-path rule, and the
 ```
 
 That chains creative direction (archetype, a divergent concept, a content-depth
-budget) → design research → `/ui-ux:theme` → component build → motion tier
-selection → `/craft-layer:audit`. The audit runs real scripts: a divergence gate
+budget) → design research → `/ui-ux:theme` → motion tier selection → component
+build → `/craft-layer:audit`. The audit runs real scripts: a divergence gate
 that grades the result against the sameness fingerprint, and a contrast gate
 that computes WCAG ratios from your token source.
 
@@ -449,8 +453,8 @@ the shell mockup rather than scaffolding a sandbox.
 | **[code-review](plugins/code-review)** | the stack-agnostic pass — correctness bugs, code smells, convention drift — and the **fan-in** that loads every matching stack skill in one pass; plus a reuse-hygiene skill for deprecated or orphaned symbols | Any diff, PR, or branch — start here when a change spans stacks |
 | **[code-architecture](plugins/code-architecture)** | plan-before-code (now including how to split work into independently verifiable tasks), YAGNI, SOLID with judgment, low-cognitive-load, work verification, drift review, system design (service boundaries from data ownership, scaling paths, cache placement, async failure modes) and domain modeling; the Stop hook that refuses a completion claim with nothing run after the edits is clause 3 of candor's gate since 2026-09-14 | Structure decisions at code or system level |
 | **[testing](plugins/testing)** | the pyramid and what to actually test, Pest/PHPUnit, Vitest/Jest, Playwright/Dusk, mocking at owned boundaries, flaky-test causes, coverage traps, TDD | Writing tests, reviewing tests, or chasing a flake |
-| **[ask-ledger](plugins/ask-ledger)** | the silent-avert catch: a UserPromptSubmit hook destructures a work-shaped ask into the things it names (proper nouns, quoted terms, `2D`-style tokens) and a Stop gate refuses a final message that does not account for each — `as named` / `substituted → what, why` / `omitted → why`; gate on the shape, the truth is the model's word | Work keeps quietly doing less than you named and nobody says so |
-| **[candor](plugins/candor)** | a blocking Stop gate (ask-ledger and ui-ux ship the other two), six clauses a script can prove: a `file:line` citation that resolves to nothing, a position retracted under pushback with no tool call in between, a completion claim with nothing executed after the last edit, a registered task-runner run ending without its gate pass, a dependency manifest changed without its lockfile, a `file:line` whose marked `quote:` is in neither that file nor its committed copy; plus the terse reply mode — chat-message brevity as a shape contract, `lite` / `full` / `ultra` | You want the honesty rule to have teeth rather than tone; long sessions where the narration costs more than the work |
+| **[ask-ledger](plugins/ask-ledger)** | the silent-avert catch: a UserPromptSubmit hook destructures a work-shaped ask into the things it names (proper nouns, quoted terms, `2D`-style tokens) and a Stop gate refuses a final message that does not account for each — `as named` / `substituted → what, why` / `omitted → why` / `pending → what remains`; gate on the shape, the truth is the model's word | Work keeps quietly doing less than you named and nobody says so |
+| **[candor](plugins/candor)** | a blocking Stop gate (ask-ledger and ui-ux ship the other two), seven clauses a script can prove: a `file:line` citation that resolves to nothing, a position retracted under pushback with no tool call in between, a completion claim with nothing executed after the last edit, a registered task-runner run ending without its gate pass, a dependency manifest changed without its lockfile, a `file:line` whose marked `quote:` is in neither that file nor its committed copy, a claim to have read a whole set of files some of which were never opened; plus the terse reply mode — chat-message brevity as a shape contract, `lite` / `full` / `ultra` | You want the honesty rule to have teeth rather than tone; long sessions where the narration costs more than the work |
 | **[debugging](plugins/debugging)** | reproduce first, read the actual error, one hypothesis per experiment, bisect, verify against the original symptom, escalate after three failed fixes; plus a delegatable `debugger` agent | A bug, a failing test, or the third failed fix in a row |
 | **[resilience](plugins/resilience)** | timeouts, retries with backoff and idempotency, circuit breaking, degradation, delivery semantics — plus error-handling design and concurrency safety | Code crosses a process boundary, or two writers can race |
 
@@ -489,8 +493,8 @@ to retype findings as instructions.
 | Plugin | What it carries | Reach for it when |
 |--------|-----------------|-------------------|
 | **[security](plugins/security)** | OWASP-aligned review (injection, XSS, CSRF, authz vs authn, mass assignment, uploads, secrets, dependency audit) mapped to PHP/Laravel and JS/Vue, plus design-phase threat modeling, a GDPR/CCPA data-privacy lens, an API-auth lens, and a `security-engineer` worker | Auth, user input, uploads, personal data — or before the code exists, at design |
-| **[secret-scanning](plugins/secret-scanning)** | a **PreToolUse hook that blocks** a Write/Edit introducing a high-confidence secret before it reaches disk, plus an on-demand sweep | Always. It costs nothing until it fires |
-| **[command-guard](plugins/command-guard)** | a **PreToolUse classifier** on every Bash and MCP shell/SQL command: denies irreversible loss (`migrate:fresh`, `DROP DATABASE`, `rm -rf /`, `docker compose down -v`, `terraform destroy`), asks on scoped-but-destructive ones. Reads through quotes, wrappers, heredocs | Any agent with shell access, especially an autonomous run |
+| **[secret-scanning](plugins/secret-scanning)** | a **PreToolUse hook that blocks** a Write/Edit, or a Bash heredoc or `echo` into a file, introducing a high-confidence secret before it reaches disk; a second one that blocks a commit or push carrying one; a question before a prompt that holds one is sent; warnings on secrets in tool output and on invisible characters; plus an on-demand sweep | Always. It costs nothing until it fires |
+| **[command-guard](plugins/command-guard)** | a **PreToolUse classifier** on every Bash and MCP shell/SQL command: denies irreversible loss (`migrate:fresh`, `DROP DATABASE`, `rm -rf /`, `docker compose down -v`, `terraform destroy`), asks on scoped-but-destructive ones. Reads through quotes, wrappers, heredocs. A second hook asks before the agent edits its own settings or hooks | Any agent with shell access, especially an autonomous run |
 
 **Using them.**
 
@@ -572,7 +576,7 @@ take a fuzzy request to a verified branch.
 /approaches:pattern               # suggest — or reject — a design pattern
 /task-runner:plan                 # subagents or inline? with a speedup estimate
 /hindsight:harvest                # mine transcripts for recurring friction
-/approaches:consult "<topic>"    # blind second opinion from a stronger model
+/approaches:consult "<topic>"    # blind second opinion, at or above the session's model tier
 /ultra-deep-research:research "<question>"
 /git-workflow:finish              # the branch gets a destination, with evidence
 ```
@@ -589,12 +593,12 @@ bill you did not agree to.
 
 | Plugin | What it carries | Reach for it when |
 |--------|-----------------|-------------------|
-| **[devops](plugins/devops)** | CI/CD ordering, image hygiene, Kubernetes limits and probes, deploy strategy with rollback, secrets handling, Dockerfile and compose discipline — plus `/devops:init`, which scans manifests, lockfiles, `.env` DSNs and CI images and generates a `docker-compose.yml` + `Dockerfile` matched to the real stack, a **PreToolUse guard** on workflow files and a `devops-engineer` / `devops-reviewer` pair | Pipelines, manifests, anything that reaches production — and onboarding a repo or a compose file that drifted from reality |
+| **[devops](plugins/devops)** | CI/CD ordering, image hygiene, Kubernetes limits and probes, deploy strategy with rollback, secrets handling, Dockerfile and compose discipline — plus `/devops:init`, which scans manifests, lockfiles, `.env` DSNs and CI images and generates a `docker-compose.yml` (plus a `Dockerfile` when no official image can run the project) matched to the real stack, a **PreToolUse guard** on workflow files and a `devops-engineer` / `devops-reviewer` pair | Pipelines, manifests, anything that reaches production — and onboarding a repo or a compose file that drifted from reality |
 | **[stack-scan](plugins/stack-scan)** | required-vs-installed inventory from manifests, lockfiles, runtime binaries and container images, with drift, missing locks and EOL majors flagged | Before giving version-dependent advice in an unfamiliar repo |
 
 ```bash
 /stack-scan:report        # what is ACTUALLY installed here
-/devops:init              # generate compose + Dockerfile from evidence
+/devops:init              # generate compose, and a Dockerfile when needed, from evidence
 /devops:review            # pipelines, k8s manifests, deploy and secret config, docker files
 ```
 
@@ -612,11 +616,11 @@ bill you did not agree to.
 
 | Plugin | What it carries | Reach for it when |
 |--------|-----------------|-------------------|
-| **[skill-router](plugins/skill-router)** | a PostToolUse hook that loads the matching best-practice skill when you edit a matching file (PHP/Blade, `.tsx`/`.jsx`/`.vue`, plain source, SQL and migrations with engine-aware rows, components, tests, Dockerfiles, OpenAPI), a SessionStart primer, and a low-confidence digest flushed on your next prompt | Always, if you install more than two stack plugins — it is what makes them fire without you remembering |
+| **[skill-router](plugins/skill-router)** | a PostToolUse hook that loads the matching best-practice skill when you edit a matching file (PHP/Blade, `.tsx`/`.jsx`/`.vue`, plain source, SQL and migrations with engine-aware rows, components, tests, Dockerfiles, OpenAPI), a SessionStart primer, and a note on the first work-shaped prompt with rules for naming an installed command that fits | Always, if you install more than two stack plugins — it is what makes them fire without you remembering |
 | **[brain](plugins/brain)** | a `.cc-artifacts/brain/INDEX.md` codebase map — areas, key files, entrypoints — injected at SessionStart with a staleness hint when it lags HEAD | Large repos where every session starts by re-discovering the layout |
 | **[stack-scan](plugins/stack-scan)** (`suggest`) | scans your manifests and suggests every plugin in this marketplace in three tiers — stack-matched with cited evidence, an any-project core, then the universal remainder — and installs the picks; `--skills` searches skills.sh, Vercel's open agent-skills directory, for third-party skills matching your stack, with provenance, previewing each before it lands | First session in a repo; or this marketplace has no plugin for what you need |
-| **[all-plugins](plugins/all-plugins)** | one script with an exit code that installs every leaf plugin of this marketplace at one scope (asked once, or `--scope`) with no other prompts, and uninstalls them again; `/all-plugins:install`, `/all-plugins:uninstall`, `--dry-run`. It installs what exists when you run it — re-run it after a marketplace update. Never another marketplace, never a picker — and its README states what the full set costs: the listing overflows the host's default budget, so the script raises `skillListingBudgetFraction` for that scope and every description is sent; the one measurement of the overflow itself (2026-09-15, n=50) found it changes nothing detectable | You have already decided you want everything and would rather read the cost than be asked |
-| **[session-hud](plugins/session-hud)** | a hooks module that adds context %, the 5-hour and 7-day rate-limit windows with reset countdowns, session cost, session time and git branch to the prompt's hint line, what each turn cost under its closing line, and a `/hud` pane with the context breakdown, opt-in pinned so it reopens after you close it; plus a default `subagentStatusLine` with each subagent's type, model, effort, context use and age. No `settings.json` edit (a plugin cannot ship your `statusLine`); terminal only, Claude Code 2.1.291 or newer; no model calls. The module hooks tool calls, so uninstall it before starting Code Mode | You want the status-line figures without wiring a status-line tool, or a pane that stays up |
+| **[all-plugins](plugins/all-plugins)** | one script with an exit code that installs every leaf plugin of this marketplace at one scope (asked once, or `--scope`) with no other prompts, and uninstalls them again; `/all-plugins:install`, `/all-plugins:uninstall`, `--dry-run`. It installs what exists when you run it — re-run it after a marketplace update. Never another marketplace, never a picker — and its README states what the full set costs: the listing overflows the host's default budget, and with `--budget` the script raises `skillListingBudgetFraction` for that scope so every description is sent; the one measurement of the overflow itself (2026-09-15, n=50) found it changes nothing detectable | You have already decided you want everything and would rather read the cost than be asked |
+| **[session-hud](plugins/session-hud)** | a hooks module with a `/hud` pane (context breakdown, the 5-hour and 7-day rate-limit windows with reset countdowns, session cost and time), opt-in pinned so it reopens after you close it; opt-in, the same figures and the git branch on the prompt's hint line (`CC_HUD_HINT`) and what each turn cost under its closing line (`CC_HUD_TURN`); plus a default `subagentStatusLine` with each subagent's type, model, effort, context use and age. No `settings.json` edit (a plugin cannot ship your `statusLine`); terminal only, Claude Code 2.1.291 or newer; no model calls. The module hooks tool calls, so uninstall it before starting Code Mode | You want the status-line figures without wiring a status-line tool, or a pane that stays up |
 | **[plugin-updater](plugins/plugin-updater)** (`update-plugins`) | keeps the plugins of the folder you work in current, its project and local installs plus your user-scope ones: once a day per folder at session start it runs `claude plugin update` in the background, one install at a time, for each that is behind its marketplace clone, and the next session shows one line on what changed or needs you; `/plugin-updater:update-plugins` runs it on demand, `--all` covers every project folder, `--dry-run` lists only. Never passes `-y` or `--accept-command`; skips orphaned entries and git worktrees. Install it at user scope | Plugins installed locally across many projects, and updating them one by one in the app |
 
 ```bash
@@ -640,7 +644,7 @@ plugin — the authoring doctrine has one user, this repository.)
 |---------|---------|
 | just cloned an unfamiliar repo | `stack-scan`, then whatever `/stack-scan:suggest` suggests |
 | want the same baseline in every repo | `/stack-scan:suggest --yes` in each — the any-project core (`candor`, `code-review`, `git-workflow`, `hindsight`, `secret-scanning`, `skill-router`, …) at local scope, `--persist` for project |
-| write Laravel every day | `laravel` + `database` (+ `web-dev` for Inertia's client side) |
+| write Laravel every day | `laravel` + `database` (+ `web-dev` for Vite and the frontend reviewer; the Inertia skill is in `laravel`) |
 | write React/Vue apps | `web-dev` + `ui-ux` + `ui-libraries` (+ `skill-router`, which loads the matching skill per file) |
 | are building something design-led | `craft-layer` + `ui-ux` + `ui-libraries` — [companions](#companions-install-these-together), install all three (+ `design-kit`, `skill-router`) |
 | want reviews that catch real bugs | `code-review`, `candor`, `secret-scanning`, `git-workflow` (the enforcing gates) + `security`, `resilience`, `testing` by name (the advisory rubrics) |
@@ -649,7 +653,7 @@ plugin — the authoring doctrine has one user, this repository.)
 | keep re-litigating decisions | `approaches` |
 | give an agent shell access | `command-guard` + `secret-scanning` |
 | want the whole pipeline | `taskmaster` + `task-runner` + `approaches` + `code-architecture` + `testing` + `debugging` |
-| want everything and accept the listing cost | `all-plugins`, then `/all-plugins:install` (every leaf at the scope it asks for once, or `--scope`; re-run it after a marketplace update to pick up new plugins; it raises `skillListingBudgetFraction` for that scope so the listing is sent whole; its README carries the arithmetic and the one n=50 measurement that found the overflow changes nothing detectable) |
+| want everything and accept the listing cost | `all-plugins`, then `/all-plugins:install` (every leaf at the scope it asks for once, or `--scope`; re-run it after a marketplace update to pick up new plugins; add `--budget` to raise `skillListingBudgetFraction` for that scope so the listing is sent whole; its README carries the arithmetic and the one n=50 measurement that found the overflow changes nothing detectable) |
 
 ---
 
@@ -670,7 +674,7 @@ advertisement:
   bundle was removed rather than repriced on the reading that past the host's
   listing budget the descriptions are dropped name-only, so reachability, not
   tokens, becomes the problem — a reading made before the one measurement of it
-  (2026-09-15, n=50, zero delta; `all-plugins` raises the budget instead).
+  (2026-09-15, n=50, zero delta; `/all-plugins:install --budget` raises the budget instead).
 - **Most rules are agent-graded, not enforced.** A handful are gates that block a
   turn. This sentence used to enumerate them and named four while six shipped —
   `git-workflow`'s attribution-trailer deny and `devops`' workflow deny were missing

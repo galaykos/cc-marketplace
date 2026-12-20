@@ -68,7 +68,7 @@ the automation profile. Standing: **recorded**.
 | Command | What it does |
 |---------|--------------|
 | `/devops:review [path-or-diff]` | Review CI/CD pipelines, Kubernetes manifests, deploy/secret config against `devops-practices`, and any Dockerfile or compose file in scope against `docker-best-practices` |
-| `/devops:init [path]` | Scan the project, propose a service plan as a diagram, generate compose + Dockerfile pinned to the evidence, then boot and smoke-test it |
+| `/devops:init [path]` | Scan the project, propose a service plan as a diagram, generate compose pinned to the evidence, plus a Dockerfile when no official image can run the project, then boot and smoke-test it |
 
 The host's built-in `/init` writes a `CLAUDE.md` for the repository; `/devops:init`
 generates `docker-compose.yml` — the names collide in the listing and nothing else does.

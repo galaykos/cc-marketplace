@@ -22,7 +22,7 @@
     {
       "name": "craft-layer",
       "source": "./plugins/craft-layer",
-      "description": "Create unique, animated, informative web apps (CRM, SaaS, landing pages) across React, Tailwind, Vue, Next, Nuxt and Laravel. /craft-layer:craft runs the studio pipeline: creative direction, design research, licence-gated assets, theming and components via ui-ux, tiered motion (Framer, anime.js, Three.js/R3F, Lottie/Rive) with reduced-motion fallbacks. /craft-layer:motion installs a zero-dependency motion kit you own (reveal, counter, marquee, magnetic, tilt, split text, view transitions, spring; React and Vue adapters) and audits durations into tokens. /craft-layer:sections guides sections, /craft-layer:audit reviews a shipped tree, ultra-craft adds research and a red-team. Requires ui-ux."
+      "description": "Create unique, animated, informative web apps (CRM, SaaS, landing pages) across React, Tailwind, Vue, Next, Nuxt and Laravel. /craft-layer:craft runs the studio pipeline: creative direction, design research, licence-gated assets, theming and components via ui-ux, tiered motion (Framer, anime.js, Three.js/R3F, Lottie/Rive) with reduced-motion fallbacks. /craft-layer:motion installs a zero-dependency motion kit you own (reveal, counter, marquee, magnetic, tilt, split text, spring; React and Vue adapters) and audits durations into tokens. /craft-layer:sections guides sections, /craft-layer:audit reviews a shipped tree, ultra-craft adds research and a red-team. Requires ui-ux and ui-libraries."
     },
     {
       "name": "design-kit",
@@ -147,7 +147,7 @@
     {
       "name": "secret-scanning",
       "source": "./plugins/secret-scanning",
-      "description": "Secret-leak prevention: a PreToolUse hook blocks a Write/Edit, or a Bash heredoc/echo written to a file, introducing a high-confidence secret (cloud keys, private-key blocks, provider tokens, assigned secret literals) before it reaches disk; /secret-scanning:scan sweeps a path or diff. A PostToolUse hook names a secret in any tool's output by label, never the value; output is no longer masked, so Code Mode can start. A hooks module (CLI 2.1.291 or newer) masks a secret typed, pasted, @-mentioned or attached into the prompt. Fail-open, with a fixture escape and CC_SECRET_SCAN=off. unicode-scan warns on invisible and bidi characters in text just written or read."
+      "description": "Secret-leak prevention: a PreToolUse hook blocks a Write/Edit, or a Bash heredoc/echo written to a file, introducing a high-confidence secret (cloud keys, private-key blocks, provider tokens, assigned secret literals) before it reaches disk; /secret-scanning:scan sweeps a path or diff. A PostToolUse hook names a secret in any tool's output by label, never the value; output is not masked. A hooks module (CLI 2.1.291 or newer) asks before a prompt holding a secret is sent, refuses an @-mentioned file with one, and masks one in an attached file. Fail-open, with a fixture escape and CC_SECRET_SCAN=off. unicode-scan warns on invisible and bidi characters in text just written or read."
     },
     {
       "name": "ultra-deep-research",
@@ -157,7 +157,7 @@
     {
       "name": "all-plugins",
       "source": "./plugins/all-plugins",
-      "description": "Installs every leaf plugin of this marketplace at one scope (/all-plugins:install asks local or project once when --scope is absent; the script alone defaults to local), with --budget also raises skillListingBudgetFraction in that scope's settings so the whole skill listing is sent instead of overflowing the default budget (~7.6x at 200k), and undoes both — one script with an exit code (0 done, 1 a plugin failed, 2 marketplace not added), via /all-plugins:install and /all-plugins:uninstall or straight from the marketplace clone. Re-run after marketplace updates. Never picks — that is /stack-scan:suggest."
+      "description": "Installs every leaf plugin of this marketplace at one scope (/all-plugins:install asks local or project once when --scope is absent; the script alone defaults to local), with --budget also raises skillListingBudgetFraction in that scope's settings so the whole skill listing is sent instead of overflowing the default budget (about 6x at 200k), and undoes both — one script with an exit code (0 done, 1 a plugin failed, 2 marketplace not added), via /all-plugins:install and /all-plugins:uninstall or straight from the marketplace clone. Re-run after marketplace updates. Never picks — that is /stack-scan:suggest."
     },
     {
       "name": "session-hud",

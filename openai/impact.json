@@ -1,23 +1,23 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "5b1a78ae94c8139c66ac410e30ec8614d64692b665c31c9c926aa19b9389da09",
-    "reason": "Gate infra: gate-mutations --shard and CI matrix, new registry rows, lane rows, the human-prompt shared block, pc_context_key rewrite, CLAUDE.md CI count. Repo gates, not shipped to Codex. Verification round of 2026-12-19 fixes included."
+    "digest": "33b0c09229a5994437ec638bf705895c49d26d234829771486df69535d048074",
+    "reason": "Marketplace descriptions, the root README's generated switch-table prose and generate.sh's text for it. Not shipped to Codex."
   },
   "all-plugins": {
-    "decision": "adapted",
-    "digest": "6d47d5e5c244a22d7575a102fd5b248d76787aa1ce28fbf8d03120caac8140ed",
-    "reason": "Personal launcher for Git-backed local installation, preview, refresh and removal."
+    "decision": "claude-only",
+    "digest": "af7d2909e457072b263ccbe817a7cd43bc1f186dd823653cd3d1199bd5fd3d60",
+    "reason": "Description figure for Claude Code's listing budget; Codex has its own installer."
   },
   "api-design": {
-    "decision": "shared",
-    "digest": "3e17e5cfacdc752082e12c77694cc1c5c61408eb8e3da0f9fcc27ec621d73628",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "cab189d98e707e567c638828465ee72c4337f4ca6fc6eb8d9f159954fe27bc35",
+    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "approaches": {
     "decision": "claude-only",
-    "digest": "97cb1aab78922b65f7d2355cd0850ae8e3256b1433f804c1294d51ce9f3721f0",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "ba253dc8558128679637c579386d6c4ebb28dcbc1510feccd8c143bc3d538d6d",
+    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "ask-ledger": {
     "decision": "claude-only",
@@ -31,8 +31,8 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "9ba5f0bac9e7e626429fb23c2b18687de56674ae6aa35ba3408264dee6ebd396",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
+    "digest": "dbf98fdef2bcbb112b561cfa1d109a83787be3b4751d19ef821a1e1cf5a805d6",
+    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "code-architecture": {
     "decision": "claude-only",
@@ -40,24 +40,24 @@
     "reason": "commands/verify.md uses Claude Code's run skill for running-app criteria and names the user-only /verify; Codex has neither and no command is copied."
   },
   "code-review": {
-    "decision": "claude-only",
-    "digest": "a921c352c3d4e3689a96d8882777224769efdf4e528bebaa4ed03d153d695929",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "shared",
+    "digest": "5c3064910aa3ed942f99591dc22d795e883b57f57d80430c01ba9a3da98b61a6",
+    "reason": "code-smells reports smells as medium, the review's own severity scale; the existing mapping copies the skill. README documents --debt."
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "e98af9943a7a75a2e856c8a288731691b6d000f1edbbebd940e09bb16e300c2b",
-    "reason": "Allowlisted disposable passes, docker timeouts, SQL client by path, session-made env tracker with birth time, user-asked remote branch delete, -d/--del asks. Verification round of 2026-12-19 fixes included."
+    "digest": "a65ed63afba4f19cd585a67c0bef985d68e572eef21dd5d213c60f46cc6dafed",
+    "reason": "Version constant in destructive-guard.sh, copied by the existing mapping; the settings-lint message is Claude-only."
   },
   "craft-layer": {
-    "decision": "shared",
-    "digest": "83a18dab14de1c4a8558b87d712dcbe72ded65681be5487a8f9d82e934a1b2d6",
-    "reason": "Motion kit template (core + React/Vue adapters), /craft-layer:motion installer and motion-tokens audit, motion-tiers routing; prompt-fault fixes. Verification round of 2026-12-19 fixes included."
+    "decision": "claude-only",
+    "digest": "64cdcf9a57a55b2fe42af7cee0bd5f0e8f88b081b508208f0fa2831eb7f26512",
+    "reason": "Description and README wording only; no skill, script or template changed."
   },
   "database": {
-    "decision": "shared",
-    "digest": "ce1450e5cc4a6939b5c3c731c52d30bee73da4ae143a2729351bb1ad2627355e",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "f33dc6d0c7fa7447130f61a023e80a1170a8598fd8d1da4db26d89030318a7a5",
+    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "debugging": {
     "decision": "claude-only",
@@ -66,18 +66,18 @@
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "64bef8fd110b0d9561754fd9ff289bad82810fd9eebcd923d85dbd27fef12ca5",
-    "reason": "design and slides skills offer Claude Code's own /design and /slides first (claude.ai upload on an explicit pick); those host skills do not exist in Codex, and build-preview stays local."
+    "digest": "d1756f6fbe4c0251e26df3eb3be19b8ee7241ece38274928060de715deeca002",
+    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "devops": {
-    "decision": "adapted",
-    "digest": "3eba082c9eeefe27ec6d9fd2987a9c4c310898b103dff442f237da49189fce48",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
+    "decision": "claude-only",
+    "digest": "7f931710e3e73160359a30d0eaaa6047b25a9b75ca5ff3c26d182027ce83f23e",
+    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "git-workflow": {
-    "decision": "adapted",
-    "digest": "c0e6784dda23b163dc82d3ba38f4ca41c29983a40bccaee8963a9458f7b0870f",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
+    "decision": "shared",
+    "digest": "fc163f744042d70d4bc1cf02052435d80c830f7c26af326407f8459234984fa1",
+    "reason": "Header comment of no-ai-trailer.sh says where its off switch works; the existing mapping copies the hook, behaviour unchanged."
   },
   "hindsight": {
     "decision": "claude-only",
@@ -105,14 +105,14 @@
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "secret-scanning": {
-    "decision": "shared",
-    "digest": "bfbf72b2709095c9828c8e70e1faf42ef7d92b2c25aa75f44da49006d747d4b0",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
+    "decision": "claude-only",
+    "digest": "48188c2b743c1ee57435eebc7a6127e3fc9184f8be2e5e070750978065d64310",
+    "reason": "Description and option text for the Claude hooks module; no hook changed."
   },
   "security": {
-    "decision": "adapted",
-    "digest": "def8b28810a234c654775454aabe280d659ec6ac301778113db38f0794989e67",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "6adab1385ea8e355ef6046d0b18cc07f362485aba213a8f0540d8a915164540a",
+    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "session-hud": {
     "decision": "claude-only",
@@ -126,8 +126,8 @@
   },
   "stack-scan": {
     "decision": "claude-only",
-    "digest": "01a7423c2837b9ef19f64fcb389aae729fdcbd0ebca779dbdf0c21385d6fe5f5",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "24c16d05e8247d4bc94123f72bbace6697c2bddb758fd3b128aef851233ff13f",
+    "reason": "Regenerated plugin-scout catalog, which describes the Claude plugins."
   },
   "task-runner": {
     "decision": "claude-only",
@@ -140,9 +140,9 @@
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "testing": {
-    "decision": "shared",
-    "digest": "b7867fa266931e2a2c4c238cc3cb39caec39607cdb0ba945597b0682632fcb9a",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "7e381244b2b851a7569ba11f1f343b34d28a5db1ac0932f3a4f8cf8f67b7dea2",
+    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "ui-libraries": {
     "decision": "adapted",

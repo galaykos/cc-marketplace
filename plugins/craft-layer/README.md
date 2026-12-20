@@ -233,6 +233,10 @@ source; when the rubric moves, fix and re-date it here first.
   scene, a scrubbed frame sequence, a scroll-revealed panel — with the frame budget, the
   three states each act owes, and the rule that a sequence the visitor can only watch
   advance is an entrance reveal with more frames.
+- **threejs-best-practices** — scenes, renderers, shaders, react-three-fiber and drei, glTF/GLB
+  loading, disposal and GPU leaks, for Tier 3.
+- **ultra-craft** — the boost protocol behind `ultra` and `ultra-craft` (see Modes, ambition,
+  and boost).
 
 ## Commands
 
@@ -272,7 +276,9 @@ a site toggle), pauses loops off screen and in hidden tabs, writes only `transla
 `scale` and opacity, and never moves the scroll. The contract, every option and when a library
 tier is the better pick: `skills/motion-tiers/references/motion-kit.md`.
 
-`/craft-layer:motion add <primitive...>` detects React, Vue, Svelte or plain pages, TypeScript or
+`/craft-layer:motion add <primitive...>` takes the names `list` prints: `reveal`, `stagger`,
+`counter`, `marquee`, `magnetic`, `tilt`, `split-text`, `view-transition`, `spring`,
+`scroll-progress`, and `tokens` for the shared helpers alone. It detects React, Vue, Svelte or plain pages, TypeScript or
 JavaScript, and the folder (`src/lib`, `lib`, `utils`, Laravel's `resources/js`). It copies each
 primitive with exactly the modules it imports, its adapter and its type declarations
 (`scripts/motion-kit.mjs`, which never overwrites a file you changed without your yes: keep yours

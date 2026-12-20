@@ -21,8 +21,8 @@ fix is an opinion; do not report opinions.
 - Judge changed code against its own neighborhood, not against an ideal
   codebase. A 40-line function in a file of 40-line functions is convention,
   not a finding.
-- One smell, one line: `path:line — minor — <smell>: <evidence> — <fix>`.
-  Smells are minor severity unless they hide a correctness risk.
+- One smell, one line: `path:line — medium — <smell>: <evidence> — <fix>`.
+  Smells are medium severity unless they hide a correctness risk.
 - Count before flagging: "long" means measured (lines, parameters, branches),
   never vibes. State the number in the evidence.
 - Smells outside the diff under review get one summary sentence at most.
@@ -121,7 +121,7 @@ fix is an opinion; do not report opinions.
 1. Scope to the change: catalog passes over changed hunks only.
 2. Measure the cue (lines, fields, links, sites) and quote the number.
 3. Name the fix concretely — which extraction, which move, which deletion.
-4. Severity honesty: a smell is minor unless it conceals a correctness
+4. Severity honesty: a smell is medium unless it conceals a correctness
    risk; never inflate to force attention.
 5. Defer the neighbor's specialty: structure and YAGNI depth to
    code-architecture skills; security-relevant smells (secrets in code,

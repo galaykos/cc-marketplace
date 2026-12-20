@@ -594,7 +594,7 @@ PowerPoint is the job of Anthropic's `pptx` skill.
 
 ### `/design-kit:design` — directions as artboards on one local canvas
 
-`/design-kit:design <brief> [--screens 2-6] [--device phone|tablet|desktop] [--theme tokens.json]`
+`/design-kit:design <brief> [--screens 2-6] [--device phone|tablet|desktop] [--tokens tokens.json]`
 drafts 3 UI directions by default (up to 5, never more than 6; `--screens` is clamped to 2-6) as artboards on one canvas, `.cc-artifacts/design-kit/boards/<date>-<slug>.html`,
 served at the plugin's preview URL. Directions differ on structure (navigation, hierarchy, density,
 first screen), not colour — the knobs do colour. On the board: edit any text in place, move

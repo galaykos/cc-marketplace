@@ -69,6 +69,9 @@ prompts, and ignoring it is always legitimate. The consult itself dispatches a
 subagent at or above the session tier — a spend decision, which is why this plugin is installed by
 name rather than in any any-project default.
 
+`CC_AUTOPROCEED=on` lets a deliberation take its own pick without asking. It is off unless you
+set it, and a hands-off `goal` run does the same.
+
 ## Pairs well with
 
 - **code-architecture** — hands the chosen approach to a file-level plan before coding

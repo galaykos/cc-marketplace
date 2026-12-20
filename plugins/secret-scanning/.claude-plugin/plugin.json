@@ -1,7 +1,7 @@
 {
   "name": "secret-scanning",
-  "version": "0.21.0",
-  "description": "Secret-leak prevention: a PreToolUse hook blocks a Write/Edit, or a Bash heredoc/echo written to a file, introducing a high-confidence secret (cloud keys, private-key blocks, provider tokens, assigned secret literals) before it reaches disk; /secret-scanning:scan sweeps a path or diff. A PostToolUse hook names a secret in any tool's output by label, never the value; output is no longer masked, so Code Mode can start. A hooks module (CLI 2.1.291 or newer) masks a secret typed, pasted, @-mentioned or attached into the prompt. Fail-open, with a fixture escape and CC_SECRET_SCAN=off. unicode-scan warns on invisible and bidi characters in text just written or read.",
+  "version": "0.21.1",
+  "description": "Secret-leak prevention: a PreToolUse hook blocks a Write/Edit, or a Bash heredoc/echo written to a file, introducing a high-confidence secret (cloud keys, private-key blocks, provider tokens, assigned secret literals) before it reaches disk; /secret-scanning:scan sweeps a path or diff. A PostToolUse hook names a secret in any tool's output by label, never the value; output is not masked. A hooks module (CLI 2.1.291 or newer) asks before a prompt holding a secret is sent, refuses an @-mentioned file with one, and masks one in an attached file. Fail-open, with a fixture escape and CC_SECRET_SCAN=off. unicode-scan warns on invisible and bidi characters in text just written or read.",
   "author": {
     "name": "Ivan-WG",
     "email": "public@galayko.com"
@@ -20,7 +20,7 @@
     "cc_secret_scan": {
       "type": "boolean",
       "title": "Secret guard (CC_SECRET_SCAN)",
-      "description": "Refuse a write or shell command that puts a high-confidence secret on disk: on or off. The environment variable CC_SECRET_SCAN overrides this.",
+      "description": "Refuse a file write, or a shell heredoc or echo into a file, that carries a high-confidence secret: on or off. The environment variable CC_SECRET_SCAN overrides this.",
       "default": true
     },
     "cc_secret_commit_scan": {
