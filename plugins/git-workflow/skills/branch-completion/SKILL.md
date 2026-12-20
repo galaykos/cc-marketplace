@@ -58,14 +58,16 @@ The default branch is never a local-merge destination — PR is the sole route
 onto it. Resolve which branch that is before offering options:
 
 ```bash
-def=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)
-def=${def#origin/}                                  # e.g. origin/main -> main
-[ -z "$def" ] && for b in main master; do           # no remote / HEAD unset:
-  git show-ref --verify --quiet "refs/heads/$b" && def=$b && break
-done                                                # main/master stay protected
+def=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
+git show-ref --verify --quiet "$def" || def=        # unset, or naming a branch that is gone
+def=${def#refs/remotes/origin/}                     # e.g. develop
+case "$def" in '' | main | master) def="main master" ;; esac
 ```
 
-The rule binds ONLY to that branch: merging a feature into any other base
+`def` holds both names when the answer is `main`, `master` or nothing: after a rename on the remote a
+clone can keep naming the old one, so each counts as the default branch here.
+
+The rule binds ONLY to what `def` names: merging a feature into any other base
 (`develop`, a stacked parent) keeps all four options and the Merge protocol.
 Two halts, both surfacing rather than acting:
 

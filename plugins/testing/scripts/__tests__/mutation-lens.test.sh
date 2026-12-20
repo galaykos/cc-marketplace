@@ -68,6 +68,11 @@ has "an escaped mutant parsed as path:line — mutator — what survived" "$out"
 has "a not-covered mutant is reported and labelled" "$out" 'src/Calc.php:19 — IncrementInteger — `return $n * 2;` → `return $n * 3;` — no test covers this line'
 has "Infection's MSI is reported" "$out" "score: MSI 33.33%"
 
+git -C "$r" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master; : > "$FAKE_LOG"
+(cd "$r" && FAKE_MODE=clean PATH="$BASEPATH" bash "$S" >/dev/null 2>&1)
+has "origin/HEAD left naming a renamed branch: main is still the base" "$(cat "$FAKE_LOG")" "--git-diff-base=$mb"
+git -C "$r" symbolic-ref -d refs/remotes/origin/HEAD
+
 out=$(cd "$r" && FAKE_MODE=clean PATH="$BASEPATH" bash "$S" 2>&1); got=$?
 expect_rc "Infection with every mutant killed exits 0" 0 "$got"
 has "a clean run says none survived" "$out" "surviving mutants: none"

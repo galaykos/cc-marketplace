@@ -6,6 +6,10 @@ Started at 0.8.0, the release that added this plugin's first hook. Earlier
 versions have no entries rather than invented ones — a backfilled history in the
 file whose job is history is worse than an honest starting point.
 
+## 0.20.2 — 2026-12-20
+
+- **`mutation-lens.sh` finds its base after a default-branch rename.** An `origin/HEAD` still naming the old branch stopped it with "HEAD and origin/master share no commit". Standing: gate — `mutation-lens.test.sh`.
+
 ## 0.20.1 — 2026-12-20
 
 - **One rule for quarantining a flaky test.** The skill said to quarantine a flake the day it appears and `/testing:flake-hunt` said never to quarantine as the fix. Both now say the same thing: quarantine contains a flake, with an owner and a date in the skip's reason, and by that date it is fixed or deleted. Standing: agent-graded.

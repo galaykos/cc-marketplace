@@ -12,7 +12,8 @@ Review the code change in $ARGUMENTS. Resolve scope in this order:
    not scope — resolve scope from the rest of $ARGUMENTS.
 2. Else if staged changes exist (`git diff --cached --stat`) — review staged.
 3. Else review the working tree against the default branch
-   (`git diff $(git merge-base HEAD origin/HEAD 2>/dev/null || echo HEAD~1)`).
+   (`git diff $(git merge-base HEAD origin/HEAD 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD origin/master 2>/dev/null || echo HEAD~1)`;
+   `origin/HEAD` is unset in some clones and can name a branch renamed since).
 4. Nothing to review — say so and stop.
 
 **Debt lane** (`/code-review:review --debt`, or on request): instead of the diff
@@ -212,8 +213,8 @@ first token names which branch ran. Standing: recorded — no script reads it.
 
 **REVIEW.md.** Read the project's review rules once, from before the change: `git show
 <base>:REVIEW.md`, where `<base>` is the `<sha>` of a `<sha>..HEAD` or bare-`<sha>` scope, else
-`git merge-base <tip> origin/HEAD` (the tip as in the structural pass; the local default branch
-when `origin/HEAD` is unset). Never the copy on the branch under review, which the change could
+`git merge-base <tip> origin/HEAD` (the tip as in the structural pass; when `origin/HEAD` is unset or
+names a branch that is gone, `origin/main` or `origin/master`, else the local default branch). Never the copy on the branch under review, which the change could
 rewrite; the host's Code Review reads the merged copy the same way. When it exists it binds the
 merged findings of every pass (the built-in's, the fan-in's, the comment, history and structural
 passes): run a check it asks for, drop a finding kind it rules out, and keep the report within a

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "e1c9c6e5cb42acf1ae84088425fe3e2dc3b16404eb239f51635f67f56ffe7029",
-    "reason": "Marketplace description of design-kit, four gate-mutation rows and the task-runner derivation. Not shipped to Codex."
+    "digest": "3277bd3237a0e89f6ee41ccaf7bfc3a400b3209448970984d8ad512fdefdd4a3",
+    "reason": "Two gate-mutation rows and derivation notes. Not shipped to Codex."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -40,9 +40,9 @@
     "reason": "/code-architecture:work passes --diagnose for a risky bug; a Claude command route."
   },
   "code-review": {
-    "decision": "shared",
-    "digest": "5c3064910aa3ed942f99591dc22d795e883b57f57d80430c01ba9a3da98b61a6",
-    "reason": "code-smells reports smells as medium, the review's own severity scale; the existing mapping copies the skill. README documents --debt."
+    "decision": "claude-only",
+    "digest": "75f274f19811b6810438f654e8a22c37b6ad5c5af49a23690e122c5408fbb94e",
+    "reason": "/code-review:review's base lookup tries origin/main and origin/master; a Claude command."
   },
   "command-guard": {
     "decision": "shared",
@@ -75,9 +75,9 @@
     "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "git-workflow": {
-    "decision": "shared",
-    "digest": "fc163f744042d70d4bc1cf02052435d80c830f7c26af326407f8459234984fa1",
-    "reason": "Header comment of no-ai-trailer.sh says where its off switch works; the existing mapping copies the hook, behaviour unchanged."
+    "decision": "claude-only",
+    "digest": "c5000012bb33c564f0ffed29ee5e32811e67d1ad4da9a85a22321e29c2ad2719",
+    "reason": "branch-completion protects main and master together when the default reads as either or as nothing; where-we-stand.sh skips a default branch that is gone."
   },
   "hindsight": {
     "decision": "claude-only",
@@ -131,8 +131,8 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "fa311369a4c90160202e3c8cf060874782d0cdb99a02f253f5ca707da6c51e83",
-    "reason": "register-run.sh moves a run off the default branch and asks where finished cards' commits are; the Codex build has its own run flow and does not copy this script."
+    "digest": "17f34f646fa4a1ff881507e5b2b91c74a99a1c23e49f4711aba534ab971b0688",
+    "reason": "register-run.sh checks origin/HEAD before using it as the run's base; not copied to Codex."
   },
   "taskmaster": {
     "decision": "claude-only",
@@ -141,8 +141,8 @@
   },
   "testing": {
     "decision": "shared",
-    "digest": "62551df5fd13dc481131051cff8338bf2605307ed31b2c4d9c3415a3ce1a9e37",
-    "reason": "testing-best-practices states one quarantine rule: owner and date, then fix or delete. The existing mapping copies the skill."
+    "digest": "60fa4c00172ad76bc392752d0ac0471af2f573f1aefc4870b03f10ce2cc7cb22",
+    "reason": "mutation-lens.sh ignores an origin/HEAD naming a renamed branch; the existing mapping copies the script."
   },
   "ui-libraries": {
     "decision": "adapted",

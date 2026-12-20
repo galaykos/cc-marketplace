@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.70.1 — 2026-12-20
+
+- **A run records the right base after a default-branch rename.** With `origin/HEAD` still naming the old branch, `register-run.sh` said there was no default branch and recorded HEAD as the run's base. Standing: gate — `register-run.test.sh` § 9.
+
 ## 0.70.0 — 2026-12-20
 
 - **A run started on the default branch moves to a branch of its own.** `/task-runner:run` on main committed every card straight onto main, and `/git-workflow:finish` then had no destination to offer, since that branch is reached by PR only; only `--tracks` made a branch. `register-run.sh`, which every route calls, now creates one named after the card set, carries uncommitted changes along and says so in one line. Ask to stay on the default branch and it registers with the new `--stay`, which the run remembers. A run already registered there resumes there, a repository with no remote (so no PR to open) is left alone, and a merge or cherry-pick waiting for its commit stops the registration instead of being lost. When the card index already shows cards done or in progress, registration stops, names the branch the run was last on and asks where their commits are, instead of starting over from main without them; `--from-here` says main has them. The new branch always takes a name nothing else uses. Standing: gate — `register-run.test.sh` § 9. Not covered: whether the branch `--from-here` was passed on really holds those commits.
