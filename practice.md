@@ -77,6 +77,7 @@ Done when: <a test, a command, or a page that shows it works>.
 | Research | `/ultra-deep-research:research` | Parallel web searches, sources ranked, claims attacked, a cited report saved to disk. `--standard` keeps it on the cheaper path. |
 | Look back at past sessions | `/hindsight:harvest` | Mines past transcripts for repeated friction and proposes rules, applied only on approval. |
 | Shorter or plainer replies | `/candor:level` | `lite`, `full` or `ultra` set the length of chat replies; `off` stops. Code and checks are not shortened. |
+| See where a run or program stands | `/task-board` (task-runner) | A pane with milestones, cards and what waits on you. It opens by itself when a run starts. |
 | Usage at a glance | `/hud` (session-hud) | A pane with context, rate limits, cost and time. |
 | Find your way in a big repo | `/brain:brain` | Prints the codebase map. `/brain:brain index` builds or refreshes it. |
 | Set up plugins for a repo | `/stack-scan:suggest` | Reads the manifests, suggests plugins in three tiers, installs the picks. `/all-plugins:install` installs everything instead. |

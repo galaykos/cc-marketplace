@@ -21,6 +21,7 @@ on it. Without candor installed, nothing blocks.
 |---------|--------------|
 | `/task-runner:run [tasks-dir-index-or-list] [--tracks[=N]] [--crew] [--per-card] [--sweep]` | Execute a task list — a taskmaster `00-INDEX.md`, a plan's task sequence, or an inline list |
 | `/task-runner:plan [task-or-list]` | The computed subagents-vs-inline verdict: dependency levels, agent count, speedup estimate |
+| `/task-board` | Show or hide [the task board](#the-task-board): milestones, cards and what waits on you |
 
 ## Boundary with Claude Code's built-in `/run` and `/batch`
 
@@ -531,20 +532,54 @@ log. Not seen: other gitignored files
 repos that are not submodules, a receipt written by hand; a suite that leaves new untracked files
 behind reads stale at once. **Gate** — `scripts/__tests__/check-receipt.test.sh`.
 
-## No hooks module (since 0.60.0)
+## The task board
 
-The plugin ships no mod: `hooks/hooks.json` lists only classic command hooks. Code Mode
-(`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, CLI 2.1.323+) refuses to start while an installed mod
-hooks a tool call or an agent spawn, and reads that from the module's source, so no switch inside
-a mod can let it start. The run board, its status line, the `/task-board` pane and the
-`card_status` tool went in 0.59.0 (the index is the run's one view; `scripts/card-status.sh`
-writes a status cell). The subagent model floors mod (`hooks/floors.ts`, `agent.spawn`) went in
-0.60.0, with its `CC_SPAWN_FLOOR` switch and `cc_spawn_floor` option.
+`/task-board` opens a pane beside the chat, and it opens by itself when a run starts:
 
-Residual, stated: `delegation-contracts/references/role-floors.md` is now read only by the
-skills and commands that dispatch through it. A main-thread dispatch that no skill mediates (a
-`Use PROACTIVELY` agent the model picks itself) runs at the agent's frontmatter pin or the
-session's model, and nothing raises it to its floor. Standing: **recorded**.
+```text
+Waiting on you
+1: m3: no Stripe key
+2: card 04: which Stripe account?
+
+A CRM that manages clients
+1/4 done · 1 parked · 1 assumed
+✓ m1 Clients list
+▸ m2 CSV export                  building
+! m3 Payments                      parked
+· m4 Reminders
+
+2026-12-20-clients-export
+1/4 done · 1 parked
+✓ 01 Add the filter scope
+▸ 02 Filter the export           building
+· 03 Queue big exports           after 02
+! 04 Charge the account            parked
+
+r: Run the cards
+```
+
+The milestones come from overseer's `program.json` when the project has one; "assumed" counts the
+choices that program made for you (`decisions.md`). The cards come from the registered run's index,
+else the newest card set. "Waiting on you" lists parked milestones and cards parked as
+`needs-user`. With the pane focused (click it, or ctrl+x tab), a number writes the start of your
+answer into the prompt box and `r` writes the command that goes on; nothing is sent until you
+press Enter. A set of more than 12 cards folds the finished ones into one line.
+
+The pane makes no model call and writes no file of the project. It re-reads its files every five
+seconds while it is open and at each turn end. It opens once per run in a session, so closing it
+keeps it closed; in a terminal too narrow for a side pane (about 144 columns) it stays shut until
+you type the command. `CC_TASK_BOARD=off`, or the `/config` option, removes it. It needs Claude
+Code 2.1.291 or newer with mods allowed; without them the index is still the record. Standing:
+**gate** for what it draws (`tests/board.test.ts`).
+
+**With Code Mode.** An earlier board was removed in 0.59.0 because Code Mode refused to start beside
+a mod that hooks tool calls. Claude Code 2.1.327 lifted that, and this one hooks none, so 2.1.323 to
+2.1.326 should start too. Standing: **recorded** — read from the host's changelog, not run in Code Mode.
+
+**Model floors.** The mod that raised a subagent to its role's floor went in 0.60.0 and is not back.
+`delegation-contracts/references/role-floors.md` is read only by the skills and commands that
+dispatch through it, so a dispatch no skill mediates runs at the agent's frontmatter pin or the
+session's model. Standing: **recorded**.
 
 ## Pairs well with
 

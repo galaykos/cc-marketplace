@@ -1904,6 +1904,25 @@ park as unclassified, red before.
 
 The heading test and id are `milestone_id()` from `templates/blocks/milestone-heading.md`, the third copy #357 left. No verdict changed; two cases pin what was untested (a lowercase heading with no title is a milestone, `### Milestone` with no id is none).
 
+## plugins/task-runner/hooks/board.ts
+
+Added 2026-12-20 (task-runner 0.71.0). The first board (0.44.0 to 0.58.0, `git show 6a9ab99d^:plugins/task-runner/hooks/board.ts`)
+went because Code Mode (CLI 2.1.323+) refused to start beside a mod that hooks tool calls. Changelog 2.1.327: "Changed Code
+Mode to no longer refuse to start when an installed mod hooks tool calls". The feature hunt of 2026-12-20 found the board
+proposed by five of eight readers on their own; `rationale/mods-review-2026-10-25.md` had kept it before Code Mode removed it.
+
+- **A timer, not `tool.call`.** Cards change inside turns that last hours, so a turn-end refresh alone is stale. A tick with the
+  pane closed is one stat of `active-run.json`; with it open, a stat of each file it reads, and a read only when one moved.
+- **The scripts decide.** `run-state.sh` says whether a run is live and `card-status.sh --list --words` what a status is. The first
+  board parsed both itself and needed an agreement harness. The module reads the index only for titles and dependencies.
+- **Left out:** the status line (the host prefixes it with a warning mark), the per-card review and check columns (all 13 runs
+  measured on 2026-12-18 used `Verify: range`, so they were empty), the suite receipt and the pin option.
+- **Counted:** `board.opened` and `board.pressed` in the plugin's store, printed by `scripts/mod-outcomes.sh`, since the first
+  board had no counter and nothing could say whether it was used.
+
+Seen live on 2.1.353 in a 170-column terminal with a placeholder key: the pane drew a seeded program and card set, followed a
+card set to done with no key pressed, and filled the prompt from a waiting row. Not seen: Code Mode (it needs a real login).
+
 ## plugins/task-runner/scripts/card-status.sh
 
 Added 2026-11-16 (task-runner 0.59.0), replacing the `card_status` tool that `hooks/status.ts` registered from 0.53.0.

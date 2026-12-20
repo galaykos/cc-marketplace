@@ -218,6 +218,7 @@ program-status-line
 prompt-secret-masking
 read-ledger-for-evidence
 registered-run-announcement
+run-and-program-board
 reply-shape-contract
 reply-verbosity-level
 reply-verbosity-mode

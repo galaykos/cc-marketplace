@@ -143,7 +143,8 @@ Up to 0.12.1 the plugin shipped `hooks/status-line.ts`, a hooks module that pinn
 open milestone under the prompt. It hooked tool calls, which Code Mode
 (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`) refuses to start with, so 0.13.0 removed it and its
 `CC_OVERSEER_STATUS` switch. `/overseer:status` and `program.sh resume` print the same
-next milestone on demand, and `hooks/announce.sh` names it at session start.
+next milestone on demand, and `hooks/announce.sh` names it at session start. With task-runner
+0.71.0 or newer installed, its `/task-board` pane shows the milestones and what waits on you.
 
 ## Running unattended
 

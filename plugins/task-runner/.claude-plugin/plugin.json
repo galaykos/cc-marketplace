@@ -1,6 +1,6 @@
 {
   "name": "task-runner",
-  "version": "0.70.1",
+  "version": "0.71.0",
   "description": "Disciplined task execution: one task at a time, scope locked to the task, bounded verify-fix inner loop per task, no drift, no unbounded outer loop. Completion means every check passed with evidence — held at Stop by candor's gate (clause 4) when candor is installed; without it a run can end by narration. Ships the task-executor agent — the shared worker for 'apply the fixes' when no domain worker is named — a PostToolUse scope-lock tripwire, parallel-planning (/task-runner:plan), and the subagent discipline (the orchestration plugin was merged in on 2026-09-14): delegation contracts, verification panels, scripts/dispatch-lint.sh, and the ultra-assess boost hook.",
   "author": {
     "name": "Ivan-WG",
@@ -11,6 +11,7 @@
     "process",
     "generic"
   ],
+  "types": "./types/index.d.ts",
   "userConfig": {
     "cc_boost": {
       "type": "boolean",
@@ -35,6 +36,12 @@
       "title": "Subagent spawn cap (CC_SPAWN_CAP)",
       "description": "Notify once a session's subagent dispatches pass this count, then at every doubling: a number or off. Inside a registered run the first notice comes at this count or 3 per card in the run's index, whichever is higher. The environment variable CC_SPAWN_CAP overrides this.",
       "default": "20"
+    },
+    "cc_task_board": {
+      "type": "boolean",
+      "title": "Task board pane (CC_TASK_BOARD)",
+      "description": "The /task-board pane with milestones, cards and what waits on you, opened by itself when a run starts: on or off. The environment variable CC_TASK_BOARD overrides this.",
+      "default": true
     },
     "orchestration_boost": {
       "type": "boolean",

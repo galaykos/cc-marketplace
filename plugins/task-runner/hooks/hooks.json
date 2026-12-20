@@ -1,4 +1,7 @@
 {
+  "modules": [
+    "./board.ts"
+  ],
   "hooks": {
     "SessionStart": [
       {

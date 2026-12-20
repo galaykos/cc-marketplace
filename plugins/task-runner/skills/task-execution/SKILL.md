@@ -136,10 +136,10 @@ When every task is done, parked or skipped, the run ENDS with a report, no self-
 
 ## No status theater
 
-No status dashboards, run boards, or progress pages — the index is the single
-view; a run-board page goes stale. HTML artifacts are for content that earns
-the medium (mockups, walkthroughs); a table a message can carry is not a file.
-Status is written only to the index. Standing: recorded.
+Write no status dashboard, run board or progress page: the index is the single
+record, and a written page goes stale. The user's `/task-board` pane only re-reads it. HTML artifacts
+are for content that earns the medium (mockups, walkthroughs); a table a message can carry is
+not a file. Status is written only to the index. Standing: recorded.
 
 ## Drift tripwires
 

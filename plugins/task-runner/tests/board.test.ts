@@ -1,0 +1,258 @@
+import type { On } from 'claude-code'
+import { describe, expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
+
+const NOW = Date.UTC(2026, 11, 20, 12)
+const TASKS = '/work/.cc-artifacts/taskmaster/tasks'
+const INDEX = `${TASKS}/clients-export/00-INDEX.md`
+const RUN = '/work/.cc-artifacts/task-runner/active-run.json'
+const PROGRAM = '/work/.cc-artifacts/overseer/program.json'
+const DECISIONS = '/work/.cc-artifacts/overseer/decisions.md'
+
+const HEAD = ['# Clients export', '', '| Card | Title | Depends on | Agent | Parallel group | Status |', '|---|---|---|---|---|---|']
+const index = (...rows: [string, string, string, string][]) =>
+  [...HEAD, ...rows.map(([id, title, after, status]) => `| ${id} | ${title} | ${after} | generic | A | ${status} |`), ''].join('\n')
+
+const CARDS = index(
+  ['01', '[Filter scope](01-filter-scope.md)', 'none', 'done — (a1b2c3d)'],
+  ['02', 'Filter the export', '01', 'in_progress'],
+  ['03', 'Queue big exports', '02', 'pending'],
+  ['04', 'Charge the account', 'none', 'parked (needs-user: which Stripe account?)'],
+)
+
+const CRM = JSON.stringify({
+  goal: 'A CRM for clients',
+  milestones: [
+    { id: 'm1', title: 'Clients list', status: 'done', reason: '' },
+    { id: 'm2', title: 'CSV export', status: 'building', reason: '' },
+    { id: 'm3', title: 'Reminders', status: 'queued', reason: '' },
+    { id: 'm4', title: 'Payments', status: 'parked', reason: 'no Stripe key' },
+  ],
+})
+
+const PANE = { title: 'Task board', isFocused: true, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } as const
+const COMMAND = { command: 'task-board', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 160 } } as const
+
+// What scripts/card-status.sh --list --words prints for an index; its own harness holds the script to this shape.
+const listed = (md: string) =>
+  [...md.matchAll(/^\| (\d+) \|.*\| ([a-z_]+)([^|]*) \|$/gm)].map(([, id, word, rest]) => `${id}\t${word}\t${word}${rest}\n`).join('')
+
+function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean } = {}) {
+  const world = {
+    disk: new Map<string, { text: string; mtimeMs: number }>(),
+    panes: new Set<string>(),
+    opened: 0,
+    fills: [] as string[],
+    commands: [] as string[],
+    clock: mock.clock(on, { now: NOW }),
+    put(path: string, text: string) {
+      this.disk.set(path, { text, mtimeMs: (this.disk.get(path)?.mtimeMs ?? NOW) + 1_000 })
+    },
+    register() {
+      this.put(RUN, '{}')
+    },
+  }
+
+  mock.env(on, live.env ?? {})
+
+  on('session.version', () => ({ value: { version: '2.1.353' } }))
+  on('session.id', () => ({ value: 'S1' }))
+  on('session.cwd', () => ({ value: '/work' }))
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('turn.complete', ($, e) => ({ text: e.answer }))
+
+  on('process.run', ($, e) => {
+    const said = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
+    const [, script = ''] = e.argv
+
+    if (script.endsWith('/scripts/run-state.sh')) {
+      return said(world.disk.has(RUN) ? `run=live\nslug=clients-export\nbranch=feat/x\nowner=S1\nstart_sha=a1b2c3d\nindex=${INDEX.slice('/work/'.length)}\n` : 'run=none\n')
+    }
+
+    if (script.endsWith('/scripts/card-status.sh')) {
+      return said(listed(world.disk.get(e.argv[3] ?? '')?.text ?? ''))
+    }
+
+    return e.argv[0] === 'git' ? said('\n') : { deny: `unexpected command: ${e.argv.join(' ')}` }
+  })
+
+  on('fs.stat', ($, e) => {
+    const file = world.disk.get(e.path)
+
+    return file === undefined ? { deny: `ENOENT: ${e.path}` } : { value: { kind: 'file', size: file.text.length, mtimeMs: file.mtimeMs, isLink: false } }
+  })
+
+  on('fs.read', ($, e) => {
+    const file = world.disk.get(e.path)
+
+    return file === undefined ? { deny: `ENOENT: ${e.path}` } : { value: file.text }
+  })
+
+  on('fs.list', ($, e) => {
+    const names = new Set([...world.disk.keys()].filter(path => path.startsWith(`${e.path}/`)).map(path => path.slice(e.path.length + 1).split('/')[0] ?? ''))
+
+    return { value: [...names].map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })) }
+  })
+
+  on('ui.panes', () => ({ value: [...world.panes].map(id => ({ id, title: 'Task board', isShown: true, isFocused: false, isPlaced: true })) }))
+
+  on('ui.open', ($, e) => {
+    world.opened += 1
+    world.panes.add(e.id)
+
+    return { value: live.isNarrow === true ? { isPlaced: false, reason: 'narrow' } : { isPlaced: true } }
+  })
+
+  on('ui.close', ($, e) => {
+    world.panes.delete(e.id)
+
+    return { value: undefined }
+  })
+
+  on('prompt.fill', ($, e) => {
+    world.fills.push(e.text)
+
+    return { isFilled: true }
+  })
+
+  on('command.register', ($, e) => {
+    world.commands.push(e.name)
+
+    return { value: { command: e.name } }
+  })
+
+  on('command.run', ($, e) => ({ text: `Unknown command: /${e.command}` }))
+
+  return world
+}
+
+const start = ($: Engine) => $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+
+const mount = ($: Engine) => $.ui.mount({ plugin: 'task-runner', surface: 'terminal', component: 'Pane', requestId: 'task-board', props: PANE })
+
+const texts = async ($: Engine) => (await (await mount($)).findAll({ type: 'Text' })).map(text => text.text)
+
+describe('task board', () => {
+  test('draws the program, the cards and what waits on the person', async ($, on) => {
+    const world = seat(on)
+
+    world.put(PROGRAM, CRM)
+    world.put(DECISIONS, '| when | decision |\n| 2026-12-20 | ASSUMED: soft delete | hard delete | guess |\n')
+    world.put(INDEX, CARDS)
+    world.register()
+    await start($)
+
+    expect(await texts($)).toEqual([
+      'Waiting on you',
+      'A CRM for clients', '1/4 done · 1 parked · 1 assumed',
+      '✓', 'm1 Clients list',
+      '▸', 'm2 CSV export', 'building',
+      '·', 'm3 Reminders',
+      '!', 'm4 Payments', 'parked',
+      'clients-export', '1/4 done · 1 parked',
+      '✓', '01 Filter scope',
+      '▸', '02 Filter the export', 'building',
+      '·', '03 Queue big exports', 'after 02',
+      '!', '04 Charge the account', 'parked',
+    ])
+  })
+
+  test('a waiting row fills an answer to write, the last button the command that goes on', async ($, on) => {
+    const world = seat(on)
+
+    world.put(PROGRAM, CRM)
+    world.put(INDEX, CARDS)
+    world.register()
+    await start($)
+
+    const pane = await mount($)
+
+    await pane.press({ key: 'm4' })
+    await pane.press({ key: 'card 04' })
+    await pane.press({ key: 'next' })
+
+    expect(world.fills).toEqual([
+      'Milestone m4 is parked (no Stripe key). ',
+      'Card 04 is waiting on me: which Stripe account?\nAnswer: ',
+      `/task-runner:run ${INDEX}`,
+    ])
+  })
+
+  test('opens once when a run is registered inside a turn, and stays closed after that', async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    await start($)
+    expect(world.opened).toBe(0)
+
+    world.register()
+    await world.clock.advance(5_000)
+    expect(world.opened).toBe(1)
+
+    world.panes.clear()
+    world.register()
+    await world.clock.advance(5_000)
+    expect(world.opened).toBe(1)
+  })
+
+  test('withdraws a pane the terminal is too narrow to draw', async ($, on) => {
+    const world = seat(on, { isNarrow: true })
+
+    world.put(INDEX, CARDS)
+    world.register()
+    await start($)
+
+    expect([world.opened, world.panes.size]).toEqual([1, 0])
+  })
+
+  test('follows a card that finishes while the pane is open, with no turn ending', async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    await start($)
+    await $.command.run(COMMAND)
+    world.put(INDEX, CARDS.replace('in_progress', 'done'))
+    await world.clock.advance(5_000)
+
+    expect(await texts($)).toContain('2/4 done · 1 parked · not running')
+  })
+
+  test('with no run shows the newest card set', async ($, on) => {
+    const world = seat(on)
+
+    world.put(`${TASKS}/older/00-INDEX.md`, CARDS)
+    world.put(INDEX, CARDS)
+    world.put(INDEX, CARDS)
+    await start($)
+
+    expect(await texts($)).toContain('clients-export')
+  })
+
+  test('folds the finished cards of a long set', async ($, on) => {
+    const world = seat(on)
+    const rows = Array.from({ length: 13 }, (_, i): [string, string, string, string] => [String(i + 1).padStart(2, '0'), `Step ${i + 1}`, 'none', i < 11 ? 'done' : 'pending'])
+
+    world.put(INDEX, index(...rows))
+    await start($)
+
+    expect((await texts($)).slice(2)).toEqual(['✓', '11 finished', '·', '12 Step 12', '·', '13 Step 13'])
+  })
+
+  test('says where cards come from when there are none', async ($, on) => {
+    seat(on)
+    await start($)
+
+    expect((await texts($))[0]).toContain('/taskmaster:task')
+  })
+
+  test('CC_TASK_BOARD=off adds no command and opens nothing', async ($, on) => {
+    const world = seat(on, { env: { CC_TASK_BOARD: 'off' } })
+
+    world.put(INDEX, CARDS)
+    world.register()
+    await start($)
+
+    expect([world.commands, world.opened]).toEqual([[], 0])
+    expect(await $.command.run(COMMAND)).toEqual({ text: 'Unknown command: /task-board' })
+  })
+})
