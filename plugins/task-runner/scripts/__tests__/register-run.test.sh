@@ -454,6 +454,10 @@ dg checkout -q develop; dreg --slug two
 [ "$r|$on" = "0|two" ] && ok "origin/HEAD names develop: a run started there leaves it" || bad "develop default" "$(dsay)"
 dnew; dg update-ref refs/remotes/origin/main HEAD; dg symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
 on_main '0|three' "origin/HEAD left naming a renamed branch does not hide main" --slug three
+dcommit later; dreg --slug three --fresh
+[ "$(jq -r .base "$DTR")" = "$(dg rev-parse main)" ] && ok "and the run's base is still its merge-base with main" || bad "base beside a renamed default" "$(cat "$DTR")"
+dg branch -m main master; dg checkout -q --detach master; dcommit upstream; dg update-ref refs/remotes/origin/main HEAD; dg checkout -q -b cut; dcommit work; dreg --slug cut
+[ "$(jq -r .base "$DTR")" = "$(dg rev-parse refs/remotes/origin/main)" ] && ok "a local branch still under the old name is not the base" || bad "base beside an old local master" "$(cat "$DTR")"
 dnew trunk; dreg --slug four
 [ "$r|$on" = "0|trunk" ] && ok "no origin/HEAD, main or master: the branch is left alone" || bad "trunk" "$(dsay)"
 

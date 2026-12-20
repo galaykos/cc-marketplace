@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.19.3 — 2026-12-20
+
+- **`/git-workflow:finish` keeps the default branch PR-only after a rename.** When the remote renamed `master` to `main`, a clone can keep `origin/HEAD` pointing at the old name. The lookup believed it, so `main` read as an ordinary branch and finish could offer to merge into it locally. When the default branch reads as `main` or `master`, or cannot be read, both names are now PR-only; any other default, such as `develop`, is protected alone as before. Standing: gate for the lookup (`default-branch.test.sh` runs it from the skill); agent-graded for running it.
+- **`where-we-stand` lists unmerged branches in such a clone.** Once a fetch had pruned the old branch it printed "none" there, and called a PR into `main` a stray target. Standing: gate — `where-we-stand.test.sh`. Not covered: a clone that still holds the old `origin/master`, where it compares with that older branch and so lists too much, never too little.
+
 ## 0.19.2 — 2026-12-20
 
 - **The AI-trailer guard's help says where its off switch works.** Its header, and the README table built from it, said `CLAUDE_AI_TRAILER=allow` "for that one command". A prefix on the command never reaches the hook; set it in a settings `env` block or in the shell Claude Code starts from. The guard itself is unchanged.

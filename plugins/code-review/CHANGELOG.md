@@ -3,6 +3,10 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.12 — 2026-12-20
+
+- **`/code-review:review` reads the whole branch in a clone whose `origin/HEAD` is unset or names a renamed branch.** With nothing staged and no argument it compares with `origin/HEAD`; where a clone never had that ref, or it still named a branch renamed on the remote, the review silently covered only the last commit. It now tries `origin/main` and `origin/master` first. A repository with no remote named `origin` still gets its last commit; name the branch or a range there. Standing: gate for the lookup (`review-base.test.sh` runs it from the command); agent-graded for running it.
+
 ## 0.39.11 — 2026-12-20
 
 - **The `code-smells` skill reports smells as `medium`**, the severity `/code-review:review` defines for them. It said `minor`, which is not on that scale, so a smell line could not be sorted with the rest. Standing: agent-graded.

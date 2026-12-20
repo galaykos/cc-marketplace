@@ -15,8 +15,12 @@ add_left() { open=1; left="$left${left:+
 }$1"; }
 cap() { awk -v n="$LIMIT" 'NR <= n { print } END { if (NR > n) printf "  … and %d more\n", NR - n }'; }
 
-def=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null); def=${def#origin/}
-if [ -z "$def" ]; then for b in main master; do git show-ref --verify --quiet "refs/heads/$b" && { def=$b; break; }; done; fi
+def=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null); gone=""
+# After a rename on the remote, origin/HEAD can name a branch that is gone: a local copy under that name is the old default, not the new one.
+git show-ref --verify --quiet "$def" || { gone=${def##*/}; def=""; }
+def=${def#refs/remotes/origin/}
+if [ -z "$def" ]; then for r in refs/heads/main refs/heads/master refs/remotes/origin/main refs/remotes/origin/master; do
+  [ "${r##*/}" != "$gone" ] && git show-ref --verify --quiet "$r" && { def=${r##*/}; break; }; done; fi
 base=""
 if [ -n "$def" ]; then
   # Merged means merged where pull requests land: origin's copy when there is one, so a stale local default does not count.

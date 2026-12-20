@@ -161,6 +161,20 @@ git clone -q --bare "$WS/c.git" "$WS/b.git" && git -C "$WS/b.git" worktree add -
 OUT=$(cd "$WS/bw" && PATH="$WS/bin-empty:$PATH" bash "$S" 2>&1)
 hasnt "the bare entry is not listed" "b.git on"
 
+# A default branch renamed on the remote: origin/HEAD still names the old one, and the unmerged list read "none" (2026-12-20).
+git init -q -b main "$WS/renamed" && cd "$WS/renamed" && git commit -q --allow-empty -m init
+git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
+git checkout -q -b unmerged && echo x > x.txt && git add -A && git commit -qm x && git checkout -q main
+OUT=$(PATH="$WS/bin-flat:$PATH" bash "$S" 2>&1)
+has "a renamed default branch: an unmerged branch is still listed" "unmerged"
+hasnt "a renamed default branch: a PR into main does not read as a stray target" "#21 targets main"
+git branch -q -m main master
+OUT=$(PATH="$WS/bin-flat:$PATH" bash "$S" 2>&1)
+hasnt "the same before the local branch is renamed too" "#21 targets main"
+git symbolic-ref -d refs/remotes/origin/HEAD && git update-ref refs/remotes/origin/master HEAD
+OUT=$(PATH="$WS/bin-flat:$PATH" bash "$S" 2>&1)
+has "origin/HEAD unset, with a leftover origin/main: the local master is the default" "#21 targets main, not master"
+
 # Outside a repository.
 cd "$WS" && OUT=$(bash "$S" 2>&1); rc=$?
 exits "outside a repository exits 2" 2

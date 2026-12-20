@@ -152,8 +152,11 @@ fi
 
 if [ "$resumed" = 0 ]; then
   DEF=$(git -C "$ROOT" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || true)
+  gone=""
+  git -C "$ROOT" rev-parse -q --verify "$DEF^{commit}" >/dev/null 2>&1 || { gone=${DEF##*/}; DEF=""; }
   for c in main master origin/main origin/master; do
     [ -z "$DEF" ] || break
+    [ "${c##*/}" != "$gone" ] || continue
     git -C "$ROOT" rev-parse -q --verify "$c^{commit}" >/dev/null 2>&1 && DEF=$c
   done
   BASE=""

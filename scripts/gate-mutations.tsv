@@ -18,6 +18,8 @@ plugin-updater-nested-skip	plugins/plugin-updater/scripts/plugin_updates.py	and 
 skill-router-subagent-reads-main	plugins/skill-router/hooks/route.sh	    [ "${#tps[@]}" -gt 0 ] || return 0	    [ -f "$session_id" ] && tps+=("$session_id"); [ "${#tps[@]}" -gt 0 ] || return 0	bash plugins/skill-router/scripts/__tests__/route.test.sh
 resilience-measure-first	plugins/resilience/commands/review.md	take the measurement each suspected finding names	take the measurement the findings name	bash plugins/resilience/scripts/__tests__/command-rules.test.sh
 debugging-skill-hook-note	plugins/debugging/skills/systematic-debugging/SKILL.md	a hook notes one (a note, never a block)	a hook asks	bash plugins/debugging/scripts/__tests__/probe-guard.test.sh
+finish-protects-one-default-name	plugins/git-workflow/skills/branch-completion/SKILL.md	case "$def" in '' | main | master) def="main master" ;; esac	[ -n "$def" ] || def=main	bash plugins/git-workflow/scripts/__tests__/default-branch.test.sh
+review-base-origin-head-only	plugins/code-review/commands/review.md	 || git merge-base HEAD origin/main 2>/dev/null		bash plugins/code-review/scripts/__tests__/review-base.test.sh
 combine-in-progress-unchecked	plugins/git-workflow/scripts/combine-branches.sh	die 3 "a $op is in progress; finish or abort it first (nothing changed)"	: "$op"	bash plugins/git-workflow/scripts/__tests__/combine-branches.test.sh
 combine-untracked-follows-config	plugins/git-workflow/scripts/combine-branches.sh	--porcelain --untracked-files=all	--porcelain	bash plugins/git-workflow/scripts/__tests__/combine-branches.test.sh
 combine-exit5-no-backout	plugins/git-workflow/scripts/combine-branches.sh	drop_line 'To back out'	:	bash plugins/git-workflow/scripts/__tests__/combine-branches.test.sh
