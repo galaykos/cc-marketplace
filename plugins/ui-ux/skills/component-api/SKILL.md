@@ -15,10 +15,12 @@ candidates and lists what exists, and a reviewer (`ui-ux-reviewer`, `/code-revie
 **List what exists.** From the app root:
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/component-reuse.mjs" . --inventory` prints every component with its
 props and use count. Without `--inventory` it also ranks repeated markup (with the props an extraction
-needs), repeated class strings and near-duplicate components. Reuse or extend a listed component before
-creating one; a new component is named in your result with the reason no existing one fit.
+needs), repeated class strings and near-duplicate components.
 
 ## When to extract
+
+Reuse or extend a listed component before creating one; a new component is named in your result with the
+reason no existing one fit.
 
 1. **Rule of three, for copies already in the app.** Extract at the third copy, or at the second when both copies
    must change together (one pricing card on two pages). Copies whose futures differ (a campaign hero and the docs

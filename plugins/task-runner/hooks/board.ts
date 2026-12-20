@@ -5,7 +5,7 @@ import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
 import { cardsOf, programOf, runOf } from './board-core'
 import { boardView } from './board-view'
-import { countOutcome, hostOf, isSupported, stateRoot, switchOn } from './cc-kit'
+import { countOutcome, gitLine, hostOf, isSupported, stateRoot, switchOn } from './cc-kit'
 import type { Host } from './cc-kit'
 import type { BoardProgram, BoardRun, TaskBoard } from '../types'
 
@@ -29,10 +29,11 @@ const ACTIVE_RUN = '.cc-artifacts/task-runner/active-run.json'
 
 const MAX_RETRIES = 3
 
-// registered: active-run.json as last read, all a tick looks at while the pane is closed. Its text, not its mtime: a
-// resume in a new session rewrites the owner and puts the old mtime back.
+// reading: the refresh under way, which a later caller joins, so a slow script is waited for and not started again.
+// registered: active-run.json as last read, all a tick looks at while the pane is closed; null asks for a read. Its text,
+// not its mtime: a resume in a new session rewrites the owner and puts the old mtime back.
 // openedFor: the run the pane was last opened for unasked, so a pane the person closed stays closed.
-type Own = { latest: number; isTicking: boolean; root: string; seen: string; registered: string; openedFor: string; failures: number }
+type Own = { reading: Promise<void> | null; isTicking: boolean; root: string; seen: string; registered: string | null; openedFor: string; failures: number }
 
 const mtime = (host: Host, path: string) => host.stat(path).then(stat => stat.mtimeMs, () => null)
 
@@ -61,7 +62,7 @@ async function newestIndex($: EngineInterface, host: Host, root: string): Promis
 }
 
 async function readRun($: EngineInterface, host: Host, root: string, state: string): Promise<BoardRun | null> {
-  const registered = runOf(state)
+  const registered = runOf(state, await gitLine(host, ['-C', root, 'symbolic-ref', '--short', '-q', 'HEAD']))
 
   if (registered !== null && registered.index === '') {
     return { slug: registered.slug, indexPath: '', owner: registered.owner, cards: [] }
@@ -96,33 +97,33 @@ async function stampOf(host: Host, root: string, indexPath: string): Promise<str
   return (await Promise.all([...paths, ...(indexPath === '' ? [] : [indexPath])].map(path => mtime(host, path)))).join()
 }
 
-// Only the newest of overlapping refreshes writes: an older one finishing last would bring an ended run back.
-async function refresh($: EngineInterface, own: Own): Promise<void> {
-  const mine = ++own.latest
+function refresh($: EngineInterface, own: Own): Promise<void> {
+  own.reading ??= read($, own).finally(() => {
+    own.reading = null
+  })
+
+  return own.reading
+}
+
+async function read($: EngineInterface, own: Own): Promise<void> {
   const host = hostOf($)
+  const before = await held($)
   const root = await stateRoot(host)
   // Stamped before the reads, so a file that changes during them is read again at the next tick.
   const registered = await textAt(host, `${root}/${ACTIVE_RUN}`)
-  const seen = await stampOf(host, root, (await held($)).run?.indexPath ?? '')
+  const seen = await stampOf(host, root, before.run?.indexPath ?? '')
   const state = await printed(host, [`${$.plugin.root}/scripts/run-state.sh`, 'status', '--cwd', root, '--session', await host.sessionId()])
-  const hasFailed = state === null && own.failures < MAX_RETRIES
-  const board: TaskBoard = hasFailed ? await held($) : { run: await readRun($, host, root, state ?? ''), program: await readProgram(host, root) }
 
-  if (mine !== own.latest) {
-    return
-  }
-
-  own.root = root
   own.failures = state === null ? own.failures + 1 : 0
 
-  // A busy machine can time the script out: the last board stays, and with no stamp kept the next tick asks again.
-  if (hasFailed) {
-    return
-  }
+  // A busy machine can time the script out: the run last shown stays, and the next tick asks again, a few times.
+  const isRetried = state === null && own.failures <= MAX_RETRIES
+  const run = isRetried && before.run !== null ? before.run : await readRun($, host, root, state ?? '')
+  const board: TaskBoard = { run, program: await readProgram(host, root) }
 
-  Object.assign(own, { registered, seen })
+  Object.assign(own, { root, seen, registered: isRetried ? null : registered })
 
-  if (JSON.stringify(await held($)) !== JSON.stringify(board)) {
+  if (JSON.stringify(before) !== JSON.stringify(board)) {
     await $.state.set(BOARD, board)
   }
 
@@ -148,10 +149,9 @@ async function openUnasked($: EngineInterface): Promise<void> {
 async function tick($: EngineInterface, own: Own): Promise<void> {
   const host = hostOf($)
   const hasRunMoved = (await textAt(host, `${own.root}/${ACTIVE_RUN}`)) !== own.registered
-  const isRetrying = own.failures > 0 && own.failures < MAX_RETRIES
   const isOpen = (await paneOf($)) !== undefined
 
-  if (hasRunMoved || isRetrying || (isOpen && (await stampOf(host, own.root, (await held($)).run?.indexPath ?? '')) !== own.seen)) {
+  if (hasRunMoved || (isOpen && (await stampOf(host, own.root, (await held($)).run?.indexPath ?? '')) !== own.seen)) {
     await refresh($, own)
   }
 }
@@ -180,7 +180,7 @@ async function fillPrompt($: EngineInterface, text: string): Promise<void> {
 }
 
 export function register(on: On, options: PluginOptions) {
-  const own: Own = { latest: 0, isTicking: false, root: '', seen: '', registered: '', openedFor: '', failures: 0 }
+  const own: Own = { reading: null, isTicking: false, root: '', seen: '', registered: null, openedFor: '', failures: 0 }
 
   on('session.start', async ($, e, next) => {
     const r = await next(e)
@@ -196,11 +196,9 @@ export function register(on: On, options: PluginOptions) {
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
 
-    // No file shows a switch to another branch or worktree, so a turn end re-reads for it; a closed pane needs only the worktree.
+    // No watched file shows a switch of branch or worktree, or an idle run taken up again. Not awaited: the turn need not wait.
     if (e.agentId === undefined && own.isTicking) {
-      const isSettled = (await paneOf($)) === undefined && (await stateRoot(hostOf($))) === own.root
-
-      await (isSettled ? tick($, own) : refresh($, own))
+      void refresh($, own).catch(() => undefined)
     }
 
     return r
@@ -217,6 +215,12 @@ export function register(on: On, options: PluginOptions) {
       await $.ui.close({ id: PANE.id })
     } else {
       await start($, own)
+
+      // Opening an id that is already open only retitles it, so a pane behind another is closed first.
+      if (pane !== undefined) {
+        await $.ui.close({ id: PANE.id })
+      }
+
       await $.ui.open(PANE)
       void countOutcome($, 'board.opened')
     }

@@ -1912,7 +1912,8 @@ Mode to no longer refuse to start when an installed mod hooks tool calls". The f
 proposed by five of eight readers on their own; `rationale/mods-review-2026-10-25.md` had kept it before Code Mode removed it.
 
 - **A timer, not `tool.call`.** Cards change inside turns that last hours, so a turn-end refresh alone is stale. A tick with the
-  pane closed is one stat of `active-run.json`; with it open, a stat of each file it reads, and a read only when one moved.
+  pane closed reads `active-run.json` and nothing else; with it open, it stats each file too and re-reads only when one moved.
+  The text is compared, not the mtime: `register-run.sh` puts the old mtime back when a new session takes a run over.
 - **The scripts decide.** `run-state.sh` says whether a run is live and `card-status.sh --list --words` what a status is. The first
   board parsed both itself and needed an agreement harness. The module reads the index only for titles and dependencies.
 - **Left out:** the status line (the host prefixes it with a warning mark), the per-card review and check columns (all 13 runs

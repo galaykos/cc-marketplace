@@ -42,6 +42,7 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
     disk: new Map<string, { text: string; mtimeMs: number }>(),
     panes: new Set<string>(),
     isHidden: false,
+    branch: 'feat/x',
     draft: '',
     toasts: 0,
     state: 'live',
@@ -84,6 +85,10 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
       return said(listed(world.disk.get(e.argv[3] ?? '')?.text ?? ''))
     }
 
+    if (e.argv.includes('symbolic-ref')) {
+      return said(`${world.branch}\n`)
+    }
+
     return e.argv[0] === 'git' ? said('\n') : { deny: `unexpected command: ${e.argv.join(' ')}` }
   })
 
@@ -107,8 +112,10 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
 
   on('ui.panes', () => ({ value: [...world.panes].map(id => ({ id, title: 'Task board', isShown: !world.isHidden, isFocused: false, isPlaced: true })) }))
 
+  // As the host: opening an id that is open retitles it and leaves it where it is.
   on('ui.open', ($, e) => {
     world.opened += 1
+    world.isHidden = world.isHidden && world.panes.has(e.id)
     world.panes.add(e.id)
 
     return { value: live.isNarrow === true ? { isPlaced: false, reason: 'narrow' } : { isPlaced: true } }
@@ -148,6 +155,8 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
 const start = ($: Engine) => $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
 
 const mount = ($: Engine) => $.ui.mount({ plugin: 'task-runner', surface: 'terminal', component: 'Pane', requestId: 'task-board', props: PANE })
+
+const endTurn = ($: Engine) => $.turn.complete({ answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' })
 
 const texts = async ($: Engine) => (await (await mount($)).findAll({ type: 'Text' })).map(text => text.text)
 
@@ -237,7 +246,11 @@ describe('task board', () => {
     world.register('S0')
     world.state = 'other-session'
     await start($)
-    expect(await texts($)).toContain('1/4 done · 1 parked · registered by another session')
+
+    const pane = await mount($)
+
+    expect((await pane.findAll({ type: 'Text' })).map(text => text.text)).toContain('1/4 done · 1 parked · registered by another session')
+    expect((await pane.findAll({ type: 'Button' })).at(-1)?.text).toContain('Take the run over')
     expect(world.opened).toBe(0)
 
     world.disk.set(RUN, { text: JSON.stringify({ session_id: 'S1' }), mtimeMs: world.disk.get(RUN)?.mtimeMs ?? 0 })
@@ -246,17 +259,50 @@ describe('task board', () => {
     expect(world.opened).toBe(1)
   })
 
-  test('asks again after the run script fails', async ($, on) => {
+  test("another branch's run in another session is not offered for taking over", async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    world.register('S0')
+    world.state = 'other-session'
+    world.branch = 'feat/y'
+    await start($)
+
+    expect(await texts($)).toContain('1/4 done · 1 parked · not running')
+  })
+
+  test('opens at a turn end when an idle run is taken up with its file untouched', async ($, on) => {
     const world = seat(on)
 
     world.put(INDEX, CARDS)
     world.register()
-    world.failures = 1
+    world.state = 'idle'
     await start($)
-    expect(world.opened).toBe(0)
+    world.state = 'live'
+    await endTurn($)
+    await world.clock.advance(1)
 
-    await world.clock.advance(5_000)
     expect(world.opened).toBe(1)
+  })
+
+  test('a failing run script keeps the run shown and is asked again, but not for ever', async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    world.register()
+    await start($)
+    world.failures = 2
+    await endTurn($)
+    await world.clock.advance(1)
+    expect(await texts($)).toContain('1/4 done · 1 parked')
+
+    await world.clock.advance(10_000)
+    expect(world.failures).toBe(0)
+
+    world.failures = 99
+    await endTurn($)
+    await world.clock.advance(60_000)
+    expect(world.failures).toBe(95)
   })
 
   test('/task-board brings a board hidden behind another pane to the front, then closes it', async ($, on) => {
@@ -267,9 +313,8 @@ describe('task board', () => {
     await start($)
     world.isHidden = true
     await $.command.run(COMMAND)
-    expect([world.opened, world.panes.size]).toEqual([2, 1])
+    expect([world.isHidden, world.panes.size]).toEqual([false, 1])
 
-    world.isHidden = false
     await $.command.run(COMMAND)
     expect(world.panes.size).toBe(0)
   })

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "3f4c7280c58f4ca774c381ec604358c8e8093166121b32db20cac080b38919fb",
-    "reason": "A lane noun and a derivation note for the Claude task board. Not shipped to Codex."
+    "digest": "902d886797432708e83eee1b6669668a762e6b299b2f090c25469719b7666f7a",
+    "reason": "A lane noun and derivation notes for the Claude task board. Not shipped to Codex."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -131,7 +131,7 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "d5110db39424a1cc4dfe975c729b809718787ec7d2497170cd0c0c16f7a220fe",
+    "digest": "a1856e64c081d43834ef2042f4817eb51de71184cdd047ff10d8f7b826277c90",
     "reason": "The /task-board pane is a Claude hooks module; Codex has no place to draw it. The task-execution wording is not copied."
   },
   "taskmaster": {
@@ -151,8 +151,8 @@
   },
   "ui-ux": {
     "decision": "adapted",
-    "digest": "31bb510a54ef7b09e001365368fc94b99c4adc1cf0529b1c13330f72d1e755f1",
-    "reason": "audit-interface gains component-reuse.mjs and the whole component-api guide (missing since 0.36.0; its rules sit in sections the build keeps) and checks every page a shared component reaches; the Stop hook stays Claude-only."
+    "digest": "1cb648e75078a5a08a02dc16412d3dff1756305096ba83b4e47591cf8e22b828",
+    "reason": "audit-interface gains component-reuse.mjs and the component-api guide (missing since 0.36.0), whose rules now sit in sections the build keeps, and checks every page a shared component reaches; the Stop hook stays Claude-only."
   },
   "ultra-deep-research": {
     "decision": "adapted",

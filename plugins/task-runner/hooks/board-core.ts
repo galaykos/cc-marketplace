@@ -33,12 +33,13 @@ export function cardsOf(md: string, listed: string): BoardCard[] {
 
 const OWNERS: Record<string, BoardRun['owner']> = { live: 'this-session', 'other-session': 'another-session', idle: 'none', 'closed-cards': 'none' }
 
-// The run, slug and index lines of scripts/run-state.sh status; null where another branch's run or none is registered.
-export function runOf(printed: string): { slug: string; index: string; owner: BoardRun['owner'] } | null {
+// scripts/run-state.sh status; null where no run is registered, or one of another branch: the script tests the session
+// before the branch, so a run that differs in both reads other-session, and no command on this branch can take it over.
+export function runOf(printed: string, branch: string | null): { slug: string; index: string; owner: BoardRun['owner'] } | null {
   const of = (key: string) => new RegExp(`^${key}=(.*)$`, 'm').exec(printed)?.[1] ?? ''
   const owner = OWNERS[of('run')]
 
-  return owner === undefined ? null : { slug: of('slug'), index: of('index'), owner }
+  return owner === undefined || (branch !== null && of('branch') !== '' && of('branch') !== branch) ? null : { slug: of('slug'), index: of('index'), owner }
 }
 
 export function programOf(json: string, decisions: string): BoardProgram | null {
