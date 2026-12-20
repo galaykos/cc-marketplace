@@ -1,7 +1,7 @@
 {
   "name": "craft-layer",
-  "version": "0.64.0",
-  "description": "Create unique, animated, informative web apps (CRM, SaaS, landing pages) across React, Tailwind, Vue, Next, Nuxt and Laravel. /craft-layer:craft runs the studio pipeline: creative direction, design research, licence-gated assets, theming and components via ui-ux, tiered motion (Framer, anime.js, Three.js/R3F, Lottie/Rive) with reduced-motion fallbacks. /craft-layer:motion installs a zero-dependency motion kit you own (reveal, counter, marquee, magnetic, tilt, split text, view transitions, spring; React and Vue adapters) and audits durations into tokens. /craft-layer:sections guides sections, /craft-layer:audit reviews a shipped tree, ultra-craft adds research and a red-team. Requires ui-ux.",
+  "version": "0.64.1",
+  "description": "Create unique, animated, informative web apps (CRM, SaaS, landing pages) across React, Tailwind, Vue, Next, Nuxt and Laravel. /craft-layer:craft runs the studio pipeline: creative direction, design research, licence-gated assets, theming and components via ui-ux, tiered motion (Framer, anime.js, Three.js/R3F, Lottie/Rive) with reduced-motion fallbacks. /craft-layer:motion installs a zero-dependency motion kit you own (reveal, counter, marquee, magnetic, tilt, split text, spring; React and Vue adapters) and audits durations into tokens. /craft-layer:sections guides sections, /craft-layer:audit reviews a shipped tree, ultra-craft adds research and a red-team. Requires ui-ux and ui-libraries.",
   "author": {
     "name": "Ivan-WG",
     "email": "public@galayko.com"

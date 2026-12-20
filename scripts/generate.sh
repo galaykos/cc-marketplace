@@ -335,10 +335,12 @@ and its sentence is the hook'"'"'s own, read out of its header, or the generator
 a switch only the shared mod kit reads.
 Turning a guard off is not a fix, and it lasts as long as the handle you used — a shell
 export for that shell, a settings.json `env` entry or a `/config` option until you remove
-it. The guards that can refuse a
-tool call fail open on every error path already, so silence is what a clean install and
+it. Almost every guard that can refuse a
+tool call fails open on an error, so silence is what a clean install and
 a broken one both look like — `/skill-doctor` and the three read-only checks above are
-how you tell those apart.'
+how you tell those apart. Two fail closed: command-guard, when its script cannot start or
+times out (Claude Code 2.1.295 or newer), and secret-scanning, when its pattern file is
+missing or malformed.'
     printf '\n%s\n' '<!-- end:offswitch-table -->'
   } > "$block"
   readme_apply '<!-- generated:offswitch-table -->' '<!-- end:offswitch-table -->' "$block"

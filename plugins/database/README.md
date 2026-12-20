@@ -43,8 +43,8 @@ because its rules diverge from what the model assumes is MySQL.
 ## Destructive-SQL guard
 
 A PreToolUse hook on Write/Edit, and on a Bash heredoc or echo written to a file,
-inspects new file content and pauses for your confirmation when it introduces data
-loss or a lock hazard:
+inspects new file content and adds a note, without stopping the write, when it
+introduces data loss or a lock hazard:
 
 | Tier | Shapes | Standing |
 |---|---|---|

@@ -36,6 +36,9 @@ which branch ran; the `Checked:` line says.
 |---------|--------------|
 | `/security:review [files-or-diff]` | Security-review a diff or path; severity-ordered findings with exploitability notes and concrete fixes; runs `composer audit` / `npm audit` alongside; wraps the host's built-in `security-review` on a branch-diff scope (see Boundary above) |
 
+**Agent**: `security-engineer` applies the fixes you approve after a review, and can be asked
+for directly for auth flows, headers, CSP and input validation.
+
 ## Example
 
 ```bash

@@ -44,7 +44,7 @@ implementation and reused as the fixture source for tests.
 
 | Skill | Reach for it when |
 |---|---|
-| `api-design` | Designing or reviewing your own REST API; a GraphQL or gRPC surface reads its `references/graphql-grpc.md` |
+| `api-design` | Designing or reviewing your own REST API; a GraphQL or gRPC surface reads its `references/graphql-grpc.md`, and docs a change left untrue read its `references/docs-upkeep.md` |
 | `api-docs-first` | About to write code that calls an external API, SDK, or library — identify the exact installed version from the lockfile, verify against current official docs, stop and ask for a URL or file when none are accessible |
 
 The **UserPromptSubmit hook** prints a one-line reminder to verify docs first when

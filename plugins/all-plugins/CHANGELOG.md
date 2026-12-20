@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.7.1; earlier versions have no entries rather than invented ones.
 
+## 0.8.2 — 2026-12-20
+
+- The plugin description says the full listing is about 6x the default budget at 200k, the figure `scripts/context-budget.sh` prints now (6.29x); it said ~7.6x, measured when the game plugins were in the marketplace. Standing: recorded.
+
 ## 0.8.1 — 2026-12-10
 
 - **`CC_ALL_PLUGINS_HINT=false`, `0` or `no` hides the startup line too**, in any case; only `off` did. Standing: gate — `all-plugins.test.sh`.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1 — 2026-12-20
+
+- **`/command-guard:check --settings` no longer calls `CLAUDE_AI_TRAILER` a one-command switch.** It only works from the environment, for every command, and the finding now says just that. Standing: gate — `settings-lint.test.sh` still matches the finding.
+
 ## 0.13.0 — 2026-12-19
 
 - **A remote branch delete you asked for runs without a prompt.** `git push origin --delete <branch>`, `git push -d origin <branch>` and `git push origin :<branch>` pass when your own latest message in the session asks to delete, remove or drop that exact branch on that remote, in one clause (a sentence, cut again at commas and "but") that names the remote, or says "remote" when the repository has only that remote or it is the branch's upstream. `origin/<branch>` names a remote-tracking ref, so it names neither. Any no, not, never, n't, if, unless, should, keep, leave, locally, wait, cancel, hold off, nevermind or stop anywhere in the message keeps the prompt ("Delete feature/x locally, not on the remote", "… Actually no, keep it"), unless the word is part of the branch's own name (`fix/no-cache`), and a question counts only when it asks (can, could, would or will you, please). IDE context sent with your message is dropped first, through the filter task-runner's drift check uses (`templates/blocks/human-prompt.md`). A slash command you type counts by its arguments. A tool result, a notification, a prompt another agent relayed (a slash command inside one too), a compaction summary, a message that opens with other markup or a subagent's prompt never counts, and a later message that does not ask brings the prompt back. Standing: gate — `scripts/__tests__/destructive-guard.test.sh`.

@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.19.2 — 2026-12-20
+
+- **The AI-trailer guard's help says where its off switch works.** Its header, and the README table built from it, said `CLAUDE_AI_TRAILER=allow` "for that one command". A prefix on the command never reaches the hook; set it in a settings `env` block or in the shell Claude Code starts from. The guard itself is unchanged.
+- The README's `/git-workflow:finish` row names the review, drift and secret passes the command runs before it offers a destination. Standing: recorded.
+
 ## 0.19.1 — 2026-12-19
 
 - **PR numbers are read, and the combined PR opened and its sources closed, in the repository gh would pick.** When gh has a default repository (`gh repo set-default`, or a fork cloned by `gh repo fork --clone`) or the clone has one GitHub remote, `gh pr view` and the printed `gh pr create` and `gh pr close` carry no `--repo`, so gh resolves it as it does by hand, an SSH host alias included. `--head` gets `<owner>:` when the push goes to another repository than that one, and a PR head not fetched is fetched from that repository's remote. With several remotes and no default, gh in a terminal stops and asks for `gh repo set-default`, so all three carry `--repo <host>/<owner>/<repo>` of the base's remote, host included so a GitHub Enterprise remote is not read as github.com and an SSH alias resolved through `ssh -G` as gh does, and a note says so. Only remotes gh reads count toward several: one on github.com or on a host gh holds a token for (`gh auth login`), so a GitLab or Heroku remote beside one GitHub remote no longer adds `--repo`, as gh ignores it too. When gh cannot read a PR in the repository `--repo` named, the error says to run `gh repo set-default` for a PR in another remote's repository. A remote that is a local path gets none. Standing: gate — `scripts/__tests__/combine-branches.test.sh`, 8 cases.

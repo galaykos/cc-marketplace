@@ -96,7 +96,7 @@ def denyonly_msg: "deny-only drops command-guard'"'"'s ask tier in every project
     | line("disableAllHooks"; "turns off every hook, command-guard included, \(if $scope == "user" then "in every project" else "in this project" end)")),
   (($root.env // {}) | if type == "object" then . else {} end | to_entries[] | . as $e
     | if $e.key == "CLAUDE_AI_TRAILER" and ($e.value | tostring | ascii_downcase) == "allow" then
-        line("env.CLAUDE_AI_TRAILER"; "lets an AI attribution trailer through git-workflow on every command, not the one command the switch is for")
+        line("env.CLAUDE_AI_TRAILER"; "lets an AI attribution trailer through git-workflow on every command")
       elif $e.key == "CLAUDE_DESTRUCTIVE_GUARD" and ($e.value | tostring | denyonly) and $scope == "user" then
         line("env.CLAUDE_DESTRUCTIVE_GUARD"; denyonly_msg)
       elif ($switches[$e.key] != null) and ($e.value | off($e.key)) then

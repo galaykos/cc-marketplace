@@ -42,6 +42,7 @@ list rather than one per plugin.
 | Command | What it does |
 |---------|--------------|
 | `/code-review:review [path, PR, or branch]` | Review a diff, branch, or path for correctness bugs, code smells, and convention drift — severity-sorted one-line findings |
+| `/code-review:review --debt` | Count suppressions, skipped tests, bare markers, deprecated references, feature flags and `shortcut:` markers across the repo, against `.claude/debt-baseline.json`. The first run only sets a line to hold; you decide when `--update-baseline` moves it |
 | `/code-review:comment-review [path-or-diff]` | Audit comments — restatement of the next line, section banners, commented-out code, bare TODOs, docblock tags that repeat the signature, change-narration, missing why-comments on non-obvious choices — one line per finding |
 
 ## Example
@@ -193,8 +194,8 @@ Perl, Julia, R, Groovy, Terraform, GraphQL), the short rule, the exact compare a
 prose-only count stay. A project whose own CLAUDE.md demands a docblock on every method
 gets its first over-ceiling `Write` per file denied until it sets that variable; the hook
 does not read CLAUDE.md. `CC_COMMENT_GUARD=off` (below) switches the comment denies off and
-leaves the warnings on; the elision deny keeps running. `verbosity.sh` applies the same rule to terminal
-prose. Markers live in the plugin's data directory,
+leaves the warnings on; the elision deny keeps running. `verbosity.sh` is a
+separate check on terminal prose: one warning a session when the text per tool call runs high (`CC_REMIND=off`). Markers live in the plugin's data directory,
 `${CLAUDE_PLUGIN_DATA}/<project-key>/comment-discipline/`, when the host provides one, else
 under `.cc-artifacts/comment-discipline/` at the project root (`.claude/comment-discipline/` before
 0.38.0); the ledgers are

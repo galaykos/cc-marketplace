@@ -3,6 +3,11 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.11 — 2026-12-20
+
+- **The `code-smells` skill reports smells as `medium`**, the severity `/code-review:review` defines for them. It said `minor`, which is not on that scale, so a smell line could not be sorted with the rest. Standing: agent-graded.
+- The README documents `/code-review:review --debt` and says what `verbosity.sh` checks.
+
 ## 0.39.10 — 2026-12-19
 
 - **A subagent gets its own comment-guard budget and conventions reminder.** Inside a subagent the host sends the main session's `transcript_path`, so the conventions reminder, the two-deny budgets of the comment and elision guards and the density warn and deny bounds were shared with the session that spawned the subagent: one writing code after its parent had spent them got no reminder, deny or warning. Each is keyed on the context now, the payload's `agent_id` included. Standing: gate — `conventions-hook.test.sh`, `elision-guard.test.sh` and the repository's `scripts/smoke/comment-density-tests.sh`, one case each, red on the old key.

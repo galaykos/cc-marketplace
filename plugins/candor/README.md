@@ -124,7 +124,8 @@ the caveat before the summary.
 Modes: `CC_CANDOR_GATE=block` (default) `| warn | off` for the whole gate;
 `CC_EVIDENCE_GATE` and `TASK_RUNNER_STOP_GATE` still downgrade clauses 3 and 4
 alone, as they did when those were separate scripts; `CC_LOCKFILE_GATE=off`
-disables clause 5. Clause 6 has no switch of its own: `CC_CANDOR_GATE=off` or `=warn`
+disables clause 5; `CC_COVERAGE_GATE=off` does the same for clause 8 and `=warn` makes it print, as an environment
+variable only, with no `/config` option. Clause 6 has no switch of its own: `CC_CANDOR_GATE=off` or `=warn`
 turns it off or makes it print, with the whole gate. Fails open on missing `jq` (clause 4, saying so, under a jq older than 1.5),
 an unreadable transcript, or empty text. One block per clause and distinct final message
 (clauses 1-3 and 6; since 0.10.6 each clause keeps its own record, so a text two clauses
