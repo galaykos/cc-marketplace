@@ -2269,6 +2269,18 @@ told, since a wrong "no gate" is worse than none; a folder outside git still sto
   CLI a registration can wait 30 s: 10 for the phase writer, 10 here, 10 more when the shell is not at the toplevel. The line goes to
   stderr; no command tells the model to repeat it to the user.
 
+### 2026-12-20 — a run leaves the default branch (0.70.0)
+
+Found while fact-checking `practice.md`'s workflow chains (PR #415): `/taskmaster:task` → `/task-runner:run` → `/git-workflow:finish`, started on main, committed every card to main, and finish then halted ("HEAD is the default branch … do not offer it a destination"). Only `--tracks` established a run branch. Read from the code, not from a live run.
+
+The owner chose creating the branch and saying so over asking once or only warning. It sits in this script and not in run-start.md's prose because every route (the command, the skill's step 1, `/task-runner:plan`'s "Run now") already calls it, and prose registration was the gap V-19 measured. The default branch is resolved in `branch-completion`'s order, so the two agree on which branch is PR-only.
+
+Choices: a run already registered on the default branch resumes there, since its commits are there. The check reads the branch HEAD is on afterwards, not git's exit status, which a post-checkout hook sets. `git switch` and not `git checkout -b`, which drops MERGE_HEAD of a merge waiting for its commit. A repository with no remote is left alone: the owner's pick named the PR route as the reason for a branch, and finish can neither open a PR there nor merge onto the default branch.
+
+**Two versions were dropped before this one shipped.** Starting again from main leaves finished cards' code on another branch while the index calls them done, so the first version refused a same-named branch with commits HEAD lacked; the built-in review reproduced seven faults in it. The second guessed more: the branch in the run file, remote branches, gone-branches.sh's squash probe. A second look reproduced four more serious ones (advice leading to a stale local branch, a local branch at HEAD hiding unmerged remote commits, a rebase merge read as unmerged, a dangling origin/HEAD). Whether an earlier branch was merged cannot be read off git reliably, so the owner chose to drop the guess: the index itself says whether cards are finished, and then a reader is asked; with none finished there is nothing to lose, and a taken name just moves to the next number.
+
+Residual: a card committed but never marked in the index is not seen; `--from-here` is taken at its word; the case-insensitive name check was reproduced with a shim, not on a Mac; a second session registering in the same checkout moves it under the first, as any branch switch would. `branch-completion` still trusts a dangling origin/HEAD, which this script no longer does.
+
 ## plugins/task-runner/scripts/negative-control.sh
 
 ### Header

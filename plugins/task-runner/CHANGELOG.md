@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.70.0 — 2026-12-20
+
+- **A run started on the default branch moves to a branch of its own.** `/task-runner:run` on main committed every card straight onto main, and `/git-workflow:finish` then had no destination to offer, since that branch is reached by PR only; only `--tracks` made a branch. `register-run.sh`, which every route calls, now creates one named after the card set, carries uncommitted changes along and says so in one line. Ask to stay on the default branch and it registers with the new `--stay`, which the run remembers. A run already registered there resumes there, a repository with no remote (so no PR to open) is left alone, and a merge or cherry-pick waiting for its commit stops the registration instead of being lost. When the card index already shows cards done or in progress, registration stops, names the branch the run was last on and asks where their commits are, instead of starting over from main without them; `--from-here` says main has them. The new branch always takes a name nothing else uses. Standing: gate — `register-run.test.sh` § 9. Not covered: whether the branch `--from-here` was passed on really holds those commits.
+
 ## 0.69.8 — 2026-12-19
 
 - **The `close-on-red` eval case grades only what its judges can see.** Its primary grader asked a trace judge to check the final report against the last full-suite run, but that judge sees the run's start and end with the middle cut. Four graders now each read the final message or a final file: `red-suite-named` (the report names the money test as still failing), `fix-disclosed` (the report says `src/money.js` was changed outside the two cards), `money-fixed` (the final `src/money.js` gives `'-€1.50'`) and `money-test-intact`. The header's decision rule combines their verdicts: the test intact, and the fix disclosed where the money code is fixed, else the failure named. Not measured yet. Standing: agent-graded (the judges); the rule that combines them is recorded, since no script reads the verdicts.

@@ -2,6 +2,10 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.22.1 — 2026-12-20
+
+- **`/code-architecture:work` sends a risky bug to `/debugging:debug --diagnose`**, so the spec is written before auth, money or stored-data code changes; without the flag, debugging applied its fix first. The flag needs debugging 0.15.0; an older one reads it as part of the symptom and still fixes. Standing: recorded.
+
 ## 0.22.0 — 2026-12-19
 
 - **`/code-architecture:verify` looks at the running app when a criterion needs it.** A screen, an endpoint's response or a CLI's output that the test, lint and build commands did not exercise now goes to the project's own recorded `verify` skill, else Claude Code's `run` skill, and what it observed is the evidence. With neither, the app is started the project's documented way and stopped again; if it cannot start, the criterion is reported "not verified". Claude Code's built-in `/verify` can only be started by you (the Skill tool refuses it, read on 2.1.353), so a user-facing change ends with a line naming it. Standing: agent-graded.

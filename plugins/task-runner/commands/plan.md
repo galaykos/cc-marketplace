@@ -23,7 +23,7 @@ none: ask for the list, headless print the argument hint and stop).
    (AskUserQuestion): "Run now with this plan (Recommended)" / "Stop here".
    On "Run now", first register the run —
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/register-run.sh" --index <00-INDEX.md> --session "${CLAUDE_SESSION_ID}"`
-   (an inline list: `--slug <name>`); unregistered, the review observer and candor's
+   (an inline list: `--slug <name>`; `--stay` and an exit 5: `skills/task-execution/references/run-start.md` § Registration); unregistered, the review observer and candor's
    completion clause stay silently off — then proceed exactly as `/task-runner:run <list>`
    would from its step 1, using the computed run-level machinery (the `Dispatch:` pick — `default` or, at this
    confirmation, `workflow-tracks`) with the per-level `INLINE`/`DELEGATE`/`BATCH`

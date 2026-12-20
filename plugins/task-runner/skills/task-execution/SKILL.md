@@ -13,7 +13,7 @@ Starting task N+1 while task N is unverified is the root of "90% done" projects 
 
 However this skill was reached, the orchestrator (never a delegated worker) runs, before the
 first task, `bash "${CLAUDE_PLUGIN_ROOT}/scripts/register-run.sh" --index <00-INDEX.md> --session "${CLAUDE_SESSION_ID}"`
-(an inline list: `--slug <name>`). Unregistered, the review observer and candor's completion
+(an inline list: `--slug <name>`; the user wants the default branch: `--stay`). Unregistered, the review observer and candor's completion
 clause are silently off. A repeat call for one index resumes it. Then, before the first card,
 apply `references/run-start.md` § Review mode: range is the default.
 

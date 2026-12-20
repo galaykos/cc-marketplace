@@ -51,6 +51,6 @@ Two things must appear in the report even when nothing is found, because their
 absence is what turns a clean run into a false assurance: the N used (a 1-in-50
 flake almost never shows at N=5), and whether `--shuffle` was actually passed.
 When an order-dependent flake is found, the report also carries its seed.
-Never quarantine a test as the fix — quarantine is where a test goes to be
-forgotten; it is a bounded step with an owner and a date, or it is deletion
-wearing a nicer word.
+Never report quarantine as the fix. A flake nobody can fix now may be quarantined the
+day it appears, with an owner and a date in the skip's reason; by that date it is fixed
+or deleted. With neither, quarantine is deletion wearing a nicer word.
