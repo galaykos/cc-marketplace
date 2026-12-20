@@ -35,9 +35,9 @@
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "code-architecture": {
-    "decision": "adapted",
-    "digest": "efd9261dfbbd4afa824e4e93ccb3e4e63502511e70c75b561a898d305c714f0a",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "afbb80ab63f8abb708e81ec5357b81602de4f142c8c1819c20acd8831c5fccf3",
+    "reason": "commands/verify.md uses Claude Code's run skill for running-app criteria and names the user-only /verify; Codex has neither and no command is copied."
   },
   "code-review": {
     "decision": "claude-only",
@@ -65,9 +65,9 @@
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "design-kit": {
-    "decision": "shared",
-    "digest": "b2efa494b80f1ac95426f50ab670f10fa0b37d20f620ed103d3e60387db9dd8a",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "64bef8fd110b0d9561754fd9ff289bad82810fd9eebcd923d85dbd27fef12ca5",
+    "reason": "design and slides skills offer Claude Code's own /design and /slides first (claude.ai upload on an explicit pick); those host skills do not exist in Codex, and build-preview stays local."
   },
   "devops": {
     "decision": "adapted",

@@ -2,6 +2,10 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.22.0 — 2026-12-19
+
+- **`/code-architecture:verify` looks at the running app when a criterion needs it.** A screen, an endpoint's response or a CLI's output that the test, lint and build commands did not exercise now goes to the project's own recorded `verify` skill, else Claude Code's `run` skill, and what it observed is the evidence. With neither, the app is started the project's documented way and stopped again; if it cannot start, the criterion is reported "not verified". Claude Code's built-in `/verify` can only be started by you (the Skill tool refuses it, read on 2.1.353), so a user-facing change ends with a line naming it. Standing: agent-graded.
+
 ## 0.21.12 — 2026-12-19
 
 - **`/code-architecture:work` sends a risky product idea to `/taskmaster:brainstorm`.** The triage checked the risk clause before the idea row but after the whole-product row, an order that went in a circle for an idea touching auth or stored data. Brainstorm ends in `/taskmaster:task`, so the spec still happens. `--lane program` now names its steps, the whole-product row. Standing: recorded.
