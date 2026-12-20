@@ -28,8 +28,8 @@ Otherwise it goes on the local option.
 ## What leaves the machine
 
 More than the brief: the host's skill also fills the artifact from what this session has read and
-from the project. The option's text says both, and that the result is an artifact on the user's
-claude.ai account, counted toward their plan's usage. Picking that option is the consent, for that
+from the project. The option's description says both, and that the result is an artifact on the
+user's claude.ai account, counted toward their plan's usage; show it whole. Picking that option is the consent, for that
 one design or deck: **ask again before every later one**, whatever was picked earlier in the
 session. Pass the user's brief in their own words, plus a typed screen count or device, and nothing
 from the repository that the user did not name. That limits what is passed, not what the host's
@@ -54,7 +54,8 @@ The pick is made on claude.ai, so ask for it in chat: which artboard, and the de
    would let the shell expand them.
 2. Run `dk.sh decision --latest` (no `--consume`). A row means an older local pick is still unread,
    and a bare `/design-kit:in-codebase` would render that one: name it, ask whether to drop it, and
-   on yes run it again with `--consume`. Exit 3 → nothing waits.
+   on yes run it again with `--consume`. That drops one board's rows, so run `--latest` again and
+   ask about the next, until it exits 3 (nothing waits) or the user keeps one.
 3. Offer `/design-kit:in-codebase <folder>` when the user handed the design off as a folder (on
    claude.ai: the menu under the design's name, "Hand off to Claude Code"), else "Build it now"
    with the project's UI build command, reading the design through the `Artifact` tool when the

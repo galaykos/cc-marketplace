@@ -66,7 +66,7 @@
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "2b596a2d33c7cf961af4fb19d6946e8fe458c6fd36d0f3f12e0aa6b8bd00f18f",
+    "digest": "64bef8fd110b0d9561754fd9ff289bad82810fd9eebcd923d85dbd27fef12ca5",
     "reason": "design and slides skills offer Claude Code's own /design and /slides first (claude.ai upload on an explicit pick); those host skills do not exist in Codex, and build-preview stays local."
   },
   "devops": {

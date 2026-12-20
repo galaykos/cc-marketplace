@@ -32,10 +32,11 @@ or stop and say one is needed; draft the board, give the URL and stop at the pic
    `references/host-route.md` says the host's is on offer. Options in this order, four at most
    (over four, drop ASCII): when `.cc-artifacts/design-kit/decisions.jsonl` holds an unread
    row, "I picked on the board — read it" (run `dk.sh decision --latest --consume`, read its
-   line as Procedure step 6 says, go to step 5) / on offer, "Draft on claude.ai with /design —
-   uploads the brief and session or project content it uses" (then follow that file, not the
-   steps below) / "Draft a local board" / "ASCII sketches in chat instead" (wireframes in chat,
-   skip the rest) / "Stop". That file says which gets "(Recommended)"; not on offer, the local board.
+   line as Procedure step 6 says, go to step 5) / on offer, "Draft on claude.ai with /design",
+   described as "uploads the brief and session or project content it uses; makes an artifact on
+   your account and counts toward plan usage" (then follow that file, not the steps below) /
+   "Draft a local board" / "ASCII sketches in chat instead" (wireframes in chat, skip the rest) /
+   "Stop". That file says which gets "(Recommended)"; not on offer, the local board.
 3. Write the spec to `.cc-artifacts/design-kit/boards/<slug>.spec.json`, then `dk.sh board <spec>
    [--device D] [--tokens FILE]`. It builds, starts or reuses the server, and prints `board=` and
    `url=`. **Check before presenting:** `dk.sh check <board>` renders each artboard headless at

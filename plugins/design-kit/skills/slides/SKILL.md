@@ -22,14 +22,18 @@ print the command a yes would run.
    AskUserQuestion round: "A review deck of the last decision (board, pick, knobs,
    what rendered it — from `.cc-artifacts/design-kit/design-system/DECISIONS.md` (older
    projects: `design-system/`) and the board's PNGs via
-   `dk.sh export <board> --png`; a last decision that starts `claude.ai` has no local board:
-   use its link and a PNG the user exports)" when a `board` entry exists / "A deck from a
+   `dk.sh export <board> --png`)" when a `board` entry exists or the last `DECISIONS.md` line
+   is a claude.ai design / "A deck from a
    brief" (then ask what it is for, the audience, and roughly how many minutes —
    the slide count follows from the minutes) / "Stop".
+   Export the board's PNGs only when the last decision is about that board (its title or file).
+   For a claude.ai design, or a handoff of one, ask the user for an exported PNG and put the
+   design's link in the speaker notes as plain text: the builder refuses a link on a slide.
    With a brief, read `${CLAUDE_PLUGIN_ROOT}/skills/design/references/host-route.md`. Where it
    says the host's `/slides` is on offer, ask for every deck where it lives: "Make it on
-   claude.ai with /slides — uploads the brief and session or project content it uses" (then
-   follow that file, not the steps below) / "Build a local HTML deck — a file you own, PDF and
+   claude.ai with /slides", described as "uploads the brief and session or project content it
+   uses; makes an artifact on your account and counts toward plan usage" (then follow that
+   file, not the steps below) / "Build a local HTML deck — a file you own, PDF and
    PPTX by script" / "Stop"; that file says which gets "(Recommended)". Not on offer, or the
    review deck above → step 2 with no question.
 2. Write or adopt the outline per this skill's `references/outline-format.md` under
