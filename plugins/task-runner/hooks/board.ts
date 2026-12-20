@@ -27,16 +27,19 @@ const DECISIONS = '.cc-artifacts/overseer/decisions.md'
 
 const ACTIVE_RUN = '.cc-artifacts/task-runner/active-run.json'
 
-// registered: active-run.json's mtime at the last refresh, all a tick looks at while the pane is closed.
+const MAX_RETRIES = 3
+
+// registered: active-run.json as last read, all a tick looks at while the pane is closed. Its text, not its mtime: a
+// resume in a new session rewrites the owner and puts the old mtime back.
 // openedFor: the run the pane was last opened for unasked, so a pane the person closed stays closed.
-type Held = { latest: number; isTicking: boolean; root: string; seen: string; registered: number | null; openedFor: string }
+type Own = { latest: number; isTicking: boolean; root: string; seen: string; registered: string; openedFor: string; failures: number }
 
 const mtime = (host: Host, path: string) => host.stat(path).then(stat => stat.mtimeMs, () => null)
 
 const textAt = (host: Host, path: string) => host.read(path).catch(() => '')
 
 const printed = (host: Host, argv: string[]) =>
-  host.run(['bash', ...argv], { timeoutMs: SCRIPT_TIMEOUT_MS }).then(ran => (ran.exitCode === 0 ? ran.stdout : ''), () => '')
+  host.run(['bash', ...argv], { timeoutMs: SCRIPT_TIMEOUT_MS }).then(ran => (ran.exitCode === 0 ? ran.stdout : null), () => null)
 
 async function isOn($: EngineInterface, options: PluginOptions): Promise<boolean> {
   return isSupported((await $.session.version()).version) && switchOn(await $.env.get('CC_TASK_BOARD'), options.cc_task_board !== false)
@@ -57,12 +60,11 @@ async function newestIndex($: EngineInterface, host: Host, root: string): Promis
   return stamped.filter(set => set.at !== null).sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0] ?? null
 }
 
-async function readRun($: EngineInterface, host: Host, root: string): Promise<BoardRun | null> {
-  const scripts = `${$.plugin.root}/scripts`
-  const registered = runOf(await printed(host, [`${scripts}/run-state.sh`, 'status', '--cwd', root, '--session', await host.sessionId()]))
+async function readRun($: EngineInterface, host: Host, root: string, state: string): Promise<BoardRun | null> {
+  const registered = runOf(state)
 
   if (registered !== null && registered.index === '') {
-    return { slug: registered.slug, indexPath: '', isLive: registered.isLive, cards: [] }
+    return { slug: registered.slug, indexPath: '', owner: registered.owner, cards: [] }
   }
 
   const found =
@@ -74,9 +76,9 @@ async function readRun($: EngineInterface, host: Host, root: string): Promise<Bo
     return null
   }
 
-  const listed = await printed(host, [`${scripts}/card-status.sh`, '--index', found.path, '--list', '--words'])
+  const listed = await printed(host, [`${$.plugin.root}/scripts/card-status.sh`, '--index', found.path, '--list', '--words'])
 
-  return { slug: found.slug, indexPath: found.path, isLive: registered?.isLive ?? false, cards: cardsOf(await textAt(host, found.path), listed) }
+  return { slug: found.slug, indexPath: found.path, owner: registered?.owner ?? 'none', cards: cardsOf(await textAt(host, found.path), listed ?? '') }
 }
 
 async function readProgram(host: Host, root: string): Promise<BoardProgram | null> {
@@ -89,32 +91,42 @@ const held = ($: EngineInterface) => $.state.get(BOARD).then(({ value }) => valu
 
 // The files behind the board; a new card set moves the mtime of the folder that holds them.
 async function stampOf(host: Host, root: string, indexPath: string): Promise<string> {
-  const paths = [ACTIVE_RUN, TASKS, PROGRAM, DECISIONS].map(path => `${root}/${path}`)
+  const paths = [TASKS, PROGRAM, DECISIONS].map(path => `${root}/${path}`)
 
   return (await Promise.all([...paths, ...(indexPath === '' ? [] : [indexPath])].map(path => mtime(host, path)))).join()
 }
 
 // Only the newest of overlapping refreshes writes: an older one finishing last would bring an ended run back.
-async function refresh($: EngineInterface, own: Held): Promise<void> {
+async function refresh($: EngineInterface, own: Own): Promise<void> {
   const mine = ++own.latest
   const host = hostOf($)
   const root = await stateRoot(host)
   // Stamped before the reads, so a file that changes during them is read again at the next tick.
-  const registered = await mtime(host, `${root}/${ACTIVE_RUN}`)
+  const registered = await textAt(host, `${root}/${ACTIVE_RUN}`)
   const seen = await stampOf(host, root, (await held($)).run?.indexPath ?? '')
-  const board: TaskBoard = { run: await readRun($, host, root), program: await readProgram(host, root) }
+  const state = await printed(host, [`${$.plugin.root}/scripts/run-state.sh`, 'status', '--cwd', root, '--session', await host.sessionId()])
+  const hasFailed = state === null && own.failures < MAX_RETRIES
+  const board: TaskBoard = hasFailed ? await held($) : { run: await readRun($, host, root, state ?? ''), program: await readProgram(host, root) }
 
   if (mine !== own.latest) {
     return
   }
 
-  Object.assign(own, { root, registered, seen })
+  own.root = root
+  own.failures = state === null ? own.failures + 1 : 0
+
+  // A busy machine can time the script out: the last board stays, and with no stamp kept the next tick asks again.
+  if (hasFailed) {
+    return
+  }
+
+  Object.assign(own, { registered, seen })
 
   if (JSON.stringify(await held($)) !== JSON.stringify(board)) {
     await $.state.set(BOARD, board)
   }
 
-  if (board.run?.isLive === true && own.openedFor !== board.run.slug) {
+  if (board.run?.owner === 'this-session' && own.openedFor !== board.run.slug) {
     own.openedFor = board.run.slug
     await openUnasked($)
   }
@@ -133,17 +145,19 @@ async function openUnasked($: EngineInterface): Promise<void> {
   }
 }
 
-async function tick($: EngineInterface, own: Held): Promise<void> {
+async function tick($: EngineInterface, own: Own): Promise<void> {
   const host = hostOf($)
-  const hasRunMoved = (await mtime(host, `${own.root}/${ACTIVE_RUN}`)) !== own.registered
+  const hasRunMoved = (await textAt(host, `${own.root}/${ACTIVE_RUN}`)) !== own.registered
+  const isRetrying = own.failures > 0 && own.failures < MAX_RETRIES
+  const isOpen = (await paneOf($)) !== undefined
 
-  if (hasRunMoved || ((await paneOf($)) !== undefined && (await stampOf(host, own.root, (await held($)).run?.indexPath ?? '')) !== own.seen)) {
+  if (hasRunMoved || isRetrying || (isOpen && (await stampOf(host, own.root, (await held($)).run?.indexPath ?? '')) !== own.seen)) {
     await refresh($, own)
   }
 }
 
 // A timer, not a tool-call hook: cards change inside long turns, and Code Mode on CLI 2.1.323 to 2.1.326 refuses a mod that hooks tool calls.
-async function start($: EngineInterface, own: Held): Promise<void> {
+async function start($: EngineInterface, own: Own): Promise<void> {
   await refresh($, own)
 
   if (!own.isTicking) {
@@ -152,14 +166,27 @@ async function start($: EngineInterface, own: Held): Promise<void> {
   }
 }
 
+// Never over a draft: an answer goes under it, and a command, which must open the message, waits for an empty box.
+async function fillPrompt($: EngineInterface, text: string): Promise<void> {
+  const { text: draft } = await $.prompt.read()
+
+  if (draft.trim() === '') {
+    await $.prompt.fill({ text, mode: 'replace' })
+  } else if (text.startsWith('/')) {
+    $.ui.toast('The prompt box holds a draft. Send or clear it, then press r again.')
+  } else {
+    await $.prompt.fill({ text: `\n${text}`, mode: 'append' })
+  }
+}
+
 export function register(on: On, options: PluginOptions) {
-  const own: Held = { latest: 0, isTicking: false, root: '', seen: '', registered: null, openedFor: '' }
+  const own: Own = { latest: 0, isTicking: false, root: '', seen: '', registered: '', openedFor: '', failures: 0 }
 
   on('session.start', async ($, e, next) => {
     const r = await next(e)
 
-    if (await isOn($, options)) {
-      await $.command.register({ name: 'task-board', description: 'Show or hide the pane with milestones, cards and what waits on you' })
+    if (e.isInteractive && (await isOn($, options))) {
+      await $.command.register({ name: 'task-board', description: 'Show or hide the pane with milestones, cards and what waits on you', immediate: true })
       await start($, own)
     }
 
@@ -169,8 +196,11 @@ export function register(on: On, options: PluginOptions) {
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
 
-    if (e.agentId === undefined && (await isOn($, options))) {
-      await start($, own)
+    // No file shows a switch to another branch or worktree, so a turn end re-reads for it; a closed pane needs only the worktree.
+    if (e.agentId === undefined && own.isTicking) {
+      const isSettled = (await paneOf($)) === undefined && (await stateRoot(hostOf($))) === own.root
+
+      await (isSettled ? tick($, own) : refresh($, own))
     }
 
     return r
@@ -181,7 +211,9 @@ export function register(on: On, options: PluginOptions) {
       return next(e)
     }
 
-    if ((await paneOf($))?.isPlaced === true) {
+    const pane = await paneOf($)
+
+    if (pane?.isShown && pane.isPlaced) {
       await $.ui.close({ id: PANE.id })
     } else {
       await start($, own)
@@ -194,7 +226,7 @@ export function register(on: On, options: PluginOptions) {
 
   on('ui.render', { component: 'Pane', requestId: 'task-board' }, async ($, e) => {
     const fill = (text: string) => {
-      void $.prompt.fill({ text, mode: 'replace' }).catch(() => undefined)
+      void fillPrompt($, text).catch(() => undefined)
       void countOutcome($, 'board.pressed')
     }
 

@@ -2,8 +2,8 @@
 
 export type BoardCard = { id: string; title: string; after: string[]; status: string; detail: string }
 
-/** `indexPath` is absolute; `isLive` is this session's registered run, else the newest card index on disk. */
-export type BoardRun = { slug: string; indexPath: string; isLive: boolean; cards: BoardCard[] }
+/** `indexPath` is absolute. `owner` is the session the run is registered to; `none` also covers a run gone idle and, with no run, the newest card index on disk. */
+export type BoardRun = { slug: string; indexPath: string; owner: 'this-session' | 'another-session' | 'none'; cards: BoardCard[] }
 
 export type BoardMilestone = { id: string; title: string; status: string; reason: string }
 

@@ -41,15 +41,20 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
   const world = {
     disk: new Map<string, { text: string; mtimeMs: number }>(),
     panes: new Set<string>(),
+    isHidden: false,
+    draft: '',
+    toasts: 0,
+    state: 'live',
+    failures: 0,
     opened: 0,
     fills: [] as string[],
-    commands: [] as string[],
+    commands: [] as unknown[],
     clock: mock.clock(on, { now: NOW }),
     put(path: string, text: string) {
       this.disk.set(path, { text, mtimeMs: (this.disk.get(path)?.mtimeMs ?? NOW) + 1_000 })
     },
-    register() {
-      this.put(RUN, '{}')
+    register(owner = 'S1') {
+      this.put(RUN, JSON.stringify({ session_id: owner }))
     },
   }
 
@@ -66,7 +71,13 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
     const [, script = ''] = e.argv
 
     if (script.endsWith('/scripts/run-state.sh')) {
-      return said(world.disk.has(RUN) ? `run=live\nslug=clients-export\nbranch=feat/x\nowner=S1\nstart_sha=a1b2c3d\nindex=${INDEX.slice('/work/'.length)}\n` : 'run=none\n')
+      if (world.failures > 0) {
+        world.failures -= 1
+
+        return { deny: 'timed out' }
+      }
+
+      return said(world.disk.has(RUN) ? `run=${world.state}\nslug=clients-export\nbranch=feat/x\nowner=S1\nstart_sha=a1b2c3d\nindex=${INDEX.slice('/work/'.length)}\n` : 'run=none\n')
     }
 
     if (script.endsWith('/scripts/card-status.sh')) {
@@ -94,7 +105,7 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
     return { value: [...names].map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })) }
   })
 
-  on('ui.panes', () => ({ value: [...world.panes].map(id => ({ id, title: 'Task board', isShown: true, isFocused: false, isPlaced: true })) }))
+  on('ui.panes', () => ({ value: [...world.panes].map(id => ({ id, title: 'Task board', isShown: !world.isHidden, isFocused: false, isPlaced: true })) }))
 
   on('ui.open', ($, e) => {
     world.opened += 1
@@ -109,14 +120,22 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
     return { value: undefined }
   })
 
+  on('prompt.read', () => ({ value: { text: world.draft, cursor: world.draft.length } }))
+
+  on('ui.toast', () => {
+    world.toasts += 1
+
+    return { value: undefined }
+  })
+
   on('prompt.fill', ($, e) => {
-    world.fills.push(e.text)
+    world.fills.push(`${e.mode}: ${e.text}`)
 
     return { isFilled: true }
   })
 
   on('command.register', ($, e) => {
-    world.commands.push(e.name)
+    world.commands.push([e.name, e.immediate])
 
     return { value: { command: e.name } }
   })
@@ -172,10 +191,26 @@ describe('task board', () => {
     await pane.press({ key: 'next' })
 
     expect(world.fills).toEqual([
-      'Milestone m4 is parked (no Stripe key). ',
-      'Card 04 is waiting on me: which Stripe account?\nAnswer: ',
-      `/task-runner:run ${INDEX}`,
+      'replace: Milestone m4 is parked (no Stripe key). ',
+      'replace: Card 04 is waiting on me: which Stripe account?\nAnswer: ',
+      `replace: /task-runner:run ${INDEX}`,
     ])
+  })
+
+  test('keeps a draft: an answer goes under it, a command is not written over it', async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    world.register()
+    world.draft = 'half a thought'
+    await start($)
+
+    const pane = await mount($)
+
+    await pane.press({ key: 'card 04' })
+    await pane.press({ key: 'next' })
+
+    expect([world.fills, world.toasts]).toEqual([['append: \nCard 04 is waiting on me: which Stripe account?\nAnswer: '], 1])
   })
 
   test('opens once when a run is registered inside a turn, and stays closed after that', async ($, on) => {
@@ -193,6 +228,50 @@ describe('task board', () => {
     world.register()
     await world.clock.advance(5_000)
     expect(world.opened).toBe(1)
+  })
+
+  test('opens when this session takes over a run whose file keeps its old time', async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    world.register('S0')
+    world.state = 'other-session'
+    await start($)
+    expect(await texts($)).toContain('1/4 done · 1 parked · registered by another session')
+    expect(world.opened).toBe(0)
+
+    world.disk.set(RUN, { text: JSON.stringify({ session_id: 'S1' }), mtimeMs: world.disk.get(RUN)?.mtimeMs ?? 0 })
+    world.state = 'live'
+    await world.clock.advance(5_000)
+    expect(world.opened).toBe(1)
+  })
+
+  test('asks again after the run script fails', async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    world.register()
+    world.failures = 1
+    await start($)
+    expect(world.opened).toBe(0)
+
+    await world.clock.advance(5_000)
+    expect(world.opened).toBe(1)
+  })
+
+  test('/task-board brings a board hidden behind another pane to the front, then closes it', async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    world.register()
+    await start($)
+    world.isHidden = true
+    await $.command.run(COMMAND)
+    expect([world.opened, world.panes.size]).toEqual([2, 1])
+
+    world.isHidden = false
+    await $.command.run(COMMAND)
+    expect(world.panes.size).toBe(0)
   })
 
   test('withdraws a pane the terminal is too narrow to draw', async ($, on) => {
@@ -214,6 +293,7 @@ describe('task board', () => {
     world.put(INDEX, CARDS.replace('in_progress', 'done'))
     await world.clock.advance(5_000)
 
+    expect(world.commands).toEqual([['task-board', true]])
     expect(await texts($)).toContain('2/4 done · 1 parked · not running')
   })
 

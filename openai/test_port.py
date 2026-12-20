@@ -599,6 +599,10 @@ class PortTest(unittest.TestCase):
         found = json.loads(self.script("ui-ux", "component-reuse.mjs", ".", "--json"))
         self.assertIn("Quotes.jsx", json.dumps(found["duplicates"]))
         self.assertIn("230", self.script("craft-layer", "motion-tokens.mjs", "."))
+        # build.py drops a whole section that names a Claude path, so a guide can lose its rules without a word.
+        guide = (self.skill("ui-ux") / "references/component-api.md").read_text()
+        for heading in ("## When to extract", "## Rules", "## Side by side"):
+            self.assertIn(heading, guide)
 
     def test_branch_state_and_combination(self):
         def git(*args):

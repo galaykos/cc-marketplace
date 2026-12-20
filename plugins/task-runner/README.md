@@ -563,12 +563,13 @@ choices that program made for you (`decisions.md`). The cards come from the regi
 else the newest card set. "Waiting on you" lists parked milestones and cards parked as
 `needs-user`. With the pane focused (click it, or ctrl+x tab), a number writes the start of your
 answer into the prompt box and `r` writes the command that goes on; nothing is sent until you
-press Enter. A set of more than 12 cards folds the finished ones into one line.
+press Enter. A draft already in the box stays: the answer goes under it, and `r` waits for an empty box.
+You can type `/task-board` while Claude is working. A set of more than 12 cards folds the finished ones into one line.
 
 The pane makes no model call and writes no file of the project. It re-reads its files every five
 seconds while it is open and at each turn end. It opens once per run in a session, so closing it
 keeps it closed; in a terminal too narrow for a side pane (about 144 columns) it stays shut until
-you type the command. `CC_TASK_BOARD=off`, or the `/config` option, removes it. It needs Claude
+you type the command. `CC_TASK_BOARD=off`, or the `/config` option, removes it. It needs `jq`, as the run scripts do, and Claude
 Code 2.1.291 or newer with mods allowed; without them the index is still the record. Standing:
 **gate** for what it draws (`tests/board.test.ts`).
 

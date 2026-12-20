@@ -1,4 +1,4 @@
-import type { BoardCard, BoardMilestone, BoardProgram, TaskBoard } from '../types'
+import type { BoardCard, BoardMilestone, BoardProgram, BoardRun, TaskBoard } from '../types'
 
 // As scripts/card-status.sh reads a table: cells split at every pipe, trimmed of spaces, backticks and asterisks.
 const cellsOf = (row: string) => row.split('|').map(cell => cell.replace(/^[\s`*]+|[\s`*]+$/g, ''))
@@ -31,12 +31,14 @@ export function cardsOf(md: string, listed: string): BoardCard[] {
   })
 }
 
-// The run and index lines of scripts/run-state.sh status; null where another branch's run or none is registered.
-export function runOf(printed: string): { slug: string; index: string; isLive: boolean } | null {
-  const of = (key: string) => new RegExp(`^${key}=(.*)$`, 'm').exec(printed)?.[1] ?? ''
-  const word = of('run')
+const OWNERS: Record<string, BoardRun['owner']> = { live: 'this-session', 'other-session': 'another-session', idle: 'none', 'closed-cards': 'none' }
 
-  return ['live', 'idle', 'other-session', 'closed-cards'].includes(word) ? { slug: of('slug'), index: of('index'), isLive: word === 'live' } : null
+// The run, slug and index lines of scripts/run-state.sh status; null where another branch's run or none is registered.
+export function runOf(printed: string): { slug: string; index: string; owner: BoardRun['owner'] } | null {
+  const of = (key: string) => new RegExp(`^${key}=(.*)$`, 'm').exec(printed)?.[1] ?? ''
+  const owner = OWNERS[of('run')]
+
+  return owner === undefined ? null : { slug: of('slug'), index: of('index'), owner }
 }
 
 export function programOf(json: string, decisions: string): BoardProgram | null {
@@ -116,6 +118,8 @@ function cardLine(card: BoardCard, done: Set<string>): Line {
 // Only a park that names a question waits on a person; the other reasons are the run's to retry.
 const questionOf = (card: BoardCard) => (card.status === 'parked' ? (/^parked\s*\(needs-user:?\s*(.+?)\)?$/i.exec(card.detail)?.[1] ?? null) : null)
 
+const OWNER_NOTES: Record<BoardRun['owner'], string> = { 'this-session': '', 'another-session': ' · registered by another session', none: ' · not running' }
+
 const summaryOf = (done: number, total: number, stopped: number) => `${done}/${total} done${stopped > 0 ? ` · ${stopped} parked` : ''}`
 
 export function viewOf({ run, program }: TaskBoard): View {
@@ -149,11 +153,11 @@ export function viewOf({ run, program }: TaskBoard): View {
     },
     run: run && {
       heading: run.slug,
-      note: cards.length === 0 ? 'no readable card table' : `${summaryOf(done.size, cards.length, count(cards, 'parked'))}${run.isLive ? '' : ' · not running'}`,
+      note: cards.length === 0 ? 'no readable card table' : `${summaryOf(done.size, cards.length, count(cards, 'parked'))}${OWNER_NOTES[run.owner]}`,
       lines: [...(isFolded ? [{ key: 'finished', tone: 'done' as const, text: `${done.size} finished`, note: '' }] : []), ...shown.map(card => cardLine(card, done))],
     },
     next: isOpen && run
-      ? { label: 'Run the cards', command: `/task-runner:run ${run.indexPath}` }
+      ? { label: run.owner === 'another-session' ? 'Take the run over' : 'Run the cards', command: `/task-runner:run ${run.indexPath}` }
       : milestones.some(m => m.status !== 'done' && m.status !== 'parked')
         ? { label: 'Resume the program', command: '/overseer:resume' }
         : null,
