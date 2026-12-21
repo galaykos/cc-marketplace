@@ -12,18 +12,23 @@ candidates and lists what exists, and a reviewer (`ui-ux-reviewer`, `/code-revie
 
 ## Before you write one
 
-1. **List what exists.** From the app root:
-   `node "${CLAUDE_PLUGIN_ROOT}/scripts/component-reuse.mjs" . --inventory` prints every component with its
-   props and use count. Without `--inventory` it also ranks repeated markup (with the props an extraction
-   needs), repeated class strings and near-duplicate components. Reuse or extend a listed component before
-   creating one; a new component is named in your result with the reason no existing one fit.
-2. **Rule of three, for copies already in the app.** Extract at the third copy, or at the second when both copies
+**List what exists.** From the app root:
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/component-reuse.mjs" . --inventory` prints every component with its
+props and use count. Without `--inventory` it also ranks repeated markup (with the props an extraction
+needs), repeated class strings and near-duplicate components.
+
+## When to extract
+
+Reuse or extend a listed component before creating one; a new component is named in your result with the
+reason no existing one fit.
+
+1. **Rule of three, for copies already in the app.** Extract at the third copy, or at the second when both copies
    must change together (one pricing card on two pages). Copies whose futures differ (a campaign hero and the docs
    hero) stay copies. Markup you are writing now is the other case: a shape your change would write twice becomes
    one component at the second use, as the ui-ux-engineer worker's rules say.
-3. **Small enough to name.** An API that needs more than about five props, or a boolean that switches markup,
+2. **Small enough to name.** An API that needs more than about five props, or a boolean that switches markup,
    is the wrong cut: extract the smaller piece that repeats exactly, and compose the rest.
-4. **Same framework only.** A React page and a Blade view never share a component; share tokens and class
+3. **Same framework only.** A React page and a Blade view never share a component; share tokens and class
    strings instead.
 
 ## Rules
@@ -82,8 +87,8 @@ props with `@aware`.
 ### Polymorphism keeps the semantics
 When a button must render as a link or a router link: `asChild` with Radix's `Slot.Root` from `radix-ui`
 (older code: `Slot` from `@radix-ui/react-slot`), Base UI's `render` prop, or an `as` prop. Navigation
-is an `<a>`, an action is a `<button>`; a clickable `div` is never the answer. Which primitive library the
-project uses is in `shadcn-best-practices` `references/bases.md`.
+is an `<a>`, an action is a `<button>`; a clickable `div` is never the answer. The bases page
+of `shadcn-best-practices` tells which primitive library the project uses.
 
 ### Refs
 React 19 passes `ref` to function components as a plain prop; `forwardRef` is for React 18 and below and is

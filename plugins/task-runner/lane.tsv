@@ -20,3 +20,4 @@ task-runner:task-execution	skill	build	task-list-execution-loop	a list of define
 task-runner:run	command	build	task-list-execution-loop	invoked as /task-runner:run [index, tasks dir or list] [--tracks[=N]] [--crew] [--per-card] [--sweep]	task-runner:task-execution
 task-runner:track-orchestration	skill	build	parallel-track-orchestration	/task-runner:run is invoked with --tracks[=N]: independent milestones as worktree-per-milestone tracks in dependency waves, merged by one writer	-
 task-runner:code-redteam	skill	verify	shipped-code-redteam	a boosted (ultra or goal) task-runner run produced code and its diff must be red-teamed before it is trusted	-
+task-runner:board	mod	any	run-and-program-board	session.start, a main-agent turn.complete, /task-board and a 5 s timer on CLI 2.1.291+: the pane re-reads run-state.sh, the card index, program.json and decisions.md, and opens unasked once per run registered for this session; a display, never a decision	-

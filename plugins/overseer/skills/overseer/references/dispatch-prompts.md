@@ -83,6 +83,8 @@ One paragraph: what a user can do when this is done, and why it is next.
 - [ ] <invalid input> → <named error, input preserved>
 - [ ] Works at 375, 768 and 1280 px wide; no horizontal scroll; primary action reachable
 - [ ] Console clean; suite green (`<verify command>`)
+- [ ] The main path is kept as a browser test in the project's suite, and it fails with the feature broken
+      (drop this line when neither Playwright nor Pest's browser plugin is installed; never install one for it)
 ## Binding decisions (from charter.md)
 Library: … · Motion: … · States: … · Dependencies: none without a decisions.md entry
 Amended since the charter: <decisions.md rows that change a promise or carry a user instruction, or none>

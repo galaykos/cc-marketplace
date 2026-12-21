@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.71.0 — 2026-12-20
+
+- **The task board is back, and shows the whole program.** `/task-board` opens a pane beside the chat with overseer's milestones, the run's cards and, on top, what waits on you: parked milestones and cards parked `needs-user`. A number writes the start of your answer into the prompt box, `r` the command that goes on; neither sends. The pane opens once by itself when a run starts. 0.59.0 removed the earlier board because Code Mode refused to start beside it; Claude Code 2.1.327 lifted that, and this board hooks no tool call. The status line, the review and check columns and the pin option did not come back. Off switch: `CC_TASK_BOARD=off`. Standing: gate — `tests/board.test.ts`. Not run inside Code Mode.
+
 ## 0.70.1 — 2026-12-20
 
 - **A run records the right base after a default-branch rename.** With `origin/HEAD` still naming the old branch, `register-run.sh` said there was no default branch and recorded HEAD as the run's base. Standing: gate — `register-run.test.sh` § 9.

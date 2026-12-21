@@ -8,6 +8,11 @@ requested outcome, baseline revision, exclusions, consequential assumptions and 
 A milestone should end in a usable slice. Give each slice an owner, dependencies, branch or
 checkout, observable acceptance conditions and rollback plan.
 
+Where the project has a browser test runner, make one acceptance condition the slice's main path as a
+test in its own suite, shown to fail with the feature broken, so later milestones run it again. When a
+slice changes how a user gets something done, also try it once knowing only the user's goal and record
+where a newcomer would get stuck.
+
 For an assessment, inspect and report only. Do not create or repair files, change status,
 start work or switch branches. Recommend the next step if appropriate.
 

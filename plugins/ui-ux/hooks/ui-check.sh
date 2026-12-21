@@ -814,7 +814,7 @@ EOF
   elif [ "$recorded" != 1 ]; then
     msg="ui-ux: $shown changed$by and no browser check was seen after it; the check could not save its state, so the turn was not sent back."
   else
-    reason=$(printf '[ui-ux] These UI files changed after the last browser check: render the changed page at 375, 768 and 1280 px wide and read the browser console, then stop, or say in one line why it cannot be checked in a browser.\n%s\n  CC_UI_CHECK=off turns this check off (=warn only prints).' "$listed")
+    reason=$(printf '[ui-ux] These UI files changed after the last browser check: render the changed page, or for a shared component every page that can show it, at 375, 768 and 1280 px wide and read the browser console, then stop, or say in one line why it cannot be checked in a browser.\n%s\n  CC_UI_CHECK=off turns this check off (=warn only prints).' "$listed")
     jq -cn --arg r "$reason" --arg m "ui-ux sent the turn back: $shown changed$by and $was not checked in a browser." \
       '{decision:"block",reason:$r,systemMessage:$m}'
     exit 0

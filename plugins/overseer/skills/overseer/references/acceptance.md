@@ -85,6 +85,10 @@ the loading state the charter promised must be seen, not inferred from the code)
    `npx playwright test` with a generated spec is the last resort — and if that is also
    unavailable, the milestone stays `accepting` and the board says why. Never substitute a
    `curl` of the HTML for a browser.
+   **Newcomer pass**, when the milestone changes how a user gets something done: one reader (`dispatch
+   check --kind reader`) with a browser, told who the user is, what they want and the URL, never the
+   screens or the acceptance lines, tries it and returns where someone new gets stuck, one line each.
+   Those lines are findings for step 6.
 4. **Charter and product-truth check.** Open `charter.md` § Product decisions next to the
    running app: every state it promised (empty, loading, skeleton, progress, success,
    error) is either seen or the charter is amended through `program.sh decision add`

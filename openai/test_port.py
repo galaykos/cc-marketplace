@@ -46,7 +46,7 @@ class PortTest(unittest.TestCase):
 
     def script(self, name, script, *args, **kwargs):
         test = self.skill(name) / "scripts" / script
-        return run("python3" if test.suffix == ".py" else "bash", test, *args,
+        return run({".py": "python3", ".mjs": "node"}.get(test.suffix, "bash"), test, *args,
                    cwd=self.project, env=self.env, **kwargs)
 
     def test_review_covers_catalog(self):
@@ -584,6 +584,44 @@ class PortTest(unittest.TestCase):
         self.assertIn("Invoice inbox", (self.project / "board.html").read_text())
         (self.project / "package.json").write_text('{"dependencies":{"react":"^19.0.0"}}')
         self.assertIn("react", self.script("stack-scan", "scan.sh", "."))
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node")
+    def test_motion_and_reuse(self):
+        self.script("craft-layer", "motion-kit.mjs", "add", "counter", "--dest", "lib/motion", "--adapter", "react")
+        self.assertTrue((self.project / "lib/motion/react/Counter.tsx").is_file())
+        card = ('<section className="rounded-lg border p-4 shadow"><header><h2>{title}</h2><p>{note}</p></header>'
+                '<footer><button className="btn">Open</button><span>{count}</span></footer></section>')
+        for page in ("Clients", "Orders", "Quotes"):
+            (self.project / f"{page}.jsx").write_text(
+                f"export function {page}({{ title, note, count }}) {{\n  return (<main><h1>{page}</h1>{card}</main>)\n}}\n")
+        (self.project / "app.css").write_text(".a { transition: opacity 230ms ease-out }\n.b { transition: opacity 260ms ease }\n")
+        (self.project / "package.json").write_text('{"dependencies":{"react":"^19.0.0"}}')
+        found = json.loads(self.script("ui-ux", "component-reuse.mjs", ".", "--json"))
+        self.assertIn("Quotes.jsx", json.dumps(found["duplicates"]))
+        self.assertIn("230", self.script("craft-layer", "motion-tokens.mjs", "."))
+        # build.py drops a whole section that names a Claude path, so a guide can lose its rules without a word.
+        guide = (self.skill("ui-ux") / "references/component-api.md").read_text()
+        for heading in ("## When to extract", "Reuse or extend", "## Rules", "## Side by side"):
+            self.assertIn(heading, guide)
+
+    def test_branch_state_and_combination(self):
+        def git(*args):
+            return run("git", "-c", "user.name=t", "-c", "user.email=t@example.org", *args, cwd=self.project, env=self.env)
+        git("init", "-q", "-b", "main")
+        (self.project / ".gitignore").write_text("profile/\n")
+        git("add", ".gitignore")
+        git("commit", "-qm", "start")
+        for name in ("one", "two"):
+            git("switch", "-qc", name, "main")
+            (self.project / f"{name}.txt").write_text(name)
+            git("add", f"{name}.txt")
+            git("commit", "-qm", name)
+        self.env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.org",
+                        GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.org")
+        self.script("git-workflow", "combine-branches.sh", "--base", "main", "--into", "both", "one", "two")
+        self.assertTrue((self.project / "one.txt").is_file() and (self.project / "two.txt").is_file())
+        (self.project / "note.txt").write_text("left over")
+        self.assertIn("note.txt", self.script("git-workflow", "where-we-stand.sh", expected=1))
 
     def test_stack_runtime_probes_are_opt_in(self):
         launcher = self.project / "php"

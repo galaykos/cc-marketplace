@@ -1,6 +1,6 @@
 ---
 name: direct-interface
-description: "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior."
+description: "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior. Add ready motion effects or collect motion tokens."
 ---
 
 Start with the user's task, the information they must compare and the dominant action. Decide what
@@ -14,6 +14,11 @@ as clues. Record source, license and permitted use for assets.
 Give each motion a job. Reserve expensive 3D or scroll scenes for a moment where they explain
 something. Define the static first frame, cancellation and focus behavior, reduced-motion path and a
 low-power fallback. Dispose GPU resources and stop work offscreen.
+
+Before writing a reveal, counter, marquee, magnetic button, tilt, split heading, spring or view
+transition by hand, read `references/motion-kit.md`. `node "$S/scripts/motion-kit.mjs" list` names ten
+primitives the project can copy and own. `node "$S/scripts/motion-tokens.mjs" <project>` finds
+scattered durations and easings and proposes tokens. Show either plan before changing files.
 
 For implementation, adapt only relevant checks from `template/craft-gates/` to the project's own
 browser tests. Inspect their dependencies and configuration before use. Review real captures at
