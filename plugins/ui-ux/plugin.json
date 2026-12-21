@@ -6,7 +6,7 @@
     "name": "Ivan-WG",
     "email": "public@galayko.com"
   },
-  "description": "Build or audit a responsive interface, accessible interaction, design token system, shadcn theme or Tailwind migration.",
+  "description": "Build or audit a responsive interface, accessible interaction, design token system, shadcn theme or Tailwind migration. Find repeated markup and extract shared components.",
   "license": "MIT",
   "repository": "https://github.com/galaykos/cc-marketplace",
   "extensions": {
@@ -14,7 +14,7 @@
       "interface": {
         "displayName": "UI and UX",
         "shortDescription": "Build and audit interfaces",
-        "longDescription": "Build or audit a responsive interface, accessible interaction, design token system, shadcn theme or Tailwind migration.",
+        "longDescription": "Build or audit a responsive interface, accessible interaction, design token system, shadcn theme or Tailwind migration. Find repeated markup and extract shared components.",
         "developerName": "Ivan-WG",
         "category": "Productivity"
       }

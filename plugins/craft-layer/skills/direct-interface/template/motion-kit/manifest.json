@@ -1,0 +1,99 @@
+{
+  "primitives": {
+    "tokens": {
+      "summary": "the token readers alone (duration, seconds, easing, bezier, springConfig, tokensCss) for code that keeps its own animation",
+      "react": [],
+      "vue": []
+    },
+    "reveal": {
+      "summary": "enters an element when it scrolls into view; visible until the script runs, final state under reduced motion",
+      "react": [
+        "useReveal.ts"
+      ],
+      "vue": [
+        "vReveal.ts"
+      ]
+    },
+    "stagger": {
+      "summary": "brings a container's items in one after another on one observer, a token step apart, capped",
+      "react": [
+        "useStagger.ts"
+      ],
+      "vue": [
+        "vStagger.ts"
+      ]
+    },
+    "counter": {
+      "summary": "counts a number up in view with Intl.NumberFormat; no reflow, the final value announced once",
+      "react": [
+        "Counter.tsx"
+      ],
+      "vue": [
+        "Counter.ts"
+      ]
+    },
+    "marquee": {
+      "summary": "seamless loop with copies hidden from assistive tech, a visible pause control, static under reduced motion",
+      "react": [
+        "Marquee.tsx"
+      ],
+      "vue": [
+        "Marquee.ts"
+      ]
+    },
+    "magnetic": {
+      "summary": "pulls an element toward a nearby pointer on the one shared pointer loop; off on touch",
+      "react": [
+        "Magnetic.tsx"
+      ],
+      "vue": [
+        "vMagnetic.ts"
+      ]
+    },
+    "tilt": {
+      "summary": "bounded 3D tilt toward the pointer with an optional glare; off on touch",
+      "react": [
+        "Tilt.tsx"
+      ],
+      "vue": [
+        "vTilt.ts"
+      ]
+    },
+    "split-text": {
+      "summary": "word or character reveal that keeps the text whole for screen readers",
+      "react": [
+        "SplitText.tsx"
+      ],
+      "vue": [
+        "SplitText.ts"
+      ]
+    },
+    "view-transition": {
+      "summary": "view transitions with shared-element naming, queued updates and an instant fallback",
+      "react": [
+        "useViewTransition.ts"
+      ],
+      "vue": [
+        "useViewTransition.ts"
+      ]
+    },
+    "spring": {
+      "summary": "closed-form spring for any number, retargetable mid-flight, settle detection, CSS linear() export",
+      "react": [
+        "useSpring.ts"
+      ],
+      "vue": [
+        "useSpring.ts"
+      ]
+    },
+    "scroll-progress": {
+      "summary": "scroll- or view-linked animation: native timelines where supported, a passive listener elsewhere",
+      "react": [
+        "useScrollProgress.ts"
+      ],
+      "vue": [
+        "vScrollProgress.ts"
+      ]
+    }
+  }
+}

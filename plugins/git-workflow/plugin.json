@@ -6,7 +6,7 @@
     "name": "Ivan-WG",
     "email": "public@galayko.com"
   },
-  "description": "Prepare an isolated branch, check review feedback, finish a change or classify local branches with gone upstreams.",
+  "description": "Prepare an isolated branch, check review feedback, finish a change, say what is left before merging, combine several branches or classify local branches with gone upstreams.",
   "license": "MIT",
   "repository": "https://github.com/galaykos/cc-marketplace",
   "extensions": {
@@ -14,7 +14,7 @@
       "interface": {
         "displayName": "Git Workflow",
         "shortDescription": "Verify and finish a branch",
-        "longDescription": "Prepare an isolated branch, check review feedback, finish a change or classify local branches with gone upstreams.",
+        "longDescription": "Prepare an isolated branch, check review feedback, finish a change, say what is left before merging, combine several branches or classify local branches with gone upstreams.",
         "developerName": "Ivan-WG",
         "category": "Productivity"
       },

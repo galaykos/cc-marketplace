@@ -6,7 +6,7 @@
     "name": "Ivan-WG",
     "email": "public@galayko.com"
   },
-  "description": "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior.",
+  "description": "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior. Add ready motion effects or collect motion tokens.",
   "license": "MIT",
   "repository": "https://github.com/galaykos/cc-marketplace",
   "extensions": {
@@ -14,7 +14,7 @@
       "interface": {
         "displayName": "Craft Layer",
         "shortDescription": "Direct layout and motion",
-        "longDescription": "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior.",
+        "longDescription": "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior. Add ready motion effects or collect motion tokens.",
         "developerName": "Ivan-WG",
         "category": "Productivity"
       }

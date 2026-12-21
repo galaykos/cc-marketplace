@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion kit · craft-layer</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Ten motion primitives that honour reduced motion live, pause off screen and keep the page readable without JavaScript.">
+<style>
+  :root {
+    color-scheme: dark;
+    --motion-duration-fast: 150ms;
+    --motion-duration-base: 240ms;
+    --motion-duration-slow: 420ms;
+    --motion-duration-deliberate: 680ms;
+    --motion-ease-emphasized-out: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --motion-stagger: 45ms;
+
+    --bg: oklch(0.165 0.012 265);
+    --surface: oklch(0.205 0.014 265);
+    --surface-2: oklch(0.245 0.016 265);
+    --line: oklch(0.31 0.018 265);
+    --ink: oklch(0.965 0.004 265);
+    --ink-2: oklch(0.8 0.01 265);
+    --ink-3: oklch(0.7 0.014 265);
+    --accent: oklch(0.82 0.14 78);
+    --accent-ink: oklch(0.22 0.04 78);
+    --teal: oklch(0.78 0.1 195);
+    --rose: oklch(0.74 0.13 15);
+    --radius: 20px;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 400 16px/1.55 var(--sans);
+    background:
+      radial-gradient(60rem 40rem at 85% -10%, oklch(0.32 0.08 78 / 0.35), transparent 70%),
+      radial-gradient(50rem 36rem at -10% 20%, oklch(0.3 0.07 230 / 0.3), transparent 70%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  code, pre { font-family: var(--mono); font-size: 0.82rem; }
+
+  .progress {
+    position: fixed; inset: 0 0 auto; height: 3px; z-index: 10;
+    background: linear-gradient(90deg, var(--accent), var(--rose));
+    transform-origin: left center; scale: 0 1;
+  }
+  .notice {
+    margin: 1rem auto 0; max-width: 72rem; padding: 0.9rem 1.1rem; border-radius: 14px;
+    background: oklch(0.3 0.08 40 / 0.5); border: 1px solid oklch(0.6 0.12 40 / 0.6);
+  }
+
+  .hero { max-width: 72rem; margin: 0 auto; padding: clamp(4rem, 10vw, 8rem) 1.5rem 3rem; }
+  .eyebrow { margin: 0 0 1rem; color: var(--accent); font: 600 0.78rem/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+  .hero h1 {
+    margin: 0; max-width: 16ch; font-size: clamp(2.6rem, 7vw, 5.2rem); line-height: 0.98; letter-spacing: -0.035em; font-weight: 700;
+    text-wrap: balance;
+  }
+  .lede { max-width: 54ch; margin: 1.5rem 0 2rem; color: var(--ink-2); font-size: 1.15rem; }
+  .toolbar {
+    display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.3rem; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .toolbar > span { padding: 0 0.6rem 0 0.8rem; color: var(--ink-3); font-size: 0.85rem; }
+  .toolbar button {
+    border: 0; border-radius: 999px; padding: 0.5rem 0.95rem; font: 500 0.9rem/1 var(--sans);
+    color: var(--ink-2); background: transparent; cursor: pointer;
+  }
+  .toolbar button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .status { margin: 0.8rem 0 0; color: var(--ink-3); font-size: 0.85rem; }
+
+  main { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem 6rem; display: grid; gap: 1.25rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card {
+    display: flex; flex-direction: column; min-width: 0;
+    background: linear-gradient(180deg, var(--surface), oklch(0.19 0.013 265));
+    border: 1px solid var(--line); border-radius: var(--radius); overflow: clip;
+  }
+  .card.wide { grid-column: 1 / -1; }
+  .card > header { padding: 1.4rem 1.5rem 0; }
+  .card h2 { margin: 0; font: 600 1.15rem/1.2 var(--mono); letter-spacing: -0.01em; }
+  .card h2 + p { margin: 0.4rem 0 0; color: var(--ink-2); font-size: 0.95rem; max-width: 52ch; }
+  .stage { flex: 1; display: grid; place-items: center; gap: 1rem; padding: 1.75rem 1.5rem; min-height: 15rem; }
+  .card > footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.5rem; border-top: 1px solid var(--line); background: oklch(0.18 0.012 265); }
+  .card > footer code { color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+  .ghost {
+    flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.45rem 0.9rem;
+    background: var(--surface-2); color: var(--ink); font: 500 0.85rem/1 var(--sans); cursor: pointer;
+  }
+  .ghost:hover { border-color: var(--ink-3); }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; width: 100%; }
+  .tile {
+    aspect-ratio: 1; border-radius: 14px; display: grid; place-items: end start; padding: 0.75rem;
+    font: 500 0.8rem/1 var(--mono); color: var(--accent-ink);
+  }
+  .tile:nth-child(1) { background: linear-gradient(140deg, var(--accent), oklch(0.7 0.15 50)); }
+  .tile:nth-child(2) { background: linear-gradient(140deg, var(--teal), oklch(0.62 0.12 230)); }
+  .tile:nth-child(3) { background: linear-gradient(140deg, var(--rose), oklch(0.6 0.15 340)); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; list-style: none; margin: 0; padding: 0; }
+  .chips li { padding: 0.5rem 0.9rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 0.9rem; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; width: 100%; }
+  .stats div { display: grid; gap: 0.3rem; }
+  .stats strong { font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1; letter-spacing: -0.03em; font-weight: 700; }
+  .stats div > span { color: var(--ink-3); font-size: 0.85rem; }
+
+  .marquee-wrap { width: 100%; display: grid; gap: 0.9rem; justify-items: start; }
+  .marquee { width: 100%; display: flex; gap: 2.5rem; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  .marquee span { flex: none; font-size: clamp(1.4rem, 3.5vw, 2.2rem); font-weight: 700; letter-spacing: -0.03em; color: var(--ink-2); }
+  .marquee span:nth-child(3n + 1) { color: var(--accent); }
+
+  .cta {
+    border: 0; border-radius: 999px; padding: 1.05rem 1.7rem; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); font: 650 1.05rem/1 var(--sans);
+    box-shadow: 0 10px 40px -12px oklch(0.82 0.14 78 / 0.6);
+    transition: box-shadow var(--motion-duration-base) ease, background var(--motion-duration-base) ease;
+  }
+  .cta > span { display: inline-block; }
+  .cta[data-magnetic="active"] { background: oklch(0.86 0.14 78); box-shadow: 0 16px 50px -10px oklch(0.82 0.14 78 / 0.75); }
+
+  .tilt-card {
+    width: min(100%, 18rem); aspect-ratio: 4 / 5; border-radius: 22px; padding: 1.3rem; display: flex; flex-direction: column; justify-content: space-between;
+    background:
+      radial-gradient(120% 80% at 20% 10%, oklch(0.75 0.15 78 / 0.9), transparent 55%),
+      radial-gradient(90% 70% at 90% 90%, oklch(0.62 0.16 300 / 0.9), transparent 60%),
+      oklch(0.3 0.06 265);
+    border: 1px solid oklch(1 0 0 / 0.14); box-shadow: 0 30px 60px -30px oklch(0 0 0 / 0.8);
+  }
+  .tilt-card b { font: 700 1.6rem/1.05 var(--sans); letter-spacing: -0.03em; }
+  .tilt-card small { font: 500 0.75rem/1 var(--mono); color: oklch(1 0 0 / 0.8); }
+  .tilt-card[data-tilt="active"] { border-color: oklch(1 0 0 / 0.35); }
+
+  .split { width: 100%; display: grid; gap: 1rem; }
+  .split h3 { margin: 0; font-size: clamp(1.7rem, 4.6vw, 2.6rem); line-height: 1.05; letter-spacing: -0.03em; }
+  .split h3 + h3 { color: var(--accent); }
+
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; width: 100%; }
+  .swatch {
+    aspect-ratio: 4 / 3; border: 0; border-radius: 14px; cursor: pointer; padding: 0.6rem; display: grid; place-items: end start;
+    font: 600 0.78rem/1 var(--mono); color: oklch(0.15 0.02 265);
+  }
+  .detail { width: 100%; display: grid; grid-template-columns: minmax(8rem, 40%) 1fr; gap: 1.25rem; align-items: center; }
+  .detail .swatch { cursor: default; width: 100%; }
+  .detail h3 { margin: 0 0 0.4rem; font-size: 1.6rem; letter-spacing: -0.02em; }
+  .detail p { margin: 0 0 1rem; color: var(--ink-2); }
+  ::view-transition-group(*) { animation-duration: var(--motion-duration-slow); animation-timing-function: var(--motion-ease-emphasized-out); }
+
+  .spring { width: 100%; display: grid; gap: 1rem; }
+  .track {
+    position: relative; height: 3.5rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); cursor: pointer;
+  }
+  .dot { position: absolute; top: 50%; left: 0.5rem; width: 2.4rem; height: 2.4rem; margin-top: -1.2rem; border-radius: 50%; background: var(--accent); box-shadow: 0 6px 20px -6px oklch(0.82 0.14 78 / 0.8); }
+  .presets { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .presets button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .curves { width: 100%; height: auto; }
+  .curves text { fill: var(--ink-3); font: 500 10px var(--mono); }
+  .legend { display: flex; gap: 1rem; color: var(--ink-3); font: 500 0.78rem/1 var(--mono); }
+  .legend i { display: inline-block; width: 0.9rem; height: 3px; border-radius: 2px; margin-right: 0.4rem; vertical-align: middle; }
+
+  .meter { width: 100%; display: grid; gap: 0.6rem; }
+  .meter-bar { height: 0.75rem; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .meter-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--accent)); transform-origin: left center; scale: 0 1; }
+  .meter p { margin: 0; color: var(--ink-3); font-size: 0.85rem; }
+
+  .tokens { width: 100%; display: grid; gap: 0.55rem; }
+  .token { display: grid; grid-template-columns: 7.5rem 1fr 4rem; gap: 0.75rem; align-items: center; font: 500 0.8rem/1 var(--mono); color: var(--ink-2); }
+  .token .bar { height: 0.5rem; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--rose)); transform-origin: left center; }
+  .token output { text-align: end; color: var(--ink); }
+
+  footer.page { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem 4rem; color: var(--ink-3); font-size: 0.9rem; }
+
+  @media (max-width: 52rem) {
+    main { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 40rem) {
+    .stats, .tiles { grid-template-columns: 1fr 1fr; }
+    .swatches { grid-template-columns: repeat(2, 1fr); }
+    .detail { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="page-progress" aria-hidden="true"></div>
+<p class="notice" id="file-notice" hidden>
+  Browsers do not load ES modules from <code>file://</code>. Serve the kit folder and open <code>/demo/</code>:
+  <code>python3 -m http.server -d template/motion-kit 8000</code>, then <a href="http://localhost:8000/demo/">localhost:8000/demo/</a>.
+</p>
+
+<header class="hero">
+  <p class="eyebrow">craft-layer · motion kit</p>
+  <h1 id="hero-title">Motion that answers to the person watching it.</h1>
+  <p class="lede">Ten primitives, zero dependencies. Each one follows your motion tokens, honours reduced motion the moment it changes, pauses off screen, and leaves the page readable before JavaScript runs.</p>
+  <div class="toolbar" role="group" aria-label="Motion on this page">
+    <span>Motion</span>
+    <button type="button" data-pref="" aria-pressed="true">System</button>
+    <button type="button" data-pref="no-preference" aria-pressed="false">Full</button>
+    <button type="button" data-pref="reduce" aria-pressed="false">Reduced</button>
+  </div>
+  <p class="status" id="motion-status" role="status">Following the system setting.</p>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="h-reveal">
+    <header><h2 id="h-reveal">reveal</h2><p>Enters on scroll. Visible until the script confirms it can animate, so no-JS, print and prerender stay readable.</p></header>
+    <div class="stage">
+      <div class="tiles">
+        <div class="tile" data-demo-reveal='{"from":"below"}'>below</div>
+        <div class="tile" data-demo-reveal='{"from":"start","delay":80}'>start</div>
+        <div class="tile" data-demo-reveal='{"from":"none","scale":0.9,"delay":160}'>scale</div>
+      </div>
+    </div>
+    <footer><code>reveal(el, { from: 'below' })</code><button class="ghost" type="button" data-replay="reveal">Replay</button></footer>
+  </section>
+
+  <section class="card" aria-labelledby="h-stagger">
+    <header><h2 id="h-stagger">stagger</h2><p>Children in order on one observer, a token step apart, capped so a long list never waits on its tail.</p></header>
+    <div class="stage">
+      <ul class="chips" id="chips">
+        <li>tokens</li><li>springs</li><li>reduced motion</li><li>view transitions</li><li>pointer</li><li>scroll</li><li>Intl</li><li>WAAPI</li>
+      </ul>
+    </div>
+    <footer><code>stagger(list, { step: 45, max: 12 })</code><button class="ghost" type="button" data-replay="stagger">Replay</button></footer>
+  </section>
+
+  <section class="card wide" aria-labelledby="h-counter">
+    <header><h2 id="h-counter">counter</h2><p>Intl-formatted, sized to its widest value so nothing reflows. Screen readers hear the final number once, never the frames.</p></header>
+    <div class="stage">
+      <div class="stats">
+        <div><strong id="stat-teams">12,480</strong><span>teams onboarded</span></div>
+        <div><strong id="stat-volume">€1.2M</strong><span>processed this week</span></div>
+        <div><strong id="stat-uptime">99.98%</strong><span>uptime, trailing 90 days</span></div>
+      </div>
+    </div>
+    <footer><code>counter(el, { to: 1.2e6, format: { style: 'currency', currency: 'EUR', notation: 'compact' } })</code><button class="ghost" type="button" id="new-numbers">New numbers</button></footer>
+  </section>
+
+  <section class="card wide" aria-labelledby="h-marquee">
+    <header><h2 id="h-marquee">marquee</h2><p>A seamless loop with a visible pause (WCAG 2.2.2). Copies are hidden from screen readers and Tab; under reduced motion it stands still and scrolls sideways.</p></header>
+    <div class="stage">
+      <div class="marquee-wrap">
+        <div class="marquee" id="marquee">
+          <span>Northwind</span><span>Halcyon</span><span>Lumen</span><span>Fieldnote</span><span>Arbor</span><span>Kestrel</span><span>Meridian</span>
+        </div>
+        <button class="ghost" type="button" id="marquee-toggle">Pause motion</button>
+      </div>
+    </div>
+    <footer><code>marquee(el, { speed: 48, control: pauseButton })</code></footer>
+  </section>
+
+  <section class="card" aria-labelledby="h-magnetic">
+    <header><h2 id="h-magnetic">magnetic</h2><p>One shared pointer loop pulls it; it writes <code>translate</code> only. Off on touch and under reduced motion; keyboard focus gets the same emphasis.</p></header>
+    <div class="stage">
+      <button class="cta" type="button" id="cta"><span>Start a project</span></button>
+    </div>
+    <footer><code>magnetic(el, { strength: 0.3, label: 'span' })</code></footer>
+  </section>
+
+  <section class="card" aria-labelledby="h-tilt">
+    <header><h2 id="h-tilt">tilt</h2><p>Bounded 3D tilt toward the pointer with a soft glare, on the <code>rotate</code> and <code>scale</code> properties.</p></header>
+    <div class="stage">
+      <div class="tilt-card" id="tilt" tabindex="0"><small>FIG. 04</small><b>Depth without a library.</b></div>
+    </div>
+    <footer><code>tilt(el, { max: 8, glare: true })</code></footer>
+  </section>
+
+  <section class="card wide" aria-labelledby="h-split">
+    <header><h2 id="h-split">splitText</h2><p>A plain heading keeps its whole text as <code>aria-label</code>; every piece is <code>aria-hidden</code>. Under reduced motion nothing is split.</p></header>
+    <div class="stage">
+      <div class="split">
+        <h3 id="split-words">Words arrive one at a time, on a token step.</h3>
+        <h3 id="split-chars">Or letter by letter.</h3>
+      </div>
+    </div>
+    <footer><code>splitText(heading, { by: 'char' })</code><button class="ghost" type="button" data-replay="split">Replay</button></footer>
+  </section>
+
+  <section class="card wide" aria-labelledby="h-vt">
+    <header><h2 id="h-vt">startTransition</h2><p>A view transition with a shared element named only for the swap. No API, or reduced motion: the update lands at once.</p></header>
+    <div class="stage" id="vt-stage"></div>
+    <footer><code>startTransition(update, { shared: [{ name, from, to }] })</code></footer>
+  </section>
+
+  <section class="card wide" aria-labelledby="h-spring">
+    <header><h2 id="h-spring">animateSpring</h2><p>Closed-form spring physics for any number, retargetable mid-flight with its velocity kept. Click the track.</p></header>
+    <div class="stage">
+      <div class="spring">
+        <div class="presets" role="group" aria-label="Spring preset">
+          <button class="ghost" type="button" data-spring="gentle" aria-pressed="false">gentle</button>
+          <button class="ghost" type="button" data-spring="snappy" aria-pressed="true">snappy</button>
+          <button class="ghost" type="button" data-spring="bouncy" aria-pressed="false">bouncy</button>
+        </div>
+        <div class="track" id="track" role="slider" tabindex="0" aria-label="Spring target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="dot" id="dot"></div></div>
+        <svg class="curves" id="curves" viewBox="0 0 640 150" role="img" aria-label="Response of the three spring presets over 1.2 seconds"></svg>
+        <div class="legend"><span><i style="background:var(--teal)"></i>gentle</span><span><i style="background:var(--accent)"></i>snappy</span><span><i style="background:var(--rose)"></i>bouncy</span></div>
+      </div>
+    </div>
+    <footer><code>animateSpring(v =&gt; dot.style.translate = v + 'px', { spring: 'bouncy' }).set(320)</code></footer>
+  </section>
+
+  <section class="card" aria-labelledby="h-scroll">
+    <header><h2 id="h-scroll">scrollProgress</h2><p>Native scroll-driven animation where supported, a passive listener elsewhere. Reads scroll; never moves it. The bar at the top of this page is one.</p></header>
+    <div class="stage">
+      <div class="meter">
+        <div class="meter-bar"><div class="meter-fill" id="meter"></div></div>
+        <p id="meter-label">This card crossing the viewport: 0%</p>
+      </div>
+    </div>
+    <footer><code>scrollProgress(el, { timeline: 'view' })</code></footer>
+  </section>
+
+  <section class="card" aria-labelledby="h-tokens">
+    <header><h2 id="h-tokens">tokens</h2><p>Read from this page's <code>--motion-*</code> custom properties, kit defaults for the rest. Set yours and every primitive follows.</p></header>
+    <div class="stage"><div class="tokens" id="tokens"></div></div>
+    <footer><code>tokens().durations.slow</code></footer>
+  </section>
+</main>
+
+<footer class="page">Every primitive returns its cleanup. Source: <code>template/motion-kit/core/</code>, adapters in <code>react/</code> and <code>vue/</code>.</footer>
+
+<script>
+  if (location.protocol === 'file:') document.getElementById('file-notice').hidden = false;
+</script>
+<script type="module">
+  import {
+    reveal, stagger, counter, marquee, magnetic, tilt, splitText, startTransition, viewTransitionName,
+    animateSpring, solveSpring, springConfig, scrollProgress, tokens, setMotionPreference, onMotionChange,
+  } from '../core/index.js';
+
+  const $ = (s) => document.querySelector(s);
+  const cleanups = {};
+  const run = (name, init) => {
+    cleanups[name]?.();
+    cleanups[name] = init();
+  };
+  const all = (...fns) => () => fns.forEach((f) => f());
+
+  const status = $('#motion-status');
+  for (const b of document.querySelectorAll('[data-pref]')) {
+    b.addEventListener('click', () => {
+      setMotionPreference(b.dataset.pref || null);
+      for (const o of document.querySelectorAll('[data-pref]')) o.setAttribute('aria-pressed', String(o === b));
+    });
+  }
+  onMotionChange(({ reduced, finePointer }) => {
+    const source = document.documentElement.dataset.motion ? 'this page' : 'the system';
+    status.textContent = (reduced ? 'Reduced motion, set by ' : 'Full motion, set by ') + source + (finePointer ? '.' : '. Touch pointer: pointer effects are off.');
+  });
+
+  scrollProgress($('#page-progress'), { reduced: 'keep' });
+  splitText($('#hero-title'), { by: 'word', trigger: 'view', step: 60 });
+
+  const initReveal = () => all(...[...document.querySelectorAll('[data-demo-reveal]')].map((el) => reveal(el, JSON.parse(el.dataset.demoReveal))));
+  run('reveal', initReveal);
+  run('stagger', () => stagger($('#chips'), { step: 45 }));
+
+  const stats = [
+    counter($('#stat-teams'), { to: 12480 }),
+    counter($('#stat-volume'), { to: 1.2e6, locale: 'en', format: { style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1 } }),
+    counter($('#stat-uptime'), { to: 0.9998, locale: 'en', format: { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 } }),
+  ];
+  $('#new-numbers').addEventListener('click', () => {
+    stats[0].set(Math.round(8000 + Math.random() * 9000));
+    stats[1].set(Math.round((0.6 + Math.random() * 2.4) * 1e5) * 10);
+    stats[2].set(0.99 + Math.random() * 0.0099);
+  });
+
+  marquee($('#marquee'), { speed: 48, control: $('#marquee-toggle') });
+  magnetic($('#cta'), { strength: 0.3, label: 'span' });
+  tilt($('#tilt'), { max: 8, glare: true });
+
+  const initSplit = () => all(splitText($('#split-words'), { by: 'word' }), splitText($('#split-chars'), { by: 'char', step: 28 }));
+  run('split', initSplit);
+  for (const b of document.querySelectorAll('[data-replay]')) {
+    const name = b.dataset.replay;
+    const init = { reveal: initReveal, stagger: () => stagger($('#chips'), { step: 45 }), split: initSplit }[name];
+    b.addEventListener('click', () => run(name, init));
+  }
+
+  const swatches = [
+    { name: 'Amber', note: 'Accent fills and the primary action.', color: 'oklch(0.82 0.14 78)' },
+    { name: 'Lagoon', note: 'Charts, links in dense tables.', color: 'oklch(0.78 0.1 195)' },
+    { name: 'Coral', note: 'Destructive and urgent states.', color: 'oklch(0.74 0.13 15)' },
+    { name: 'Iris', note: 'Selection and focus in dark mode.', color: 'oklch(0.72 0.12 290)' },
+  ];
+  const stage = $('#vt-stage');
+  const swatchEl = (s, i, tag = 'button') => {
+    const el = document.createElement(tag);
+    el.className = 'swatch';
+    el.style.background = s.color;
+    el.textContent = s.name;
+    el.dataset.index = String(i);
+    if (tag === 'button') { el.type = 'button'; el.setAttribute('aria-label', 'Open ' + s.name); }
+    return el;
+  };
+  const showGrid = () => {
+    const grid = document.createElement('div');
+    grid.className = 'swatches';
+    swatches.forEach((s, i) => grid.append(swatchEl(s, i)));
+    stage.replaceChildren(grid);
+  };
+  const showDetail = (i) => {
+    const s = swatches[i];
+    const wrap = document.createElement('div');
+    wrap.className = 'detail';
+    const big = swatchEl(s, i, 'div');
+    const text = document.createElement('div');
+    const h = document.createElement('h3');
+    h.textContent = s.name;
+    const p = document.createElement('p');
+    p.textContent = s.note;
+    const back = document.createElement('button');
+    back.className = 'ghost';
+    back.type = 'button';
+    back.dataset.back = String(i);
+    back.textContent = 'Back to all four';
+    text.append(h, p, back);
+    wrap.append(big, text);
+    stage.replaceChildren(wrap);
+  };
+  stage.addEventListener('click', (e) => {
+    const open = e.target.closest('button.swatch');
+    const back = e.target.closest('[data-back]');
+    if (open) {
+      const i = Number(open.dataset.index);
+      const name = viewTransitionName('swatch', i);
+      startTransition(() => showDetail(i), { shared: [{ name, from: open, to: () => stage.querySelector('.detail .swatch') }] })
+        .updateCallbackDone.then(() => stage.querySelector('[data-back]').focus());
+    } else if (back) {
+      const i = Number(back.dataset.back);
+      const name = viewTransitionName('swatch', i);
+      startTransition(showGrid, { shared: [{ name, from: stage.querySelector('.detail .swatch'), to: () => stage.querySelector('.swatch[data-index="' + i + '"]') }] })
+        .updateCallbackDone.then(() => stage.querySelector('.swatch[data-index="' + i + '"]').focus());
+    }
+  });
+  showGrid();
+
+  const track = $('#track');
+  const dot = $('#dot');
+  let preset = 'snappy';
+  let springCtl = null;
+  const makeSpring = () => {
+    const from = springCtl?.value ?? 0;
+    springCtl?.();
+    springCtl = animateSpring((v) => { dot.style.translate = v.toFixed(2) + 'px 0'; }, { from, spring: preset, precision: 0.1 });
+  };
+  makeSpring();
+  const moveTo = (fraction) => {
+    const max = track.clientWidth - dot.offsetWidth - 16;
+    const f = Math.min(1, Math.max(0, fraction));
+    track.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+    springCtl.set(f * max);
+  };
+  track.addEventListener('click', (e) => {
+    const r = track.getBoundingClientRect();
+    moveTo((e.clientX - r.left - dot.offsetWidth / 2) / (r.width - dot.offsetWidth));
+  });
+  track.addEventListener('keydown', (e) => {
+    const now = Number(track.getAttribute('aria-valuenow')) / 100;
+    const step = { ArrowRight: 0.1, ArrowUp: 0.1, ArrowLeft: -0.1, ArrowDown: -0.1, Home: -1, End: 1 }[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    moveTo(now + step);
+  });
+  for (const b of document.querySelectorAll('[data-spring]')) {
+    b.addEventListener('click', () => {
+      preset = b.dataset.spring;
+      for (const o of document.querySelectorAll('[data-spring]')) o.setAttribute('aria-pressed', String(o === b));
+      makeSpring();
+    });
+  }
+  const svg = $('#curves');
+  const ns = 'http://www.w3.org/2000/svg';
+  const base = document.createElementNS(ns, 'line');
+  Object.entries({ x1: 0, x2: 640, y1: 40, y2: 40, stroke: 'oklch(0.4 0.02 265)', 'stroke-dasharray': '4 6' }).forEach(([k, v]) => base.setAttribute(k, v));
+  svg.append(base);
+  const label = document.createElementNS(ns, 'text');
+  label.setAttribute('x', '6');
+  label.setAttribute('y', '34');
+  label.textContent = 'target';
+  svg.append(label);
+  for (const [name, color] of [['gentle', 'var(--teal)'], ['snappy', 'var(--accent)'], ['bouncy', 'var(--rose)']]) {
+    const solve = solveSpring({ ...springConfig(name), from: 0, to: 1 });
+    const pts = [];
+    for (let i = 0; i <= 160; i++) pts.push((i * 4) + ',' + (140 - solve((i / 160) * 1.2).value * 100).toFixed(1));
+    const line = document.createElementNS(ns, 'polyline');
+    line.setAttribute('points', pts.join(' '));
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', color);
+    line.setAttribute('stroke-width', '2.5');
+    line.setAttribute('stroke-linecap', 'round');
+    svg.append(line);
+  }
+
+  const meterLabel = $('#meter-label');
+  scrollProgress($('#meter'), {
+    timeline: 'view',
+    reduced: 'keep',
+    onProgress: (p) => { meterLabel.textContent = 'This card crossing the viewport: ' + Math.round(p * 100) + '%'; },
+  });
+
+  const t = tokens();
+  const longest = Math.max(...Object.values(t.durations), 1);
+  const rows = Object.entries(t.durations).map(([name, ms]) => {
+    const row = document.createElement('div');
+    row.className = 'token';
+    const n = document.createElement('span');
+    n.textContent = name;
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.scale = Math.max(0.02, ms / longest) + ' 1';
+    const out = document.createElement('output');
+    out.textContent = ms + 'ms';
+    row.append(n, bar, out);
+    return row;
+  });
+  $('#tokens').replaceChildren(...rows);
+  stagger($('#tokens'), { from: 'start', distance: 12 });
+
+  document.documentElement.dataset.demoReady = 'true';
+</script>
+</body>
+</html>
