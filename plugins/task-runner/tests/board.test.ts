@@ -43,10 +43,12 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
     panes: new Set<string>(),
     isHidden: false,
     branch: 'feat/x',
+    hasTag: false,
     draft: '',
     toasts: 0,
     state: 'live',
     failures: 0,
+    hold: null as Promise<void> | null,
     opened: 0,
     fills: [] as string[],
     commands: [] as unknown[],
@@ -78,15 +80,21 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
         return { deny: 'timed out' }
       }
 
-      return said(world.disk.has(RUN) ? `run=${world.state}\nslug=clients-export\nbranch=feat/x\nowner=S1\nstart_sha=a1b2c3d\nindex=${INDEX.slice('/work/'.length)}\n` : 'run=none\n')
+      const out = said(world.disk.has(RUN) ? `run=${world.state}\nslug=clients-export\nbranch=feat/x\nowner=S1\nstart_sha=a1b2c3d\nindex=${INDEX.slice('/work/'.length)}\n` : 'run=none\n')
+      const hold = world.hold
+
+      world.hold = null
+
+      return hold === null ? out : hold.then(() => out)
     }
 
     if (script.endsWith('/scripts/card-status.sh')) {
       return said(listed(world.disk.get(e.argv[3] ?? '')?.text ?? ''))
     }
 
+    // As git: beside a tag named like the branch, --short prints heads/<branch>.
     if (e.argv.includes('symbolic-ref')) {
-      return said(`${world.branch}\n`)
+      return said(e.argv.includes('--short') ? `${world.hasTag ? 'heads/' : ''}${world.branch}\n` : `refs/heads/${world.branch}\n`)
     }
 
     return e.argv[0] === 'git' ? said('\n') : { deny: `unexpected command: ${e.argv.join(' ')}` }
@@ -283,6 +291,45 @@ describe('task board', () => {
     await world.clock.advance(1)
 
     expect(world.opened).toBe(1)
+  })
+
+  test('a turn end during a read reads again after it, so a run taken up meanwhile opens', async ($, on) => {
+    const world = seat(on)
+    let release = () => {}
+
+    world.put(INDEX, CARDS)
+    world.register()
+    world.state = 'idle'
+    await start($)
+    world.hold = new Promise<void>(resolve => {
+      release = resolve
+    })
+
+    const first = endTurn($)
+
+    await world.clock.advance(1)
+    expect(world.hold).toBeNull()
+    world.state = 'live'
+
+    const second = endTurn($)
+
+    release()
+    await Promise.all([first, second])
+    await world.clock.advance(1)
+
+    expect(world.opened).toBe(1)
+  })
+
+  test("a tag named like the branch does not hide this session's live run", async ($, on) => {
+    const world = seat(on)
+
+    world.put(INDEX, CARDS)
+    world.register()
+    world.hasTag = true
+    await start($)
+
+    expect(world.opened).toBe(1)
+    expect(await texts($)).toContain('1/4 done · 1 parked')
   })
 
   test('a failing run script keeps the run shown and is asked again, but not for ever', async ($, on) => {

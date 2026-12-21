@@ -5,7 +5,7 @@ import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
 import { cardsOf, programOf, runOf } from './board-core'
 import { boardView } from './board-view'
-import { countOutcome, gitLine, hostOf, isSupported, stateRoot, switchOn } from './cc-kit'
+import { countOutcome, hostOf, isSupported, stateRoot, switchOn } from './cc-kit'
 import type { Host } from './cc-kit'
 import type { BoardProgram, BoardRun, TaskBoard } from '../types'
 
@@ -19,6 +19,8 @@ const TICK_MS = 5_000
 
 const SCRIPT_TIMEOUT_MS = 5_000
 
+const GIT_TIMEOUT_MS = 2_000
+
 const TASKS = '.cc-artifacts/taskmaster/tasks'
 
 const PROGRAM = '.cc-artifacts/overseer/program.json'
@@ -29,11 +31,12 @@ const ACTIVE_RUN = '.cc-artifacts/task-runner/active-run.json'
 
 const MAX_RETRIES = 3
 
-// reading: the refresh under way, which a later caller joins, so a slow script is waited for and not started again.
+// reading: the read under way; queued: the one read after it, shared by every caller arriving meanwhile, so no caller
+// gets a read begun before it asked and no two run at once.
 // registered: active-run.json as last read, all a tick looks at while the pane is closed; null asks for a read. Its text,
 // not its mtime: a resume in a new session rewrites the owner and puts the old mtime back.
 // openedFor: the run the pane was last opened for unasked, so a pane the person closed stays closed.
-type Own = { reading: Promise<void> | null; isTicking: boolean; root: string; seen: string; registered: string | null; openedFor: string; failures: number }
+type Own = { reading: Promise<void> | null; queued: Promise<void> | null; isTicking: boolean; root: string; seen: string; registered: string | null; openedFor: string; failures: number }
 
 const mtime = (host: Host, path: string) => host.stat(path).then(stat => stat.mtimeMs, () => null)
 
@@ -61,8 +64,16 @@ async function newestIndex($: EngineInterface, host: Host, root: string): Promis
   return stamped.filter(set => set.at !== null).sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0] ?? null
 }
 
+// Not --short, which prints heads/<branch> beside a same-named tag; exit 1 is a detached head, as register-run.sh
+// records it, and an unknown branch never hides a run.
+async function branchOf(host: Host, root: string): Promise<string | null> {
+  const ref = await host.run(['git', '-C', root, 'symbolic-ref', '-q', 'HEAD'], { timeoutMs: GIT_TIMEOUT_MS }).catch(() => null)
+
+  return ref?.exitCode === 0 ? ref.stdout.trim().replace(/^refs\/heads\//, '') : ref?.exitCode === 1 ? 'HEAD' : null
+}
+
 async function readRun($: EngineInterface, host: Host, root: string, state: string): Promise<BoardRun | null> {
-  const registered = runOf(state, await gitLine(host, ['-C', root, 'symbolic-ref', '--short', '-q', 'HEAD']))
+  const registered = runOf(state, await branchOf(host, root))
 
   if (registered !== null && registered.index === '') {
     return { slug: registered.slug, indexPath: '', owner: registered.owner, cards: [] }
@@ -98,7 +109,19 @@ async function stampOf(host: Host, root: string, indexPath: string): Promise<str
 }
 
 function refresh($: EngineInterface, own: Own): Promise<void> {
-  own.reading ??= read($, own).finally(() => {
+  if (own.reading !== null) {
+    own.queued ??= own.reading
+      .catch(() => undefined)
+      .then(() => {
+        own.queued = null
+
+        return refresh($, own)
+      })
+
+    return own.queued
+  }
+
+  own.reading = read($, own).finally(() => {
     own.reading = null
   })
 
@@ -180,7 +203,7 @@ async function fillPrompt($: EngineInterface, text: string): Promise<void> {
 }
 
 export function register(on: On, options: PluginOptions) {
-  const own: Own = { reading: null, isTicking: false, root: '', seen: '', registered: null, openedFor: '', failures: 0 }
+  const own: Own = { reading: null, queued: null, isTicking: false, root: '', seen: '', registered: null, openedFor: '', failures: 0 }
 
   on('session.start', async ($, e, next) => {
     const r = await next(e)

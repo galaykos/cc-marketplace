@@ -131,7 +131,7 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "a1856e64c081d43834ef2042f4817eb51de71184cdd047ff10d8f7b826277c90",
+    "digest": "140f7b602cf3707732b2bc9464b883fd9b46dc84cbe0d434fd8e81b8cff18239",
     "reason": "The /task-board pane is a Claude hooks module; Codex has no place to draw it. The task-execution wording is not copied."
   },
   "taskmaster": {
