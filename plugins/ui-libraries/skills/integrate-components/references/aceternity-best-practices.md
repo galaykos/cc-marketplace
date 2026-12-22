@@ -4,7 +4,7 @@
   dependencies — follow the page, not a remembered pattern. Most components
   need the `motion` package (formerly `framer-motion`) and `cn()`; some need
   extra packages or Tailwind config additions listed on that page.
-- Manual installs must take EVERYTHING the page shows: the util, the config
+- Manual installs must take everything the page shows: the util, the config
   additions, the sibling sub-components. A half-pasted component compiles and
   then animates wrong.
 - The code lands in your repo and is owned from that moment: read it, adapt

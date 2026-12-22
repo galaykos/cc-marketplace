@@ -5,7 +5,7 @@ components and larger blocks built on the same foundations as shadcn/ui —
 the shadcn primitive base (Base UI default since mid-2026, Radix on legacy
 stacks), Tailwind v4, CSS-variable theming, `cn()` composition. Reach
 for it when the project already speaks shadcn and needs components or
-composed blocks beyond the shadcn base set; do NOT bolt it onto a Bootstrap
+composed blocks beyond the shadcn base set; do not bolt it onto a Bootstrap
 or plain-CSS project as a shortcut — it drags the whole shadcn stack with it.
 
 ## Install through the registry, not by hand-copying

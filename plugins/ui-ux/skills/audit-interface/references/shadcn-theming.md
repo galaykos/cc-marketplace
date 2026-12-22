@@ -53,7 +53,7 @@ detection rules, checked against the shadcn theming and Tailwind v4 docs.
 
 ## Applying the theme
 
-- Read the project's current `globals.css` FIRST; show the token diff and get a
+- Read the project's current `globals.css` first; show the token diff and get a
   yes before writing — never clobber a hand-tuned theme wholesale.
 - Emit the full `:root` + `.dark` blocks (v4: the file's own colour function —
   oklch unless it already holds `hsl(…)` — with the `@theme inline` mapping

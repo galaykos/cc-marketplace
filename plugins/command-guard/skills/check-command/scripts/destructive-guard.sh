@@ -30,7 +30,7 @@ cc_option() {
   return 0
 }
 
-GUARD_VERSION=0.13.1
+GUARD_VERSION=0.13.2
 
 # Quotes and backslashes go so a quoted evasion (artisan "migrate:fresh") meets the rule the plain form does.
 norm_cmd() {

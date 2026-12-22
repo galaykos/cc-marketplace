@@ -27,7 +27,7 @@ weight, collision, or inertia is the point.
 ## Accessibility
 
 - A draggable/throwable object is a pointer affordance — any content or action it gates
-  MUST also be reachable by keyboard and in the static fallback. Never make physics the
+  must also be reachable by keyboard and in the static fallback. Never make physics the
   only path to information.
 - Every drag needs a single-pointer, non-dragging route to the same outcome — a
   click/tap control, not just a tab stop (SC 2.5.7; `ui-ux:a11y-audit` owns it).

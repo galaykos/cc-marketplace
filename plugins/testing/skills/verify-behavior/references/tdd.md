@@ -48,7 +48,8 @@ when a task card's `Verify` line already fixes them. That is the plan — burn
 it down one cycle per line. Cases discovered mid-cycle are appended to the
 list, not folded into the current cycle; the test in front of you stays
 about one behavior. The list is done when it is empty and no behavior you
-would be embarrassed to lose is missing from the suite.
+would be embarrassed to lose is missing from the suite; then run the full
+suite once.
 
 ## Cycle size
 

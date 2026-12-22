@@ -69,8 +69,8 @@ for a single primary) silently corrupts expectations.
   duration. Fine for small tables, disastrous for a 500 GB ALTER.
 - **RSU** (rolling): the DDL runs node-by-node with the node desynced from
   replication — no cluster stall, but YOU guarantee the schema change is
-  backward-compatible with in-flight write-sets (the SKILL's expand→contract
-  discipline is mandatory, not advisory, under RSU).
+  backward-compatible with in-flight write-sets (the expand→contract discipline in
+  `sql-best-practices` is mandatory, not advisory, under RSU).
 - The SKILL's "schema changes need a strategy chosen, not defaulted" bullet means:
   name TOI or RSU in the migration plan, with the table size that justified it.
 

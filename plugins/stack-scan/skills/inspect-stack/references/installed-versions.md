@@ -1,6 +1,6 @@
 ## Reading the JS lockfile without drowning
 
-Do not dump thousands of transitive entries. Resolve versions ONLY for: direct
+Do not dump thousands of transitive entries. Resolve versions only for: direct
 dependencies, the frameworks/tools other plugins key on (react, vue, tailwind,
 vite, typescript), and anything the current task touches. `bun.lockb` is binary —
 prefer the textual `bun.lock`; if only the binary exists, use `bun pm ls` or
@@ -29,8 +29,8 @@ fall back to constraint + a "lock unreadable here" note.
 ## When to rescan
 
 The inventory is a snapshot: rescan after any lockfile-touching command, branch
-switch, or rebase — and always immediately before giving upgrade advice; stale
-inventory produces confidently wrong version pinning.
+switch, or rebase, and before upgrade advice when a manifest or lockfile may have
+changed since the last scan. Stale inventory produces confidently wrong version pinning.
 
 ## The report
 
@@ -46,8 +46,9 @@ One table, one row per layer, nothing speculative:
 | PkgMgr    | pnpm                | 9.x (packageManager)   | pnpm-lock.yaml present |
 ```
 
-Below the table: the flags section (next heading) and nothing else. The report is
-input for other work — advice pinning, upgrade planning — not an essay.
+Below the table: the flags section (next heading), then a one-line stack summary, and
+nothing else. The report is input for other work — advice pinning, upgrade planning —
+not an essay.
 
 ## Red flags to raise
 
