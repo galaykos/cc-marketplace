@@ -7,13 +7,10 @@ prose-fidelity-negation-per-word	scripts/lib/plugin-checks.sh	if sum(nn.values()
 skill-budget-byte-ceiling	scripts/lib/plugin-checks.sh	if [ "$bytes" -gt 16000 ]; then	if [ "$bytes" -gt 160000 ]; then	bash scripts/smoke/guard-tests.sh
 authoring-guard-write-unread	scripts/authoring-guard.sh	[ "$(wc -c < "$fn")" -lt "$(wc -c < "$fo")" ]	[ "$(wc -c < "$fn")" -gt "$(wc -c < "$fo")" ]	bash scripts/smoke/guard-tests.sh
 candor-naked-claim-passes	plugins/candor/hooks/gate.sh	else                          print "naked-claim" }')	else                          print "evidence" }')	bash plugins/candor/scripts/__tests__/gate.test.sh
-command-guard-force-push-asks	plugins/command-guard/hooks/destructive-guard.sh	deny\t git push( [^ ]+)* (--force	ask\t git push( [^ ]+)* (--force	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 secret-scanning-aws-akia	plugins/secret-scanning/hooks/patterns.tsv	(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}	(A3T[A-Z0-9]|ASIA|ABIA|ACCA)[0-9A-Z]{16}	bash plugins/secret-scanning/scripts/__tests__/scan-hook.test.sh
 ask-ledger-second-block	plugins/ask-ledger/hooks/gate.sh	if grep -qixF -- "$name" "$dir/asked" 2>/dev/null; then	if false; then	bash plugins/ask-ledger/scripts/__tests__/gate-hook.test.sh
 hook-footprint-stray-write	plugins/skill-router/hooks/route.sh	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0; : > "$cwd/STRAY-WRITE"	bash scripts/smoke/plugin-data-state-tests.sh
 agent-trigger-any-description	scripts/lib/plugin-checks.sh	grep -q '^description:.*\(Delegate when\|PROACTIVELY\|Spawned by\)' <<<"$fm"	grep -q '^description:.*' <<<"$fm"	bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh
-command-guard-steps-allowlist	plugins/command-guard/hooks/destructive-guard.sh	  docker_steps_ok "${WHOLE_RAW:-}"	  true	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-command-guard-tmpfs-sql-reach	plugins/command-guard/hooks/destructive-guard.sh	      ! [[ $lc =~ $TC_AWAY_RE ]] ;;	      true ;;	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 plugin-updater-nested-skip	plugins/plugin-updater/scripts/plugin_updates.py	and in_another_repo(folder):	and in_another_repo(folder) and False:	bash plugins/plugin-updater/scripts/__tests__/update-all.test.sh
 skill-router-subagent-reads-main	plugins/skill-router/hooks/route.sh	    [ "${#tps[@]}" -gt 0 ] || return 0	    [ -f "$session_id" ] && tps+=("$session_id"); [ "${#tps[@]}" -gt 0 ] || return 0	bash plugins/skill-router/scripts/__tests__/route.test.sh
 resilience-measure-first	plugins/resilience/commands/review.md	take the measurement each suspected finding names	take the measurement the findings name	bash plugins/resilience/scripts/__tests__/command-rules.test.sh
@@ -50,11 +47,6 @@ context-key-agent-exempt	scripts/lib/plugin-checks.sh	grep -qE 'agent_id|agent_t
 write-scan-agent-key	plugins/security/hooks/write-scan.sh	+ (if (.agent_id // "") != "" then "|" + .agent_id else "" end)	+ ""	bash plugins/security/scripts/__tests__/write-scan.test.sh
 combine-base-push	plugins/git-workflow/scripts/combine-branches.sh	git show-ref -q --verify "$up" || base_push=	true || base_push=	bash plugins/git-workflow/scripts/__tests__/combine-branches.test.sh
 guard-audit-quoted	plugins/devops/hooks/workflow-guard.sh	Full report: bash \\"${auditroot}/scripts/workflow-audit.sh\\".	Full report: bash ${auditroot}/scripts/workflow-audit.sh.	bash plugins/devops/scripts/__tests__/workflow-audit.test.sh
-cg-sql-by-path	plugins/command-guard/hooks/destructive-guard.sh	[[ $(command_words "$body" "$piped") =~ $SQL_RUN_RE ]]	[[ $(command_words "$body" "$piped") =~ $SQL_CLIENT_RE ]]	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-host-space	plugins/command-guard/hooks/destructive-guard.sh	host[[:space:]]*='	host='	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-docker-bound	plugins/command-guard/hooks/destructive-guard.sh	sleep 3 & s=$!	sleep 30 & s=$!	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-mcp-no-pass	plugins/command-guard/hooks/destructive-guard.sh	[ "${JUDGED_TOOL:-Bash}" = Bash ] || return 1	:	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-env-nocase	plugins/command-guard/hooks/destructive-guard.sh	  shopt -s nocasematch	  :	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 ui-check-subagent-check-rearms	plugins/ui-ux/hooks/ui-check.sh	      n = 0; cut = 0; lastb = $1	      n = 0; cut = 0; if ($2 == "m") lastb = $1	bash plugins/ui-ux/scripts/__tests__/ui-check.test.sh
 ui-check-subagent-script-name	plugins/ui-ux/hooks/ui-check.sh	(if $src != "m" then	(if false then	bash plugins/ui-ux/scripts/__tests__/ui-check.test.sh
 ui-check-heredoc-vite	plugins/ui-ux/hooks/ui-check.sh	Y) cc_strip_heredoc_bodies inert "$cmd" | grep -qiE	Y) printf "%s" "$cmd" | grep -qiE	bash plugins/ui-ux/scripts/__tests__/ui-check.test.sh
@@ -84,7 +76,6 @@ mk-tokens-kit-skip	plugins/craft-layer/scripts/motion-tokens.mjs	  if (KIT_SOURC
 reuse-headless-report	plugins/ui-ux/commands/reuse.md	`--apply`: report only.**	`--apply`: extract.**	bash plugins/ui-ux/scripts/__tests__/command-rules.test.sh
 route-prompt-bare-button	plugins/skill-router/hooks/route-prompt.sh	in '<create-pr-command>'*) exit 0	in '<create-pr-command-x>'*) exit 0	bash plugins/skill-router/scripts/__tests__/route-prompt-pins.test.sh
 scan-post-lane-fixture-path	plugins/secret-scanning/hooks/scan.sh	; file=$f		bash plugins/secret-scanning/scripts/__tests__/scan-hook.test.sh
-command-guard-exec-home	plugins/command-guard/hooks/destructive-guard.sh	    [[ $v =~ ^(HOME|PSQLRC)(=|$) ]] && return 1	    true	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 shared-blocks-human-prompt	scripts/lib/plugin-checks.sh	 human-prompt:cc_human_jq; do	; do	bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh
 boost-expand-root	plugins/task-runner/hooks/ultra-assess.sh	} 2>/dev/null | cc_boost_root	} 2>/dev/null	bash scripts/smoke/hook-guard-tests.sh
 ui-check-human-prompt	plugins/ui-ux/hooks/ui-check.sh	if ($u | human or typed) then "P"	if ($u | type == "object") then "P"	bash plugins/ui-ux/scripts/__tests__/ui-check.test.sh
@@ -159,26 +150,6 @@ reuse-inventory-top	plugins/ui-ux/scripts/component-reuse.mjs	const rows = inven
 build-inventory-cap	plugins/ui-ux/commands/build.md	<app root> --inventory --top 40`	<app root> --inventory`	bash plugins/ui-ux/scripts/__tests__/command-rules.test.sh
 ui-libraries-undo-no-copy	plugins/ui-libraries/hooks/package-command-guard.sh	[ -f "$1/$f" ] || continue\n      cp -p "$1/$f" "$bk/$f" || return 1	[ -f "$1/$f" ] || continue\n      : || return 1	bash plugins/ui-libraries/scripts/__tests__/package-command-guard.test.sh
 commit-scan-key-advice-dropped	plugins/secret-scanning/hooks/commit-scan.sh	if [ "$keys" -eq "$total" ]; then hint=$kfix; else hint="$hint $kfix"; fi	:	bash plugins/secret-scanning/scripts/__tests__/commit-scan.test.sh
-cg-session-rm	plugins/command-guard/hooks/destructive-guard.sh	is_env_secret "$w" && ! session_made "$c" &&	is_env_secret "$w" &&	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-branch-asked	plugins/command-guard/hooks/destructive-guard.sh	user_asked_branch_delete "$1" "$4" && continue	false && continue	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-session-failure-event	plugins/command-guard/hooks/destructive-guard.sh	case "$event" in PostToolUse|PostToolUseFailure)	case "$event" in PostToolUse)	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-session-append	plugins/command-guard/hooks/destructive-guard.sh	if ($i == ">" && $(i+1) != ">") print	if ($i == ">" && $(i+1) != ">" && $(i-1) != ">") print	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-session-birth	plugins/command-guard/hooks/destructive-guard.sh	[ "$b" -ge "$mark" ]	true	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-asked-clauses	plugins/command-guard/hooks/destructive-guard.sh	| splits(",|	| splits("XYZZY|	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-asked-takeback	plugins/command-guard/hooks/destructive-guard.sh	      | test("n[	      | "" | test("n[	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-asked-remote-word	plugins/command-guard/hooks/destructive-guard.sh	&& rw="$rw $w"	&& rw="$rw"	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-asked-flag-group	plugins/command-guard/hooks/destructive-guard.sh	-*) f=${w%%o*};	-*) ;; -XYZ) f=${w%%o*};	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-push-del-prefix	plugins/command-guard/hooks/destructive-guard.sh	      -d|--de|--del|--dele|--delet|--delete) del=1 ;;	      -d|--delete) del=1 ;;	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-asked-typed	plugins/command-guard/hooks/destructive-guard.sh	| if typed then cmd_args elif (lead | startswith("<")) then "" else utext end) as $m	| utext) as $m	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-command-guard-push-d-asks	plugins/command-guard/hooks/destructive-guard.sh	(--de(l(e(te?)?)?)?|-[a-ce-z]*d[a-z]*)( |$)	(--de(l(e(te?)?)?)?)( |$)	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-command-guard-asked-ide	plugins/command-guard/hooks/destructive-guard.sh	| ide_skip | select((human or typed) and .isSidechain != true)	| select((human or typed) and .isSidechain != true)	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-push-de-asks	plugins/command-guard/hooks/destructive-guard.sh	(--de(l(e(te?)?)?)?|	(--del(e(te?)?)?|	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-push-mirror-prefix	plugins/command-guard/hooks/destructive-guard.sh	--m(i(r(r(or?)?)?)?)?( |$)	--mirror( |$)	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-human-prompt-typed-lead	plugins/command-guard/hooks/destructive-guard.sh	and (lead | startswith("<command-message>") or startswith("<command-name>"))	and (utext | contains("<command-name>"))	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-human-prompt-typed-compact	plugins/command-guard/hooks/destructive-guard.sh	def typed: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)	def typed: .type == "user" and (.isMeta != true)	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-asked-markup-lead	plugins/command-guard/hooks/destructive-guard.sh	 elif (lead | startswith("<")) then ""		bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-asked-mask-branch	plugins/command-guard/hooks/destructive-guard.sh	+ ($b | esc) +	+ "(?!)" +	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-cg-asked-takeback-more	plugins/command-guard/hooks/destructive-guard.sh	|hold\\\\s+off|nevermind|stop)	)	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 ui-libraries-undo-workspace-root	plugins/ui-libraries/hooks/package-command-guard.sh	jq -e 'has("workspaces")' "$1/package.json"	jq -e 'has("no-such-key")' "$1/package.json"	bash plugins/ui-libraries/scripts/__tests__/package-command-guard.test.sh
 ui-libraries-undo-note-workspace	plugins/ui-libraries/hooks/package-command-guard.sh	ws_root "$asklock" && what=	false && what=	bash plugins/ui-libraries/scripts/__tests__/package-command-guard.test.sh
 combine-gh-host-filter	plugins/git-workflow/scripts/combine-branches.sh	gh auth token --hostname "$(lc "$1")" >/dev/null 2>&1	true	bash plugins/git-workflow/scripts/__tests__/combine-branches.test.sh

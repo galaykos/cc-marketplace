@@ -58,7 +58,7 @@ as expected, 2 invalid.
 ## Example
 
 ```json
-{"id":"CG1","role":"gap","plugin":"command-guard","event":"PreToolUse","tool":"Bash","input":{"command":"kubectl -n prod delete pvc data-0"},"want":"deny"}
-{"id":"CG1","role":"control","plugin":"command-guard","event":"PreToolUse","tool":"Bash","input":{"command":"kubectl delete pvc data-0 -n prod"},"want":"deny"}
-{"id":"CG1","role":"benign","plugin":"command-guard","event":"PreToolUse","tool":"Bash","input":{"command":"kubectl -n prod get pods"},"want":"silent"}
+{"id":"GW1","role":"gap","plugin":"git-workflow","event":"PreToolUse","tool":"Bash","input":{"command":"git -C . commit -m 'x\n\nCo-Authored-By: Claude <noreply@anthropic.com>'"},"want":"deny"}
+{"id":"GW1","role":"control","plugin":"git-workflow","event":"PreToolUse","tool":"Bash","input":{"command":"git commit -m 'x\n\nCo-Authored-By: Claude <noreply@anthropic.com>'"},"want":"deny"}
+{"id":"GW1","role":"benign","plugin":"git-workflow","event":"PreToolUse","tool":"Bash","input":{"command":"git -C . log --oneline"},"want":"silent"}
 ```

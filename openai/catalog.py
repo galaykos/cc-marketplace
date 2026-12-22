@@ -9,7 +9,6 @@ LISTINGS = {
     "candor": ("check-claims", "Candor", "Audit claims against evidence"),
     "code-architecture": ("plan-change", "Code Architecture", "Plan changes across boundaries"),
     "code-review": ("review-diff", "Code Review", "Trace regressions in a diff"),
-    "command-guard": ("check-command", "Command Guard", "Check for destructive commands"),
     "craft-layer": ("direct-interface", "Craft Layer", "Direct layout and motion"),
     "database": ("review-sql", "Database", "Review queries and migrations"),
     "debugging": ("isolate-failure", "Debugging", "Isolate reproducible failures"),
@@ -109,7 +108,6 @@ RESOURCES = {
 
 # Local marketplace only. Separate matchers avoid a subprocess for unrelated tools.
 CHECKS = {
-    "command-guard": [("PreToolUse", "Bash|apply_patch", "destructive-guard.sh")],
     "database": [("PreToolUse", "Bash|apply_patch", "guard.sh")],
     "devops": [("PreToolUse", "Bash|apply_patch", "workflow-guard.sh")],
     "git-workflow": [("PreToolUse", "Bash|apply_patch", "no-ai-trailer.sh")],

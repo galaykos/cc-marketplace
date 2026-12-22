@@ -26,8 +26,8 @@ entry) sits on disk unignored and would ride into the branch as `??` noise. Show
 rows it printed and ask via AskUserQuestion: "Add the managed block to .gitignore
 (Recommended)" runs `scratch-ignore.sh --apply` and stages `.gitignore`; "Leave it"
 continues. `.cc-artifacts/` holds what plugins write since 2026-11-14; the other rows
-are what older versions wrote. Rows marked `left to you` (the destructive-guard allow-list,
-and the brain/, design-system/ and research/ dirs older versions wrote) are per-project
+are what older versions wrote. Rows marked `left to you` (the brain/, design-system/ and
+research/ dirs older versions wrote) are per-project
 state the script never touches — name them in the report, decide nothing.
 
 Run the project's full check suite as the gate — a red suite stops here with

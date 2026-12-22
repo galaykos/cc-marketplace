@@ -254,7 +254,7 @@ releases were not recorded here and are not reconstructed.
   shared `cc_bash_write_targets` and `cc_bash_write_chunks` blocks are pasted verbatim.
 - **Boundary:** SQL fed to a SQL client is not scanned, whether the client writes no file
   (`psql <<EOF`, `mysql -e`) or its output is logged (`psql <<EOF > run.log`) — it stays
-  `command-guard`'s, the `yields_to` edge in `lane.tsv`, so one `psql` call never asks
+  `command-guard`'s, the `yields_to` edge in `lane.tsv`, so one `psql` call never asks <!-- removed-ok -->
   twice. A relative Bash target is joined to the payload `cwd` before the doc-surface and
   script-path tests, so it is classified as a Write of the same file would be.
 - **Not caught on Bash**, named in the hook header: interpreter writes (python `open()`,
@@ -322,7 +322,7 @@ releases were not recorded here and are not reconstructed.
 - **The README never named the off-switch.** `CC_DB_GUARD=off` shipped in 0.9.1 and was
   reachable only from the ask message. It is now in the README, with the
   documentation-surface exemption (`.md`, `.txt`, `taskmaster-docs/`) and the
-  `command-guard` boundary that `lane.tsv` already encoded.
+  `command-guard` boundary that `lane.tsv` already encoded. <!-- removed-ok -->
 
 ## 0.9.1
 

@@ -321,7 +321,7 @@ if [ -f "$DBG" ] && [ -f "$FT" ]; then
   [ -z "$out" ] && pass "the consult reminder yields the stuck moment to debugging" \
     || fail "the consult reminder yields the stuck moment" "both hooks still claim it: $out"
 
-  # The destructive branch is KEPT, deliberately. command-guard is PreToolUse and so
+  # The destructive branch is KEPT, deliberately. A permission rule
   # fires only once the model has already composed the call; this is the only signal
   # that reaches the user before the proposal exists. Its MESSAGE moved, not its
   # trigger — deleting the branch would have been the cheaper edit and the wrong one.

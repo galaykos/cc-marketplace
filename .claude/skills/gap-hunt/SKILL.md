@@ -47,7 +47,7 @@ what it did not read.
 | Lens | Reads | Looks for |
 |---|---|---|
 | open ledger | every review in `rationale/` and `.cc-artifacts/`, then the tree | proposed, never built, never declined |
-| guards | secret-scanning, command-guard, security, database, devops, git-workflow | an input class that falls through |
+| guards | secret-scanning, security, database, devops, git-workflow | an input class that falls through |
 | honesty and workflow | every other plugin's hooks and checker scripts | a clean verdict over unread input, a wrong refusal |
 
 **3. Rewrite every candidate as probes.** One JSONL file per plugin, format in

@@ -53,7 +53,7 @@ introduces data loss or a lock hazard:
 | everything else in `sql-best-practices` | expand→migrate→contract ordering, index choice, pool sizing, rollback notes | **agent-graded** — a reviewer applies them; no script does |
 
 It notes, never asks or denies: writing a file runs no SQL, down-migrations legitimately drop,
-and command-guard judges the statement when it runs. It fails open on any error.
+and your permission rules or auto mode judge the statement when it runs. It fails open on any error.
 `CC_DB_GUARD=off` disables it for the session, and the note says so. A migration's rollback method — `function down(` in a PHP file under `migrations/`
 (Laravel, Doctrine), `def down` under `db/migrate/` (Rails), `def downgrade(` (Alembic), each
 from its opener line to the next method — may drop what the migration creates
@@ -83,8 +83,8 @@ project's `taskmaster-docs/` too)
 exit early, because a card that quotes a migration executes nothing. Until 0.13.0 the
 guard asked, and with no interactive prompt to answer (`claude -p`, a headless agent, a
 `dontAsk` session) an `ask` is **auto-denied**: one quoted migration failed the turn. A statement run at a shell with no file written (`psql <<EOF`, `mysql -e`), or
-fed to a SQL client whose output is logged (`psql <<EOF > run.log`), stays
-`command-guard`'s territory, which is the `yields_to` edge in `lane.tsv`. On
+fed to a SQL client whose output is logged (`psql <<EOF > run.log`), is
+not read here; permission rules and auto mode cover it. On
 Bash, only a heredoc body or echo/printf text whose pipeline writes a file is read;
 interpreter writes (python `open()`, php `file_put_contents`), `cp`/`mv`/`install`
 of a file already holding the statement, `{ …; } > f` groups, a path held in a

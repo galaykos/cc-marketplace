@@ -299,7 +299,7 @@ releases were not recorded here and are not reconstructed.
   26 zeros passes, `AKIA` plus sixteen zeros denies. Both README and skill now say a
   provider-shaped fixture needs a word, and the deny reason already only offered words.
   (Found by the guard denying the edit that spelled the denying value out — the same
-  mention-versus-write blindness `command-guard` documents. The examples here are
+  mention-versus-write blindness `command-guard` documents. The examples here are <!-- removed-ok -->
   described, not spelled, the way `hooks/scan.sh`'s own header handles its Stripe case.)
 - **`unicode-scan` was undocumented in the README.** 0.6.0 added a second hook — a
   PostToolUse warning for invisible and bidirectional characters in any file the session

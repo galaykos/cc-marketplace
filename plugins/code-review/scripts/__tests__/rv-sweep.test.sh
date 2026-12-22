@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # rv-sweep.test.sh — runs the rv/ sweep line commands/review.md has the review run before it writes a patch, in scratch dirs: its own
 #   diff-*.patch and arch-*.md files 14 days old go, younger ones, other names, symlinks and a symlinked rv/ stay, no rv/ exits 0, run from a subdirectory it clears the root's rv/, outside a work tree it removes nothing and fails.
-#   Also feeds the line to command-guard's destructive-guard when that plugin sits beside this one: it must not ask. Misses whether a
+#   Misses whether a
 #   review session runs the line at all (agent-graded) and clocks or filesystems that report odd mtimes.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/scripts/__tests__/rv-sweep.test.sh
 set -u
@@ -69,22 +69,6 @@ printf 'x\n' > "$og/.cc-artifacts/code-review/rv/arch-1212121.md"; aged 720 "$og
 out=$(sweep_in "$og"); rc=$?
 [ "$rc" -ne 0 ] && [ -f "$og/.cc-artifacts/code-review/rv/arch-1212121.md" ] && case "$out" in *'not a git repository'*) true ;; *) false ;; esac \
   && ok "outside a work tree the sweep fails with git's error and removes nothing" || bad "outside a work tree the sweep fails with git's error and removes nothing" "rc=$rc out=$out"
-
-dg="$(cd "$(dirname "$0")/../../.." && pwd)/command-guard/hooks/destructive-guard.sh"
-if [ -f "$dg" ] && command -v jq >/dev/null 2>&1; then
-  g="$T/guarded"; mkdir -p "$g/.cc-artifacts/code-review/rv"; (cd "$g" && git init -q)
-  printf 'x\n' > "$g/.cc-artifacts/code-review/rv/arch-8888888.md"
-  guard() { jq -cn --arg c "$1" --arg d "$g" '{session_id:"rv",transcript_path:"/nowhere/rv.jsonl",cwd:$d,tool_name:"Bash",tool_input:{command:$c}}' \
-    | env -u CLAUDE_DESTRUCTIVE_GUARD -u CLAUDE_PLUGIN_OPTION_CLAUDE_DESTRUCTIVE_GUARD bash "$dg" 2>/dev/null; }
-  out=$(guard "${sweep/-exec rm -f -- \{\} +/-delete}")
-  case "$out" in *permissionDecision*) ok "control: the guard asks about the same sweep written with -delete" ;;
-    *) bad "control: the guard asks about the same sweep written with -delete" "${out:-<silent>}" ;; esac
-  out=$(guard "$sweep")
-  case "$out" in *permissionDecision*) bad "command-guard's destructive-guard lets the sweep run unasked" "$out" ;;
-    *) ok "command-guard's destructive-guard lets the sweep run unasked" ;; esac
-else
-  echo "skip: command-guard's destructive-guard.sh or jq is absent, so the guard case did not run"
-fi
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

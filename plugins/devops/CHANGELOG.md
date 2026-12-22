@@ -170,7 +170,7 @@ Consumer-facing changes only. Newest first.
   `scripts/__tests__/workflow-audit.test.sh`.
 - `README.md`: the composite scope, and a **Running headless / in CI** note — this
   plugin's guard only ever denies, so it is headless-safe; the `ask` tiers belong to
-  `command-guard` and `database`. Standing: recorded.
+  `command-guard` and `database`. Standing: recorded. <!-- removed-ok -->
 
 ### Changed
 - `lane.tsv` now declares the `devops-practices` skill (build phase, `cicd-and-deploy-idioms`); it was the plugin's headline skill and the only one with no lane row.

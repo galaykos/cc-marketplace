@@ -66,7 +66,6 @@ Done when: <a test, a command, or a page that shows it works>.
 | A third-party API | `/api-design:check` | Checks that current official docs back the integration before code is written. |
 | Database | Edit the migration, then `/code-review:review <path>` | The review loads the SQL rules, plus MariaDB rules when that engine is detected. |
 | Security | `/security:review` | Injection, XSS, CSRF, IDOR and secrets on a diff or path. `/secret-scanning:scan` sweeps for committed secrets. Before code exists, ask to "threat-model this feature". |
-| What a shell command would do | `/command-guard:check "<command>"` | Classifies a command without running it. `--settings` checks your Claude Code settings for risky entries. |
 | Tests | Ask for the change "test-first" | testing's `tdd` skill: red, green, refactor. The test rubric also runs inside `/code-review:review`. |
 | Flaky tests | `/testing:flake-hunt` | Repeated runs in fixed and random order, sorted into order-dependent, non-deterministic or broken. |
 | Performance | `/resilience:review --concern performance` | Hotspots and cache correctness. A finding without a number is marked suspected; the fix step measures before and after. Other concerns: `failure`, `errors`, `concurrency`, `observability`, `events`. |
@@ -549,15 +548,13 @@ without showing a diff. In an empty repo, name the stack:
 Hooks run on events: a prompt, a file write, a shell command, the end of a turn. These are the
 ones a user will notice. Each switch is an environment variable: set it in the shell before
 starting Claude Code, or in the `env` block of the project or user `settings.json`. Most also
-have an option under `/config`. A command string cannot set one, so
-`CLAUDE_DESTRUCTIVE_GUARD=off php artisan migrate:fresh` does not work. `CC_REMIND=off` mutes
+have an option under `/config`. Putting one in front of a
+single command does not work. `CC_REMIND=off` mutes
 every reminder hook in the marketplace at once. The full list is the "Turning things off"
 table in `README.md`.
 
 | Plugin | What it stops or says | Off switch |
 |---|---|---|
-| command-guard | Blocks commands that destroy data for good (`migrate:fresh`, `DROP DATABASE`, `docker compose down -v`, `git push --force`). Asks before production-facing ones, or a loss git cannot restore. | `CLAUDE_DESTRUCTIVE_GUARD=off`. `deny-only` keeps the blocks and drops the asks; `ask` turns the blocks into asks |
-| command-guard | Asks before Claude edits its own settings, hooks or strictness file. | `CC_CONFIG_GUARD=off` |
 | secret-scanning | Refuses a file write, or a shell heredoc or `echo` into a file, that carries a high-confidence secret. Warns afterwards when a script run put one on disk. | `CC_SECRET_SCAN=off` |
 | secret-scanning | Refuses a commit or push whose added lines hold a secret. | `CC_SECRET_COMMIT_SCAN=off` |
 | secret-scanning | Marks a secret typed or pasted into the prompt box and asks before sending it (Claude Code 2.1.291 or newer). | `CC_SECRET_PROMPT=off` |
@@ -589,21 +586,15 @@ table in `README.md`.
 
 Almost every guard fails open, so a broken install is as quiet as a clean one. `/skill-doctor`
 and the read-only checks in `README.md`, "Is any of this actually working?", tell the two apart.
-Two guards fail closed: command-guard blocks the call when its script cannot start or times out
-(Claude Code 2.1.295 or newer), and secret-scanning refuses the writes it scans when its pattern
+One guard fails closed: secret-scanning refuses the writes it scans when its pattern
 file is missing or broken. Turning a guard off is not a fix.
 
 **When nobody is there to answer**, as with `claude -p` or a headless agent, an ask counts as a
-refusal. For those runs, keep the blocks and drop the asks in the project's
-`.claude/settings.json`:
+refusal.
 
-```json
-{ "env": { "CLAUDE_DESTRUCTIVE_GUARD": "deny-only" } }
-```
-
-To let one safe command through for good, add a pattern to `.claude/destructive-guard-allow`, one
-per line, such as `^php artisan migrate:fresh --env=testing$`. Claude cannot write that file, so
-edit it yourself.
+**Destructive shell commands** are not a plugin's job here. Auto mode blocks most of them, and
+`README.md`, "Block destructive commands in your settings", has the deny rules to paste for the ones
+that must never run.
 
 ## Habits that work
 

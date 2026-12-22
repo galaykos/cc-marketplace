@@ -466,25 +466,16 @@ class PortTest(unittest.TestCase):
 
     def test_shell_decisions(self):
         for name, command in [
-            ("command-guard", "php artisan migrate:fresh"),
             ("git-workflow", "git commit -m 'Co-Authored-By: Codex <bot@example.org>'"),
             ("ui-libraries", "npx astryx init"),
             ("ui-libraries", "./bin/npx astryx init"),
             ("ui-libraries", "env /usr/bin/npm exec astryx init"),
-            ("command-guard", "./bin/terraform apply -auto-approve"),
-            ("command-guard", "/usr/bin/terraform destroy"),
             ("stack-scan", "npx skills add o/r --global"),
             ("stack-scan", "npm audit fix --force"),
         ]:
             with self.subTest(name=name, command=command):
                 self.assertEqual(self.hook(name, command)[0]["permissionDecision"], "deny")
                 self.assertFalse(self.hook(name, "git status"))
-        self.assertIn("DENY", self.script("command-guard", "destructive-guard.sh",
-                                          "--check", "php artisan migrate:fresh", expected=2))
-
-        self.assertIn("ASK", self.script("command-guard", "destructive-guard.sh",
-                                         "--check", "./bin/terraform apply -auto-approve", expected=1))
-        self.assertFalse(self.hook("command-guard", "echo ./bin/terraform apply -auto-approve"))
         self.assertFalse(self.hook("ui-libraries", "echo ./bin/npx astryx init"))
 
     def test_native_directory_guard(self):

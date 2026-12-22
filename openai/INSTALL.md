@@ -9,7 +9,7 @@ the folder **containing** `cc-openai`. No build or source checkout is required.
 
 Open your target Git project in Codex and review its trust prompt. Codex only
 loads project settings in trusted checkouts. Set `APP` to the project path,
-preview the selection, then install all 28 plugins.
+preview the selection, then install all 27 plugins.
 
 ```sh
 APP=/absolute/path/to/your-project

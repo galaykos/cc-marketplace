@@ -115,7 +115,7 @@ unbounded `scripts/pick.sh` TTY picker. `--all` restores exhaustive paging.
 
 **After installing.** Nothing installed during a run is active in that session until
 you run `/reload-plugins` (or restart Claude Code); the summary says so and names the
-hooks a `--yes` run installed that can stop work (`secret-scanning`, `command-guard`,
+hooks a `--yes` run installed that can stop work (`secret-scanning`,
 `candor`'s Stop gate).
 
 **Per project, not per machine.** `--sync` is the mode for a machine that installed

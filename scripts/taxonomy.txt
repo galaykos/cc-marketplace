@@ -15,7 +15,6 @@ docs
 process
 pipeline
 hooks
-governance
 product
 tooling
 research

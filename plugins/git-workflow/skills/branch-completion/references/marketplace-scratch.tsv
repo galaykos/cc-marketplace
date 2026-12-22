@@ -26,7 +26,6 @@
 __design-kit__/	design-kit	cleaned	project	design-kit/scripts/codebase-scaffold.sh § MARK — scratch entry on the project's dev server; codebase-cleanup.sh removes it after the pick
 .playwright-mcp/	overseer	scratch	project	overseer/skills/overseer/references/acceptance.md:93 — the Playwright MCP's capture dir under the session cwd
 .claude/worktrees/	git-workflow	scratch	project	git-workflow/skills/worktree-isolation/SKILL.md:40 — where EnterWorktree puts feature worktrees; a checkout inside a checkout must never be committed
-.claude/destructive-guard-allow	command-guard	state	project	command-guard/hooks/destructive-guard.sh § ALLOW_BASENAME — the project's allow-list of regexes; a config the team maintains
 .design-kit/	design-kit	scratch	project	legacy — design-kit/scripts/dk.sh § DK before 2026-11-14: decks, boards, artifacts, previews, exports, workshop.json, usage.jsonl, decisions.jsonl, .cache/; now .cc-artifacts/design-kit/
 taskmaster-docs/	taskmaster, ui-ux	scratch	project	legacy — before 2026-11-14: taskmaster specs, cards, questionnaires and mockups (and craft-layer's craft/ run records); ui-ux's theme mockups behind a .gitignore holding *; now .cc-artifacts/taskmaster/
 .craft-layer/	craft-layer	scratch	project	legacy — craft-layer before 2026-11-14: run-log.md, waivers.json, preserve.json, shots/, created with a .gitignore holding *; now .cc-artifacts/craft-layer/, its gates still read the old run log and waivers while the new ones are absent
@@ -54,4 +53,3 @@ research/	ultra-deep-research	state	project	legacy — ultra-deep-research befor
 ~/.claude/hindsight/	hindsight	state	home	hindsight/hooks/collect.sh § dir, hindsight/hooks/skill-use.sh § dir — <slug>/ledger.jsonl, skills.jsonl; read by hindsight/scripts/select.sh § H and scripts/turn-cost.sh § invoked
 ~/.claude/comment-discipline/	code-review	state	home	code-review/hooks/density.sh § ledger, code-review/hooks/verbosity.sh § ledger — density- and verbosity-ledger.jsonl; read by nothing automatically, kept to revisit the thresholds
 ~/.claude/terse-mode	candor	state	home	candor/hooks/mode.sh § write_level via /candor:level — the brevity level, at ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/terse-mode; read by candor/hooks/mode.sh § terse-mode and candor/hooks/activate.sh § terse-mode
-~/.claude/destructive-guard-allow	command-guard	state	home	written by the user — the per-user allow-list of regexes; read by command-guard/hooks/destructive-guard.sh § allow_listed

@@ -182,7 +182,7 @@ jobs:
       # authoring harness, run by hand.
 
   # Every row of scripts/gate-mutations.tsv plants one named defect in a scratch copy and must turn its harness red.
-  # Twelve shards (every twelfth row each): ~180 rows, a destructive-guard run is ~3 min on a runner; the runner self-test runs once.
+  # Twelve shards (every twelfth row each): one row is one harness run; the runner self-test runs once.
   gate-mutations:
     runs-on: ubuntu-latest
     timeout-minutes: 45

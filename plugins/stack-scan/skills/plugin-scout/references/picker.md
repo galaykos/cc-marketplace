@@ -25,8 +25,8 @@ deep.
    signal-backed rows come first, 4 options per question (evidence cited in each
    option's description), in at most two questions. The tier-2 core is then ONE
    question whose options are its job groups (`references/any-core.md`): each option
-   is labelled with the group and lists its rows by number and name ("Safety hooks —
-   #11 secret-scanning, #12 command-guard"), and picking it installs every
+   is labelled with the group and lists its rows by number and name ("Git & planning —
+   #7 git-workflow, #8 code-architecture"), and picking it installs every
    not-installed row in the group. A group whose rows are all installed is not an
    option; a partly installed group lists only the rest. Dropping one row from a
    picked group goes through Other ("all but 13"). Never ask a 3-option question
@@ -66,10 +66,10 @@ TIER 1 — earned by a signal in this repo
    1  laravel   composer.json — laravel/framework ^11
    2  web-dev   package.json — vite ^5 + vite.config.ts
    3  devops    docker-compose.yml
-TIER 2 — any-project core (10)
+TIER 2 — any-project core (9)
    4  code-review ✓  5  debugging  6  testing  7  git-workflow
-   8  code-architecture  9  secret-scanning  10 command-guard
-  11  candor  12 hindsight  13 skill-router
+   8  code-architecture  9  secret-scanning
+  10  candor  11 hindsight  12 skill-router
 TIER 3 — no signal in this repo
   worth a look here:  14 brain  15 approaches
   quality/review:     16 resilience  17 security  18 api-design

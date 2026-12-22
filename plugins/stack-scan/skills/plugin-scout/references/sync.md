@@ -55,7 +55,7 @@ user scope is emptied, and only a per-scope read can tell.
    only success; a failure does not abort the rest. Summary: installed n, removed r,
    failed m. Under `--persist`, run `references/flags.md`'s `--persist` verify step for
    what installed. Then the `/reload-plugins` line, naming the hooks a core install adds
-   (`secret-scanning` and `command-guard` deny writes and commands; `candor`'s Stop gate
+   (`secret-scanning` denies writes and commits; `candor`'s Stop gate
    can refuse a final message).
 7. **Off-ramp** — an `offramp` row means user scope still enables N of this marketplace's
    plugins in every project. Print its command, and never run it: it is machine-wide,

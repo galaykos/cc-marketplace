@@ -10,10 +10,6 @@
 244 plugins/code-review/scripts/__tests__/detect-analyzers.test.sh
 19 plugins/code-review/scripts/__tests__/elision-guard.test.sh
 6 plugins/code-review/scripts/__tests__/review-debt.test.sh
-11 plugins/command-guard/scripts/__tests__/config-guard.test.sh
-9 plugins/command-guard/scripts/__tests__/destructive-guard-pins.test.sh
-150 plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
-3 plugins/command-guard/scripts/__tests__/settings-lint.test.sh
 7 plugins/craft-layer/scripts/__tests__/craft-gates.test.sh
 4 plugins/craft-layer/scripts/__tests__/technique-fingerprint.test.sh
 10 plugins/database/scripts/__tests__/guard.test.sh

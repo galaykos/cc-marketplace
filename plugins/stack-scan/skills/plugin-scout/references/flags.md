@@ -56,9 +56,9 @@ before any install happens.
 - Hooks note: plugins installed via `--yes` may ship hooks (SessionStart,
   UserPromptSubmit, PreToolUse) that activate once installed. The core set makes
   this certain, not merely likely — `secret-scanning` blocks writes containing
-  secrets, `command-guard` denies destructive commands and `candor`'s Stop gate
-  refuses a final message it can disprove — so the summary line must name all
-  three by name. The user did not see a picker for these.
+  secrets and `candor`'s Stop gate
+  refuses a final message it can disprove — so the summary line must name
+  both by name. The user did not see a picker for these.
 
 ## `--full`
 
@@ -104,7 +104,7 @@ rule and the typed-token rule; this section does not restate them.
     in the file (Stop, UserPromptSubmit, PreToolUse, PostToolUse, SessionStart,
     SessionEnd, …), never a fixed list — read from each plugin's
     `hooks/hooks.json` at run time (most leaves ship one; recount from the installed
-    set, never quote a number). `secret-scanning`, `command-guard` and `candor`'s Stop gate
+    set, never quote a number). `secret-scanning` and `candor`'s Stop gate
     are always named, as under `--yes`: the user did not see a picker for them.
   - `MCP servers added:` each server from a plugin's `.mcp.json`, marked local or
     remote with its URL. No plugin in this marketplace ships one today, so the line is

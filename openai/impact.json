@@ -44,11 +44,6 @@
     "digest": "92d0687dc2a1dfea67d443c782e47a3b1afeb467976f42d49c9146a73f0e9126",
     "reason": "How /code-review:review shares work with the host built-in, agent effort pins and reference notes for Claude paths."
   },
-  "command-guard": {
-    "decision": "shared",
-    "digest": "be2ad9b5e7a67089cdd601cda5ec05349359256656c3217be04012155bc0e945",
-    "reason": "GUARD_VERSION moves to 0.13.2 with the plugin; no rule changed. The reference note is Claude-only."
-  },
   "craft-layer": {
     "decision": "claude-only",
     "digest": "999acfe82da36ded534b873e9fca3235845df81e392e737a893f21d3d7a8ca54",

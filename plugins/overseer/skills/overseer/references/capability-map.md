@@ -29,7 +29,7 @@ hand-dispatches work an installed plugin owns. Standing: agent-graded.
 | verify | `testing`, `code-architecture` (work-verification, drift-review), `task-runner` (behavioral-gate) | official `playwright` (not a marketplace plugin — the scan never lists it as installable), `claude-in-chrome` MCP | run the suite yourself; browser via Playwright MCP, Chrome MCP, or `npx playwright` — see acceptance.md |
 | review | `code-review` (the fan-in; loads the laravel, web-dev, database and ui-ux skills the diff touches — their own review commands were retired 2026-09-14), `ui-ux` (audit), `security`, `resilience` (`--concern`), `api-design` | — | one read-only reviewer subagent with the diff, `path:line — severity — problem — fix` |
 | ship | `git-workflow` (`/git-workflow:finish`, skills `branch-completion`, `worktree-isolation`) | official `commit-commands` | offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); headless: keep and print the command |
-| guard | `command-guard`, `secret-scanning`, `candor` | — | none — say in the charter that no destructive-command guard is active |
+| guard | `secret-scanning`, `candor` | auto mode and `permissions.deny` rules, for destructive commands | none — say in the charter that no secret or claim guard is active |
 
 Rules:
 

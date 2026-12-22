@@ -34,7 +34,6 @@ A row belongs here only if it passes both:
 | git-workflow | Git & planning | every repo here is git; branch-finish and review-exchange discipline has no stack |
 | code-architecture | Git & planning | plan-before-code, YAGNI, and verification-with-evidence are process, not stack |
 | secret-scanning | Safety hooks | any repo can leak a key; the pre-write block hook is language-independent |
-| command-guard | Safety hooks | irreversible data loss (`migrate:fresh`, `DROP DATABASE`, `rm -rf`) is language-independent, and its deny hook is the pair to secret-scanning's block |
 | candor | Session discipline | its Stop gate checks claims (a citation, a completion, a retraction) against what the session actually did — no language in it |
 | skill-router | Session discipline | it routes by file path and prompt to whichever skills are installed, so it is a floor under every other row, not a rubric of its own |
 | hindsight | Session discipline | it mines this project's own past sessions for repeated friction; every project has sessions |
@@ -64,7 +63,7 @@ existing group, or a fifth group replaces a merge of two; never more than four.
   has them only where a project installs them.
 
 Note what the core list is NOT: a copy of any bundle's membership (the suites were
-retired 2026-09-26). `git-workflow`, `secret-scanning` and `command-guard` are all in
+retired 2026-09-26). `git-workflow` and `secret-scanning` are both in
 it because the write-time guards they ship are exactly the kind of floor tests 1 and 2
 select for. The criterion is the membership test above.
 
@@ -79,9 +78,9 @@ select for. The criterion is the membership test above.
   installs without a pick.
 - Evidence column: the literal string `core` — the evidence is this file, not
   a manifest.
-- Three of these ship hooks that can stop work (secret-scanning blocks secrets,
-  command-guard denies destructive commands, candor's Stop gate refuses a final
-  message it can disprove). A `--yes` run must name all three in its summary: the
+- Two of these ship hooks that can stop work (secret-scanning blocks secrets,
+  candor's Stop gate refuses a final
+  message it can disprove). A `--yes` run must name both in its summary: the
   user did not see a picker for them.
 
 ## Standing

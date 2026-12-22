@@ -140,11 +140,6 @@
       "description": "File-aware skill auto-routing: a PostToolUse hook injects one additionalContext directive to load the relevant best-practice skill(s) when you edit a matching file (PHP/Laravel/Blade, React/Vue/Inertia via .tsx/.jsx/.vue, SQL and migrations (one engine-agnostic rubric, plus a MariaDB row where that engine is detected), components, tests, Dockerfiles, OpenAPI), and a SessionStart hook primes a repo-tailored skill index (SessionEnd keeps the ledger). At most two per edit, named plugin:skill; fail-open, once per skill per session."
     },
     {
-      "name": "command-guard",
-      "source": "./plugins/command-guard",
-      "description": "Destructive-command prevention: a PreToolUse hook that classifies every Bash (and MCP shell/SQL) command before it runs — denying irreversible data loss (migrate:fresh, DROP DATABASE, rm -rf /, docker compose down -v, terraform destroy, cloud deletes, overwriting a live .env, a cd into a missing dir) and asking only for production-facing commands or a local loss git cannot restore (git reset --hard over uncommitted work, rm -rf of untracked files, kubectl delete pod). A second hook, config-guard, asks before the agent edits its own settings, hooks or strictness file. Ships /command-guard:check and a user-owned allow-file guarded from agent writes."
-    },
-    {
       "name": "secret-scanning",
       "source": "./plugins/secret-scanning",
       "description": "Secret-leak prevention: a PreToolUse hook blocks a Write/Edit, or a Bash heredoc/echo written to a file, introducing a high-confidence secret (cloud keys, private-key blocks, provider tokens, assigned secret literals) before it reaches disk; /secret-scanning:scan sweeps a path or diff. A PostToolUse hook names a secret in any tool's output by label, never the value; output is not masked. A hooks module (CLI 2.1.291 or newer) asks before a prompt holding a secret is sent, refuses an @-mentioned file with one, and masks one in an attached file. Fail-open, with a fixture escape and CC_SECRET_SCAN=off. unicode-scan warns on invisible and bidi characters in text just written or read."
@@ -269,6 +264,7 @@
     "blender": null,
     "asset-forge": null,
     "meshy": null,
-    "pixel-art": null
+    "pixel-art": null,
+    "command-guard": null
   }
 }
