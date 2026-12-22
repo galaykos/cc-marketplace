@@ -5,7 +5,7 @@ All notable changes to the `candor` plugin.
 ## 0.19.0 — 2026-12-22
 
 - **Short replies keep whole sentences.** `full` and `ultra` no longer drop articles, abbreviate nouns or use arrows; every level is written in whole sentences, and a stricter level says fewer things. Budgets, report shape and the `wenyan` levels are unchanged. Findings read `path:line — problem — impact`. Standing: recorded; the reader rows are pinned by `mode-hook.test.sh`.
-- The first-edit reminder asks for one test run of what changed and one full suite at the end, and says to list other work at the end instead of leaving it out silently. Standing: recorded.
+- The first-edit reminder asks for one test run of what changed and one full suite at the end, and says to list other work instead of doing it. A worker on one part of a larger run is told to test its own change and leave the full suite to its caller. Standing: recorded.
 
 ## 0.18.12 — 2026-12-19
 

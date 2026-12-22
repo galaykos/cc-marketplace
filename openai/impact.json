@@ -31,7 +31,7 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "8fb8c85ce4c345a0251503491b407666e69cc231c7bdb56692cf0134ef9aed10",
+    "digest": "78f120d98dc0e74da3ae869fb69591089db6f69dac4591ebe6b46b363aeab784",
     "reason": "terse-output word rules and two Claude hooks; check-claims has its own prompt and no brevity levels."
   },
   "code-architecture": {
@@ -106,7 +106,7 @@
   },
   "secret-scanning": {
     "decision": "claude-only",
-    "digest": "092ee3f6351c0a8972af73a8fa08a5501030206af8459aa3cd7a8ea2b8a64348",
+    "digest": "3b8ebe59cce4265ec3a9aef1b42ab15a2dbefe5a24969cac13d4e83010da4ff7",
     "reason": "Speed of the Claude prompt mod (redact-core.ts), which the build does not copy, and sentence case in a Claude command."
   },
   "security": {

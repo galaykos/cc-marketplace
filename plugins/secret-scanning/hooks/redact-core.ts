@@ -41,7 +41,7 @@ const KEY_HEADERS = ['Proc-Type:', 'DEK-Info:', 'Version:', 'Comment:', 'Hash:',
 const LINE_BREAK = /\n|\\n/g
 const BLANK = /\s/
 
-// Run on every character of a draft with an unclosed key block, where a RegExp call each took most of the scan.
+// Run per character on a draft with an unclosed key block, where a RegExp call each is slow.
 const isBase64 = (code: number): boolean =>
   (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || (code >= 47 && code <= 57) || code === 43 || code === 61
 const isTerminator = (code: number): boolean => code === 13 || code === 0x2028 || code === 0x2029
