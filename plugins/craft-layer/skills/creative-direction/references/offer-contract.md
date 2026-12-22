@@ -256,10 +256,10 @@ exactly ONE exchange carved out: the CONCEPT FORK. Before any artifact is
 persisted, the run presents 2–3 concept candidates — each a deck draw, a central
 metaphor, an editorial voice and one signature move — and the user picks the one
 the build runs on. **That one exchange also carries the CONTENT-SOURCE question** —
-does copy for this page already exist? — as a second question inside the same
+does copy for this page already exist? — and the voice question inside the same
 `AskUserQuestion` call, never a second call, because the exchange is already open
 and it is the cheapest question in the flow (`content-source.md` owns the rules and
-the `source: none-located` default). ONE exchange, two questions — three on a redesign,
+the `source: none-located` default). ONE exchange, three questions — four on a redesign,
 whose mode rides the same call (`redesign-preservation.md`); the cap does not
 move. Everything else about `one-shot` is unchanged: no section
 rounds, no per-treatment questions, no colour-by-colour approval; after the fork

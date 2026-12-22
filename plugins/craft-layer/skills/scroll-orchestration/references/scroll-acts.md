@@ -1,7 +1,7 @@
 # Scroll acts — the scene scroll drives, and what it costs
 
-`orchestration-decision.md` decides WHETHER scroll motion earns its cost and WHICH engine
-drives it. This file owns what the engine then drives: an ACT — a scene held while scroll
+`../SKILL.md` decides WHETHER scroll motion earns its cost and WHICH engine drives it;
+`orchestration-decision.md` picks trigger, scrub or parallax per scene. This file owns what the engine then drives: an ACT — a scene held while scroll
 moves through it, rather than a reveal that fires as scroll passes.
 
 Three acts, and nothing else belongs here. Each states its mechanism, when it earns its cost,
@@ -58,8 +58,8 @@ never a longer download.** A sequence over budget drops frames across the same s
 the act gets coarser, not heavier. Rendering at a lower resolution or stretching the scroll
 range does not discharge the cap.
 
-**Slow networks opt out entirely.** Under `save-data`, or an `effectiveType` of `4g` or below,
-the sequence does not load and the static path ships. A visitor on a metered connection has
+**Slow networks opt out entirely.** Under `save-data`, or an `effectiveType` of `3g` or below
+(`4g` is the top value, so it also covers fast broadband), the sequence does not load and the static path ships. A visitor on a metered connection has
 already told you the answer.
 
 **Memory.** Every `ImageBitmap` outside the decode window is `.close()`d. An unreleased window

@@ -96,7 +96,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
 
 1. **Research → briefs.** Run `/craft-layer:research <the idea, mode words stripped>` — never
    `$ARGUMENTS` verbatim, or "guided" gets researched as part of the product. It reads the step-0
-   artifacts and returns both briefs WITHOUT handing off (this chain owns steps 2 and 5). Detect the
+   artifacts and returns both briefs WITHOUT handing off (this chain owns steps 2 and 6). Detect the
    target stack here if not already known.
 
    **Finish the content source before either brief is written**, so both carry the client's own words
@@ -132,12 +132,12 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    `maximal` an all-first-party manifest satisfies that gate while FAILING the asset-posture floor.
 
    **Then components** (`${CLAUDE_PLUGIN_ROOT}/skills/asset-sourcing/references/component-sourcing.md`): four classes over conventional furniture, with
-   three bindings that reference does not let you skip. It ALWAYS runs — a target already shipping a
+   three bindings that reference does not let you skip. It always runs — a target already shipping a
    component library resolves immediately to `installed library`, a constraint recorded, never a
    licence for a second one. The signature section is always first-party. And a sourced block ships a
    one-line `component-source:` marker keyed to the same manifest, because the licence gate cannot
    otherwise SEE a pasted component. Carry the outcome onto the build task's
-   `Components / provenance:` line and route each adapted block through the matching best-practice
+   `Components / provenance:` line and route each adapted block through the matching
    best-practice skill (`ui-ux:shadcn-best-practices`, or `ui-libraries:<library>-best-practices`, else
    `ui-libraries:component-libraries`), so it is restyled to THIS build's tokens rather than shipped
    in its registry's dialect.
@@ -171,7 +171,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
      nothing was ruled off. The only line not decided here: a step-0 ruling carried to the people who
      write the markup, who see no other part of the record.
    - `Spine regions:` — which REGION answers which offer-spine slot, as `<slot>=#<anchor>` pairs over
-     the contract's eight slots. **ON ONE LINE, NEVER WRAPPED**: `spine-register` reads the line the
+     the contract's eight slots. **On one line, never wrapped**: `spine-register` reads the line the
      key is on and nothing else, so every pair after a wrap is lost silently. Let the line be long. It
      resolves at every tier — `one-shot` writes no ledger to carry it; a `guided` run copies the
      ledger's `slot` + `section` columns.
@@ -220,6 +220,10 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    scroll device are structural, not decoration applied afterwards. A section assigned to a registry
    block is restyled to this build's tokens IN THAT SAME PASS and ships its `component-source:` marker.
 
+   **Ask for polish in the dispatch**, in one plain sentence such as "Make the result look better than
+   a plain first version, inside these constraints." The lines above are limits and bans, and Opus 5.6 keeps
+   visual work simple unless the prompt asks for more. Standing: recorded.
+
    **Hero first on a marketing build:** the first deliverable shown is the first viewport at production fidelity —
    real art asset, tuned display type, real copy — shot at 1440 and 390 and Read, before any infrastructure phase
    (deploy config, waitlist backend, CI, legal pages). Standing: agent-graded; `hooks/look-first.sh` sends back (denies) the
@@ -241,10 +245,10 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    `source(…)` leaves that folder out, or on v4.0, where the line fails the build. Standing: recorded.
 
 7. **Audit — the run is NOT complete until this has run.** Run `/craft-layer:audit` on the result and
-   resolve every failed gate before declaring the surface done; when the user ruled a fix round out, list
+   resolve every failed gate, within its step 10's two fix rounds, before declaring the surface done; when the user ruled a fix round out, list
    the failed gates as open instead. That command OWNS the audit — the gate
-   suite and its inputs, opening the captured shots, the three consequences, the three-line coverage
-   report (`Gates:` / `Triggers fired:` / `Visual:`), and appending the run log. Do not restate its rules here or run its gates from this step.
+   suite and its inputs, opening the captured shots, the three consequences, the four-line coverage
+   report (`Gates:` / `Triggers fired:` / `Visual:` / `Floors:`), and appending the run log. Do not restate its rules here or run its gates from this step.
 
    One thing belongs to THIS step, because it is a property of step 6's fan-out rather than an audit
    gate: **the banned-vocabulary grep runs once, tree-wide, after every builder has returned** — not

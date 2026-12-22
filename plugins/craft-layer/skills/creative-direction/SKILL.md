@@ -30,7 +30,7 @@ The `/craft-layer:craft` command owns the seam: it classifies the archetype, dis
 the `creative-director` agent, then passes the chosen concept (and its divergence record)
 as an INPUT into the `design-research` briefs. `design-research` mines by its own method
 and takes the concept as an input that biases the theme brief + build task. The
-concept never reaches the build except through those briefs, so the command MUST thread
+concept never reaches the build except through those briefs, so the command must thread
 it; a concept generated and dropped is the failure this seam exists to prevent.
 
 ## Pin the offer contract before the concept
@@ -90,7 +90,7 @@ Typography carries the largest single weight in the only published award rubric,
 is the field a build most often defaults into. This layer derives a typeface SPEC —
 strategy, required axes and features, coverage, licence class, KB ceiling, and what the
 anti-corpus disqualifies — which the theme brief carries and the audit reads back. It
-NEVER names a family: naming answers is a catalog, naming families to diverge from is the
+never names a family: naming answers is a catalog, naming families to diverge from is the
 fingerprint's job. Eight filters, hardest-cutting first, in
 `references/type-strategy.md`. Scales stay `design-tokens`; the static contract
 (fluid sizing, `text-wrap`, loading, licence tiers) stays `../motion-tiers/references/type-system.md`.
@@ -107,9 +107,10 @@ Generation stays `/ui-ux:theme`. Detail: `references/palette-strategy.md`.
 The `sameness-fingerprint` registry (`references/sameness-fingerprint.md`) is the
 source-of-truth of the recurring spine, component vocabulary, and recent hues. Naming
 those there is cataloguing what to DIVERGE FROM — the anti-corpus — not a prescription.
-The audit fails a build that reproduces the recurring spine end-to-end AND ships ≥3 named
-vocabulary moves unbroken, when the record it carries is empty or contradicted; an absent
-record is `not checked`, and an explicit request for a conventional design is a justification.
+The audit fails a build on either of two counts: a divergence record that is empty or
+contradicted by what shipped, or the recurring spine end-to-end with ≥3 named vocabulary moves
+unbroken and nothing in the record justifying it. An absent record is `not checked`, and an
+explicit request for a conventional design is a justification.
 **Standing: that whole clause is `agent-graded`** — a reviewing agent counts the spine and
 the moves. `gate` covers the slices `divergence.mjs` reads instead: the type families and
 the copy register LIVE from the registry, plus the hue band, the repeat window, emoji as

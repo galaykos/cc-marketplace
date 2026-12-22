@@ -17,7 +17,7 @@ skill; the banner IS its status line); a standard run prints
 `ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
 `ultra-task`/`ultratask` or `ultra-goal`/`ultragoal` token. Only the explicit
 tokens cross a command boundary — a bare token owned by an earlier chained
-command (e.g. `caveman ultra` preceding this command) NEVER triggers this run.
+command (e.g. `caveman ultra` preceding this command) never triggers this run.
 No tier suffixes: the tier is fixed at model=auto, effort=xhigh (`auto` =
 session model or opus, whichever is higher — escalate, never downgrade). On a
 match, strip the matched token and apply the taskmaster `ultra` skill
@@ -40,10 +40,8 @@ requirements, `task-cards` requirements → work. Run this while the shape is un
 where interrogating for edge cases would sharpen a thing that may not survive its
 first alternative.
 
-Hard rule, no exceptions: no implementation code, no scaffolding, no file
-creation beyond the design doc until the design is approved. "Too simple to
-need a design" is the classic leak — simple ideas carry the most unexamined
-assumptions; their design can be five sentences, but it gets written and
+"Too simple to need a design" is the classic leak — simple ideas carry the most
+unexamined assumptions; their design can be five sentences, but it gets written and
 approved.
 
 First thing in every run, write the phase sentinel:

@@ -33,7 +33,7 @@ Spine regions: plain-what=#hero, audience=#hero, problem=#status-quo, how-it-wor
 
 Six rules bind the line:
 
-- **ONE LINE, NEVER WRAPPED.** The pairs run to the end of the line and stop there. This is
+- **One line, never wrapped.** The pairs run to the end of the line and stop there. This is
   the same hard rule `concept-deck.md` states for the `Banned …` keys, in the same words and
   for the same reason: *one constraint per LINE, never wrapped — a continuation line is read
   as its own line.* `divergence.mjs` matches `Spine regions:` line by line, so a wrapped

@@ -3,8 +3,9 @@
 A skill is a behavioral claim: "with this text loaded, the model acts
 differently, and better." The repo's gates check structure (frontmatter, line
 budgets, references resolving); none of them can check that claim. This loop
-does, manually. Standing: **recorded** — nothing runs it for you, and saying
-so is the point.
+does. Two tools automate the with/without comparison: `claude plugin eval` for a
+skill a plugin ships, and the official `skill-creator` plugin for one skill inside
+a session. Standing: **recorded** — no script or CI step in this repo runs either.
 
 ## The loop (TDD for documentation)
 

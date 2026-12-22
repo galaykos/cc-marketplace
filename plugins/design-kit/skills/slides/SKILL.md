@@ -4,6 +4,9 @@ description: Use when asked for a deck, slides, a presentation, a pitch or a tal
 argument-hint: "[brief | path/to/outline.md] [--theme FILE] [--pdf] [--pptx]"
 ---
 
+<!-- host-ok --> The host's own `/slides` makes a claude.ai artifact; this makes a local HTML deck with
+PDF and PPTX exports, and works in every session.
+
 ## Entry: /design-kit:slides
 
 Run this section only when a new deck starts — the user typed `/design-kit:slides` or

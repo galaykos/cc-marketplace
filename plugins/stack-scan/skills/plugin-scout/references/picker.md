@@ -17,7 +17,7 @@ The eligible set is every catalog plugin minus stack-scan itself
 — recount it, never write the number down. At 15 per call the bill is **one call
 and four blocking questions per 15 eligible rows**, on every run, in every repo,
 including a Django repo being asked to consider `laravel` and `database` two pages
-deep. Derive the cost from the eligible count, never from a written number.
+deep.
 
 ## The contract
 

@@ -10,8 +10,6 @@ task, offers to capture the routine as a durable artifact — a project skill,
 a command, an agent, or (rarely) a hook — so the next occurrence costs one
 invocation instead of a re-explanation.
 
-It never blocks work, never scaffolds on its own, and never nags.
-
 ## Detection signals
 
 Two families of evidence. Either alone is a hint; together they are strong.
@@ -36,7 +34,7 @@ never a routine; one-off work stays one-off.
 
 ## Protocol: finish first, then propose
 
-The suggestion NEVER blocks, delays, or replaces the requested work.
+The suggestion never blocks, delays, or replaces the requested work.
 Sequence is fixed:
 
 1. Complete the task the user actually asked for, fully and normally.
@@ -50,9 +48,11 @@ Sequence is fixed:
    (Recommended)" / "Skip — leave it manual". Never scaffold without the
    yes; bare scaffold command only when headless.
 
-If the answer is yes, scaffold with /new-skill or
-/new-agent and fill the body from what this session
-already knows about the routine — format, sources, steps, tone.
+If the answer is yes, Read `.claude/skills/new-skill/SKILL.md` (or `new-agent`,
+`new-command`, `new-hook`) and follow its steps. Those skills set
+`disable-model-invocation: true`, so only the user can start them by name. Fill the
+body from what this session already knows about the routine — format, sources,
+steps, tone.
 
 ## Artifact selection
 
@@ -63,7 +63,7 @@ Match the routine's shape to the artifact that natively fits it:
 | Repeatable knowledge, checklist, house style | project skill  |
 | Explicit action the user invokes by name     | command        |
 | Delegated persona with its own toolset       | agent          |
-| Mechanical guarantee that must ALWAYS run    | hook           |
+| Mechanical guarantee that must always run    | hook           |
 
 - **Project skill** — lives at `.claude/skills/<name>/SKILL.md`, fires from
   its description when the situation recurs. The default choice for "we keep
@@ -76,10 +76,8 @@ Match the routine's shape to the artifact that natively fits it:
   them (formatting on save, a guard before every commit). Prefer the other
   three; hooks are the last resort, not the default.
 
-Scaffold skills and agents with /new-skill and
-/new-agent. For format rules, defer to the sibling
-authoring skills: authoring-skills, authoring-agents, authoring-hooks,
-and authoring-plugins.
+For format rules, defer to the sibling authoring skills: authoring-skills,
+authoring-agents, authoring-commands, authoring-hooks, and authoring-plugins.
 
 ## Suggestion etiquette
 
@@ -88,8 +86,6 @@ and authoring-plugins.
 - **A declined suggestion is a decided suggestion.** If the user says no —
   in any phrasing — that routine is off the table. Respect the no; do not
   re-litigate it next session with a new angle.
-- **Never scaffold without a yes.** No "I went ahead and created…". The
-  artifact appears only after explicit agreement.
 - **Keep the pitch small.** Four lines, appended after the delivered work.
   If the pitch needs a paragraph of justification, the routine is not clear
   enough to capture yet.
@@ -117,12 +113,9 @@ example. If no, drop it for good.
 
 - **Suggesting after every trivial task.** "You renamed two variables —
   want a renaming skill?" erodes trust in every future suggestion.
-- **Scaffolding unprompted.** Creating files the user did not ask for is
-  scope creep with a file system footprint.
 - **Capturing one-off work as a routine.** A migration, an incident, a
   yearly report: happened once, will not recur in this shape. Let it go.
 - **Skills scoped to trigger never or always.** A description so narrow it
   matches only last Tuesday's task will never fire; one so broad it matches
   everything fires constantly and gets ignored. Scope to the recurring
   situation, not the single instance and not the whole project.
-- **Re-pitching a declined routine.** The no was the answer.

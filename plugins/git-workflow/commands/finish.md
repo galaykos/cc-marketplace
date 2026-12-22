@@ -59,9 +59,12 @@ the suite before them.
 
 A green suite is evidence the code RUNS, not that it should merge; without this
 step those three are named nowhere in the path between finishing work and
-shipping it. Any `critical` finding drops "merge locally" and "push and open a
-PR" from the offered set until it is resolved, or the user explicitly waives it
-on the record — record the waiver text in the report, not just the choice.
+shipping it. Check each finding against the code before acting on it. A `critical`
+one that holds drops "merge locally" and "push and open a PR" from the offered set
+until it is resolved, or the user explicitly waives it on the record — record the
+waiver text in the report, not just the choice. One the code contradicts is closed as
+rejected, with the contradicting line in the report. A secret-scan hit is never closed
+that way: show it to the user.
 
 Then gather the state evidence the skill specifies (diffstat against the base,
 ahead/behind counts, commit list, suite output tail), present it together with
@@ -81,7 +84,7 @@ the branch name back.
 as without it, then the named destination's protocol runs — `pr` push and open a PR,
 `merge` merge locally, `keep` keep the branch open — post-merge suite and the skill's
 two halts (HEAD is the default branch, PR impossible) included. A red suite still
-stops before any destination. An unresolved `critical` finding, or a **confirmed**
+stops before any destination. An unresolved or rejected `critical` finding, or a **confirmed**
 secret-scan hit, stops the `--to` path: show it and ask as above, where the waiver
 rule applies. A review or drift-review fix applied after the gate suite changed the
 tree: on the `--to` path, run the suite again (the receipt check first) before the

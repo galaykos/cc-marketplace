@@ -43,20 +43,20 @@ text verbatim. Honor every line:
 ```
 ULTRA-ASSESS ACTIVE (model=<model>, effort=<effort>) — Extreme Boost for this assessment run.
 - Reachable reasoning subagents dispatched model:<model> (default auto = session model or opus, whichever is higher on haiku<sonnet<opus<fable — escalate, never downgrade). Also
-  effort:<effort> (default xhigh): on Workflow agent(), and on the Agent tool only if it lists an effort parameter; else an inline subagent keeps its frontmatter effort.
+  effort:<effort> (default xhigh): on Workflow agent(), and on the Agent tool only if it lists an effort parameter; else an inline subagent keeps its frontmatter effort, or the session's when it sets none.
 - Fan out readers over the assessment units (files, plugins, modules, endpoints),
   one lens each, per delegation-contracts; each returns a compressed structured record.
   TIER each lens by its work (delegation-contracts rule): an enumerate/locate lens is
   mechanical → native tier; an analytical/judgment lens (does this reproduce? real?)
   is reasoning → model:<model>. Do not flat-escalate every reader.
 - Synthesize the records into findings plus a ranked backlog.
-- Red-team ALWAYS (reasoning, boosted): a blind panel attacks the synthesis for
+- Red-team on every run (reasoning, boosted): a blind panel attacks the synthesis for
   unsupported claims and missed gaps (verification-panels refuter voting), dedupe holes.
   Panel size is a CEILING sized to blast radius — 2 voters small, N=3 default/large — not
   a per-finding ×3 quota.
-- Completeness-critic ALWAYS: loop-until-dry — repeat until TWO consecutive rounds
+- Completeness-critic on every run: loop-until-dry — repeat until TWO consecutive rounds
   surface no new gap (matching verification-panels' dry rule), capped at 3 rounds.
-- Output findings/backlog. Do NOT write task cards or an execution marker.
+- Output findings/backlog. Do not write task cards or an execution marker.
 - Tier by role, not per-run: readers per their lens (above), opinion-lens native; the
   boost is for the red-team + critic. Fan-out counts are ceilings sized to blast radius.
 - Fan out on EITHER dispatch mechanism — `Workflow` `agent()` or the Agent tool; the inline
@@ -72,7 +72,7 @@ The recipe composes two skills of this plugin — read them:
 - **delegation-contracts** — how to write each reader's dispatch prompt
   (self-contained, compressed evidence-backed return) and tier it by model/effort.
 - **verification-panels** — the refuter-voting red-team, the completeness critic,
-  and loop-until-dry discovery. The contract's "red-team ALWAYS" deliberately
+  and loop-until-dry discovery. The contract's "red-team on every run" deliberately
   overrides that skill's one-reviewer default and cost gate — an ultra-assess
   run is explicit opt-in escalation, so the gate is pre-paid.
 

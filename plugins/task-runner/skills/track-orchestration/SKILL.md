@@ -23,7 +23,9 @@ computed. This file is the contract those references implement.
   status cannot update mid-wave; race-freedom comes from the single sequential orchestrator,
   not from locking.
 - **Strict dependency waves, not rolling.** Fan-out is fork-join: a Workflow `agent()`
-  batch (without that tool, one message of Agent calls) blocks until all its tracks return. Milestones therefore run in waves — launch
+  batch returns when all its tracks have. Without that tool, one message of Agent calls starts
+  the wave in the background, and you wait for every track's completion notification.
+  Milestones therefore run in waves — launch
   every currently-launchable eligible milestone (deps already merged) as ONE batch,
   await the whole batch, merge the greens, then compute the next wave. There is no
   merge-on-green-mid-flight.

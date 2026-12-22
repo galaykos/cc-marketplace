@@ -23,7 +23,7 @@ Headless (`-p`, no TTY): ask nothing — list conflicting sources as open in the
 2. Dry-run first on a repo you have not seen:
    `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/system-extract.py" <target> --dry-run`
    and read the table. If two sources disagree on one token (two `primary`
-   rows with different sources), ask the user which is canonical BEFORE the
+   rows with different sources), ask the user which is canonical before the
    full run, one question, and record the answer for step 6.
 3. Full run + kit + server in one call: `dk.sh system <target> [--out DIR]`. It
    prints the summary line (tokens, components, sources), every `note:` line — the
@@ -45,7 +45,8 @@ Headless (`-p`, no TTY): ask nothing — list conflicting sources as open in the
 6. Close with the `## Not found` list from `DESIGN-SYSTEM.md` in one line each, so
    the user knows what the source does not define. Never fill a gap by hand.
 
-The other four skills run `dk.sh check` before they build and repeat its one line
+The artifact, design, in-codebase and slides skills run `dk.sh check` before they build and
+repeat its one line
 (`design-system: current` / one `check:` line per moved token / none); this skill
 is where a moved token gets re-extracted. Untested claims stay untested: `kit.html`
 proves the inventory, not the look of a component — that is `/design-kit:in-codebase`.

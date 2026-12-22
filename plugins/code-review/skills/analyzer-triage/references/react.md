@@ -1,5 +1,8 @@
 # React hook rules: what the analyzer run must report
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 Read by `code-review`'s `analyzer-expert` when the diff holds `*.tsx`, `*.jsx` and any file calling hooks. Tools: eslint with eslint-plugin-react-hooks and eslint-plugin-react.
 The step order is `analyzer-triage`'s; this file adds what is specific to these tools.
 

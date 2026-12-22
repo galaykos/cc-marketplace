@@ -119,8 +119,9 @@ overflow into a second batch):
 - **No user to ask** (headless): take each recommendation, as Goal mode does, and name
   each on one `Taken without the user:` line below the matrix, for a later veto.
 
-Loop until every finding is resolved or explicitly accepted (a re-check finding gets
-the run-free ask; re-check only edited cards; zero findings ends it), then write the final
+Loop until every finding is resolved or explicitly accepted: re-check only the edited cards, at
+most twice (a re-check finding gets the run-free ask; zero findings ends it sooner). One still open
+after the second goes to the user; with none, hold the handoff and report it. Then write the final
 `## Coverage` section — including accepted gaps and their reasons — and continue.
 
 ## Clean pass

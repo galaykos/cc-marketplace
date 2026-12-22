@@ -42,9 +42,10 @@ suggest `/add-dir` on that folder's `<slug>` (the folder itself with `--all-proj
 those files readable without one.
 
 Dispatch one `hindsight:transcript-miner` agent (`subagent_type`) per selected row, in parallel, in waves
-of at most 20 to a message, less any subagent this session already has running. Twenty is the host's default
-floor for subagents running at once in a session (code.claude.com/docs/en/sub-agents § Concurrent subagent
-limit; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` moves it). Send the next wave once the last has returned. A launch
+of at most 20 to a message, less any subagent this session already has running. Twenty fits the host's limit on
+subagents running at once in a session on every version: 64 from CLI 2.1.349 (32 with 4 GB of memory or less), 20
+before it (code.claude.com/docs/en/sub-agents § Concurrent subagent limit; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`
+moves it). Send the next wave once the last has returned. A launch
 refused with `Concurrent subagent limit reached` mined nothing and is no miner failure: that row goes into the
 next wave, never retried within the same one. Each miner is read-only and returns compressed findings:
 corrections the user gave, repeated chores, failed fix attempts, and the context
@@ -163,10 +164,12 @@ mined, so the next interactive harvest offers the same transcripts again. On app
   option's label; when the memory directory or the brain map is not present,
   fall back to CLAUDE.md and say that is what happened. The recurrence gate
   applies to all four alike.
-- Ideas → hand each pick to a `/new-skill` or `/new-plugin` project skill
-  (whichever fits the idea's size) when the project has one — the marketplace
-  repository keeps both under `.claude/skills/`; else write the idea as a
-  one-paragraph scaffold brief in the harvest output for manual capture.
+- Ideas → write each pick as a one-paragraph brief in the harvest output, ready to paste as a
+  prompt: what to create and where (a skill at `.claude/skills/<name>/SKILL.md`, a subagent at
+  `.claude/agents/<name>.md`, a hook in `.claude/settings.json`; a plugin only when several
+  projects need it), when it should fire, what it does, and the evidence behind it. Create
+  nothing from here. When the project has a scaffold command of its own for that kind (look in
+  `.claude/skills/` and `.claude/commands/`), name it as something the user can type.
 - Warnings → write picks to `<project>/.cc-artifacts/hindsight/anti-patterns.md` — the
   ONE project-tree file this plugin writes, and only on an explicit pick. Before
   2026-11-14 it was `.claude/hindsight/anti-patterns.md`: when `.cc-artifacts/hindsight/`
@@ -200,7 +203,7 @@ on a pick), `feedback` memory
 files under `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/memory/`, brain notes under `.cc-artifacts/brain/`
 (only when the brain plugin's map exists), files under
 `$HOME/.claude/hindsight/<slug>/`, the project's `.cc-artifacts/hindsight/anti-patterns.md`
-(and the one-time copies above), and the scaffold handoffs above. Never writes a lint config, pre-commit hook or CI
+(and the one-time copies above), and the briefs above, which are text in the report. Never writes a lint config, pre-commit hook or CI
 file: a proposed check is printed for the user to apply. No auto-apply — every write
 passes the apply gate above. Whether an applied rule helped is not measured here:
 that takes an eval with a control arm, not a before-and-after count. Transcript

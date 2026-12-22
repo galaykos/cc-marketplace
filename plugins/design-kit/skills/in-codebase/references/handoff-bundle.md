@@ -1,5 +1,8 @@
 # Reading a Claude Design handoff bundle
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 > Last verified: 2026-09-22 — https://academy.claude.com/tutorials/using-claude-design-for-prototypes-and-ux ("we bundle the project's design files, chat, and a README which tells the model to interpret the designs")
 
 Anthropic describes the bundle as "the project's design files, chat, and a README

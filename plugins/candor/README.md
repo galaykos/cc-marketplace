@@ -193,18 +193,17 @@ and trees are free:
 | work-done report | 18 | 12 | 6 |
 
 Work-done reports take one skeleton: verdict → artifact table → at most 5
-findings as `path:line — problem → impact` → **skipped** (printed as `none`) →
-blocker → next. The cap does **not** apply when findings are the deliverable. The
-word layer (dropped articles at `full`, abbreviations and arrows at `ultra`)
-yields to a host that bans telegraphese; the budgets and skeleton bind
-everywhere. `wenyan-*` levels swap the word layer for classical Chinese
+findings as `path:line — problem — impact` → **skipped** (printed as `none`) →
+blocker → next. The cap does **not** apply when findings are the deliverable. Every
+level is written in whole sentences: a stricter level says fewer things, it does not
+drop articles or abbreviate. `wenyan-*` levels swap the wording for classical Chinese
 (`skills/terse-output/references/wenyan.md`); verdicts stay in English because
 this gate's clause 3 greps the assistant's own words.
 
 **Or say who is reading.** A reader name sets the same dial — it replaces a level, it does not
 stack on one — and changes three things at once: length, jargon and list size.
 
-| Reader name | Length (budgets of) | Word rule — replaces that level's word layer | Lists and findings |
+| Reader name | Length (budgets of) | Word rule | Lists and findings |
 |---|---|---|---|
 | `newcomer` | `lite` | explain in plain words, at first use, any plugin or project term a newcomer would not know (for example gate, card, lane, boost) | at most 5 |
 | `expert` | `full` | jargon allowed | at most 8 |

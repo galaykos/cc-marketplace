@@ -73,8 +73,9 @@ prove the fix does not do what its author says it does.
 **The tell to hunt for:** a fix that changes what a document SAYS without changing what the
 code DOES, and a fix whose report is narrower than its blast radius.
 
-**Ordering:** the fix-list pass runs after fixes are applied and before the run is called
-done. A run that fixes findings and stops has verified nothing about the fixes.
+**Ordering:** the fix-list pass runs once, after fixes are applied and before the run is called
+done. A run that fixes findings and stops has verified nothing about the fixes. What this pass
+refutes is fixed and checked by the gate or predicate that caught it, not by another panel.
 
 ## Rule 3 — render it and LOOK, before calling any surface verified
 
@@ -88,8 +89,9 @@ In the run that produced this file, a build passed a clean typecheck, a clean li
 screenshot showed a leader label reading `£1,200 DAILY CEILING — ABSOLUT`, clipped mid-word,
 on the first screen. Two more of the same class sat in the signature section.
 
-**What the panel does:** capture the shipped surface at the breakpoints that matter, open the
-image, and describe what is actually visible. Specifically hunt the class that DOM checks are
+**What the panel does:** the audit already captured and opened every breakpoint, so capture
+and open what changed since: each surface a fix touched and each state Rule 1 flagged, or every
+surface when the audit reported `Visual: NOT CAPTURED`. Describe what is actually visible. Specifically hunt the class that DOM checks are
 blind to: text clipped at a container or viewBox edge, overlapping labels and annotations,
 truncation ellipses, fixed elements covering content, and any element whose rendered position
 differs from where the markup implies it sits.
@@ -115,6 +117,9 @@ system, and the model is usually where the defect lives.
 Per attacked claim: the claim, a verdict of `refuted` or `survives`, and evidence citing
 `file:line` or a reproducing input. Default to `refuted` when uncertain — a panel that blesses
 under doubt is worse than no panel, because it launders the doubt into a receipt.
+
+A `refuted` is a claim to check, not a ruling: open the cited line or run the input, fix what
+holds, and list what you rejected with the reason.
 
 State plainly when a panel did not run, or ran as a single inline pass. Never report a panel
 that did not happen.

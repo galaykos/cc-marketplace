@@ -23,8 +23,8 @@ the plugin's `.chassis.json`, then regenerate.
 - Every artifact-rendering object also carries **`lane`** —
   `{"owns", "trigger", "yieldsTo"[, "phase"]}` — and generate.sh renders the
   plugin's lane.tsv row for that artifact into a `# generated:start` …
-  `# generated:end` block. A missing `lane` key is a hard error. No surviving
-  kind has a default phase: **hooks and agents must declare `phase` explicitly** (a hook's phase is what `pc_phase_guard` reads;
+  `# generated:end` block. A missing `lane` key is a hard error. No kind
+  has a default phase: **hooks and agents must declare `phase` explicitly** (a hook's phase is what `pc_phase_guard` reads;
   `any` exempts it). Never hand-write a lane row for a generated artifact — the
   generator dies on the duplicate.
 - `templates/*.tmpl` + `templates/blocks/` — the sources. Engine:
@@ -82,11 +82,11 @@ Round trip: `bash scripts/smoke/preserve-block-tests.sh` (CI step).
 - Hand-editing a generated file OUTSIDE a preserve block gets reverted by the
   next `--write` and flagged by `--check`; a whole hand-shaped file needs an
   `optout` entry instead.
-- An `optout` entry MUST name the file it exempts:
+- An `optout` entry names the file it exempts:
   `{"chassis":"optout","file":"commands/review.md","reason":"…"}`. Without
-  `file` it is an error — one unscoped exemption used to cover all four
+  `file` it is an error — an unscoped exemption would cover all four
   chassis-shaped kinds at once.
 - `--write` already bumps plugin.json for stamped plugins — don't double-bump.
-- Chassis-shaped filenames (`commands/review.md`, `uninstall.md`,
-  `hooks/remind.sh`) MUST be either generated (header) or opted out —
-  `scripts/validate.sh` enforces this.
+- Chassis-shaped filenames (`commands/review.md`, `commands/uninstall.md`,
+  `commands/check.md`, `hooks/remind.sh`) are either generated (header) or opted
+  out — `scripts/validate.sh` enforces this.

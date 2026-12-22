@@ -1,5 +1,8 @@
 # Verify-side reviewer routing
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 Which reviewer(s) a card gets after its verify passes: a tag-routed reviewer ADDED to the
 baseline pass, never removing one. Tags as in `references/routing.md`; serial only (§ Tracks).
 A `Verify: range` run, the default, gets no per-card pass; its milestone reviews (§ Milestone
@@ -150,8 +153,10 @@ Runs after the card's verification passes — a command OR a recorded manual che
    the shared tree, so it never runs concurrently; that includes `security-engineer`.
    The `security:security-review` skill, when it stands in, runs inline in the
    orchestrator after the batch joins.
-6. **Severity** (one scale, code-review's): **critical/high** → re-enter the existing
-   **3-cycle fix loop** (`SKILL.md`'s fix-loop rule);
+6. **Severity** (one scale, code-review's): **critical/high** → check the finding against the
+   code first. One that holds re-enters the existing **3-cycle fix loop** (`SKILL.md`'s
+   fix-loop rule); one that does not is rejected, and the report names it with what the code
+   shows. The same holds for the milestone, range and red-team findings of a run;
    **medium/low** → the backlog, except accessibility findings and deferrals
    to `/ui-ux:audit`, which close in the run (§ UI diffs). In the fix loop the runner applies fixes
    (or re-dispatches the builder), re-runs verify, then re-reviews. A finding that names a
@@ -170,7 +175,7 @@ ONE `/code-review:review <milestone base>..HEAD` (Skill tool) before the next mi
 with the spec's `## Shared state & invariants` table pasted and this lens: each invariant held
 across every card that touches it, a state with no exit, a second writer, a helper duplicated
 between cards, an `<interface>` its consumer reads differently. Per-card passes cannot see
-these. Its critical/high findings, and its `[duplication]`/`[convention]` mediums, go through
+these. Its critical/high findings that hold (item 6 above), and its `[duplication]`/`[convention]` mediums, go through
 the bounded fix loop on the card that owns the code; the fixes' verify commands re-run, and
 there is no second hunting pass. Other mediums go to the backlog. A skip is recorded,
 noted to the user and never asked, with `scripts/review-skip.sh --card milestone-<n> --reason "<why>"`,

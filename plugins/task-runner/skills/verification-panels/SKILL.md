@@ -138,13 +138,14 @@ input class no attempt handled.
 
 Its output is a work-list, not a verdict. Each gap it names becomes the
 next round's tasking: a new finder angle, a new refuter target, a file
-to actually read. A critic that answers "looks complete" on the first
-pass has not completed a check — it is a rubber stamp wearing a critic's
-prompt, and it means the question was framed to invite approval.
+to actually read. A critic that finds no gap lists what it checked: the
+angles, the files, the input classes. With that list an empty result is a
+valid end. A bare "looks complete" is not a check, and it means the
+question was framed to invite approval.
 
 ## Anti-patterns
 
 Each breaks a rule above: panel theater (a panel on a typo fix); confirmation-prompted
 "refuters"; identical refuters; panelists sharing verdicts; dedup against confirmed only (dedup
-against SEEN); a critic that names no unchecked angle; an imagined panel — no separate agents
+against SEEN); a critic that names neither a gap nor what it checked; an imagined panel — no separate agents
 ran, so label it "inline heuristic pass — single model, uncorroborated".

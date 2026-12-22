@@ -6,11 +6,12 @@ taskmaster-docs
 # Every plugin's per-project artifacts (specs, ledgers, previews, run state); one folder, never tracked
 .cc-artifacts/
 # Local Claude Code state — track only settings.json (the committed authoring-guard hook)
-# plus the committed project skills below (a parent dir must be unignored before
+# plus the committed project skills and rules below (a parent dir must be unignored before
 # anything under it can be re-included).
 .claude/*
 !.claude/settings.json
 !.claude/skills/
+!.claude/rules/
 .claude/skills/*
 # every project-skill DIRECTORY is tracked as a whole (validate.sh gates each one)
 !.claude/skills/*/

@@ -3,6 +3,13 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.13 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **The built-in `/code-review` gets only the correctness pass.** Since 2.1.328 it leaves cleanups to `/simplify`, so `/code-review:review` runs the smell, convention, comment and history passes itself. Standing: agent-graded.
+- Changes to money, PII or irreversible operations always get the full pass. Standing: agent-graded.
+- Reference pages with runnable commands say what `${CLAUDE_PLUGIN_ROOT}` stands for, since a page that is read does not expand it. Standing: recorded.
+
 ## 0.39.12 — 2026-12-20
 
 - **`/code-review:review` reads the whole branch in a clone whose `origin/HEAD` is unset or names a renamed branch.** With nothing staged and no argument it compares with `origin/HEAD`; where a clone never had that ref, or it still named a branch renamed on the remote, the review silently covered only the last commit. It now tries `origin/main` and `origin/master` first. A repository with no remote named `origin` still gets its last commit; name the branch or a range there. Standing: gate for the lookup (`review-base.test.sh` runs it from the command); agent-graded for running it.

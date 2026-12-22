@@ -996,7 +996,7 @@ DISABLE: remove the Stop entry from .claude/settings.json, or
          export CRAFT_DONE_GATE=off
 ```
 
-Editor's note (2026-10-28): that CLAUDE.md text now lives in CLAUDE.md § CI step count (the count) and `.claude/skills/repo-gates/references/enforcement-tiers.md` (the tier tour) (m13).
+Editor's note (2026-12-22): that CLAUDE.md text now lives in `.claude/skills/repo-gates/references/enforcement-tiers.md`: the tier tour, and a command that recounts CI's steps (m13).
 
 ### 2. ACKNOWLEDGMENT
 

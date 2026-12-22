@@ -1,5 +1,8 @@
 # Real components — the top rung of the ladder
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 The shell mockup mimics the look with theme tokens at ~90% fidelity and costs
 nothing. This rung renders the variants with the project's **OWN** components on
 its **own** dev server, and costs a consent gate, a dev server and a cleanup
@@ -126,7 +129,7 @@ the command for a colour decision with no mockup.
 ## Server lifecycle
 
 - A dev server already running (detected port in use with a Vite response)? Reuse it
-  — the entry appears at `/__design-preview__.html` without a restart. NEVER kill or
+  — the entry appears at `/__design-preview__.html` without a restart. Never kill or
   restart a server this flow did not start.
 - **Where the harness owns servers, start it there.** Claude Code's desktop app ships
   `mcp__Claude_Browser__preview_start` (`mcp__Claude_Preview__preview_start` on builds

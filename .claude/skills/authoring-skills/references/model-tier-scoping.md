@@ -12,8 +12,8 @@ models", claude.com blog, 2026-07-24). The complement also holds: scaffolding
 demonstrably lifts weaker models when — and only when — it targets a
 diagnosed failure mode (verified loops beat unverified self-critique;
 undirected scaffolding does not reliably improve agent output). So the same
-procedure paragraph can be load-bearing for a Sonnet-class worker and pure
-over-constraint for a Fable-class session.
+procedure paragraph can be load-bearing for a Haiku-class worker and pure
+over-constraint for an Opus- or Fable-class session.
 
 ## The two markers
 
@@ -26,10 +26,12 @@ Mark a section of a procedure skill when the difference matters:
   below-frontier model executes reliably: numbered protocols, fixed output
   skeletons, checklist expansions of judgment calls.
 
-Who is bound, on the role-floors ladder (haiku < sonnet < opus < fable):
-frontier-class means Fable-class; an Opus-class or lower MAIN session follows
-Compensation sections in full, and only a Fable-class session may compress or
-skip them when the skill's skip-clause condition holds. Unmarked sections are
+Who is bound: a Sonnet- or Haiku-class session, a model older than the Claude 5 generation, or a
+worker whose dispatch asks for the steps follows Compensation sections in full. A
+Claude 5-generation Opus or Fable session treats them as a checklist: it may
+reorder, merge or skip steps, and keeps the outcome each one protects. (Until 2026-12-22
+only Fable-class could, which held Opus 5.6 to steps written for weaker models;
+Anthropic's evidence above names Opus 5 beside Fable 5.) Unmarked sections are
 All models by default. Delivery honesty: a chassis worker agent has no Skill
 tool and no skill auto-loading — Compensation prose reaches a worker only
 when the dispatching prompt injects the skill (a task card's Skills-to-apply

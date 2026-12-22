@@ -4,6 +4,8 @@ argument-hint: [list | add <primitive...> | tokens [path]]
 disable-model-invocation: true
 ---
 
+<!-- host-ok --> Shares its name with the host's /motion, which makes an animation as a claude.ai artifact; this installs motion primitives into the project's code.
+
 # /craft-layer:motion
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/motion-kit.md` first: its contract,

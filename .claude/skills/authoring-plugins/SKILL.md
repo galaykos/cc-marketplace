@@ -92,8 +92,9 @@ not by habit:
 - Agents are delegated personas: a system prompt plus tool set that
   runs a whole subtask and reports back. Use when work benefits from
   isolation, not just knowledge.
-- Commands are explicit user-invoked actions. Use when the user should
-  deliberately start the behavior by name, never by inference.
+- Commands are actions the user starts by name. The model can start one from its
+  description too, unless the file sets `disable-model-invocation: true`
+  (authoring-commands, "Frontmatter").
 - Hooks are mechanical guarantees bound to events. Use only when
   missing even one firing is unacceptable; they run without judgment.
 
@@ -105,9 +106,10 @@ the Admission law — `authoring-skills`, "The four laws".
 
 ## Release hygiene
 
-- Bump the plugin's version on every content change — skills, agents,
-  commands, hooks, README included. An unchanged version number on
-  changed content makes installs undiagnosable.
+- Bump the plugin's version on every functional change — skills, agents,
+  commands, hooks. Edits to only the plugin-root README.md, CHANGELOG.md or
+  ROADMAP.md are exempt. An unchanged version number on changed content
+  makes installs undiagnosable.
 - A plugin that ships a `CHANGELOG.md` gets an entry for every new version
   (`scripts/check-version-bumps.sh`, gate); one without it draws a WARN.
   The root `CHANGELOG.md` records marketplace releases.

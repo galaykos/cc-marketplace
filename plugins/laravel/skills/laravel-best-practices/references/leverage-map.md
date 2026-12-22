@@ -69,5 +69,5 @@
 ## How to use this file in a review
 
 Resolve the installed major from composer.lock (the SKILL's Know-the-version rule),
-then read ONLY that major's section plus every section BELOW it — features above the
-floor are findings ("available after upgrade"), never recommendations.
+then read only that major's section and the older majors' sections. Features from a newer
+major are findings ("available after upgrade"), never recommendations.

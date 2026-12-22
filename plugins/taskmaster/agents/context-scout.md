@@ -25,7 +25,7 @@ with its `path:line`. Otherwise output seven compact sections:
    management, test style), one evidence citation (`path:line`) per pattern.
 3. **Hard constraints** — framework/library versions from manifests and lockfiles,
    build targets, configs, feature flags, CI gates that bound the solution space.
-4. **Already answered by code** — facts the main thread must NOT ask the user about,
+4. **Already answered by code** — facts the main thread must not ask the user about,
    each with evidence (e.g. "auth is session-based, not JWT — `config/auth.php:14`").
 5. **Only the user can answer** — product intent, scope boundaries, priorities,
    UX choices the codebase is silent on. Phrase each as a direct question.

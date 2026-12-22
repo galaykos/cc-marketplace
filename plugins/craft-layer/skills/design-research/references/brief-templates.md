@@ -36,13 +36,14 @@ Filled example:
 
 ```
 Deep indigo primary, warm-editorial and calm, echoing Linear's restraint; light-first
-with a real dark mode; neutral low-chroma surfaces; humanist sans with high display
-contrast; slightly-rounded corners; bordered depth over heavy shadow; smooth,
-understated motion.
+with a real dark mode; neutral low-chroma surfaces; type one variable family,
+weight-driven + `opsz` axis and tabular figures + Latin-ext + open licence + 100 KB
+ceiling, avoiding Inter and Geist; slightly-rounded corners; bordered depth over heavy
+shadow; smooth, understated motion.
 ```
 
 Rules:
-- Adjectives and references only — no `#hex`, no `--token`, no px. `/ui-ux:theme` owns
+- Adjectives and references only, the `type` spec aside — no `#hex`, no `--token`, no px. `/ui-ux:theme` owns
   the numbers.
 - If the target already has a brand palette/typeface, say "echo the existing brand" and
   name it, so the command re-uses rather than replaces it.

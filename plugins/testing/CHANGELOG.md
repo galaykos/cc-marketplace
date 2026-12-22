@@ -6,6 +6,12 @@ Started at 0.8.0, the release that added this plugin's first hook. Earlier
 versions have no entries rather than invented ones — a backfilled history in the
 file whose job is history is worse than an honest starting point.
 
+## 0.20.3 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **A worker rejects a finding that is wrong.** It checks each finding against the code, fixes the ones that hold and returns the others with the line that shows why; before, it was told the review's judgment stands. Standing: recorded.
+- The TDD loop runs the tests for the code you touched at each step, not the whole suite. Standing: agent-graded.
+
 ## 0.20.2 — 2026-12-20
 
 - **`mutation-lens.sh` finds its base after a default-branch rename.** An `origin/HEAD` still naming the old branch stopped it with "HEAD and origin/master share no commit". Standing: gate — `mutation-lens.test.sh`.

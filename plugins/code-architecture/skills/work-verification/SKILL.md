@@ -145,7 +145,7 @@ rigor to the risk, but never skip straight to the conclusion.
 
 ## When to apply
 
-Apply this before every claim of completion, in every task handoff, and especially before
-committing, opening a PR, or telling a user something is fixed. It is the last gate before work
-is considered done — treat "I verified it" as a claim that itself needs the command and output
-to back it up.
+Apply this once per piece of work, before saying it is done: the tests for what changed while
+you work, then the full suite once at the end for anything larger than a trivial fix. That run also covers the handoff, the commit and the
+PR while nothing has changed since; after a later edit, re-run what the edit could affect.
+Treat "I verified it" as a claim that itself needs the command and output to back it up.

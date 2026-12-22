@@ -1,5 +1,8 @@
 # The rule set, and where it ends
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 Rules live in one place — the `rules()` table and the `check_*` functions inside
 `hooks/destructive-guard.sh`. This file explains what is in there and, more
 importantly, what is not.

@@ -4,6 +4,14 @@ Consumer-facing changes only. Newest first. Started at 0.18.0, the release that
 added this plugin's first PostToolUse hook; earlier versions have no entries
 rather than invented ones.
 
+## 0.36.2 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **A worker rejects a finding that is wrong.** It checks each finding against the code, fixes the ones that hold and returns the others with the line that shows why; before, it was told the review's judgment stands. Standing: recorded.
+- **`/ui-ux:build` asks for polish** when no conventional or plain look was asked for, because Opus 5.6 keeps visual work simple otherwise. Standing: recorded.
+- The accent split has three roles: display, fill and text or mark. A fill that carries light text gets its own darker step. Standing: recorded.
+- `/ui-ux:reuse` runs the full test and build commands once, after the last pick. Standing: agent-graded.
+
 ## 0.36.1 — 2026-12-20
 
 - **The browser check asks for every page a shared component reaches.** Its message said "the changed page", which names nothing when the change is a button or a field. Asked that way, plain Claude listed all 23 affected URLs of a 78-page test app, and no wrong one, in 5 of 5 runs. Standing: gate that it asks once (`ui-check.test.sh`); which pages get opened is agent-graded.

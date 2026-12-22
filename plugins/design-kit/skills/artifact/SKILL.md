@@ -133,9 +133,11 @@ page because the output is long; make it because it is visual or comparative.
    checklist, bring-back — or combine two, never five.
 2. Write the page to a scratch path (`.cc-artifacts/design-kit/artifacts/.src/<slug>/index.html`
    with any local assets beside it).
-3. Bundle, check and serve as Entry step 2 says; decide each `network:` line on purpose in the
+3. For a page other people will see, look at it rendered once and improve its weakest part before
+   you hand it over, two rounds at most. A quick working page skips this. *Standing: recorded.*
+4. Bundle, check and serve as Entry step 2 says; decide each `network:` line on purpose in the
    source, and run `dk.sh bundle` again for a source elsewhere, its report, or a version at once.
-4. Revising means editing the source under `.cc-artifacts/design-kit/artifacts/.src/<slug>/`:
+5. Revising means editing the source under `.cc-artifacts/design-kit/artifacts/.src/<slug>/`:
    each of your Write, Edit or MultiEdit there rebuilds the page, and the turn's end keeps a
    version (next section). With `CC_DESIGN_KIT_AUTO_BUNDLE=off`, or the option
    `cc_design_kit_auto_bundle` off, an edit rebuilds nothing and no version is cut: run
@@ -211,10 +213,5 @@ said yes to the dry run's summary. It never force-pushes, never deletes, never e
 Pages, and adds no attribution trailer. There is no fourth path: if the user wants a
 hosted URL without a git remote, say what this plugin cannot do and name the zip.
 
-## Anti-patterns
-
-- Making a page of prose that should have been three sentences.
-- Editing `.cc-artifacts/design-kit/artifacts/<slug>.html` directly — the next bundle overwrites it.
-- Publishing before the dry-run summary was read back and answered.
-- Calling the host's remote Artifact tool from this flow; this plugin's artifacts
-  are local by design, and the two galleries do not know about each other.
+Do not call the host's remote Artifact tool from this flow: this plugin's artifacts are local by
+design, and the two galleries do not know about each other.

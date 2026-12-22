@@ -11,6 +11,10 @@ The failure mode of research is confident wrongness — a plausible claim echoed
 across low-quality pages that all copied one unverified origin. This harness is
 built to catch exactly that.
 
+Claude Code bundles `/deep-research`: a web fan-out that cross-checks sources and writes a cited
+report. For a plain question that is enough. This skill adds blind refuters with a verdict lint, a
+contradiction ledger, and a coverage manifest for one long document.
+
 ## Depth ladder
 
 Pick depth from the ask; `ultra-deep-research` (or `--ultra`) forces the top rung.
@@ -59,10 +63,11 @@ and 7 are the same either way.
    verifier's behalf. A `confirmed` whose
    corroboration draws a `verdict-lint: warning:` line (a source named with no URL, so no
    check shows it was fetched) lands `unconfirmed`. The lint is a format gate only;
-   whether the quote is real stays your judgment. Stated limitation:
-   verification is one-directional — the researcher never sees or answers a
-   refutation, so a claim killed on a misread source dies undefended. The
-   majority-vote panel is the mitigation, not a cure.
+   whether the quote is real stays your judgment. The researcher never sees or answers a
+   refutation, so `refuted` is a finding to check, not an order: before dropping a claim
+   the answer leans on, read the refuter's `REASON` against the researcher's quote. If the
+   refuter misread the source, name the overruled refutation in the report and land the
+   claim `unconfirmed`, never `confirmed`.
 5. **Ledger contradictions.** Where sources disagree, never silently average. Record
    the disagreement, then adjudicate by an ordered rule: (1) for volatile facts
    (versions, prices, dates, live status) the more recent of two Tier-1/2 sources wins,

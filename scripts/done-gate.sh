@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # done-gate.sh — this repo's Stop hook: blocks (exit 2, once per state) a turn ending on changed plugins/ that acknowledged no failure while generate.sh --check, a FAIL-tier per-file check of a changed plugin, or check-version-bumps.sh fails. CRAFT_DONE_GATE=off disables it.
-# Misses: cross-plugin and repo-level checks, WARN tiers, validate.sh and context-budget.sh (93 s against the 60 s timeout), a false acknowledgment; it is a slice of CI, so only CLAUDE.md carries CI's step count (two copies drift). Fails open, except pc_removed_refs on a broken removed-plugins.tsv.
+# Misses: cross-plugin and repo-level checks, WARN tiers, validate.sh and context-budget.sh (93 s against the 60 s timeout), a false acknowledgment; it is a slice of CI. Fails open, except pc_removed_refs on a broken removed-plugins.tsv.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/done-gate.sh
 
 set -uo pipefail

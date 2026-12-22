@@ -7,9 +7,9 @@ Build the UI described in $ARGUMENTS (if empty, ask what to build and where). Th
 the explicit entry point to the ui-ux-engineer worker — a build verb to complement
 /ui-ux:theme; review runs through the /code-review:review fan-in.
 
-**A decided spec in $ARGUMENTS BINDS.** When the request carries decided lines —
+**A decided spec in $ARGUMENTS binds.** When the request carries decided lines —
 `Composition:`, `Graphic system:`, `Signature:`, `Copy voice:`, `Banned vocabulary:`,
-`Spine regions:`, `Decided:`, `Locks:`, `Motion:`, `Ambition:` — they OUTRANK every
+`Spine regions:`, `Decided:`, `Locks:`, `Motion:`, `Ambition:` — they outrank every
 default in the skills below, and they are carried into the worker dispatch verbatim
 rather than summarised. Those lines are the only channel by which a decided art
 direction reaches this command; a build that silently resolves them back to the stack
@@ -37,7 +37,7 @@ convention.
 
 2. When the stack is shadcn, ReUI or Aceternity and a registry MCP is connected
    (shadcn's own server, or ReUI's hosted `mcp.reui.io` — load its tools via
-   ToolSearch), query it BEFORE proposing or writing any component: real current
+   ToolSearch), query it before proposing or writing any component: real current
    names, props, and install commands come from the registry, never from memory —
    reciting a remembered component API is the exact failure a registry MCP exists to
    stop. No server connected: the fallback is the library's own docs URL in
@@ -108,11 +108,16 @@ convention.
    `<root>/skills/creative-direction/references/sameness-fingerprint.md` instead — the fuller
    registry the five belong to. Standing: recorded — the worker may still pick them.
 
+   **Ask for polish in the dispatch.** One plain sentence, for example "Make the result look
+   better than a plain first version: finish the type, spacing, imagery and states." Opus 5.6
+   keeps visual work simple unless the prompt asks for more. Anthropic measured a large
+   difference from one such line, at 15–40% more output tokens. Standing: recorded.
+
    **An explicit conventional look is a decided direction.** When the request literally asks
    for a conventional, standard, default or plain look, says "keep it simple", or names a
    conventional reference ("like a standard admin template"), build with the project's
    library defaults on purpose and drop the leave-out list above, the sameness-fingerprint
-   handoff included. "Clean" or "minimal" alone is not that request. With no component library, the
+   handoff and the polish sentence included. "Clean" or "minimal" alone is not that request. With no component library, the
    defaults are the project's existing styles and tokens; with none of those, plain semantic
    HTML in the project's CSS approach. Standing: recorded — no reviewer reads it back.
 
@@ -156,7 +161,7 @@ convention.
    shell mockup first and the real-component rung only when a shell cannot carry the
    decision — else decide via ASCII options inline — so the choice is made on concrete mockups without dead-ending
    on a missing command. Headless: take the decided lines above as binding, resolve what
-   they leave open to the most COMMITTED reading consistent with them, and note every
+   they leave open to the most committed reading consistent with them, and note every
    assumption. The most conventional reading is the wrong default here: it produces the
    stacked, centred document `craft-layer`'s composition gate exists to fail. An explicit
    conventional-look request (step 3) is not that default but a decided direction: honour it,

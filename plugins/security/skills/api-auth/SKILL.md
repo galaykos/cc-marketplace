@@ -15,7 +15,8 @@ auth breaches are a default answered by accident.
   same-site, httpOnly, secure cookie and CSRF protection.
 - **Opaque API token** (Sanctum personal-access tokens) — a random string mapped to a
   DB row. Revocable instantly (delete the row), no crypto to misconfigure. The right
-  default for first-party SPAs and mobile talking to your own API.
+  default for mobile apps and scripts talking to your own API. A first-party SPA uses the
+  session cookie above, not a token.
 - **JWT** — self-contained, signed, stateless. Buys horizontal scale (no lookup) at the
   cost of **revocation** — a valid JWT is valid until it expires, full stop. Only reach
   for it when statelessness is a real requirement, and then keep access-token lifetimes
@@ -73,8 +74,8 @@ not authorization.
 
 | Situation | Use |
 |---|---|
-| First-party web app, same domain | server session cookie (httpOnly, same-site) |
-| First-party SPA / mobile → your API | Sanctum opaque tokens |
+| First-party web app or SPA, same top-level domain | server session cookie (httpOnly, same-site); Sanctum's SPA mode in Laravel |
+| Mobile app or script → your API | Sanctum opaque tokens |
 | Third-party developers on a public API | Passport / an OAuth2 server, Auth Code + PKCE |
 | Machine-to-machine, no user | Client Credentials |
 | Genuinely stateless at scale | short-lived JWT + rotating refresh token |

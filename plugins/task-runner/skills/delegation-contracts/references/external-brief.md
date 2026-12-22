@@ -1,5 +1,8 @@
 # Brief for an outside tool
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 For anything handed to a tool that never saw this session: the Claude design canvas, Codex, an
 image, 3D or video generator, a render job. The tool reads only the brief. A field left out is
 filled by a guess, made for the user by something that never heard them.

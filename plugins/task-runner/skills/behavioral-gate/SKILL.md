@@ -20,7 +20,9 @@ nothing; it is deliberately not the whole thing:
 
 1. **Author-time (`taskmaster:verify-teeth`).** Blocks a weak Verify *line* before code
    exists — the cheap first filter.
-2. **Per-card runtime (negative-control, in `task-execution`).** Proves each card with a
+2. **Per-card runtime (negative-control, in `task-execution`).** On a range run (the
+   default) no card gets one: the close's teeth-lens red-team round stands in. On a per-card
+   run it proves each card with a
    resolvable target and an automatable verify — on every dispatch path (inline, delegated,
    parallel-group, and tracks, plus the crew fix-loop re-check on directly-dispatched
    cards) — goes RED against a targeted feature disable,

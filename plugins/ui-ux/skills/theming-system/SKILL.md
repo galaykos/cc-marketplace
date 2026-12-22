@@ -13,13 +13,13 @@ jobs belong to neighbours:
 
 - `/ui-ux:theme` — generates the token VALUES and the live preview from the theme brief
   this skill fills; it owns value generation, this skill owns the coherent direction.
-- `plugins/ui-ux/skills/design-tokens/SKILL.md` — the token SCALES (spacing, radius, type,
+- the `design-tokens` skill — the token SCALES (spacing, radius, type,
   the numeric ramps a value is stepped along); this skill sets ROLES on top, not scales.
-- `plugins/ui-ux/skills/shadcn-theming/SKILL.md` — the palette + dark-mode GENERATION
+- the `shadcn-theming` skill — the palette + dark-mode GENERATION
   mechanics (accent lightening, the elevation shadow↔border flip, card-above-background).
 - `dataviz` (an external host skill, cited by NAME only — it is not in this repo) — the
   categorical/sequential chart-colour rules and the runnable palette validator.
-- `plugins/craft-layer/skills/design-research/SKILL.md` — mines the mood into a theme
+- `craft-layer:design-research` — mines the mood into a theme
   brief; theming-system derives the coherent SYSTEM that brief carries into generation.
 
 The net-new value here is the derivation: turning a concept + its mood into a token SYSTEM
@@ -43,7 +43,7 @@ Take each step in turn; each routes to the reference that owns its derivation:
 2. **Reserve status, derive chart** — a reserved status palette (good/warn/serious/critical,
    never reused for a data series) plus a chart palette DERIVED from the theme ramps, not
    bolted on; defer categorical/validator rules to `dataviz`. → `references/status-and-chart-palette.md`.
-   **This runs BEFORE the accent** because status is a fixed semantic ladder the product
+   **This runs before the accent** because status is a fixed semantic ladder the product
    inherits and the accent is free — the free thing is constrained by the fixed one. Deriving
    the accent first and reserving status after is how an accent ends up sitting between two
    status roles, which no amount of lightness work later can fix.
@@ -104,9 +104,10 @@ are ROLE rules — relationships, not steps — so they are derived here:
 
 The static type CONTRACT the display tier meets once real fonts arrive — fluid `clamp()`,
 `text-wrap`, optical sizing, WOFF2 subsetting, `font-display`, metric-compatible
-fallbacks, the licence trap — is written once at
-`plugins/craft-layer/skills/motion-tiers/references/type-system.md`. Read it there;
-with craft-layer absent, say the contract was not consulted rather than rebuilding it.
+fallbacks, the licence trap — is written once, in craft-layer's
+`skills/motion-tiers/references/type-system.md` (find craft-layer's root as step 4 of
+`${CLAUDE_PLUGIN_ROOT}/commands/audit.md` does). Read it there; with craft-layer absent, say the
+contract was not consulted rather than rebuilding it.
 
 ## The kill-trigger
 

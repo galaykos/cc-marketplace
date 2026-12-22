@@ -17,8 +17,9 @@ What every one of them shares is the **mechanism**, and it is this:
 
 > Gate **both layers**. In JS, check
 > `matchMedia('(prefers-reduced-motion: reduce)')` **before** starting the
-> animation — not inside its loop, and not after instantiating the engine. In
-> CSS, wrap the moving rules in `@media (prefers-reduced-motion: reduce)` (or
+> animation — not inside its loop, and not after instantiating the engine — and
+> subscribe to the query's `change` event, so a preference flipped mid-session
+> stops or starts it. In CSS, wrap the moving rules in `@media (prefers-reduced-motion: reduce)` (or
 > put the motion behind `no-preference`). Then land the user on the **static
 > final state** — the layout they would have ended at — never a blank or
 > half-built one.

@@ -7,6 +7,15 @@ build that previously passed. Earlier versions have no entries rather than
 invented ones — a backfilled history in the file whose job is history is worse
 than an honest starting point.
 
+## 0.65.1 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **Builds ask for polish.** The `/craft-layer:craft` build dispatch asks for a result better than a plain first version, because Opus 5.6 keeps visual work simple unless asked. Standing: recorded.
+- **Audit fixes stop after two rounds**, and the audit passes its reviewer only the references for surfaces that shipped (the whole set is 271 KB). Reviewer and red-team findings are checked against the code before a fix, and the red-team captures only what changed. Standing: agent-graded.
+- Fixes: a frame sequence is no longer switched off for every Chromium visitor (`4g` is the top `effectiveType`); a play-once sprite holds its last frame instead of an empty box; sprites follow a reduced-motion change while the page is open; wrong step numbers, question counts and references are corrected. Standing: recorded.
+- `/craft-layer:motion` says how it differs from the built-in `/motion`. Plain wording instead of capitals and repeated rules. Standing: recorded.
+- Reference pages with runnable commands say what `${CLAUDE_PLUGIN_ROOT}` stands for, since a page that is read does not expand it. Standing: recorded.
+
 ## 0.65.0 — 2026-12-21
 
 - **Render kit: polished 3D product-shot art from headless Blender.** `template/render-kit/` turns a brand's accent colour and logo SVG into product shots: `find-blender.sh` finds Blender 4.2+ (PATH, `~/Applications/blender-*`, `/opt`, flatpak, snap; it never downloads), `kit.py` supplies materials, bevelled primitives, a studio light rig, isometric and 3/4 cameras and `render_layers()` (transparent layers through one camera, so the page can move them apart), `render.sh` renders, converts to WebP, flags files over budget and records each output first-party in the asset manifest, so the asset-manifest gate passes. `examples/hero-dock.py` renders a container docking on a server in 13 s on a GPU. `layer-motion.css`/`.js` dock and parallax the layers, stay still under reduced motion, `.paused` and the motion kit's `data-motion`. Standing: gate (`render-kit.test.sh`; the real render SKIPs without Blender).

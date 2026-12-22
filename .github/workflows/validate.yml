@@ -146,7 +146,7 @@ jobs:
       # are disabled inside the script so the verdict cannot depend on network.
       - name: Official plugin validator (--strict)
         run: |
-          npm install -g --fetch-retries=5 @anthropic-ai/claude-code@2.1.300
+          npm install -g --fetch-retries=5 @anthropic-ai/claude-code@2.1.355
           bash scripts/official-validate.sh
       # After the validator step, where `claude` reaches PATH: arm (d) loads a real suite at
       # --max-cost-usd 0, which launches nothing; every other arm drives a stub claude.

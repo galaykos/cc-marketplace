@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.19.4 — 2026-12-22
+
+- **`/git-workflow:finish` checks findings against the code before they block a merge.** A finding the code contradicts is closed as rejected in the report; a secret-scan hit never is, and `--to` still stops on a rejected critical finding. Standing: agent-graded.
+- After review fixes the full suite runs once, after the last fix. Standing: agent-graded.
+- Corrected facts about `/ship`, worktree cleanup at exit and `.worktreeinclude`. Standing: recorded.
+
 ## 0.19.3 — 2026-12-20
 
 - **`/git-workflow:finish` keeps the default branch PR-only after a rename.** When the remote renamed `master` to `main`, a clone can keep `origin/HEAD` pointing at the old name. The lookup believed it, so `main` read as an ordinary branch and finish could offer to merge into it locally. When the default branch reads as `main` or `master`, or cannot be read, both names are now PR-only; any other default, such as `develop`, is protected alone as before. Standing: gate for the lookup (`default-branch.test.sh` runs it from the skill); agent-graded for running it.

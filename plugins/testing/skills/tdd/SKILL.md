@@ -14,9 +14,9 @@ Red, green, refactor — one behavior per pass, order non-negotiable:
    that dies before reaching its assertion proves nothing about the
    behavior; repair the error and re-run until the failure is the one you
    meant.
-3. **Green.** Write the minimum code that makes the test pass. Run it,
-   watch it pass, and confirm the rest of the suite stayed green.
-4. **Refactor.** Clean up on green only, re-running after each move.
+3. **Green.** Write the minimum code that makes the test pass. Run it
+   and the tests for the code you touched, and watch them pass.
+4. **Refactor.** Clean up on green only, re-running those tests after each move.
 5. Cross the behavior off. Next behavior, back to 1.
 
 What to assert and which framework idioms to use live in
@@ -72,7 +72,8 @@ when a task card's `Verify` line already fixes them. That is the plan — burn
 it down one cycle per line. Cases discovered mid-cycle are appended to the
 list, not folded into the current cycle; the test in front of you stays
 about one behavior. The list is done when it is empty and no behavior you
-would be embarrassed to lose is missing from the suite.
+would be embarrassed to lose is missing from the suite; then run the full
+suite once.
 
 ## Bug fixes: red-green regression proof
 
@@ -82,7 +83,7 @@ definition of a regression test, and the failing run is its certificate.
 - Fix not yet written: write the reproducing test first, watch it fail
   with the bug's symptom, then fix until green.
 - Fix already written (or applied reflexively before testing): revert the
-  fix, run the test — it MUST fail; restore the fix — it passes. A test
+  fix, run the test — it has to fail; restore the fix — it passes. A test
   that passes against the reverted code does not guard this bug; rewrite
   it until the revert turns it red. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/red-proof.sh" --test "<cmd>"
   --files <fix files>` (or `--commit <sha>`) does the revert, both runs and the exact restore for you;

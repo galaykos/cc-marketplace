@@ -17,19 +17,19 @@ feature's stale deps and leftover artifacts — a clone with extra steps.
 
 Claude Code ships `EnterWorktree` / `ExitWorktree`. `EnterWorktree` creates the
 worktree under `.claude/worktrees/`, switches the session's working directory
-into it, and prompts the user to keep or remove it at session exit; `Agent`'s
+into it, and at session exit asks the user to keep or remove it (a clean, unnamed
+one with no new commits can be removed without asking); `Agent`'s
 `isolation: "worktree"` does the same for one subagent and auto-cleans it if the
 agent changed nothing. When those tools are available, use them — a
-harness-created worktree is a harness-tracked worktree, and the exit prompt is a
-lifecycle guarantee this skill can only ask for. Everything below still applies
+harness-created worktree is a harness-tracked worktree, and its cleanup at exit is
+something this skill can only ask for. Everything below still applies
 inside it: the baseline run, the dependency install, the one-branch-one-directory
 unit.
 
 Two constraints come with the tool. It refuses to create a second worktree from
 inside a worktree session (pass `path` to switch into an existing one instead),
-and the harness only reaches for it on an explicit request — the tool's own rule
-is to use it only when the user or project instructions say "worktree". Neither
-changes what you do; both change the error you get if you assume otherwise.
+and its own rule is to use it only when the user or project instructions say
+"worktree". When neither does, offer the worktree and call the tool after a yes.
 
 ## Where it lives
 
@@ -73,13 +73,14 @@ A fresh worktree contains source, not an environment. Install dependencies
 lockfile-faithfully — `npm ci`, `composer install`, `pip install -r`,
 `go mod download` — never an update command that mutates the lockfile just to
 get running. Untracked files do not travel: `.env`, local certificates, seeded
-fixtures exist only in the original checkout. Copy what the app needs
-deliberately, item by item; a blind directory copy drags in the exact state the
-worktree exists to escape.
+fixtures exist only in the original checkout. A `.worktreeinclude` at the repo root
+(`.gitignore` syntax) has Claude Code copy the gitignored files it lists into every
+worktree it creates. For one made by hand, copy what the app needs deliberately, item
+by item; a blind directory copy drags in the exact state the worktree exists to escape.
 
 ## Baseline before the first edit
 
-Run the project's full check suite BEFORE touching anything, and record the
+Run the project's full check suite before touching anything, and record the
 result. This is the attribution line: every failure after it belongs to this
 feature; every failure before it is pre-existing. Skip the baseline and the
 first red test triggers an archaeology dig through someone else's history.

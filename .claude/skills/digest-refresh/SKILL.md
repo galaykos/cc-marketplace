@@ -11,10 +11,9 @@ its first six lines:
     > Last verified: YYYY-MM-DD — <root doc URL>[ — npm:<pkg>@<major>[.<minor>]]
 
 `scripts/check-doc-staleness.sh` reads the date and, with `--live`, the npm
-tail and the URL. It cannot read the prose. The case that proves the gap: the
-Astryx digest was 49 days old and inside every threshold on 2026-09-09, and
-wrong on the package layout, the theme API and a category name, because a 0.x
-package had gone 0.3 → 0.5. This skill is the half no script can do — the
+tail and the URL. It cannot read the prose, so the digest of a fast-moving 0.x
+package can sit inside every threshold and still be wrong on package layout,
+theme API and category names. This skill is the half no script can do — the
 re-read — and it ends by moving the stamp so the script's next run is honest.
 
 ## 1. Inventory, never from memory

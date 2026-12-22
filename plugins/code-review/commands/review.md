@@ -44,9 +44,9 @@ hold. A change that is single-file AND purely mechanical (a rename, a move withi
 directory, a format, a constant swap; a move across directories, packages or namespaces is the
 structural row's below) AND under the thresholds below earns a one-line verdict — state it and
 stop; any doubt on any clause is the full pass. Take the full pass below when the change
-touches correctness-sensitive code (auth, data, migrations, concurrency), OR spans
-more than 5 files, OR exceeds 300 changed lines (a NEW file counts its full length as
-changed).
+touches correctness-sensitive code (auth, data, migrations, concurrency, money, PII, or an
+irreversible operation such as a delete or a mass send), OR spans more than 5 files, OR
+exceeds 300 changed lines (a NEW file counts its full length as changed).
 
 Stack fan-in — one pass, no duplicate reviews: from the changed files' types and
 manifests, list every matching best-practice skill (`.ts`/`.tsx`/`.jsx`/`.vue` →
@@ -145,7 +145,8 @@ Then:
 
 **Generic pass — the host's, not a second one.** Claude Code ships a built-in
 skill named `code-review` (2.1.259+) that reviews the current diff or a
-PR/branch/path target for correctness and quality. Availability test: a skill
+PR/branch/path target for correctness bugs. It leaves cleanups to `/simplify`, and on Opus 5.5
+or later it hides `CLAUDE.md` nits below `max` effort. Availability test: a skill
 named exactly `code-review` (no plugin prefix) is listed in this session. When it
 is, invoke it through the Skill tool — never the bare `/code-review` slash form,
 which collides with this plugin's namespace — on the scope resolved in items 1–4
@@ -157,10 +158,10 @@ one would not overwrite it (on 2.1.300 the host saves both only when the user ty
 `/code-review`, never on a Skill-tool call), but it would swap the user's depth for a guess.
 When the built-in reuses a saved level or limit it opens its report saying so: carry both
 onto `Checked:`. Take its findings as the
-correctness, smell and convention passes (the pass's items 2–4 below); do the hunk
-read (item 1), the comment pass (item 4a) and the history pass (item 5) yourself — the
+correctness pass (item 2 below); do the hunk read (item 1), the smell, convention and
+comment passes (items 3, 4 and 4a) and the history pass (item 5) yourself — the
 built-in reads neither blame nor this plugin's comment rule — then the stack fan-in and
-the merge. The built-in applies neither the
+the merge. A smell or convention finding it still raises is reported once, with yours. The built-in applies neither the
 `code-smells` catalog nor the concern-axis owner rules further down, so the merge
 filters its findings through both before anything is reported, and pre-existing
 smells it raises outside the diff collapse to the one summary note. Its convention
@@ -173,9 +174,9 @@ own emission, if any, is consumed as input, never forwarded. When the skill is
 absent (older host, disabled, a headless run without it), run items 1–5 inline
 exactly as written. **The generic pass runs once.** The Skill call can return before the
 built-in's findings do (the host may run it in the background): do this command's own
-part meanwhile (items 1, 4a and 5, the fan-in), then wait for them. A built-in that fails,
+part meanwhile (items 1 and 3 to 5, the fan-in), then wait for them. A built-in that fails,
 is stopped or returns nothing, or a run that would end before it returns (headless),
-counts as the skill absent. If its findings arrive once items 2–4 have started anyway,
+counts as the skill absent. If its findings arrive once item 2 has started anyway,
 whichever set of findings is complete first is the generic pass: drop the other set, run
 neither again, and name the one used on `Checked:`. Output contract unchanged either way; the `Checked:` line's
 first token names which branch ran. Standing: recorded — no script reads it.
@@ -279,9 +280,7 @@ Output rules:
   - Structural/YAGNI → the structural pass above: code-architecture's
     `architecture-reviewer`, which flags speculative generality too, dispatched when its
     trigger holds. Not installed, or a diff the trigger does not pick: no structural pass ran.
-    On the inline branch item 3's speculative-generality cue is then the only YAGNI check; when
-    the host built-in ran the generic pass, nothing checked it (the catalog only filters the
-    built-in's findings), and `Not checked:` says so. `/code-architecture:yagni` is the user's
+    Item 3's speculative-generality cue is then the only YAGNI check. `/code-architecture:yagni` is the user's
     to run — never dispatched from here.
     Security-deep issues → `/security:review`.
 

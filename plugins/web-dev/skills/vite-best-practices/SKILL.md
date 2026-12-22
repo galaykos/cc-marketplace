@@ -161,7 +161,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/i18n_parity.py" . [--base-locale en] [--j
 do not scale down with the model. **Compensation (worker-tier)** — the detect → pin →
 verify order the `/code-review:review` fan-in runs (detect the stack from the lockfile,
 pin the version, verify each rule), followed literally, every skill in scope applied
-to every file in scope; a Fable-class session may compress it once the lockfile is read.
+to every file in scope; a current Opus or Fable session may compress it once the lockfile is read.
 **Skip** — a diff touching no `vite.config.*`, no `.env*`, no `import.meta`, no dynamic `import()` and no locale file earns a one-line verdict; do not walk the rubric to prove it.
 
 ## Anti-patterns

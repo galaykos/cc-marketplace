@@ -2,6 +2,11 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.19.0 — 2026-12-22
+
+- **Short replies keep whole sentences.** `full` and `ultra` no longer drop articles, abbreviate nouns or use arrows; every level is written in whole sentences, and a stricter level says fewer things. Budgets, report shape and the `wenyan` levels are unchanged. Findings read `path:line — problem — impact`. Standing: recorded; the reader rows are pinned by `mode-hook.test.sh`.
+- The first-edit reminder asks for one test run of what changed and one full suite at the end, and says to list other work at the end instead of leaving it out silently. Standing: recorded.
+
 ## 0.18.12 — 2026-12-19
 
 - **The terse budget line no longer rides task notifications and hand-backs.** A prompt that is only a harness event (a task notification, a subagent hand-back, a CI or loop event) gets no budget line, and its text cannot switch the level; text you type after one keeps the line, and only that text is read for a switch. So a switch typed after a long host reminder (linked sessions, a worktree note) now takes, where the reminder used to fill the 400 characters the switch check reads, and a hand-back you paste under your own first line leaves the prompt yours. The level stays in context from your last prompt and is restated after a compaction. One session sample carried the line on 3,176 notification turns. Reverses 0.18.11's choice. Standing: gate — `scripts/__tests__/mode-hook.test.sh`, the relay and frame cases.

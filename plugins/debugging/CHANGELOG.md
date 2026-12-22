@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.15.1 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- The debugger dispatch gives its real reason: repro and bisection output stays out of the main thread. Standing: recorded.
+
 ## 0.15.0 — 2026-12-20
 
 - **`/debugging:debug --diagnose` finds the cause and changes nothing.** The command always applied its minimal fix, so the route that sends a risky bug here before a spec changed auth, money or stored-data code first. With the flag, or an ask that says diagnosis only, the debugger leaves the project as it found it, reports the fix as a proposal, and the command offers to write the spec from the diagnosis, apply the fix, or stop. Standing: agent-graded.

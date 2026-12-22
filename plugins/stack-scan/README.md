@@ -96,7 +96,7 @@ hook-bearing plugins by event, any MCP server the set adds, and the listing cost
 
 **The listing cap.** Claude Code budgets the skill listing it sends the model at
 `contextWindowTokens x bytesPerToken x skillListingBudgetFraction` (default fraction
-0.01): **6,000 chars** on the default 200k window, 30,000 on the 1M tier. A full stack
+0.01): **30,000 chars** on a 1M window, the default for current models, and 6,000 on a 200k one. A full stack
 set costs on the order of 35,000 chars over its skill and command entries, so the host
 silently reduces entries to name-only — no error, no log. What that does NOT do is stop a
 skill firing: removing a description outright measured 47/50 vs 47/50

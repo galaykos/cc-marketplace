@@ -297,7 +297,7 @@ instruction fires it — waive that with its reason.
 Most entries above are SELF-repetition: what craft-layer itself has produced lately, retired
 by the recency window.
 
-The last hue and the last vocabulary entry are a CATEGORY default instead — the look generated
+The hues, moves and spine marked a category default above are different — the look generated
 pages converged on, which readers now identify as machine-made in about a second. It arises
 from a feedback loop rather than from this plugin: the web holds far more generic pages than
 distinctive ones, models reproduce the most frequent pattern, that output returns to the web,

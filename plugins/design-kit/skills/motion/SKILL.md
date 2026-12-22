@@ -4,6 +4,9 @@ description: Use when asked to animate a static design — a Figma frame or link
 argument-hint: "[figma-url | image path] [--website] [--no-export]"
 ---
 
+<!-- host-ok --> The host's own `/motion` makes a new animation from a brief as a claude.ai artifact (Desktop and cloud
+sessions, Team or Enterprise); this animates a design that already exists, as local files.
+
 ## Entry: /design-kit:motion
 
 Run this section only when a new animation starts; loaded mid-task, skip to the rules. The input is
@@ -136,11 +139,3 @@ per visual, plus accents) · **Cycle** (length and phases).
 
 After: still fidelity (overall and worst container PSNR), overflow and seam results, the
 three files with size, dimensions, fps and duration, and anything not reproduced exactly.
-
-## Anti-patterns
-
-- **The pulse-only loop.** Load in, then a few pulsing dots. The stories are the job.
-- **Retyped showcase text.** Fonts and metrics drift; export the layer.
-- **The convenient background.** A flat colour or a blurred photo because the fill was hard.
-- **Real-time recording.** Dropped frames and a visible seam; step the clock.
-- **Story drift.** A loop that ends a pixel away from the design pops at every restart.

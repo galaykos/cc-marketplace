@@ -5,9 +5,9 @@ description: Use when writing or reviewing a slash command (.md under commands/)
 
 # Authoring commands
 
-On the host a command IS a skill: "Custom commands have been merged into skills …
-both create `/deploy` and work the same way" (code.claude.com/docs/en/skills, read
-2026-09-16). Its description sits in the model's listing and the model may invoke it
+On the host a command IS a skill: "Custom commands have been merged into skills. …
+Claude can invoke them without you typing the command" (code.claude.com/docs/en/skills,
+read 2026-12-22). Its description sits in the model's listing and the model may invoke it
 by description unless the frontmatter says otherwise — the user typing `/name` is one
 channel of two, not the only one. It is still not where knowledge lives — that is a
 skill's body. A good command is a thin, predictable entry point: parse the argument,
@@ -32,8 +32,9 @@ Two keys make the house shape, one required; a third is a deliberate choice:
   the `[placeholder]` the UI shows after the command name.
 - A command accepts the shared skill fields — `disable-model-invocation`,
   `allowed-tools`, `context: fork`, `when_to_use`, `argument-hint` — because on the
-  host it is one (`git-workflow:clean-gone` ships `allowed-tools:`). Still no agent
-  keys: no `name`, `model`, `tools`, `effort` — those live in `agents/`.
+  host it is one (`git-workflow:clean-gone` ships `allowed-tools:`). The host ignores
+  `name` on a command, and `tools` belongs to agents. House rule: no `model` or
+  `effort` either, although the host reads both.
 - **`disable-model-invocation: true`** drops the description from the listing; only
   the typed `/plugin:command` runs it. Carry it when nothing should invoke the
   command by description: a side-effect command (install, uninstall, deploy), a
@@ -41,8 +42,8 @@ Two keys make the house shape, one required; a third is a deliberate choice:
   switch), or an alias. The reason is timing, not budget — the host's own example is
   "you don't want Claude deciding to deploy"; the token saving is real and measured,
   meter error included, in `.claude/skills/authoring-skills/references/activation-fields.md`
-  — measured on a SKILL (2.1.237); on a COMMAND the listing drop rests on the host doc
-  sentence above ("both create `/deploy` and work the same way"), not on a probe.
+  — measured on a SKILL (2.1.237); on a COMMAND the listing drop rests on the same host
+  page, which tells you to add the flag to a command file's frontmatter, not on a probe.
   Never flag a command a skill or hook tells the MODEL to invoke — grep the plugin
   for a Skill-tool load by name first; a hook that tells the USER to run it is fine.
   Standing: **recorded** — `validate.sh` keeps no key whitelist; the flag is read
@@ -50,6 +51,8 @@ Two keys make the house shape, one required; a third is a deliberate choice:
   always-on and listing meters (`context-budget.sh`), never to judge whether it belongs.
 
 ## The body: a thin procedure over a skill
+
+Wording follows `.claude/skills/authoring-skills/SKILL.md` § Body structure, "Write for the current models".
 
 The house pattern, seen across this marketplace's `/…:review`, `/…:check`,
 `/taskmaster:*` commands:
@@ -84,8 +87,8 @@ unprompted, and always give the non-interactive path:
 
 - Interactive → `AskUserQuestion` with the recommended option first.
 - Headless (no TTY, cron, piped) → fall back to report-only, or print the exact
-  next command. `AskUserQuestion` is unavailable there; a command that blocks on it
-  hangs the run.
+  next command. A `-p` run is not offered `AskUserQuestion` unless an SDK host answers
+  its prompts, so a command with no fallback loses its last step.
 - Destructive or outward-facing actions are never the silent default — the user
   opts in every time.
 
@@ -138,8 +141,8 @@ offer. Everything the reviewer *knows* lives in the skill, not here.
 - **Rules-in-a-command.** Judgment and knowledge embedded in the command body
   instead of a skill it loads — unreusable, un-triggerable, unmaintainable.
 - **Silent empty-argument.** No stated behavior when `$ARGUMENTS` is blank.
-- **Blocking AskUserQuestion.** An offer with no headless fallback, hanging any
-  non-interactive run.
+- **AskUserQuestion with no fallback.** An offer with no headless path, which a
+  non-interactive run cannot make.
 - **Unprompted action.** A command that edits, commits, or sends without the user
   choosing it. If the model must never START it on its own either, that is what
   `disable-model-invocation: true` is for — the body's offer guards the action, the

@@ -629,8 +629,8 @@ pc_rules_owner() {
 pc_host_overlap() {
   local f="$1" bad=0 name host
   [ -f "$f" ] || return 0
-  # Built-ins as of CLI 2.1.300 (a session listing plus `strings` on the bundle); older names stay, UI commands and aliases never list.
-  local hosts="dataviz artifact-design artifact-capabilities skill-creator claude-api update-config keybindings-help fewer-permission-prompts claude-in-chrome simplify code-review security-review run init loop schedule verify batch deep-research goal skill-doctor artifact-diagramming artifact-components claude-code-docs commit debug design-sync doctor explain-usage insights memory-types plugin-authoring pr run-skill-generator team-onboarding workflow-authoring"
+  # Built-ins as of CLI 2.1.355 (code.claude.com/docs/en/commands plus a session listing); older names stay, UI commands and aliases never list.
+  local hosts="dataviz artifact-design artifact-capabilities skill-creator claude-api update-config keybindings-help fewer-permission-prompts claude-in-chrome simplify code-review security-review run init loop schedule verify batch deep-research goal skill-doctor artifact-diagramming artifact-components claude-code-docs commit debug design-sync doctor explain-usage insights memory-types plugin-authoring pr run-skill-generator team-onboarding workflow-authoring design motion slides whiteboard ship steward eval-builder claude-approvals"
   # Commands too: the host merged commands into skills, so a command competes for a trigger by description like a skill.
   case "$f" in
     */skills/*/SKILL.md) name=$(basename "$(dirname "$f")") ;;
@@ -1674,7 +1674,9 @@ pc_frontmatter() {
         */agents)
           grep -q '^name:' <<<"$fm" || { printf '%s\n' "$f: frontmatter missing name:"; bad=1; }
           grep -q '^model:' <<<"$fm" || { printf '%s\n' "$f: frontmatter missing model: (pin a tier or use 'inherit')"; bad=1; }
-          grep -q '^effort:' <<<"$fm" || { printf '%s\n' "$f: frontmatter missing effort: (agents default to xhigh)"; bad=1; }
+          # effort: is optional: an agent without it runs at the session's level. Catches a level the host does not know, not a needless pin.
+          grep -q '^effort:' <<<"$fm" && ! grep -qE '^effort:[[:space:]]*(low|medium|high|xhigh|max)[[:space:]]*$' <<<"$fm" \
+            && { printf '%s\n' "$f: effort: is not one of low|medium|high|xhigh|max (leave it out to follow the session)"; bad=1; }
           # Catches an agent description with none of the three trigger forms; a vague or false trigger passes.
           # Why, limits, history: rationale/derivations/scripts-lib.md § pc_frontmatter: agent dispatch trigger
           grep -q '^description:.*\(Delegate when\|PROACTIVELY\|Spawned by\)' <<<"$fm" \

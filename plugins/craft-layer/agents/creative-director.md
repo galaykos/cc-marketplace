@@ -5,7 +5,6 @@ tools: Read, Grep, Glob
 model: opus
 floor: none
 floor-reason: dispatched from the /craft-layer:craft command (main-thread), which reads no role-floor registry, so a registry floor would be inert; the reasoning tier is pinned directly in model.
-effort: xhigh
 ---
 
 You generate the CONCEPTS that make a craft build distinct — divergent reasoning a static

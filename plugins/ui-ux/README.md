@@ -267,8 +267,8 @@ is what `scripts/eval-cases.sh` does in CI; nothing runs a model there.
   already fixed, leaving SC 1.3.5 (`autocomplete` tokens) and SC 4.1.3 (a live region
   that must already be in the DOM before the message arrives). The control arm is
   expected to call it clean.
-- **`design-tokens-control`** is a **removal measurement**, and by CLAUDE.md's own
-  ceiling rule a case whose control passes can never show a skill helping. That is
+- **`design-tokens-control`** is a **removal measurement**, and by the
+  repository's own ceiling rule (`.claude/rules/evals.md`) a case whose control passes can never show a skill helping. That is
   what it is for. `rationale/stack-skill-baselines.md` recorded the css3 control
   producing a token scale unaided, and the 2026-09-22 panel proposed deleting
   `design-tokens` on that neighbouring evidence. **`design-tokens` is removed only if

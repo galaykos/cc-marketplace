@@ -3,6 +3,13 @@
 All notable changes to the `database` plugin. Entries start at 0.8.3; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.13.4 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **A worker rejects a finding that is wrong.** It checks each finding against the code, fixes the ones that hold and returns the others with the line that shows why; before, it was told the review's judgment stands. Standing: recorded.
+- The engineer's checklist orders composite indexes as the SQL skill does: equality columns first, then the range or sort column. Standing: recorded.
+- Current Opus and Fable sessions may compress the skills' procedure steps; before, only a Fable session could. Standing: recorded.
+
 ## 0.13.3 — 2026-12-19
 
 - **Skill descriptions name the skills they route to.** `sql-best-practices` sent MariaDB rules to "mariadb" and slow queries to "performance", and `mariadb-best-practices` sent generic SQL to "sql", names no skill carries. They now say `mariadb-best-practices`, `resilience:performance-tuning` (a skill of the resilience plugin, so it carries the plugin's name) and `sql-best-practices`. Standing: recorded.

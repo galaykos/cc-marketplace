@@ -116,8 +116,8 @@ does not drop below it.
 
 The skills carry the same split in prose. Everything marked **All models** is a fact
 or a boundary no tier may skip; the short **Compensation (worker-tier)** blocks are the
-procedure a Sonnet-class session follows in full and a Fable-class session may compress
-once the skip-clause holds. Standing: **recorded** — no script reads the markers
+procedure a Sonnet-class or older model follows in full and a current Opus or Fable
+session may compress once the skip-clause holds. Standing: **recorded** — no script reads the markers
 (`.claude/skills/authoring-skills/references/model-tier-scoping.md` in the marketplace repository).
 
 ## Scripts

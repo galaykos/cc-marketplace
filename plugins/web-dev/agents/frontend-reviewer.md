@@ -3,7 +3,6 @@ name: frontend-reviewer
 description: Use PROACTIVELY after changing component or view LOGIC in any JS/TS framework — React (Inertia, Vite, Next.js, React Native) or Vue 3 (Inertia, Vite) — framework correctness: state, effects, keys, data fetching. Read-only counterpart to web-developer. Styles-only diffs → ui-ux-reviewer.
 tools: Read, Grep, Glob, WebFetch
 model: opus
-effort: xhigh
 skills: [ui-ux:a11y-audit]
 bestpractices-skill: react-native-best-practices,inertia-best-practices,vite-best-practices,nextjs-best-practices
 ---

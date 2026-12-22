@@ -53,7 +53,8 @@ Re-derived at **11 sites** (the frozen table's count, which includes
 `candor/hooks/gate.sh` clause 4 (task-runner's completion-gate.sh at the time) and `agents/task-executor.md` and excludes
 the teeth table's own two copies), in three mutually unaware vocabularies:
 
-- the declarative teeth table (`CLAUDE.md`, and the body of this skill);
+- the declarative teeth table (the body of this skill; `CLAUDE.md` names the four
+  standings and points here);
 - an operational gate-script header, whose exact wording varies —
   the `Misses:` header line in `taskmaster/scripts/spec-ledger-lint.sh`,
   `goal-ledger-check.sh` and `verify-teeth-lint.sh` (each its own `LIMITATION` paragraph
@@ -111,13 +112,13 @@ than no suite, because it is trusted.
 
 Already stated in `authoring-plugins/SKILL.md`, which this law generalises:
 
-`:20` — "An empty scaffold directory is clutter, not foresight."
+§ Layout — "An empty scaffold directory is clutter, not foresight."
 
-`:96-99` — "Prefer the smallest artifact… A plugin whose every feature is a hook
+§ Composition — "Prefer the smallest artifact… A plugin whose every feature is a hook
 is usually a skill wearing armor; a plugin with one command and no knowledge is
 usually a shell alias."
 
-`:145-146` — "Kitchen-sink plugins… split by audience."
+§ Failure modes — "Kitchen-sink plugins… split by audience."
 
 (Three separate passages, not one.)
 
@@ -131,10 +132,11 @@ plugin's always-on tokens. The mechanism is the per-plugin ratchet in
 `scripts/context-budget.sh`, which makes growth visible and deliberate.
 A number nobody chose on evidence would be theater by law 3. The one ceiling that
 does bind is not ours: the host budgets its skill listing at contextWindow x
-bytesPerToken x skillListingBudgetFraction (6,000 chars on a default 200k window;
-a settings key, not a constant) and evicts descriptions past it, name-only and
-nondeterministically — which is what retired the all-in bundle rather than any
-cap chosen here.
+bytesPerToken x skillListingBudgetFraction (30,000 chars on Opus 5.6's 1M window,
+6,000 on a 200k one; a settings key, not a constant). Past it the host drops
+descriptions, least-invoked skills first, and keeps the names; which ones went at the
+margin varied between identical reloads. That is what retired the all-in bundle
+rather than any cap chosen here.
 
 Applying law 2 to that mechanism, since it is the one place this file leans on a
 gate: the ratchet allows 2 tokens per plugin before it

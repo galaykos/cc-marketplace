@@ -130,7 +130,7 @@ is the one place it means something.
   quotes stripped. `/craft-layer:audit`, `craft-reviewer` and `task-runner`'s
   `tree-wide-gates.md` all CITE this paragraph rather than restating it: a second statement of
   match semantics is a second semantics, and the two disagree the first time either is edited.
-- **NEVER restate a constraint as an axis line.** A line reading `Motion role: not
+- **Never restate a constraint as an axis line.** A line reading `Motion role: not
   diagrammatic`, or `Graphic-system class: not a drafting sheet`, is the defect written
   twice: the audit's machine gate scans EVERY line of this record with a generic
   `Key: value` regex, matches any key naming a deck axis, and assigns it unconditionally,
@@ -290,7 +290,7 @@ Three degenerate cases, each with a defined answer:
   `source: none-located` and visible `{{lorem}}` slots — never invented copy, unless the brief
   itself orders it (`invented-by-request`).
 - **Fewer than 2 candidates clear the usability floor** — there is nothing to fork BETWEEN,
-  so do NOT ask. Inherit the weak-round path: regenerate once, then return the winner
+  so do not ask. Inherit the weak-round path: regenerate once, then return the winner
   flagged `low-confidence` for human review.
 - **A candidate is chosen** — its draw is the one persisted, logged and gated. The unchosen
   draws are discarded, not kept as alternates.

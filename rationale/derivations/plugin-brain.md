@@ -47,7 +47,8 @@ Staleness hint: the header records `built: <short-hash>`. Prefix-match it agains
 the FULL current HEAD hash — robust to git's abbreviation length changing over time
 (a bare `--short` can widen after a fetch and cause a spurious mismatch).
 Small drift (≤5 changed files) self-heals: the hint instructs the MODEL to run the
-incremental index right away — auto from the user's seat. Larger drift stays an
+incremental index once the user's task is done (before 2026-12-22: "now, before other
+work", which put an indexer run ahead of the ask, on resume and compaction too). Larger drift stays an
 explicit offer (a big reindex spends real tokens; the user decides). The hook itself
 still writes nothing — the model performs the refresh, visibly, in the session.
 ```

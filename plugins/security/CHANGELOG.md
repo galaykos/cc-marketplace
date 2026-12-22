@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.12.6; earlier versions have no entries rather than invented ones.
 
+## 0.13.7 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **A worker rejects a finding that is wrong.** It checks each finding against the code, fixes the ones that hold and returns the others with the line that shows why; before, it was told the review's judgment stands. Standing: recorded.
+- **A first-party SPA uses a session cookie.** `api-auth` recommended Sanctum opaque tokens for it, against Laravel's own docs; tokens are for mobile apps and scripts. Standing: recorded.
+
 ## 0.13.6 — 2026-12-19
 
 - **`/security:review` prints the severity it sorts by.** Findings were `path:line — problem — fix` while the ordering and the self-refute pass both read a severity the line never carried. A finding is now `path:line — severity — problem; who can exploit it and how — fix`, with `PLAUSIBLE` after the severity when the self-refute pass kept a doubted one. Standing: gate — `scripts/__tests__/command-rules.test.sh`, a text pin; it cannot tell whether a model follows it.

@@ -160,6 +160,6 @@ branching to `utils.set(target, finalState)` when it matches.
 ## Verify Against Current Docs
 
 Digest-first: Read `references/motion.md`, `references/animejs.md`, `references/gsap.md` — most
-API questions are answered there. Live fetch stays REQUIRED for version-sensitive literals (method names, options,
-version numbers):
+API questions are answered there. For version-sensitive literals (method names, options,
+version numbers), which change between releases, still fetch the live page:
 motion.dev/docs, animejs.com/documentation, gsap.com/docs; browser support live-only (caniuse, MDN).

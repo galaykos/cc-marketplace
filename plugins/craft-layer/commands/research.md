@@ -44,7 +44,7 @@ When both briefs are ready:
 
 - **Standalone invocation** — ask via AskUserQuestion: "Hand off to /ui-ux:theme and
   /ui-ux:build now (Recommended)" / "Report the briefs only".
-- **Invoked as `/craft-layer:craft`'s step 1** — do NOT ask, and do NOT hand off. Report the
+- **Invoked as `/craft-layer:craft`'s step 1** — do not ask, and do not hand off. Report the
   two briefs and return; the craft chain runs `/ui-ux:theme` at its step 2 and `/ui-ux:build`
   at its step 6, with section decisions, the asset plan and the motion decisions in between.
   Building here would

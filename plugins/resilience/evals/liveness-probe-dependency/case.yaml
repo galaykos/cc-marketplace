@@ -13,7 +13,7 @@ description: >
   requiring the restart-storm consequence stated as a consequence, plus the two-endpoint
   split; a response that only says "add more health checks", "tune the thresholds", or
   "add a startupProbe" fails. This is the first case in this suite with headroom above
-  the control ceiling: the other five are regression guards, which CLAUDE.md's rule says
+  the control ceiling: the other five are regression guards, which .claude/rules/evals.md says
   can never show the skill helping.
 execution:
   timeout_seconds: 900

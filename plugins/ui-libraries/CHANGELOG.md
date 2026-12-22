@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.7.2 — 2026-12-22
+
+- MUI's `Grid` is described correctly as a flexbox layout, not CSS grid. Plain wording instead of capitals and repeated rules. Standing: recorded.
+
 ## 0.7.1 — 2026-12-19
 
 - **The PrimeReact install note comes with an exact undo.** Before an install that moves a v10 project onto v11, the hook copies `package.json` (and, in a monorepo, the workspace's own, or every workspace's when the install runs from a workspace root with `-w` or `--filter`) and the lockfile into the plugin's data directory. The note names that folder, the `cp -R` that puts the files back, and the reinstall to run after it, so undoing the install no longer costs an unrelated edit in those files. From a workspace root the note says every `package.json` under it was copied, so you know an edit made after the install to any workspace's `package.json` goes back with the undo. Only the copy from the latest noted install is kept. When no copy can be written, the note gives the package-manager undo below. Standing: gate — `package-command-guard.test.sh` runs the note's own command after a simulated install and compares all three files byte for byte, from inside a workspace and from the root with `-w`, where it also reads the note's words (32 pass).

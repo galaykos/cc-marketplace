@@ -33,7 +33,8 @@ range review then found critical (`rationale/session-retro-2026-11-05.md`, § 1)
 ## At close (once per run)
 
 1. The whole-range review, exactly as on a plain run: `/code-review:review <start>..HEAD`
-   with `RV-RANGE: <head>`. Critical/high findings go back through the fix loop (three cycles).
+   with `RV-RANGE: <head>`. Critical/high findings that hold against the code go back through the fix loop
+   (three cycles); a rejected one is named in the report with the reason.
 2. ONE code-redteam round over the range with the does-the-test-have-teeth lens always
    included; its prompt opens `RT-LENS: teeth-<head 12 chars>`. That lens replaces the
    per-card negative controls. Add the correctness and security lenses when the index is

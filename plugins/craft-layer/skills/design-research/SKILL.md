@@ -60,7 +60,7 @@ Every source yields two kinds of finding; capture BOTH or the brief is colour-on
 - Radius & elevation — sharp vs soft, flat vs shadowed.
 - **Accent contrast (a constraint, not just a vibe)** — the accent must clear contrast on
   every SURFACE *and* SIZE, so one bright display accent rarely suffices. The DERIVATION of
-  that split (display/fill vs text/mark, and the contrast step each role needs) is owned by
+  that split (display vs fill vs text/mark, and the contrast step each role needs) is owned by
   `ui-ux:theming-system` (its `references/accent-system.md`); the brief only
   SURFACES the constraint and hands it forward — it restates no thresholds. Generation stays
   `/ui-ux:theme`; verification is a craft gate (`/craft-layer:audit`).

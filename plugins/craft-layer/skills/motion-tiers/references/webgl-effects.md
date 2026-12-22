@@ -19,8 +19,8 @@ lazy-load contract, the two-render static fallback, and capability gating live i
 **Reconciliation with motion-tiers Tier 3:** Tier 3
 (`../SKILL.md`) decides whether to be 3D at all and
 owns lazy-load + static fallback + the KB budget. This reference is the EFFECT LAYER *once
-you are already in a 3D scene* — the shader/post pipeline on top. It is not a fifth tier
-and does not restate the lazy/fallback rules; it defers them to webgl-3d.md.
+you are already in a 3D scene* — the shader/post pipeline on top. It is not a tier of its
+own and does not restate the lazy/fallback rules; it defers them to webgl-3d.md.
 
 ## Decide: does the effect earn the GPU cost?
 

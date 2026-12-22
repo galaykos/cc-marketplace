@@ -17,19 +17,20 @@ agent's entire system prompt:
     description: Delegate when <situation> — <what it returns>.
     tools: Read, Grep, Glob
     model: inherit
-    effort: xhigh
     ---
     You are a <role> …
 
 This marketplace's validator (scripts/validate.sh) rejects any agent file
-missing one of the four required keys:
+missing one of the three required keys:
 
 - `name:` — the agent's identifier.
 - `description:` — the dispatch trigger (see below).
 - `model:` — required here; workers default to `inherit` (the session model), pins are deliberate.
-- `effort:` — required here even though agents default to xhigh.
 
-**A pinned agent needs a fifth thing: a classification.** If `model:` is anything other than
+`effort:` is optional. An agent without it runs at the session's level, which is what most
+agents should do; the validator only rejects a level the host does not know.
+
+**An agent with a pinned model needs a classification too.** If `model:` is anything other than
 `inherit`, the validator requires either a row in `task-runner:delegation-contracts`
 `references/role-floors.md` (the pin is a FLOOR — dispatch at `max(session, pin)`, never
 below) **or** `floor: none` plus a non-empty `floor-reason:` in the frontmatter (the pin is
@@ -71,11 +72,13 @@ agents should still ship `inherit`, which reaches fable by itself in a fable
 session at no authoring cost — that is why the roster currently pins fable
 nowhere, and it is a default rather than an oversight.
 
-`effort:` is orthogonal and tunes reasoning depth on the same model:
-sonnet + xhigh buys deep reasoning at worker prices; opus + medium is not
-equivalent — opus has the better raw judgment, sonnet xhigh the better
-cost-per-token. Drop scouts and locators to `high` or below; xhigh on a
-grep-shaped agent only slows the pipeline.
+`effort:` sets how much the same model thinks, and its levels do not carry over
+between models. Leave it out by default: the agent then follows the level the user
+chose, and a pin overrides that choice in both directions. On Opus 5.6 the
+code-reviewer found the same serious bugs at `medium` as at `xhigh`, in half the
+time and at half the cost (`rationale/opus-5-6-alignment-2026-12-22.md`). Pin a
+level only when you measured that the role needs it, or to hold a cheap fan-out
+role at `low` or `medium` when the session runs higher.
 
 Frontmatter is the static default; the dispatcher can override per
 invocation (the Agent tool's `model`, and from CLI 2.1.292 its `effort`). Set frontmatter for the
@@ -91,9 +94,8 @@ shard) pins the mid tier its work actually needs and takes `floor: none` with a
 reason — escalating it multiplies cost for no depth. The current roster of both
 lives in `role-floors.md` and its exemption rows; do not restate it here.
 
-Effort is separate and is never floored: `context-scout` ships `inherit` at
-`effort: high`, and approaches' `consultant` ships `inherit` because its caller
-escalates it at dispatch — neither is a registry candidate.
+Effort is separate and is never floored: `context-scout` and approaches' `consultant`
+ship `model: inherit` with an `effort:` of their own, and neither is a registry candidate.
 
 ## Description as dispatch trigger
 
@@ -173,6 +175,8 @@ copy with this text.
 
 ## Body pattern
 
+Wording follows `.claude/skills/authoring-skills/SKILL.md` § Body structure, "Write for the current models".
+
 The agent wakes with zero conversation context; the body must stand alone.
 Structure it as:
 
@@ -195,7 +199,7 @@ Keep the split hard; hybrid agents do both jobs badly.
       path:line — severity — problem — fix
 
   No praise, no rewrites, no scope creep into fixing what they found.
-- Workers implement, then MUST show verification evidence: the command they
+- Workers implement, then show verification evidence: the command they
   ran and its output. "Done" without output is not done.
 - If a task needs both, dispatch two agents in sequence — worker then
   reviewer — not one agent with two personalities.
@@ -210,9 +214,8 @@ Keep the split hard; hybrid agents do both jobs badly.
 - Kitchen-sink agents. One agent covering three domains has a description
   too broad to dispatch precisely and a body too long to obey. One domain
   per agent; compose via sequential dispatch instead.
-- Missing `model:` or `effort:` keys — the two most commonly forgotten,
-  because upstream Claude Code treats both as optional defaults. This
-  marketplace's validator does not.
+- A missing `model:` key — the one most often forgotten, because Claude Code
+  treats it as optional. This marketplace's validator does not.
 - Unscoped tools. An omitted `tools:` line reads like a default but is
   actually a grant of everything, including write and shell access for an
   agent that only needed to read.

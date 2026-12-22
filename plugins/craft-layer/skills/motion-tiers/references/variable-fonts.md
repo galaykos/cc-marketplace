@@ -9,7 +9,7 @@
 > `opsz` / `slnt` exist, and any custom axes differ per family.
 
 Read on demand from `kinetic-typography.md`. This is the how-to for
-animating font axes; WHEN to animate type at all is the SKILL's decision.
+animating font axes; WHEN to animate type at all is that file's decision.
 
 ## Ship one variable file
 

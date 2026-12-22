@@ -30,17 +30,18 @@ Once `timing.json` exists: write `style.json` first, render three still frames f
 style ⏸, then one component per scene. Read every time from `timing.json`, compute every value
 from the frame number, seed every random.
 
-## 4. Review — effort high, a NEW subagent every round
+## 4. Review — effort high, a new subagent every round
 
-Prompt: "You review one rendered film. Read ONLY these: `<mp4>`, `<facts.json>`[, the reference
+Prompt: "You review one rendered film. Read only these: `<mp4>`, `<facts.json>`[, the reference
 contact sheets]. Open no other file. Run
 `python3 "<plugin>/scripts/film.py" sheet <mp4> --out <ws>/.frames/review-<n> --every 0.2 --per 20`
 and Read every sheet. Every on-screen line must come from facts.json. List problems by severity
 (blocker / should-fix / polish) with timecodes from the tile times in the sheet index. Earlier rounds found:
 `<list>` — recheck each and say fixed or not. End with exactly `ship` or `another pass`."
 
-The main session fixes the worst first; the next round goes to another new reviewer. Five rounds at
-most; still failing → stop and list what is left.
+The main session checks each finding against its frame, fixes the ones that hold, worst first, and
+notes in `ledger.txt` any it rejects and why; the next round goes to another new reviewer. Five
+rounds at most; still failing → stop and list what is left.
 
 ## Muted test — before delivery, effort medium
 

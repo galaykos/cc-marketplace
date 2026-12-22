@@ -14,8 +14,8 @@ inline/`data:` refs, keyed by the `inline:<id>` marker. A manifest at any other 
 ABSENT to the gate — which is a finding — so use one of these names rather than a creative one.
 It enumerates every such asset with four fields:
 
-- `ref` — WHERE the asset is referenced from: a committed file path, a remote URL, or the
-  inline marker `inline:<id>` (the three ref classes are defined below). Existing committed-file
+- `ref` — WHERE the asset is referenced from: a committed file path, a remote URL, the
+  inline marker `inline:<id>`, or `component:<id>` (the ref classes are defined below). Existing committed-file
   manifests keep a plain file path here — they stay valid unchanged.
 - `origin` — one of `first-party` · `third-party` · `AI-assisted`.
 - `licence-class` — an enumerated token (below).
@@ -36,7 +36,7 @@ distinguishable from one whose provenance was stripped.
 | `commissioned` | bespoke work — record the commission + its grant of rights |
 | `AI-assisted` | provenance-uncertain / ToS-bound — record the TOOL and its terms; copyright status is contested, so treat as needs-review |
 
-Attribution is required ONLY when the class obliges it (`CC-BY`). `source` is ALWAYS required.
+Attribution is required only when the class obliges it (`CC-BY`). `source` is always required.
 
 ## What the gate checks (teeth) — and its honest limit
 

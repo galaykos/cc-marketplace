@@ -36,7 +36,7 @@ description: Use before writing any code that calls an external API, SDK, or thi
    per call site, not once for the whole library — different methods in the same SDK can be
    added, deprecated, or changed independently of each other.
 
-4. **If no docs are reachable, STOP and ask the user for a URL or file path.** Never proceed
+4. **If no docs are reachable, stop and ask the user for a URL or file path.** Never proceed
    on memory alone. When there is no user to ask — you are a dispatched subagent — step 6
    is the branch, not this one. It is better to pause and ask than to ship integration code built on a
    guess. Do not scaffold "best effort" code in the meantime — see "How to ask" below for

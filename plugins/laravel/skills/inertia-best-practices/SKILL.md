@@ -172,7 +172,7 @@ The React, Vue and Svelte kits are Inertia apps (Inertia 3 today; Laravel 12-era
 **All models** — every rule above: the version gates, the prop contract, the footguns.
 **Compensation (worker-tier)** — the detect → pin → verify order the `/code-review:review`
 fan-in runs (detect the adapter from the lockfiles, pin the version, verify each rule),
-followed literally; a Fable-class session may compress it once the lockfiles are read. **Skip** — a diff touching no page component, no controller returning `Inertia::render`,
+followed literally; a current Opus or Fable session may compress it once the lockfiles are read. **Skip** — a diff touching no page component, no controller returning `Inertia::render`,
 no shared-data middleware and no `useForm` earns a one-line verdict.
 
 ## Anti-patterns

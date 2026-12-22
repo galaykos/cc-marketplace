@@ -15,8 +15,8 @@ When a modal / overlay carries an animation, decide via `sourcing-decision.md`'s
   Rive (`.riv`) asset; pick playback via the Vector tier
   (`../../motion-tiers/references/vector.md`) and record its licence
   (`licence-discipline.md`).
-- **Video** — a short overlay video defers sourcing / encoding to
-  `../../motion-tiers/references/sprite.md` and is under the licence gate.
+- **Video** — a short overlay video defers playback and encoding to
+  `../../motion-tiers/references/video.md` and is under the licence gate.
 
 ## Mechanics — cited, not taught
 

@@ -17,8 +17,8 @@ screen-reader traps; both live elsewhere and are referenced by path:
   re-implement. `split-type`, the old non-GSAP option, last published in 2023 —
   treat it as unmaintained.
 - Two traps, referenced not copied, in
-  `gotchas.md`: gotcha A
-  (gradient-clip on split letters → invisible) and gotcha C (`aria-label` only on
+  `gotchas.md`: gradient text
+  (gradient-clip on split letters → invisible) and split-text headings (`aria-label` only on
   a heading; on a `div`/`span`, a screen-reader-only copy plus `aria-hidden` pieces).
 
 The net-new value here is the decision, variable-font axis animation, phrase
@@ -93,11 +93,11 @@ Per-line / word / char reveals are a mechanics problem already solved:
 - Recipes: SplitText (`type`, `mask`, `autoSplit`, `revert`, `aria`) in
   `ui-ux:motion-best-practices`'s `references/gsap.md`. Pick one owner
   per element; revert on resize / unmount.
-- Two traps you MUST honour, held in
+- Two traps to honour, held in
   `gotchas.md` — reference,
-  never re-bake: gotcha A — a `background-clip:text` gradient word split into
+  never re-bake. Gradient text: a `background-clip:text` gradient word split into
   transparent child spans paints nothing; keep the accent word ONE gradient
-  unit. Gotcha C — split spans make screen readers spell the word out. SplitText's
+  unit. Split headings: split spans make screen readers spell the word out. SplitText's
   default puts `aria-label` on the split element, valid on a heading but forbidden
   on a plain `div`/`span`; there, and around nested links, split an `aria-hidden`
   wrapper beside a screen-reader-only copy.

@@ -21,7 +21,7 @@ counts its full length as changed).
 audit AND the resolved scope is the pending branch diff (no path or file set in
 $ARGUMENTS): Claude Code ships a built-in skill listed as bare `security-review`
 with no owning plugin — this plugin's own skill lists as `security:security-review`,
-and matching that is NOT a hit. When the bare host skill is listed, invoke it through
+and matching that is not a hit. When the bare host skill is listed, invoke it through
 the Skill tool (never the `/security-review` slash form), report-only, and take its
 findings as the generic injection/XSS/authz/secrets pass. Everything this command
 carries that the built-in does not stays here and runs on top: the version pin

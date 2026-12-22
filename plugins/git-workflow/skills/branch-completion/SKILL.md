@@ -13,7 +13,7 @@ states is inventory: unmerged branches age into conflict farms, and every
 
 ## The verification gate
 
-Before any destination talk, run the project's FULL check suite — tests, lint, type-check,
+Before any destination talk, run the project's full check suite — tests, lint, type-check,
 build, whatever the repo defines — not just the tests near the change; local passes compose
 into global failures, as in task-runner's completion gate. A pass of that exact command at the branch's head on this
 exact tree counts — `scripts/receipt-fresh.sh --name suite --root <worktree> --cmd "<suite command>"` prints `fresh:`
@@ -95,7 +95,7 @@ the default branch is finished via the PR protocol, never a local merge.
    and park, because there a textual conflict proves the disjoint-file invariant the
    orchestrator promised was broken, and resolving it by hand hides that. Outside a
    tracks run, a conflict is ordinary and you resolve it.
-3. Re-run the FULL suite on the merged result. The pre-merge pass certified
+3. Re-run the full suite on the merged result. The pre-merge pass certified
    the branch against an old base; the merged tree is new code nobody has
    tested. Conflict resolutions are edits like any other.
 4. Only after the post-merge suite passes: remove the worktree, then delete
@@ -136,9 +136,9 @@ for an AI trailer.
 Keep the branch and its worktree alive — review feedback
 lands here, and deleting the workspace under an open PR guarantees a rushed
 re-setup at the worst moment. Watching the open PR is Claude Code's own `/steward` (CI
-failures, conflicts, review comments, up to 7 days); `/ship` is commit-to-PR plus that watch,
-without this skill's suite and review gates. Only the user can start either: name `/steward`
-in the finish report, never run it.
+failures, conflicts, review comments, up to 7 days); `/ship` commits, opens the PR, reviews it
+with `/code-review` and then watches it, without this skill's suite gate or destination choice.
+Only the user can start either: name `/steward` in the finish report, never run it.
 
 ## Stacked and combined branches
 

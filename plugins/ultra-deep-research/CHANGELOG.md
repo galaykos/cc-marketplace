@@ -4,6 +4,11 @@ All notable changes to the ultra-deep-research plugin. Entries start at 0.6.0, w
 this file was created; earlier releases have no entries rather than invented ones.
 The verdict lint referenced below landed in 0.5.0, before that.
 
+## 0.9.6 — 2026-12-22
+
+- A refutation is checked against the researcher's quote before a claim is dropped; one that misread its source leaves the claim unconfirmed. Standing: agent-graded.
+- The skill names the built-in `/deep-research` and what this plugin adds to it. Standing: recorded.
+
 ## 0.9.5 — 2026-12-19
 
 - **A claim no second source backs lands `unconfirmed`, not `contested`.** The verifier was told to answer `contested` when it found no independent corroboration, "landing `unconfirmed`", while the 3-vote panel and the report template read `contested` as real disagreement, so such a claim reached the contradiction ledger as a dispute that never happened. The verifier now answers `unverifiable-this-session (no independent corroboration)`, or `(search budget spent)`, and keeps `contested` for counter-evidence. The lint's fix line for a `confirmed` with no corroboration names that verdict (it said "demote to contested"), and the skill demotes a `confirmed` that fails the lint to `unconfirmed`. Standing: gate for the lint's line (`verdict-lint.test.sh`); recorded for the verifier and the orchestrator, which no script reads.

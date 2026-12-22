@@ -2,6 +2,13 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.26.1 — 2026-12-22
+
+- **Artifacts get an improvement step.** For a page other people will see, Claude looks at it rendered and improves its weakest part, two rounds at most. Standing: recorded.
+- Film review findings are checked against their frame before they are fixed. Standing: agent-graded.
+- The motion and slides skills say how they differ from the built-in `/motion` and `/slides`. Plain wording instead of capitals and repeated rules. Standing: recorded.
+- Reference pages with runnable commands say what `${CLAUDE_PLUGIN_ROOT}` stands for, since a page that is read does not expand it. Standing: recorded.
+
 ## 0.26.0 — 2026-12-21
 
 - **`dk check --site <url>` checks a whole site in one run.** It crawls your dev server's same-origin pages (30 by default, or `--pages`), scrolls each through at 1440, 768 and 390 px, and fails on HTTP errors, console errors, same-origin 4xx/5xx, a missing or doubled h1, sideways scroll (naming the widest elements), broken links or #anchors, and axe WCAG 2.1 AA serious/critical. Each page gets one contact-sheet PNG with the widths side by side, so a check is one image per page rather than a screenshot per width; `report.json` and a failures-only summary land in `.cc-artifacts/design-kit/.checks/site-<ts>/`, which the preview server does not serve. Firefox and WebKit join when your project's Playwright has them. Exit 1 failures, 0 clean, 2 not fully measured (read the notes). It follows a first redirect only to the same host (http to https, bare to www) and stops with exit 2 on another host, such as a login page. Standing: gate for its own fixtures (`check.test.sh`).

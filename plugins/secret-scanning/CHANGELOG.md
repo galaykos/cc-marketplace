@@ -3,6 +3,10 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.21.2 — 2026-12-22
+
+- Plain wording instead of capitals and repeated rules. Standing: recorded.
+
 ## 0.21.1 — 2026-12-20
 
 - The plugin description and the `CC_SECRET_SCAN` option say what the guards really do: a shell heredoc or `echo` into a file is refused, other shell writes are not read before they land, and a prompt holding a secret raises a question instead of being masked silently. No behaviour changed. Standing: recorded.

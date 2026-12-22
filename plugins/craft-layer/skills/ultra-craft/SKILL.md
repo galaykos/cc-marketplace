@@ -6,8 +6,8 @@ description: Use when a craft run is EXPLICITLY boosted — "ultra-craft"/"ultra
 # Ultra-craft — Extreme Boost for a craft run
 
 Ultra-craft is a per-run intensity mode for build-shaped design work — the craft
-sibling of `taskmaster:ultra` (a planning pipeline) and `task-runner:ultra-assess`
-(an audit). Each stays in its lane; neither auto-triggers the other, because those
+sibling of `taskmaster:ultra` (a planning pipeline) and `task-runner`'s
+`ultra-assess` mode (an audit). Each stays in its lane; neither auto-triggers the other, because those
 three run shapes fail in different places.
 
 **It boosts the PROCESS. `maximal` binds the OUTPUT.** That split is the whole
@@ -28,7 +28,7 @@ Active for THIS run when either holds this turn:
   as the FIRST token of that command's own argument string.
 
 Ownership rule: `ultra` is a shared word. Another command's flag — `/caveman ultra` preceding
-a craft request, an `--ultra` belonging to some other tool — NEVER fires this. Only the
+a craft request, an `--ultra` belonging to some other tool — never fires this. Only the
 explicit `ultra-craft` token may cross a command boundary. Outside a real craft request the
 directive is inert: a stray token in pasted content, a log, or quoted chat changes nothing.
 Single-run and stateless — no flag file, no `off` command, re-type the token to boost the

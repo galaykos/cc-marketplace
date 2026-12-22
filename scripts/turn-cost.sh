@@ -115,17 +115,19 @@ CMD_TAG = re.compile(r"<command-name>\s*(/[^<\s]+)\s*</command-name>")
 
 # $/MTok (input, output, cache read). Source: the model catalog baked into CLI
 # 2.1.300 (`pricing_tiers`), read 2026-10-15; it agrees with the changelog: Haiku 5.5
-# at $0.10/$0.50 (2.1.293), Sonnet 5.5 cache reads at $0.10 (2.1.296). Longest prefix
+# at $0.10/$0.50 (2.1.293), Sonnet 5.5 cache reads at $0.10 (2.1.296). The 5.6 and 5.2
+# rows are from platform.claude.com/docs/en/about-claude/pricing, read 2026-12-22. Longest prefix
 # wins, so claude-opus-5-5 is never priced as claude-opus-5. A model absent from this
 # table is priced at the Opus 5 rate and NAMED in the output, so an unknown model
 # shows up as a caveat rather than as silence.
 PRICE = {
+    "claude-fable-5-2": (8.0, 40.0, 0.2), "claude-mythos-5-2": (8.0, 40.0, 0.2),
     "claude-fable-5-1": (10.0, 50.0, 0.25), "claude-mythos-5-1": (10.0, 50.0, 0.25),
     "claude-fable-5": (10.0, 50.0, 1.0), "claude-mythos-5": (10.0, 50.0, 1.0),
-    "claude-opus-5-5": (4.0, 20.0, 0.2),
+    "claude-opus-5-6": (4.0, 20.0, 0.2), "claude-opus-5-5": (4.0, 20.0, 0.2),
     "claude-opus-5": (5.0, 25.0, 0.5), "claude-opus-4-8": (5.0, 25.0, 0.5),
     "claude-opus-4-7": (5.0, 25.0, 0.5), "claude-opus-4-6": (5.0, 25.0, 0.5),
-    "claude-sonnet-5-5": (2.0, 10.0, 0.1),
+    "claude-sonnet-5-6": (2.0, 10.0, 0.1), "claude-sonnet-5-5": (2.0, 10.0, 0.1),
     "claude-sonnet-5": (2.0, 10.0, 0.2), "claude-sonnet-4-6": (3.0, 15.0, 0.3),
     "claude-haiku-5-5": (0.1, 0.5, 0.01), "claude-haiku-4-5": (1.0, 5.0, 0.1),
     "claude-opus-4-5": (5.0, 25.0, 0.5),

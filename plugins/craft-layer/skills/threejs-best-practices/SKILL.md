@@ -186,7 +186,6 @@ scene keeps its geometry, material, and textures alive on the GPU:
 ## Scope by model tier
 
 **All models** — every rule above: the revision gate, the WebGPU/WebGL choice, disposal.
-**Compensation (worker-tier)** — the resolve-revision → verify order in
-`/code-review:review`'s Three.js pass, followed literally; a Fable-class session may compress it once
-the lockfile is read. **Skip** — a diff touching no scene, renderer, shader, loader or
+**Compensation (worker-tier)** — the resolve-revision → verify order at the top of this skill,
+followed literally; a current Opus or Fable session may compress it once the lockfile is read. **Skip** — a diff touching no scene, renderer, shader, loader or
 R3F component earns a one-line verdict.

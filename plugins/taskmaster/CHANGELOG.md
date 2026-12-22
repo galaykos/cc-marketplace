@@ -2,6 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.69.1 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- Coverage re-checks stop after two, and the red-team adversary is dispatched again once at most. Card questions and red-team holes are checked before they are acted on. Standing: agent-graded.
+- Plain wording instead of capitals and repeated rules. Standing: recorded.
+- Reference pages with runnable commands say what `${CLAUDE_PLUGIN_ROOT}` stands for, since a page that is read does not expand it. Standing: recorded.
+
 ## 0.69.0 — 2026-12-21
 
 - **Intake questions for product builds.** A prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard counts only when redesigned or rebuilt, as the home or marketing page, as a whole, or in a fresh folder or from scratch; a feature such as a settings page or dashboard filters does not) gets the questions to ask until clear, taste and intent first: audience and buyer, the one message the first screen must land, references liked and disliked, art medium and tools, voice, what done and marketable mean, look first or plumbing first; technical picks last. Standing: recorded (once per session).

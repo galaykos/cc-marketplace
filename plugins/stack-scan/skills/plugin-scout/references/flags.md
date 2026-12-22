@@ -9,10 +9,9 @@ is the short pointer; this file is the source of truth a reviewer checks against
 
 Six branches in this plugin turn on it, so it needs one definition:
 
-> **Headless** = the session cannot ask, i.e. the AskUserQuestion tool is
-> unavailable (`claude -p` and other non-interactive runs). If AskUserQuestion is
-> available, the session is interactive — **being a subagent does not make a run
-> headless.**
+> **Headless** = the run cannot ask, i.e. the AskUserQuestion tool is unavailable:
+> `claude -p` and other non-interactive runs, and every subagent except a fork. If
+> AskUserQuestion is available, the run is interactive.
 
 Guessing wrong in one direction skips the entire picker and dumps a wall of
 commands; in the other it hangs a `claude -p` run on a question nobody can answer.
@@ -86,7 +85,7 @@ rule and the typed-token rule; this section does not restate them.
   count, detected stack with evidence); any fired `references/signals.md` `—`
   routing line; the **plan block** below; then the `Beyond this marketplace` block
   (`references/official-complements.md` — printed, never run, exactly as without
-  the flag). The three-tier inventory, the relevance pass and the picker do NOT
+  the flag). The three-tier inventory, the relevance pass and the picker do not
   run: there is nothing to lift or pick when everything eligible installs.
 - The plan block, one labelled line each, nothing omitted:
   - `Install (N):` the leaves that will install, sorted.
@@ -115,9 +114,11 @@ rule and the typed-token rule; this section does not restate them.
   - The listing-cap paragraph, last, because it is the one line most likely to
     change the answer: Claude Code budgets the skill listing it sends the model at
     `contextWindowTokens × bytesPerToken × skillListingBudgetFraction` (default
-    fraction 0.01) — **6,000 chars** on the default 200k window, **30,000** on the
-    1M tier, on a current-tokenizer model (3 bytes/token). The unit is NOT the
-    plugin description: the host charges one entry per skill and per command —
+    fraction 0.01), at 3 bytes/token on a current-tokenizer model: **30,000 chars** on
+    a 1M window, the default for Opus 4.7 and later, Sonnet 5 and later, Haiku 5.5 and
+    the Fable models; **6,000** on a 200k window (Opus 4.6, Sonnet 4.6, or
+    `CLAUDE_CODE_DISABLE_1M_CONTEXT=1`). The unit is not the plugin description: the
+    host charges one entry per skill and per command —
     `name + 4 + min(len(description + " - " + when_to_use), 1536)` (the ` - when_to_use` part
     only when that key is set) from each `skills/*/SKILL.md` and `commands/*.md` frontmatter,
     an entry with `disable-model-invocation: true` costing nothing, plus one separator per
@@ -130,17 +131,17 @@ rule and the typed-token rule; this section does not restate them.
     sum, and print the figure against both caps. If the clone is unreadable, sum the
     catalog descriptions instead and SAY it is a proxy that undercounts the metered
     channel by roughly 40%. Over the cap the host reduces entries to
-    name-only in priority order, silently and with no error. Do NOT tell the user that
+    name-only in priority order, silently and with no error. Do not tell the user that
     makes a skill unreachable: removing a description measured zero firing delta on
     2026-09-15 (47/50 vs 47/50, `rationale/2026-09-15-listing-eviction-probe.md`, one
     model). The figure is worth printing because it prices the SET, and because the same
     probe found firing does drop when several adjacent skills contest one territory —
-    overlap, not bytes. Print the lever with the smallest fraction, in 0.01 steps, that fits at
-    200k — e.g. `{ "skillListingBudgetFraction": 0.06 }` in settings.json — the fraction
-    is a ceiling, not a purchase; it only admits description text that was being
-    evicted. Never write it, never trim the set: the scout cannot make an over-cap
-    install reachable, it can only say so before the install. The flagship
-    Laravel + Inertia + React set costs roughly 35,000 chars — over at both tiers.
+    overlap, not bytes. Print the lever with the smallest fraction, in 0.01 steps, that fits
+    each window: for 35,000 chars, `{ "skillListingBudgetFraction": 0.02 }` in
+    settings.json at 1M, 0.06 at 200k. The fraction is a ceiling, not a purchase; it
+    only admits description text that was being evicted. Never write it, never trim the
+    set: the scout cannot make an over-cap install reachable, it can only say so before
+    the install. The flagship Laravel + Inertia + React set costs roughly 35,000 chars — over at both tiers.
 - The ask: ONE AskUserQuestion for the plan — after Preflight's own marketplace-add
   ask, if that fired — with exactly three options: "Install N plugins at scope <local|project|user>
   (Recommended)", naming the resolved scope / "Print the commands instead" / "Stop". `--full --yes` skips the

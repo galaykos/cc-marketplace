@@ -20,7 +20,7 @@ This skill only supplies the target (the code diff), the lenses, and the reopen 
 - **Completeness-critic** — a closing pass asking only "what defect was never looked for?"
 - **Loop-until-dry** — repeat rounds until two consecutive rounds surface nothing new, capped at 3 rounds whichever comes first (the cap is owned by that skill, not re-derived here).
 
-Do NOT re-derive the voting, independence, or dedup discipline here. If you find yourself
+Do not re-derive the voting, independence, or dedup discipline here. If you find yourself
 writing panel logic, stop — it exists in that skill; this one only wires it to the code.
 
 ## The target: the produced code diff
@@ -104,8 +104,9 @@ This is a DISCOVERY task, so the arithmetic is different from a single contested
 
 ## Confirmed findings reopen cards — fresh budget
 
-A confirmed defect is not a note in a report; it reopens the specific card(s) whose code
-carries it. Crucially, reopening grants a **fresh, bounded 3-cycle budget** — the reopened
+The panel's vote is not the last word: open the cited lines first. A finding the code
+contradicts is rejected, and the report names it with the reason. A confirmed defect is not a
+note in a report; it reopens the specific card(s) whose code carries it. Crucially, reopening grants a **fresh, bounded 3-cycle budget** — the reopened
 card does NOT inherit the per-card cycle ceiling it already spent producing the defective
 code. Red-team is a distinct phase; its findings buy a new bounded attempt, not a
 zero-budget dead end. That fresh budget is itself capped at three cycles so no unbounded
@@ -123,7 +124,7 @@ do not re-derive it). A missing `Workflow` tool is NOT the trigger: the Agent to
 dispatch path, so with it present the three refuters and the critic spawn as separate agents
 and the panel is real, tiered as above.
 
-With no mechanism at all (headless, cron, a refused budget), do NOT skip the red-team. Run one inline
+With no mechanism at all (headless, cron, a refused budget), do not skip the red-team. Run one inline
 single-agent code-redteam pass over the same diff from the harness: one agent walks the
 three lenses in sequence, records evidence-backed defects, and dedups them via
 `--dedup`. A code red-team always runs — but the degraded pass is NOT the panel and must

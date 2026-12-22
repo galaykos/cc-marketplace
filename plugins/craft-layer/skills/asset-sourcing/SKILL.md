@@ -47,8 +47,8 @@ Answer in order; the first kind that matches routes the decision:
    mechanics by path).
 6. A **font** / typeface? → motion-tiers' `references/kinetic-typography.md` (+ `variable-fonts.md`)
    selects it; its LICENCE runs through the gate below.
-7. Background or inline **video**? → tier 4 (`motion-tiers`) owns the motion; its LICENCE runs
-   through the gate below.
+7. Background or inline **video**? → `../motion-tiers/references/video.md` owns playback; its
+   LICENCE runs through the gate below.
 
 Every kind then passes the two cross-cutting gates before it ships.
 
@@ -106,7 +106,7 @@ look is `agent-graded`.
 
 A SECTION is not an asset, and it has its own sourcing decision:
 `references/component-sourcing.md`, six axes across first-party · registry block adapted ·
-registry block as-is · installed library. It ALWAYS runs — an installed library resolves it
+registry block as-is · installed library. It always runs — an installed library resolves it
 immediately rather than suppressing it — and the signature interaction is always
 first-party, because a block published for general reuse cannot carry the one move that is
 this brief's alone. A sourced block declares itself with a greppable `component-source:`
@@ -169,7 +169,7 @@ and a run that never dispatches the audit ships it unchecked. Both apply on top 
   scene, with plan and licence terms (watermark tier, commercial-use clause, who hosts the
   file); its record names host, plan and watermark. Name it here only by that category; the
   named runtimes live in `../motion-tiers/references/hosted-runtimes.md`.
-- **Shipping an asset** — this skill decides sourcing; it NEVER ships an actual icon
+- **Shipping an asset** — this skill decides sourcing; it never ships an actual icon
   set, model, or image. Ship an asset and it has become a catalog — stop and re-scope
   to categories + selection criteria.
 - **Re-teaching a neighbour** — copying motion-tiers, Vector-tier, threejs, or

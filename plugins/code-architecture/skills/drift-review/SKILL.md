@@ -109,10 +109,10 @@ Independence breaks the self-grading loop, but it is **best-effort, not guarante
   two lines make and remove (`scripts/__tests__/drift-review-cleanup.test.sh` runs them from
   this file); running them is recorded, since no script or agent checks it.
 - **Self-review fallback — inside a subagent, headless, no budget, or where subagent
-  dispatch is unavailable.** A subagent cannot dispatch another subagent, and delegated
-  execution is the common case here. Then you review the same diff against the same
-  checklist yourself, and **say so plainly**: *"self-review — no independent reviewer
-  available in this context."* Never present a self-review as independent; overstating
+  dispatch is unavailable.** Delegated execution is the common case here: most workers'
+  `tools:` list leaves the Agent tool out, and whoever dispatched you can still have the diff
+  reviewed independently. Then you review the same diff against the same checklist yourself,
+  and **say so plainly**: *"self-review — no independent reviewer available in this context."* Never present a self-review as independent; overstating
   independence is itself a corner cut.
 
 ## 3 — The corner-cutting checklist
@@ -136,11 +136,14 @@ membership.
 
 ## 4 — On a finding, fix it — don't paper over
 
-For each `DRIFT` / `CORNER-CUT`:
+For each `DRIFT` / `CORNER-CUT`, check the flag against the diff and X first, since a reviewer
+can be wrong. Then:
 
 - **Fix it** — revert the stray, restore the weakened test, finish the skipped criterion,
   replace the stub with real work; **or**
-- **Ask** — when it is a genuine judgment call, surface it and let the user decide.
+- **Ask** — when it is a genuine judgment call, surface it and let the user decide; **or**
+- **Reject the flag** — only by naming the criterion the hunk serves or the line that
+  disproves it, and list it as rejected with that reason.
 
 Do not quietly accept a finding, and do not rationalize it into a "serves". If you believe
 X itself should change, say so and let them decide.
@@ -148,7 +151,7 @@ X itself should change, say so and let them decide.
 ## 5 — Output: a findings list, nothing more
 
 Report a **short findings list** — per finding: the hunk, the flag
-(`DRIFT` / `CORNER-CUT`), and its resolution (fixed / reverted / asked). A clean diff
+(`DRIFT` / `CORNER-CUT`), and its resolution (fixed / reverted / asked / rejected, with why). A clean diff
 against X is one line saying so.
 
 No state file, no per-hunk record on disk, no cumulative ledger. This is a reasoning pass

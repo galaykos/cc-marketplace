@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.9.16 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **A worker rejects a finding that is wrong.** It checks each finding against the code, fixes the ones that hold and returns the others with the line that shows why; before, it was told the review's judgment stands. Standing: recorded.
+- Current Opus and Fable sessions may compress the skills' procedure steps; before, only a Fable session could. Standing: recorded.
+
 ## 0.9.15 — 2026-12-19
 
 - **`/devops:review` runs the workflow audit it cites.** Step 3 told the reviewer to merge zizmor hits with `workflow-audit.sh` findings, but never told it to run the script, so the trust-boundary audit ran only when the edit-time guard fired. It now runs `workflow-audit.sh` whenever a workflow or composite action is in scope: `critical` lines are critical findings, `warn` lines medium, and exit 3 goes under `Not checked`. Standing: recorded.

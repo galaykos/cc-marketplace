@@ -30,7 +30,8 @@ Review branch:
    pagination, filtering, versioning, idempotency), not internal code style. When
    uncertain about semantics, verify against the RFCs (9110 for methods/status codes,
    9457 for problem details) instead of answering from memory. Report findings as
-   `path:line — problem — fix`, ordered by severity. Skip naming nits unless they leak
+   `path:line — severity — [CONFIRMED|PLAUSIBLE] problem — fix`, ordered by severity;
+   `CONFIRMED` needs a traced path or a check you ran. Skip naming nits unless they leak
    into the public contract.
 
    **A changed OpenAPI spec, when the user already has oasdiff.** When the scope changes

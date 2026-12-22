@@ -8,7 +8,7 @@ the `package-hygiene` skill from this plugin. Invoke the skill first.
 Detect: check for `composer.json` and `package.json` at the project root. Determine
 the JS package manager from the lockfile present: package-lock.json → npm,
 yarn.lock → yarn, pnpm-lock.yaml → pnpm. If an ecosystem's manifest is absent, skip
-it and say so in the report. If neither manifest exists, do NOT stop — an infra-only
+it and say so in the report. If neither manifest exists, do not stop: an infra-only
 repo has dependencies too, they are just base images; run the image axis below and
 report that alone.
 
