@@ -3,6 +3,10 @@
 All notable changes to the `database` plugin. Entries start at 0.8.3; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.13.5 — 2026-12-22
+
+- guard: comments, README and lane row no longer hand a statement run at the shell to command-guard, which was removed. Permission rules and auto mode cover it. No rule changed. <!-- removed-ok -->
+
 ## 0.13.4 — 2026-12-22
 
 - **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.

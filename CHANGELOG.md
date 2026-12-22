@@ -4,6 +4,14 @@ All notable changes to this marketplace are documented here. The version below
 is the marketplace `metadata.version`; individual plugins carry their own
 version in their `plugin.json`.
 
+## [0.128.0] - 2026-12-22
+
+- **command-guard removed.** Claude Code's auto mode judges destructive commands itself, and the plugin's prompts
+  replaced its silent verdicts with a click. README.md, "Block destructive commands in your settings", has the
+  `permissions.deny` rules to paste. No successor: `renames` maps it to `null`, so installs drop it at session start.
+  Gone with it: the check for a `cd` into a missing folder, the ask before Claude edits its own settings, and
+  `/command-guard:check`. The Codex edition drops it too.
+
 ## [0.127.0] - 2026-11-02
 
 Game plugins: Unity's plugin can load beside ours, and the art checkers start running on their own.

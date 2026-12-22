@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.19.5 — 2026-12-22
+
+- scratch-ignore no longer lists the allow-file of command-guard, which was removed. <!-- removed-ok -->
+
 ## 0.19.4 — 2026-12-22
 
 - **`/git-workflow:finish` checks findings against the code before they block a merge.** A finding the code contradicts is closed as rejected in the report; a secret-scan hit never is, and `--to` still stops on a rejected critical finding. Standing: agent-graded.

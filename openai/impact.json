@@ -1,8 +1,8 @@
 {
   "@shared": {
-    "decision": "claude-only",
-    "digest": "93d50e70967443ec418e0d150667e710361b407cb03f7d931db28e035d69672b",
-    "reason": "reminder hook template line, practice.md rows, smoke tests and rationale notes; Claude hooks only."
+    "decision": "adapted",
+    "digest": "e3ea693f65094462b1c25eeb632c9b2d44e7068ddf5464b87857e68d7365ebd2",
+    "reason": "command-guard removed from the port too: listing, check, skill, build step and tests; the rest is Claude docs, gates and rationale."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -16,8 +16,8 @@
   },
   "approaches": {
     "decision": "claude-only",
-    "digest": "c59dd30299de54e3dc3cdf0dea74c120f53f39f540170c5c4aa48f63f8ead35e",
-    "reason": "The deprecation note for the host /advisor and a subagent wording; both name Claude Code features."
+    "digest": "2270d4b59d475c4ca029f4854eacf9d09ea3107b3eb41679fc7c79da8e708e5f",
+    "reason": "one sentence in the consult skill, which the port does not ship."
   },
   "ask-ledger": {
     "decision": "claude-only",
@@ -36,13 +36,13 @@
   },
   "code-architecture": {
     "decision": "claude-only",
-    "digest": "d0239867d85fc3d95c557139ad0a839b32ce8afa09a4840915f8ff1dc27dbb8f",
-    "reason": "the /work quick lane, coding-entry and plan-before-code, which the port does not ship; the one edited section of low-cognitive-load is dropped by the build."
+    "digest": "645ed023d6dee1ef440fbf41fea995756d274fc012bc60979413c0a6de224a09",
+    "reason": "a cleanup test no longer drives command-guard."
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "92d0687dc2a1dfea67d443c782e47a3b1afeb467976f42d49c9146a73f0e9126",
-    "reason": "How /code-review:review shares work with the host built-in, agent effort pins and reference notes for Claude paths."
+    "digest": "b932395f7190097489dfe5b1561620e93ed5684295ac48f2ec09c09a809052f9",
+    "reason": "a sentence each in the review command and analyzer-triage, a scan.sh comment and a test."
   },
   "craft-layer": {
     "decision": "claude-only",
@@ -51,8 +51,8 @@
   },
   "database": {
     "decision": "shared",
-    "digest": "9a76d4d12b3dd19b3a9f57844bcab6c7541171ab2e02c4d7274eda201c2ef73b",
-    "reason": "galera.md now names sql-best-practices as the owner of the expand-contract rule; it ships through RESOURCES. Agent and tier-line changes are Claude-only."
+    "digest": "c14978cefd7301f3ae9c21b709474caedb93a7fcccfe76494a0e0b95afcf4a33",
+    "reason": "guard.sh comments only; the built hook carries the new wording, no rule changed."
   },
   "debugging": {
     "decision": "claude-only",
@@ -66,13 +66,13 @@
   },
   "devops": {
     "decision": "claude-only",
-    "digest": "54d661bffd0f44d197ebb89b7e99b5d1b4e1b45001901a22ffd9931c70d7f709",
-    "reason": "Worker agent text, effort pins and a model-tier line that the build strips; output is identical."
+    "digest": "7557b857f1856e3774d5995627af141bda6f35a6d8558b1a7330271f01708b0d",
+    "reason": "README and changelog wording."
   },
   "git-workflow": {
     "decision": "claude-only",
-    "digest": "b67105668078f768bce5ec33cb45dc04d1c8cccfa058e075a2ca42ed44edf626",
-    "reason": "Claude finish command and skills; finish-branch has its own prompt."
+    "digest": "ad733777367c59fa4a952093a3f961143a46e08a47a8cac66d46e91d8cd66481",
+    "reason": "scratch-ignore inventory rows, a Claude command and script."
   },
   "hindsight": {
     "decision": "claude-only",
@@ -86,8 +86,8 @@
   },
   "overseer": {
     "decision": "claude-only",
-    "digest": "0422af5e2dfe5fc06554ac5432e72bb69c25e2cf6b4fd30834210a30c6a44254",
-    "reason": "Claude dispatch templates, resume prose and the /goal line; nothing is copied into the build."
+    "digest": "57ff7be658b97d8000302971627b2279827530f95da7aace158a8da7ccb5c52f",
+    "reason": "capability map and scan for Claude plugins."
   },
   "plugin-updater": {
     "decision": "claude-only",
@@ -101,8 +101,8 @@
   },
   "secret-scanning": {
     "decision": "claude-only",
-    "digest": "3b8ebe59cce4265ec3a9aef1b42ab15a2dbefe5a24969cac13d4e83010da4ff7",
-    "reason": "Speed of the Claude prompt mod (redact-core.ts), which the build does not copy, and sentence case in a Claude command."
+    "digest": "9d87747dcc53bca86f1169922e25fcf6e7f9ccd38751f233a66dd4edfe42aafe",
+    "reason": "README and changelog wording."
   },
   "security": {
     "decision": "shared",
@@ -120,9 +120,9 @@
     "reason": "a comment in rules.tsv; HOST_ONLY plugin."
   },
   "stack-scan": {
-    "decision": "shared",
-    "digest": "35c176e8711dc6c6205de0a7d3f0726303dbc6f9ba590fe8dba01cea22a3193b",
-    "reason": "installed-versions guide: rescan only when a manifest or lockfile may have changed; ships through GUIDES."
+    "decision": "claude-only",
+    "digest": "c832ead9d2250880b7370b6953a21469a288b902c40ed3035ac7394c7309960e",
+    "reason": "the plugin scout suggests Claude plugins; the port does not ship it."
   },
   "task-runner": {
     "decision": "claude-only",
@@ -156,7 +156,7 @@
   },
   "web-dev": {
     "decision": "claude-only",
-    "digest": "964155990d0f917710405f8d377fe30db8225b13ad1eb4d7df4e0244cacc8b5a",
-    "reason": "Worker agent text and model-tier lines; output is identical."
+    "digest": "57d1fe8f298eed36825e96778a755bfb69beb30fe63d7506385947f113b0ee7b",
+    "reason": "a lane row; no hook text changed."
   }
 }
