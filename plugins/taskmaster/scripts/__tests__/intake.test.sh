@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Harness for hooks/intake.sh: replays Acme v1's first prompt and first AskUserQuestion batch (verbatim, 2026-12-18) as real payloads.
 # Load-bearing: the prompt names the intake set; the batch is sent back once, then noted once; and the neighbours stay silent:
-# a bug fix, a dashboard endpoint, a feature inside an existing app, a batch with an audience question, no build prompt, a batch
+# a bug fix, a dashboard endpoint, a feature inside an existing app, a CI failure naming the site, a re-ask as is, a batch with an audience question, no build prompt, a batch
 # that is not the first, a later phase. Tool results never reach jq (a jq shim records its input).
 set -u
 unset CLAUDE_PROJECT_DIR CC_INTAKE CC_REMIND CLAUDE_PLUGIN_OPTION_CC_INTAKE CLAUDE_PLUGIN_OPTION_CC_REMIND
@@ -149,12 +149,19 @@ out=$(ask s5 toolu_01LvX5ieGGWsoQ5PdUcRDw1Q "$V1_BATCH")
 if printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"
      and (.hookSpecificOutput.permissionDecisionReason | test("audience") and test("art medium") and test("look first") and test("a feature inside an existing app") and test("CC_INTAKE=off"))' >/dev/null 2>&1 \
    && marker sent; then ok "v1's first batch after v1's prompt is sent back, naming the missing areas"; else bad "v1's first batch is sent back (got: $out)"; fi
-tx_denied s5 toolu_01LvX5ieGGWsoQ5PdUcRDw1Q; tx_ask s5 toolu_02 "$V1_BATCH"
-out=$(ask s5 toolu_02 "$V1_BATCH")
+# The re-ask changed its batch (Languages dropped) and is still all technical: it passes with a note.
+REASK_BATCH=$(printf '%s' "$V1_BATCH" | jq -c '.questions |= .[0:3]')
+tx_denied s5 toolu_01LvX5ieGGWsoQ5PdUcRDw1Q; tx_ask s5 toolu_02 "$REASK_BATCH"
+out=$(ask s5 toolu_02 "$REASK_BATCH")
 if printf '%s' "$out" | jq -e '(.hookSpecificOutput.permissionDecision == null) and (.hookSpecificOutput.additionalContext | test("audience"))' >/dev/null 2>&1; then
-  ok "the re-ask, still all technical, passes with a note"; else bad "the re-ask passes with a note (got: $out)"; fi
+  ok "the re-ask, changed but still all technical, passes with a note"; else bad "the re-ask passes with a note (got: $out)"; fi
 tx_ask s5 toolu_03 "$V1_BATCH"
 silent "a third all-technical batch is silent" "$(ask s5 toolu_03 "$V1_BATCH")"
+# The deny's way out: "a compile, a fix or a feature inside an existing app: say so in one line and re-ask as is". That re-ask gets no note.
+tx_user s5b "$V1_PROMPT"; tx_ask s5b toolu_10 "$V1_BATCH"
+ask s5b toolu_10 "$V1_BATCH" >/dev/null
+tx_denied s5b toolu_10; tx_ask s5b toolu_11 "$V1_BATCH"
+silent "the batch re-asked as is (the deny's way out) passes with no note" "$(ask s5b toolu_11 "$V1_BATCH")"
 
 tx_user s6 "$V1_PROMPT"; tx_ask s6 toolu_04 "$AUDIENCE_BATCH"
 silent "a batch with an audience question is silent" "$(ask s6 toolu_04 "$AUDIENCE_BATCH")"
@@ -165,9 +172,14 @@ silent "a batch that is not the first after the build prompt is silent" "$(ask s
 
 # A feature inside an existing app is not a product-surface build: no prompt line, and no send-back after it.
 silent "a feature page in an existing app, 'create a settings page', is silent" "$(prompt s9 'create a settings page')"
-silent "a feature in an existing app, 'build the dashboard filters', is silent" "$(prompt s10 'build the dashboard filters')"
-tx_user s11 'build the dashboard filters'; tx_ask s11 toolu_08 "$V1_BATCH"
-silent "the first all-technical batch after 'build the dashboard filters' is not sent back" "$(ask s11 toolu_08 "$V1_BATCH")"
+silent "a feature in an existing app, 'build the admin dashboard', is silent" "$(prompt s10 'build the admin dashboard')"
+tx_user s11 'build the admin dashboard'; tx_ask s11 toolu_08 "$V1_BATCH"
+silent "the first all-technical batch after 'build the admin dashboard' is not sent back" "$(ask s11 toolu_08 "$V1_BATCH")"
+silent "a CI failure naming the site, 'the CI fails to build the site, fix it', is silent" "$(prompt s13 'the CI fails to build the site, fix it')"
+out=$(prompt s14 'This is a fresh folder. Build the site from scratch.')
+[ -n "$out" ] && ok "'build the site' in a fresh folder is a product build, not a compile" || bad "'build the site' from scratch speaks (got nothing)"
+out=$(prompt s15 'We want a full website, marketable, with motion design. Build it now.')
+[ -n "$out" ] && ok "'We want a full website' names the intake set (want/need before a surface)" || bad "'We want a full website' speaks (got nothing)"
 
 # Tool results are dropped before jq: a long session's Read and Bash output would otherwise be parsed line by line.
 mkdir -p "$T/shim"; JQ=$(command -v jq)

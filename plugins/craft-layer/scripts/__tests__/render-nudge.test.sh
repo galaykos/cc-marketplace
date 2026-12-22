@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# render-nudge.test.sh — hooks/render-nudge.sh on real-shaped PostToolUse payloads, with a fake Blender in a temp ~/Applications and a transcript holding the session's build prompt: a hero .html speaks once, citing the measured cost of the runs that rendered, naming the file, version, path and each render-kit step by a path that exists; a second hero file, an Edit and a subagent of that session stay silent; hero.webp, <picture>, a .glb, a .css, dist/ and node_modules/ output, a "superheroes" class and prose stay silent; a favicon or og:image .png does not silence it; find-blender runs once per session and never for a non-markup file; no Blender is silent and cached; a fix prompt's Hero.tsx edit is silent and spends nothing; /craft-layer:craft counts as a build ask; the off switches; fail-open.
+# render-nudge.test.sh — hooks/render-nudge.sh on real-shaped PostToolUse payloads, with a fake Blender in a temp ~/Applications and a transcript holding the session's build prompt: a hero .html speaks once, citing the measured cost of the runs that rendered, naming the file, version, path and each render-kit step by a path that exists; a second hero file, an Edit and a subagent of that session stay silent; hero.webp, <picture>, a .glb, a .css, dist/ and node_modules/ output, a "superheroes" class and prose stay silent; a favicon or og:image .png does not silence it; find-blender runs once per session and never for a non-markup file; no Blender is silent and cached; a fix prompt's Hero.tsx edit is silent and spends nothing; /craft-layer:craft counts as a build ask; so does one behind IDE context; the off switches; fail-open.
 # Misses: the hooks.json matcher (read it); a real Blender; whether the model follows the steps (the fresh-session runs in the derivation).
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/render-nudge.test.sh
 set -u
@@ -120,6 +120,15 @@ tx cr1 $'<command-message>craft-layer:craft</command-message>\n<command-name>/cr
 S8="$WS/site8"; mkdir -p "$S8"; f=$(page "$S8" index.html "$HERO")
 out=$(hook "$H1" Write "$f" "$S8" cr1)
 [ -n "$out" ] && ok "a /craft-layer:craft run counts as a build ask" || bad "/craft-layer:craft counts" "silent"
+
+# A prompt typed in an IDE opens with its context block; the build ask after it still counts (string and list-of-blocks shapes).
+S9="$WS/site9"; mkdir -p "$S9"; f=$(page "$S9" index.html "$HERO")
+jq -cn --arg p "$BUILD" '{type:"user", sessionId:"ide1", message:{role:"user", content:("<ide_opened_file>The user opened the file /srv/site/index.html in the IDE.</ide_opened_file>\n" + $p)}}' > "$WS/projects/ide1.jsonl"
+jq -cn --arg p "$BUILD" '{type:"user", sessionId:"ide2", message:{role:"user", content:[{type:"text", text:"<ide_selection>The user selected the lines 1 to 2 from /srv/site/index.html:\n<section class=\"hero\">\n</ide_selection>"}, {type:"text", text:$p}]}}' > "$WS/projects/ide2.jsonl"
+for s in ide1 ide2; do
+  out=$(hook "$H1" Write "$f" "$S9" "$s")
+  case "$out" in *'index.html has a hero section'*) ok "a build ask behind IDE context counts ($s)" ;; *) bad "IDE-led build ask counts ($s)" "${out:-<silent>}" ;; esac
+done
 
 S3="$WS/site3"; mkdir -p "$S3"
 f=$(page "$S3" index.html '<head><link rel="icon" href="/favicon.png"><meta property="og:image" content="/og.png"></head>

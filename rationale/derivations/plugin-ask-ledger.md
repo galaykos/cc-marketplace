@@ -75,6 +75,8 @@ So the session's first work-shaped prompt owes one `Reading: <the ask in one sen
 
 Standing: gate on the shape (a line opening `Reading:` with text after it exists in the turn); agent-graded on the truth (whether it states the ask, the inference and what waits). Misses: whether it comes before the questions (the instruction says so, the script does not check order), a line the block forces after questions already asked through AskUserQuestion (the gate sees the turn only at its end), and a Reading line in a turn ended by an interruption, which the next stop still credits. Replay: `gate-hook.test.sh` 14a-14h, with v1's first prompt and first turn's text verbatim; 14b, 14c and 14g fail on the hooks before this change.
 
+2026-12-22, review finding L12: the Reading search after the prompt's line offset parsed every transcript line with jq, tool results included; it now keeps assistant lines first (`grep -E '"type": ?"assistant"'`), as intake.sh does. Standing: gate (`gate-hook.test.sh` 14i, a jq shim recording that no tool_result line reaches jq).
+
 ## plugins/ask-ledger/hooks/ledger.sh
 
 ### Header

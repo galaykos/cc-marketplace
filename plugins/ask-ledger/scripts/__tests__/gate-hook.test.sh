@@ -206,4 +206,14 @@ ask v1b "$V1_PROMPT" >/dev/null
 r=$(BT='[{"id":"a1","type":"subagent","status":"running","description":"read the app milestones"}]' turn v1b "Reading the app milestones in the background."$'\n'"$V1_NAMES")
 check "14g a first reply that only dispatched background agents still owes it" "$r" 'does not restate the ask in a Reading line'
 is "14h CC_ASK_LEDGER_READING=off asks for no line" "$(ask v1o "$V1_PROMPT" CC_ASK_LEDGER_READING=off | grep -c Reading)|$(turn v1o "$V1_REPLY"$'\n'"$V1_NAMES")" "0|rc=0"
+# 14i the Reading search reads only assistant lines: a long first turn's tool results never reach jq (a jq shim records its input).
+mkdir -p "$TMP/shim"; JQ=$(command -v jq)
+printf '#!/bin/bash\ncase " $* " in *" -rR "*) tee -a "%s" | "%s" "$@" ;; *) exec "%s" "$@" ;; esac\n' "$TMP/jq-in" "$JQ" "$JQ" > "$TMP/shim/jq"; chmod +x "$TMP/shim/jq"
+ask v1t "$V1_PROMPT" >/dev/null
+jq -cn --arg t "$READ" '{type:"assistant",uuid:"a",message:{role:"assistant",content:[{type:"text",text:$t}]}}' >> "$TMP/v1t.jsonl"
+jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_r",content:"src/pages/index.astro"}]}}' >> "$TMP/v1t.jsonl"
+r=$(PATH="$TMP/shim:$PATH" turn v1t "$V1_REPLY"$'\n'"$V1_NAMES")
+if [ "$r" = "rc=0" ] && [ -s "$TMP/jq-in" ] && ! grep -q tool_result "$TMP/jq-in"; then echo "PASS: 14i an earlier Reading line is found, and no tool_result line reaches jq"
+else echo "FAIL: 14i Reading search reads assistant lines only — got: $r; jq read $(grep -c tool_result "$TMP/jq-in" 2>/dev/null) tool_result lines"; rc=1; fi
+
 exit $rc

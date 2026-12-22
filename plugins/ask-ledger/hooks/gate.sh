@@ -81,7 +81,7 @@ $dropped}" '{decision:"block",reason:$r,systemMessage:$m}'
   rmiss=""; rdrop=""
   if [ -n "$rstate" ]; then
     rre='^[[:space:]>*_#-]*reading[*_]*[[:space:]]*:[*_]*[[:space:]]*[^[:space:]*_]'
-    if printf '%s\n' "$final" | grep -qiE "$rre" || { [ -f "$tp" ] && tail -n +"$((roff + 1))" "$tp" \
+    if printf '%s\n' "$final" | grep -qiE "$rre" || { [ -f "$tp" ] && tail -n +"$((roff + 1))" "$tp" | LC_ALL=C grep -E '"type": ?"assistant"' \
       | jq -rR 'fromjson? | select(.type=="assistant") | .message.content | if type=="string" then . else ([.[]? | select(.type=="text") | .text] | join("\n")) end' \
       | grep -qiE "$rre"; }; then
       printf 'done\n' > "$dir/reading"

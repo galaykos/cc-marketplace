@@ -155,3 +155,5 @@ Added 2026-12-21 on branch `review/acme-opus-vs-codex`. Standing: the hook is ad
 open with a Reading line. The notice now asks for its line before any tool call and after any Reading line. The speak
 cases in `all-plugins.test.sh` assert the new phrase and the old one's absence; against the hook before: 147 pass,
 3 fail. The new wording is not live-checked; the n=1 run above used the old one.
+
+2026-12-22, review finding M4: the notice's own regex gave way to the shared `templates/blocks/build-ask.md` (`cc_build_ask`), which carries its noun-first and question-clause rules to intake and craft-layer; "build the app" is now a compile here too, and a prompt opening with IDE context is read past it instead of dropped. Standing: gate (`all-plugins.test.sh` notice cases, `build-ask.test.sh`).

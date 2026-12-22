@@ -1878,6 +1878,8 @@ done-when names a test is still held to them; one that opens on a test word is n
 fixtures open on a draft, build or research line and still classify as before. `dispatch-lint.test.sh` has the
 Playwright prompt as a silent `--intent` case; against the script before: 8 pass, 1 fail.
 
+2026-12-22, review findings H2 and M6: the user's turns were read only from prompts stored as one string, and `human` dropped any opening with `<`, so a typeface typed beside a pasted screenshot (a list of blocks) or in an IDE (its context first) read as "never named" and spent the hook's one deny. The reader now takes the text blocks of a list prompt with no tool result and cuts leading IDE context first. A fix on a design surface opened outside `eng_re` ("Fix the hero animation jank on Safari. Make the change in … only." was held to the design checks); fix, bug, debug, jank, crash and perf words joined it. Standing: gate (`dispatch-lint.test.sh`: the Safari jank prompt, and Fraunces named beside an image, in an IDE, and never).
+
 ## plugins/task-runner/scripts/park-check.sh
 
 Added 2026-11-10 with task-execution § Hard cards and preamble clause 10, from

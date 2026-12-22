@@ -212,7 +212,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_HUD_STATUS` | session-hud | off | Also pin the HUD segments as a status line under the prompt, which the engine prefixes with a warning ma … |
 | `CC_HUD_SUBAGENTS` | session-hud | on | Draw each subagent row as its type, model, effort, context use and age instead of the default row: on or … |
 | `CC_HUD_TURN` | session-hud | off | Add a turn's output tokens, cost and context growth to the line that closes it: on or off |
-| `CC_INTAKE` | taskmaster | on | On a prompt to build or redesign a site, app, dashboard or design system, name the taste-and-intent ques … |
+| `CC_INTAKE` | taskmaster | on | On a prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard … |
 | `CC_LOCKFILE_GATE` | candor | on | Stop-gate clause for a dependency manifest changed with its lockfile untouched: on or off |
 | `CC_LOOK_FIRST` | craft-layer | on | In a site build session, send back once the first deploy, CI, schema or form-endpoint write made before  … |
 | `CC_MERGE_CHECKS` | git-workflow | on | Ask before gh pr merge while the pull request's checks are pending or failing: on or off |
@@ -225,7 +225,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_PROBE_GUARD` | debugging | on | Note a git commit whose staged lines add a [DEBUG- probe tag: on or off |
 | `CC_PROTECT_TESTS` | testing | on | Refuse an edit that adds a skip or only marker to a test, or empties a test file: on or off |
 | `CC_REMIND` | api-design, approaches, code-review, debugging, design-kit, secret-scanning, security, skill-router, task-runner, taskmaster, testing, ui-ux, craft-layer (env only) | on | Reminder hooks that add guidance to the session: on or off |
-| `CC_RENDER_NUDGE` | craft-layer | on | When a page hero is written with no rendered art and Blender is installed, name the render-kit steps onc … |
+| `CC_RENDER_NUDGE` | craft-layer | on | In a session that asked to build or redesign a site, landing page, app or design system (or ran /craft-l … |
 | `CC_REVIEW_NUDGE` | code-review | on | Suggest an independent review once enough unreviewed or sensitive code has changed: on or off |
 | `CC_ROUTE` | skill-router | on | Hand the model command-picking rules: on or off |
 | `CC_SECRET_COMMIT_SCAN` | secret-scanning | on | Refuse a git commit or push whose added lines hold a high-confidence secret: on or off |
@@ -233,6 +233,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_SECRET_PROMPT` | secret-scanning | on | Mark a secret typed or pasted into the prompt box and ask before sending it (mask, send as typed, or can … |
 | `CC_SECRET_SCAN` | secret-scanning | on | Refuse a file write, or a shell heredoc or echo into a file, that carries a high-confidence secret: on o … |
 | `CC_SECURITY_SCAN` | security | on | Warn when a write introduces a known-dangerous sink such as eval or shell-string exec: on or off |
+| `CC_SKILLS_USED` | skill-router | on | After each reply, show one line naming the skills it loaded, with subagents' loads apart: on or off |
 | `CC_SKILL_LOG` | hindsight | on | Log each skill invocation to a machine-local ledger under ~/.claude/hindsight: on or off |
 | `CC_SPAWN_CAP` | task-runner | 20 | Notify once a session's subagent dispatches pass this count, then at every doubling: a number or off |
 | `CC_SUBAGENT_SKILLS` | skill-router | on | Hand a plugin subagent the paths of the best-practice skills its frontmatter declares, and a general-pur … |

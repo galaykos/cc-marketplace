@@ -40,6 +40,12 @@
       "title": "Steer compaction to keep pipeline state (CC_COMPACT_STEER)",
       "description": "When a phase sentinel, task-runner run or taskmaster ledger is on disk, tell the compaction summarizer to keep the phase, run, card in progress, scope lock and done list: on or off. The environment variable CC_COMPACT_STEER overrides this.",
       "default": true
+    },
+    "cc_skills_used": {
+      "type": "boolean",
+      "title": "Skills-used line after each reply (CC_SKILLS_USED)",
+      "description": "After each reply, show one line naming the skills it loaded, with subagents' loads apart: on or off. The environment variable CC_SKILLS_USED overrides this; CC_SKILLS_USED=always also shows the line when none loaded.",
+      "default": true
     }
   }
 }

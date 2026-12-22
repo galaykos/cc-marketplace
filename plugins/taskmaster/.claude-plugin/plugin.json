@@ -32,7 +32,7 @@
     "cc_intake": {
       "type": "boolean",
       "title": "Intake questions (CC_INTAKE)",
-      "description": "On a prompt to build or redesign a site, app, dashboard or design system, name the taste-and-intent questions to ask first, and send back once a first question batch that asks only technical picks: on or off. The environment variable CC_INTAKE overrides this.",
+      "description": "On a prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard only when redesigned or rebuilt, the home or marketing page, a whole one, or in a fresh folder or from scratch), name the taste-and-intent questions to ask first, and send back once a first question batch that asks only technical picks: on or off. The environment variable CC_INTAKE overrides this.",
       "default": true
     },
     "cc_preview_guard": {

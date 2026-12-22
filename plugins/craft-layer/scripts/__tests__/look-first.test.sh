@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# look-first.test.sh — hooks/look-first.sh on real-shaped PreToolUse payloads carrying real commands (fixtures/look-first-calls.json) against site-A-1's prompt and the skeleton of its transcript up to its first infra write: that write is denied once with the hero-first steps as the reason and the marker lands; the same write retried, and a subagent's infra write, then pass; after a screenshot Read, here or in a subagent, it passes silently; a non-site repo, a page write, a non-write command, a heredoc body, build output and a migration in a vite+Laravel repo whose session never asked for a build pass silently; sed -i, Write and Edit are denied; off switches; fail-open.
+# look-first.test.sh — hooks/look-first.sh on real-shaped PreToolUse payloads carrying real commands (fixtures/look-first-calls.json) against site-A-1's prompt and the skeleton of its transcript up to its first infra write: that write is denied once with the hero-first steps as the reason and the marker lands; the same write retried, and a subagent's infra write, then pass; a prompt behind IDE context arms it; a subagent's write in a fresh session passes and claims nothing, and the deny names the way out; after a screenshot Read, here or in a subagent, it passes silently; a non-site repo, a page write, a non-write command, a heredoc body, build output and a migration in a vite+Laravel repo whose session never asked for a build pass silently; sed -i, Write and Edit are denied; off switches; fail-open.
 # Misses: the hooks.json matcher (read it); whether the host honours the deny and the model takes the look (the live runs in the derivation).
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/look-first.test.sh
 set -u
@@ -71,6 +71,30 @@ out=$(hook Bash "$(call a1_first_infra)" "$S" s2 "$tp")
 tp=$(transcript s3); mkdir -p "${tp%.jsonl}/subagents"; cp "$FX/look-first-a1-shot.jsonl" "${tp%.jsonl}/subagents/agent-a5f0c2d9e1b3.jsonl"
 out=$(hook Bash "$(call a1_first_infra)" "$S" s3 "$tp")
 [ -z "$out" ] && ok "a screenshot a subagent of the session looked at counts: passes" || bad "subagent screenshot counts" "$out"
+
+# A prompt typed in an IDE opens with its context block; the ask after it still arms the hook (string and list-of-blocks shapes).
+ide_tx() { # session shape -> a transcript whose first prompt is site-A-1's behind IDE context
+  local tp="$WS/projects/-tmp-site-probes-site-A-1/$1.jsonl"; mkdir -p "$(dirname "$tp")"
+  { if [ "$2" = blocks ]; then
+      jq -cn --arg p "$A1_PROMPT" '{type:"user", message:{role:"user", content:[{type:"text", text:"<ide_opened_file>The user opened the file /srv/site/src/pages/index.astro in the IDE. This may or may not be related to the current task.</ide_opened_file>"}, {type:"text", text:$p}]}}'
+    else
+      jq -cn --arg p "$A1_PROMPT" '{type:"user", message:{role:"user", content:("<ide_selection>The user selected the lines 1 to 3 from /srv/site/src/pages/index.astro:\n---\nconst x = 1;\n---</ide_selection>\n" + $p)}}'
+    fi; cat "$FX/look-first-a1-transcript.jsonl"; } > "$tp"; printf '%s' "$tp"
+}
+for shape in blocks string; do
+  out=$(hook Bash "$(call a1_first_infra)" "$S" "ide-$shape" "$(ide_tx "ide-$shape" "$shape")")
+  case "$out" in 'DENY: craft-layer: worker/tsconfig.json is deploy'*) ok "site-A-1's prompt behind IDE context ($shape) still arms the deny" ;;
+    *) bad "IDE-led prompt ($shape) arms the deny" "${out:-<silent>}" ;; esac
+done
+
+# A subagent's infra write passes and claims nothing; the main thread's write in that session is still sent back, with a way out.
+tp=$(transcript sub1)
+out=$(hook Bash "$(call a1_first_infra)" "$S" sub1 "$tp" a5f0c2d9e1b3)
+[ -z "$out" ] && [ -z "$(marker "$tp")" ] && ok "a subagent's first infra write passes and leaves no marker" \
+  || bad "subagent passes, claims nothing" "marker=$(marker "$tp"); $out"
+out=$(hook Bash "$(call a1_first_infra)" "$S" sub1 "$tp")
+case "$out" in 'DENY: '*'Not site work'*'Say so in one line and write the file again'*) ok "the main thread's write after it is denied, naming the way out for work that is not a site build" ;;
+  *) bad "main thread denied after a subagent write, with the way out" "${out:-<silent>}" ;; esac
 
 N="$WS/tool"; mkdir -p "$N/.github/workflows"; printf '[project]\nname = "tool"\n' > "$N/pyproject.toml"
 out=$(hook Bash "$(call v1_first_infra)" "$N" s4 "$(transcript s4)")

@@ -1883,6 +1883,8 @@ the claim, so a session that is not a build spends nothing and a later build pro
 function alone: 18-23 ms on a 60 MB synthetic transcript, 104 ms warm (230 cold) on a 306 MB real one. Misses: a
 build ask phrased as a question, past 400 characters, noun first or in the passive.
 
+2026-12-22, review findings H1 and M4: `build_ask` gave way to the shared `templates/blocks/build-ask.md` (`cc_build_ask_seen <transcript> /craft-layer:craft`), pasted into look-first.sh, intake.sh and notice.sh too; a prompt behind IDE context now counts, where the old jq dropped every prompt opening with `<`. Standing: gate (`render-nudge.test.sh` "a build ask behind IDE context counts", string and list-of-blocks shapes; red on the previous hook).
+
 ## plugins/craft-layer/scripts/__tests__/render-nudge.test.sh
 
 Written 2026-12-21. Payloads carry `session_id`, `transcript_path`, `cwd`, `tool_input.file_path` and
@@ -1995,6 +1997,8 @@ at 72. Not looked first. $4.39, 12.6 min. Looked first: 1 of 2 against 0 of 4 fo
 pass line met. Two runs, so this is a direction, not a rate. Open: a deny reaches one call, not its parallel siblings in
 the same assistant message; scoping the one send-back to every infra write of that message would have stopped call 23
 in S4c-1, not call 34, and is unbuilt.
+
+2026-12-22, review findings H1, M4 and M5: the build-ask test is the shared block (see render-nudge.sh above), so a prompt behind IDE context arms the deny. The deny could land in a subagent, whose payload names `agent_id` (the parent's transcript and session), and so spend the session's one send-back on a worker that cannot answer for the user's ask; a subagent's write now passes and claims no marker. The reason gained a way out for work that is not a site build: say so in one line and write the file again (the marker already lets the second write through). Standing: gate (`look-first.test.sh` "a subagent's first infra write passes and leaves no marker", "naming the way out", and the two IDE shapes).
 
 ## plugins/craft-layer/scripts/__tests__/look-first.test.sh
 

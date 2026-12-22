@@ -1,13 +1,13 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "83a0597663a2dd9ea273e83a407481c92f503010bea512b3f172de40be110d2a",
-    "reason": "Rationale wording only (a prompt name made neutral); no Codex package effect."
+    "digest": "eedee95bc815a368f58544611936466fc1709e8c279787055695411395fb61ad",
+    "reason": "build-ask shared block and its parity check, regenerated README off-switch table, rationale notes; no Codex package effect."
   },
   "all-plugins": {
     "decision": "claude-only",
-    "digest": "1a14353422d0838887626cc605d409a95b92343fd0ecb8700a9560ff749c724f",
-    "reason": "Plugins-off notice reads the Claude host's plugin list; HOST_ONLY plugin."
+    "digest": "22cece23c488d3364e2a2fc3bcb3eda16e7323216bd48af78535c4ea87770a7c",
+    "reason": "notice hook now uses the shared build-ask block; HOST_ONLY plugin."
   },
   "api-design": {
     "decision": "claude-only",
@@ -21,8 +21,8 @@
   },
   "ask-ledger": {
     "decision": "claude-only",
-    "digest": "f924860c21612d076c71c77838a5543c02f4a329daa5b9b62af1e2efc757f719",
-    "reason": "Reading-line Stop gate is a Claude hook; ask-ledger ships no files to Codex (its restatement rule rides in plan-cards via the taskmaster record)."
+    "digest": "813b1ec783f6c7dec4e5e88628f601b5067b9bf9df79e68d84940b8c713ead9a",
+    "reason": "Stop gate filter and lane text; ask-ledger ships nothing to Codex."
   },
   "brain": {
     "decision": "adapted",
@@ -51,8 +51,8 @@
   },
   "craft-layer": {
     "decision": "claude-only",
-    "digest": "5cc96ba6775d3baa227424948160ed35fba76aa63ac76d6d2b212d214624e8e4",
-    "reason": "render-nudge and look-first are Claude hooks and craft.md is not shipped; the render kit the hooks point at already ships."
+    "digest": "3b09d498df0e984f7cb8ab881bd2de72700880cf5096489d79ba90d3c0a99ce6",
+    "reason": "render-nudge and look-first hook fixes; no shipped craft-layer file changed."
   },
   "database": {
     "decision": "claude-only",
@@ -121,8 +121,8 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "1ba4885ea5994cabfdda609563292641ddcff6d1620e0627c8505465217c5851",
-    "reason": "Hero routing row removed again (superseded by craft-layer's hook); HOST_ONLY plugin."
+    "digest": "7bb957edc5f0b355ee2de03c2a40acaba667c6446c26caeab390b635470df162",
+    "reason": "skills-used Stop hook reports the Claude host's skill loads; HOST_ONLY plugin."
   },
   "stack-scan": {
     "decision": "claude-only",
@@ -131,13 +131,13 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "e81917b34cbd677e8caa8fe71e9118868e5794d443ee5bb951497fb269cdced5",
-    "reason": "dispatch-check and brief-check are Claude hooks; dispatch-lint, brief-lint and delegation-contracts are not in the Codex selection."
+    "digest": "c65009adabb0190d1023a27c05afaa7944a16cd22d155400fbf0713134bd1f0d",
+    "reason": "dispatch-lint reads list-shaped prompts and has an engineering exit; not in the Codex selection."
   },
   "taskmaster": {
-    "decision": "adapted",
-    "digest": "3eba33808441c583bc0b05d797ebc91cff156422cd15581f866b0da93a917b4f",
-    "reason": "Intake hook is Claude-only; the taste-and-intent-first question order and the restatement line are carried into the Codex plan-cards entry skill by hand."
+    "decision": "claude-only",
+    "digest": "8b351cb80b0f4ac29d5b690dae624b1189587633abb8e80676e7635db19c0509",
+    "reason": "intake hook narrowing and shared build-ask block are Claude-hook only; the plan-cards question order ported earlier is unchanged."
   },
   "testing": {
     "decision": "shared",

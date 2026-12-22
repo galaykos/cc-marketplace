@@ -474,6 +474,8 @@ Acme v1 (session 03143555, 2026-12-18) asked for "a unified design" and a "Desig
   feature prompts, the batch after "build the dashboard filters", and a jq shim that records its input seeing a
   tool_result line).
 
+2026-12-22, review findings M3, M4, L7 and L11: `intake_surface_ask` became the shared `templates/blocks/build-ask.md` (`cc_build_ask`; its derivation names what changed: want/need, noun first, question-led sentences, "build the site" a compile unless in a fresh folder); `intake_head` uses its `cc_build_ask_head`, so IDE context no longer fills the 400 characters. The note after a send-back no longer answers a batch re-asked unchanged, which is the deny's own way out ("a compile, a fix or a feature … re-ask as is"): the deny stores a checksum of the batch's questions, headers and labels beside its id. `intake.test.sh` now says "build the admin dashboard", which only the page/screen/dashboard narrowing keeps silent ("build the dashboard filters" was silent on its stop word alone). Standing: gate (`intake.test.sh`, `build-ask.test.sh`).
+
 ## plugins/taskmaster/hooks/lint-on-write.sh
 
 Added 2026-12-07 (taskmaster 0.67.0), work package WP9 of the gitignored 12-06 plugin review

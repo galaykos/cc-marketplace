@@ -1203,6 +1203,97 @@ Above `ctx=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // em
 The parent's transcript in both events (measured, CLI 2.1.299), hashed as route.sh hashes its context key.
 ```
 
+## plugins/skill-router/hooks/skills-used.sh
+
+### Why it exists
+
+The person asked for a line like "skills used: xxx" after each reply (2026-12-22). They are
+measuring whether this marketplace's skills get loaded at all: a review had found skills listed
+for a whole build and never loaded. So the line must say what loaded in THIS reply, and only
+what loaded. A Stop hook was chosen over a mod because a mod draws only in the terminal, and
+session-hud (the mod that shows usage) cannot run beside Code Mode, which hooks every tool call.
+
+### What counts as a load
+
+- A `Skill` tool_use whose tool_result is not `is_error: true`. Failures are real: the
+  transcripts of 2026-12-20 hold `Unknown skill: design` and a `disable-model-invocation` refusal.
+- A `Read` tool_use of a path ending `/SKILL.md` that did not fail. Code Mode records
+  `tools.Skill`, `tools.Read` and `file(p).text()` as virtual tool_use entries
+  (`isVirtual: true`, id `repl_…`) in the same transcript, so one reader serves both modes.
+- Path to name: `…/plugins/cache/<marketplace>/<plugin>/<version>/skills/<skill>/SKILL.md` →
+  `<plugin>:<skill>`; `…/.claude/skills/<name>/SKILL.md` (project or user skill) → `<name>`;
+  `…/plugins/<plugin>/skills/<skill>/SKILL.md` (a checkout, or the marketplaces clone) →
+  `<plugin>:<skill>`; any other `…/skills/<name>/SKILL.md` → `<name>`. A `--plugin-dir` plugin
+  outside a `plugins/` directory therefore shows its bare skill name.
+- Not counted: a SKILL.md read through Bash (`cat`, `sed`) or Grep, since a command naming the
+  file does not prove it was read; a skill started by a slash command the person typed, which is
+  recorded as `<command-name>` text, not a tool call (commands and skills share that form, so the
+  line cannot tell them apart); a `references/` file.
+
+### The span: since the previous stop
+
+The span opens after the later of the last `system`/`stop_hook_summary` entry and the last
+real prompt. A real prompt is a `user` entry that is not `isMeta` (skill bodies, "Stop hook
+feedback:", peer hand-backs), not `isCompactSummary`, not `isSidechain`, and carries no
+`tool_result`. Queued messages and task notifications are `attachment` entries, so they open
+nothing. The host writes the stop summary after the Stop hooks finish (it holds their
+durations), so the current stop's summary is not yet on disk while this hook reads.
+
+Why the stop summary and not only the prompt: a turn another Stop hook sends back stops twice,
+and a turn a task notification starts has no new prompt. Keyed on the prompt alone, both would
+print loads a line already reported. Keyed on the stop, each load is reported once, by the first
+stop after it. A sent-back turn can therefore show two lines: the first stop's, and the second
+stop's when something loaded after the send-back. A turn the person interrupted (Esc) has no
+stop, so the next prompt opens the span and the interrupted turn's loads are never listed.
+
+Speed: grep keeps only stop-summary and user lines that are neither a tool_result nor meta
+before jq parses any, and jq reads the last 1,000 of those (the 45 MB transcript below held 25). Then grep keeps only the span's lines naming `Skill`,
+`SKILL.md` or `is_error`. Measured 2026-12-22: 94 ms on a 45 MB, 10,529-line live coordinator
+transcript, under 20 ms on 14-17 MB ones; the harness's 30,000-line case stays under its bound.
+
+### Subagents: shown apart
+
+Choice: subagent loads are listed after the main thread's, as `(+ subagents: …)`, not dropped.
+The measurement this serves is about builds, and builds run in workers: task-runner and
+general-purpose agents are told to Read SKILL.md paths (subagent-skills.sh hands them over).
+Dropping their loads would print nothing for exactly the run the review found wanting.
+Keeping them apart says which thread loaded what.
+
+Since 2.1.x each subagent writes `<transcript minus .jsonl>/subagents/agent-<id>.jsonl`, every
+entry `isSidechain: true`. The hook picks files changed within the span (`find -mmin`, from
+the span's start stamp plus two minutes) and keeps entries stamped at or after the span's start.
+So a background agent still running at this stop has its later loads listed by the next stop. An
+`isSidechain` entry inside the main file (the older layout) counts as a subagent's too. When the
+main thread loaded nothing but a subagent did, the line reads `skills used: none (+ subagents: …)`.
+
+### Output channel
+
+`{"systemMessage": "…"}` on stdout, exit 0, no `decision`. Live check 2026-12-22, CLI 2.1.355,
+`claude -p --plugin-dir plugins/skill-router --setting-sources project` in a scratch repo with
+one project skill, three turns. (1) A Skill call: the hook returned
+`{"systemMessage":"skills used: hello-probe"}` and the host wrote a `hook_system_message`
+attachment, `hookEvent: "Stop"`, with that text, the attachment the CLI shows the person.
+(2) A Read of that SKILL.md gave the same line. (3) A turn with no tool printed nothing.
+The desktop app was not checked: that it shows a Stop systemMessage is inferred from the
+host's hooks contract, not seen.
+
+### Off switches
+
+`CC_SKILLS_USED=off`, or the `cc_skills_used` /config option, which the variable overrides.
+`CC_SKILLS_USED=always` also prints `skills used: none` when nothing loaded, since a silent
+line cannot be told from a broken hook. `CC_REMIND=off` does not mute it. That switch mutes
+reminders, guidance added to the model's context, and this line reaches only the person and
+changes nothing the model does. No house rule says otherwise: `CC_REMIND` is read per hook, and
+the report-only hooks (summary.sh's ledger, all-plugins' hint) do not read it either.
+
+### Limits
+
+- "Used" means loaded, not followed. No transcript shows whether the model obeyed the body.
+- One skill named two ways (`grill` through Skill, `taskmaster:grill` from a path) is listed twice.
+- A transcript torn mid-line skips that line; a missing transcript or jq prints nothing.
+- No stop summary or real prompt among the last 1,000 candidate lines (none in a transcript
+  that has neither): the hook reads the whole file and can list an earlier turn's loads.
+
 ## plugins/skill-router/hooks/plugins-dir.sh
 
 Editor's note (2026-10-04, card 03): route-prompt.sh no longer sources this file or builds a catalog; its callers are route.sh, prime.sh and subagent-skills.sh.
@@ -1453,3 +1544,19 @@ outside git, so a stray value would make a fixture look like part of this repo.
 --- fixture repos -------------------------------------------------------------------
 --- drivers ---------------------------------------------------------------------------
 ```
+
+## plugins/skill-router/scripts/__tests__/skills-used.test.sh
+
+Runs hooks/skills-used.sh on transcripts built line by line in the shape 2.1.353 writes:
+Code Mode's virtual Skill and Read calls (`isVirtual`, `repl_…` ids), a model-issued call
+with a text block first, tool_results with `is_error`, `stop_hook_summary`, meta skill bodies,
+"Stop hook feedback:", a peer hand-back, a `queued_command` attachment, a compaction summary,
+an `isSidechain` entry and a `subagents/agent-<id>.jsonl` file. Shapes were read off this
+repo's live transcripts on 2026-12-22. Cases: two Skill calls in order; path mapping for cache,
+checkout, marketplaces-clone and project paths plus a bare built-in; one skill loaded three ways
+listed once; a previous turn's load silent after a stop and after an interrupt; subagent loads
+apart, one stamped before the span left out; failed calls left out; a sent-back stop; mid-turn
+entries opening no span; both off switches, `CC_REMIND=off` still printing, `always`; fail-open
+on a missing transcript, no `transcript_path`, a torn line and no jq; 30,000 earlier lines
+inside the timeout. Red before the hook existed: 27 of 28 checks failed (case 12's timing passed
+on an empty run).

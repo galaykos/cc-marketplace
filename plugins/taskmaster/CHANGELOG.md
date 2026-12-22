@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 ## 0.69.0 — 2026-12-21
 
-- **Intake questions for product builds.** A prompt to build or redesign a site, landing page, app, dashboard, screens or design system gets the questions to ask until clear, taste and intent first: audience and buyer, the one message the first screen must land, references liked and disliked, art medium and tools, voice, what done and marketable mean, look first or plumbing first; technical picks last. Standing: recorded (once per session).
+- **Intake questions for product builds.** A prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard counts only when redesigned or rebuilt, as the home or marketing page, as a whole, or in a fresh folder or from scratch; a feature such as a settings page or dashboard filters does not) gets the questions to ask until clear, taste and intent first: audience and buyer, the one message the first screen must land, references liked and disliked, art medium and tools, voice, what done and marketable mean, look first or plumbing first; technical picks last. Standing: recorded (once per session).
 - **An all-technical first question batch is sent back once.** The first AskUserQuestion batch after such a prompt that asks only stack, hosting, storage or similar picks returns with the missing intent areas named; a re-asked batch that is still all technical goes through with a note. Replayed on a real session whose first batch was framework, CTA, repo and languages. Standing: gate. Off: `CC_INTAKE=off` or the `cc_intake` option.
 - **grill gains a creative question round** for product-surface tasks, before any technical pick. Standing: agent-graded.
 

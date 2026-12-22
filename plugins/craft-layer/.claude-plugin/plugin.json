@@ -27,7 +27,7 @@
     "cc_render_nudge": {
       "type": "boolean",
       "title": "Render-the-hero nudge (CC_RENDER_NUDGE)",
-      "description": "When a page hero is written with no rendered art and Blender is installed, name the render-kit steps once per session: on or off. The environment variable CC_RENDER_NUDGE overrides this.",
+      "description": "In a session that asked to build or redesign a site, landing page, app or design system (or ran /craft-layer:craft), when a page hero is written with no rendered art and Blender is installed, name the render-kit steps once per session: on or off. The environment variable CC_RENDER_NUDGE overrides this.",
       "default": true
     },
     "cc_look_first": {

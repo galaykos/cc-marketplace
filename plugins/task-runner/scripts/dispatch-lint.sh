@@ -44,23 +44,27 @@ fi
 make_re='\b(draft|design|redesign|restyle|build|create|make|write|rewrite|mock ?up|sketch|illustrate|render|animate|produce|generate|craft)(s|es|ed|ing)?\b'
 design_re='\b(hero|landing page|marketing|typograph(y|ic)|typefaces?|fonts?|palette|illustrations?|graphics?|visuals?|motion|animat(e|ed|ion|ions)|mock-?ups?|artboards?|branding|brand (voice|identity|colou?rs?)|copywriting|microcopy|(marketing|page|site|hero|landing|web|ad|product|email|ux|button|onboarding) copy|headlines?|taglines?|slogans?|look and feel|aesthetic|art direction|design direction|imagery|wireframes?|renders?|logo|tone of voice)\b'
 readonly_re='read-only|read only|do not write (any )?files|write no files|change no (source )?files|report only|no file writes'
-# Engineering on a design surface (tests, QA, a refactor) names it in the task's first sentence.
-eng_re='\b(tests?|testing|e2e|end-to-end|playwright|cypress|vitest|jest|pest|phpunit|qa|refactor(s|ed|ing)?|regressions?)\b'
+# Engineering on a design surface (tests, QA, a refactor, a fix) names it in the task's first sentence.
+eng_re='\b(tests?|testing|e2e|end-to-end|playwright|cypress|vitest|jest|pest|phpunit|qa|refactor(s|ed|ing)?|regressions?|fix(es|ed|ing)?|bugs?|debug(s|ged|ging)?|jank|crash(es|ed|ing)?|perf(ormance)?)\b'
 task=$(printf '%s\n' "$input" | awk 'NF { print; exit }' | sed -E 's/([.!?])[[:space:]].*/\1/')
 words=$(printf '%s\n' "$input" | grep -oiE "$design_re" | tr '[:upper:]' '[:lower:]' | sort -u | grep -c .)
 { has "$make_re" && ! has "$readonly_re" && ! printf '%s\n' "$task" | grep -qiE "$eng_re" && [ "$words" -ge 2 ]; } || exit "$fail"
 
-# The user's own turns: typed prompts (queued mid-turn ones too) and AskUserQuestion answers; hand-backs, notifications and summaries are not theirs.
+# The user's own turns: typed prompts (queued mid-turn ones too; a string, or the text blocks beside a pasted image) and AskUserQuestion answers,
+# leading IDE context cut; hand-backs, notifications and summaries are not theirs.
 utext="" seen=0
 if [ -n "$transcript" ] && [ -r "$transcript" ] && command -v jq >/dev/null 2>&1; then
   seen=1
-  utext=$(grep -F -e '"queue-operation"' -e '"role":"user","content":"' -e 'questions have been answered' -e 'User has answered' -- "$transcript" 2>/dev/null \
+  utext=$( { grep -F -e '"queue-operation"' -e '"role":"user","content":"' -e 'questions have been answered' -e 'User has answered' -- "$transcript"
+      grep -F '"role":"user","content":[' -- "$transcript" | grep -vF '"tool_result"'; } 2>/dev/null \
     | jq -Rr 'fromjson? |
-        def human: strings | select(test("^\\s*(<|\\[Subagent hand-back\\]|Another Claude session sent|This session is being continued)") | not);
+        def ide: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
+        def human: strings | ide | select(test("^\\s*(<|\\[Subagent hand-back\\]|Another Claude session sent|This session is being continued)") | not);
         if .type == "queue-operation" then (select(.operation == "enqueue") | .content | human)
         elif .type == "user" and ((.isMeta // false) | not) then
           (.message.content
            | if type == "string" then human
+             elif ([.[]? | objects | select(.type == "tool_result")] | length) == 0 then ([.[]? | objects | select(.type == "text") | .text | ide] | join("\n") | human)
              else (.[]? | objects | select(.type == "tool_result") | .content
                    | (if type == "string" then . else ([.[]? | objects | .text // empty] | join(" ")) end)
                    | select(test("^(Your questions have been answered|User has answered)"))
