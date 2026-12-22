@@ -403,7 +403,7 @@ EOF_COFIRES
     prompt_lits=$(pc_route_prompt_literals "$RP") \
       || err "skill-router route-prompt.sh carries literal command token(s): $prompt_lits — the catalog is built from installed plugins, never hardcoded"
     head_greps=$(pc_route_prompt_greps "$RP") \
-      || err "skill-router route-prompt.sh matches the prompt $head_greps times — at most 4 (three narrowing refusals + one work-shaped gate); a fifth is a routing table regrowing in shell"
+      || err "skill-router route-prompt.sh matches the prompt $head_greps times — at most 4 (two narrowing refusals + the look test + the work gate); a fifth is a routing table regrowing in shell"
   fi
 fi
 

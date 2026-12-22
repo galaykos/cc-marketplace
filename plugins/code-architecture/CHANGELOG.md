@@ -2,6 +2,10 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.22.2 — 2026-12-21
+
+- **coding-entry keeps a website's hero first on every route.** A landing page or marketing site, routed to quick, spec or program, shows its first viewport at production fidelity before infrastructure work, as `/craft-layer:craft` does. Standing: recorded.
+
 ## 0.22.1 — 2026-12-20
 
 - **`/code-architecture:work` sends a risky bug to `/debugging:debug --diagnose`**, so the spec is written before auth, money or stored-data code changes; without the flag, debugging applied its fix first. The flag needs debugging 0.15.0; an older one reads it as part of the symptom and still fixes. Standing: recorded.

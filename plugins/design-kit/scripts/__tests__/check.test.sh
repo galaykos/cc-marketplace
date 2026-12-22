@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), a .tsx page compiled by a real esbuild when one is found (DESIGN_KIT_REQUIRE_TOOLS=1 fails without one), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, a browser killed for not closing (its singleton folder in TMPDIR removed), no browser of its own left running; through stand-in browsers, a second signal during close() and a first one during a close, a signal as the browser starts, a relative TMPDIR, a browser that stops reading, diagram-render's _stop on a reaped pid, a signal as the browser's launch returns, a send after a call whose deadline passed, and the three leftover() copies byte-identical.
+# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), a .tsx page compiled by a real esbuild when one is found (DESIGN_KIT_REQUIRE_TOOLS=1 fails without one), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, a browser killed for not closing (its singleton folder in TMPDIR removed), no browser of its own left running; through stand-in browsers, a second signal during close() and a first one during a close, a signal as the browser starts, a relative TMPDIR, a browser that stops reading, diagram-render's _stop on a reaped pid, a signal as the browser's launch returns, a send after a call whose deadline passed, and the three leftover() copies byte-identical; `dk check --site` (site-check.py) on a served fixture site, Chromium only: an overflow and a console error a crawl reaches (exit 1), the same through a root redirected to another origin (--pages too), a root redirected to another host (exit 2), a clean site (exit 0), the run's own limit (DESIGN_KIT_SITE_RUN_S) running out in Chromium and, through a stand-in node, in Firefox (its record kept, a TERM, a KILL 5 s later).
 # Without a browser: the removed routes, /_checks, never-served findings, the stand-in cases and the vendored axe-core and mermaid hashes still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand); a real esbuild where none is installed (SKIP).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/check.test.sh
 set -euo pipefail
@@ -8,7 +8,7 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; port=$(( 20000 + RANDOM % 10000 ))
 export XDG_CACHE_HOME="$tmp/.cache"
 bgpids=""
-trap 'cd /; for p in $bgpids; do kill "$p" 2>/dev/null || true; done; pkill -KILL -f -- "--user-data-dir=$tmp/" 2>/dev/null || true; pkill -KILL -f -- "$tmp/stand-in" 2>/dev/null || true; bash "$here/preview.sh" --docroot "$tmp/dk" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+trap 'cd /; for p in $bgpids $(cat "$tmp/site.pids" 2>/dev/null); do kill "$p" 2>/dev/null || true; done; pkill -KILL -f -- "--user-data-dir=$tmp/" 2>/dev/null || true; pkill -KILL -f -- "$tmp/stand-in" 2>/dev/null || true; bash "$here/preview.sh" --docroot "$tmp/dk" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 DK="$tmp/dk"; mkdir -p "$DK/fx" "$tmp/tmpd"; cd "$tmp"
 export DESIGN_KIT_PORT="$port" DESIGN_KIT_DIR="$DK" DESIGN_KIT_IGNORE=off TMPDIR="$tmp/tmpd"
 dk() { bash "$here/dk.sh" "$@"; }
@@ -777,6 +777,100 @@ pkill -KILL -f -- "--user-data-dir=$tmp/tmpd/dk-check-" 2>/dev/null || true; cas
   || fail "killed: the kill path: the driver ended $took ms after the TERM (want 19500 to 29999: the tab's closeTarget 5 s, Browser.close 5 s, then the 10 s wait); browser pid '$main'"
 [ -z "$running" ] || fail "killed: a browser is still running: $running"
 [ "$gone" = 1 ] && [ -z "$left" ] || fail "killed: its singleton folder: link '$link', left behind in TMPDIR: $left"
+
+# dk check --site: a crawl from the index reaches both defect pages of a served site and names both (exit 1), a sheet per page; a clean site exits 0
+site_page() { # site_page <dir> <file> <title> <body>
+  printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>%s</title></head><body><nav><a href="index.html">Home</a> <a href="plans.html">Plans</a> <a href="status.html#feed">Status</a></nav><main><h1>%s</h1>%s</main></body></html>\n' "$3" "$3" "$4" > "$1/$2"
+}
+site_serve() { # site_serve <dir>: serves it on a free loopback port, whose URL it prints
+  local p; p="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+  python3 -m http.server --bind 127.0.0.1 "$p" --directory "$1" >/dev/null 2>&1 & echo "$!" >> "$tmp/site.pids"  # called in $(…): bgpids would not reach the trap
+  for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$p/" && break; sleep 0.1; done
+  echo "http://127.0.0.1:$p/"
+}
+site_moved() { # site_moved <url>: a loopback server answering every request with a 301 to the same path on <url>, whose URL it prints
+  local p; p="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+  python3 -c 'import http.server, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s): s.send_response(301); s.send_header("Location", sys.argv[2].rstrip("/") + s.path); s.end_headers()
+    do_HEAD = do_GET
+    def log_message(s, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()' "$p" "$1" >/dev/null 2>&1 & echo "$!" >> "$tmp/site.pids"
+  for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$p/" && break; sleep 0.1; done
+  echo "http://127.0.0.1:$p/"
+}
+# No Playwright from NODE_PATH or a node_modules above the working folder: Firefox or WebKit would add their labels to every line below.
+site_check() { (cd "$tmp/site-cwd" && NODE_PATH= bash "$here/dk.sh" check --site "$@"); }
+mkdir -p "$tmp/site-bad" "$tmp/site-clean" "$tmp/site-cwd"
+for d in site-bad site-clean; do site_page "$tmp/$d" index.html 'Harbour docks' '<p>Book a dock for the season.</p>'; done
+site_page "$tmp/site-bad" plans.html Plans '<div class="tiers" style="width:1100px">Three plans side by side.</div>'
+site_page "$tmp/site-bad" status.html Status '<p id="feed">All systems normal.</p><script>console.error("status feed failed")</script>'
+site_page "$tmp/site-clean" plans.html Plans '<p>Three plans, one below the other.</p>'
+site_page "$tmp/site-clean" status.html Status '<p id="feed">All systems normal.</p>'
+url="$(site_serve "$tmp/site-bad")"
+set +e; out="$(site_check "$url" --widths 390,1280 --out "$tmp/site-out-bad" 2>&1)"; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q '^FAIL /plans.html overflow \[390\]: scrolls sideways .*div.tiers' <<<"$out" \
+  && grep -qx 'FAIL /status.html console \[390,1280\]: status feed failed' <<<"$out" && [ "$(grep -c '^FAIL' <<<"$out")" = 2 ] \
+  || fail "site: want exit 1 naming the overflow at 390 px on /plans.html and the console error on /status.html, and nothing else; got exit $rc: $out"
+for s in index index.html plans.html status.html; do [ -s "$tmp/site-out-bad/$s.png" ] || fail "site: no contact sheet $s.png in $(ls "$tmp/site-out-bad")"; done
+[ -s "$tmp/site-out-bad/report.json" ] || fail "site: no report.json"
+# a root that redirects to another origin (http to https, bare to www) is crawled where it lands, and the summary says so
+moved="$(site_moved "$url")"
+set +e; out="$(site_check "$moved" --widths 390 --out "$tmp/site-out-moved" 2>&1)"; rc=$?; set -e
+[ "$rc" = 1 ] && grep -qF "note: $moved redirects to $url, so the crawl runs on ${url%/}" <<<"$out" && grep -q '^FAIL /plans.html overflow \[390\]: ' <<<"$out" \
+  && grep -qx 'FAIL /status.html console \[390\]: status feed failed' <<<"$out" \
+  || fail "site: a root redirecting to another origin: want the crawl on the origin it lands on (exit 1, both failures, a note); got exit $rc: $out"
+# --pages through that root are measured on the origin it lands on
+set +e; out="$(site_check "$moved" --pages /plans.html --widths 390 --out "$tmp/site-out-moved-pages" 2>&1)"; rc=$?; set -e
+[ "$rc" = 1 ] && python3 -c 'import json, sys; sys.exit([p["url"] for p in json.load(open(sys.argv[1]))["pages"]] != [sys.argv[2]])' "$tmp/site-out-moved-pages/report.json" "${url}plans.html" \
+  || fail "site: --pages through a redirected root: want exit 1 and the one page at ${url}plans.html in report.json; got exit $rc: $out, pages $(grep '"url"' "$tmp/site-out-moved-pages/report.json" 2>/dev/null | tr -d ' ')"
+# a root that redirects to another host (a sign-in page, another site) is not crawled there: exit 2, naming the host, nothing written
+other="$(site_moved "http://localhost:${url#http://127.0.0.1:}")"
+set +e; out="$(site_check "$other" --widths 390 --out "$tmp/site-out-host" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -qF "redirects to http://localhost:${url#http://127.0.0.1:}, another host (localhost)" <<<"$out" && [ ! -e "$tmp/site-out-host" ] \
+  || fail "site: a root redirecting to another host: want exit 2 naming localhost and no output folder; got exit $rc: $out"
+url="$(site_serve "$tmp/site-clean")"
+set +e; out="$(site_check "$url" --widths 390,1280 --out "$tmp/site-out-clean" 2>&1)"; rc=$?; set -e
+[ "$rc" = 0 ] && ! grep -q '^FAIL' <<<"$out" || fail "site: a clean site should exit 0 with no FAIL line; got exit $rc: $out"
+# The run's own limit, through DESIGN_KIT_SITE_RUN_S and a stand-in node: --which finds Firefox; --run prints one record for the first page, logs the TERM it outlives, and loops.
+sn="$tmp/stand-in-node"; mkdir -p "$sn"
+cat > "$sn/node" <<'SH'
+#!/usr/bin/env bash
+[ "$2" = --which ] && { echo '{"engines": ["firefox"], "missing": []}'; exit 0; }
+python3 -c 'import json, os, sys; s = json.load(open(sys.argv[1])); print(json.dumps({"engine": "firefox", "url": s["pages"][0], "width": s["widths"][0], **({} if os.environ.get("STAND_IN_OK") else {"error": "the stand-in record"})}))' "$3"
+echo "$$" > "${0%/*}/pid"
+trap 'python3 -c "import time; print(time.time())" > "${0%/*}/term"' TERM
+while :; do sleep 0.1; done
+SH
+chmod +x "$sn/node"
+# a limit that runs out while Chromium scrolls a tall page: the run's limit is named, and Firefox, which runs after Chromium, is said to be unchecked
+site_page "$tmp/site-clean" tall.html Tall '<div style="height:200000px">A long page.</div>'
+set +e; out="$(PATH="$sn:$PATH" DESIGN_KIT_SITE_RUN_S=4 site_check "$url" --pages /tall.html --widths 390 --out "$tmp/site-out-limit" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -qxF "note: the run's 4 s limit ran out; what was measured before is reported" <<<"$out" \
+  && grep -qxF "note: firefox not checked: it runs after Chromium, which the limit stopped" <<<"$out" && [ ! -e "$sn/pid" ] \
+  || fail "site: a run whose limit runs out in Chromium: want exit 2, the run's 4 s limit named, firefox unchecked and never started; got exit $rc: $out"
+# a limit that runs out while Firefox runs: the record printed before it is kept, a note says so, and the stand-in is TERMed, then KILLed 5 s later
+engines_limit() {
+  rm -f "$sn/pid" "$sn/term"
+  PATH="$sn:$PATH" DESIGN_KIT_SITE_RUN_S=15 site_check "$url" --pages / --widths 390 --out "$tmp/$1" >"$tmp/$1.out" 2>&1 & drv=$!
+  for _ in $(seq 300); do [ -s "$sn/pid" ] && break; sleep 0.1; done
+  spid="$(cat "$sn/pid" 2>/dev/null || true)"; gone=0
+  for _ in $(seq 600); do { [ -n "$spid" ] && kill -0 "$spid" 2>/dev/null; } || { gone="$(python3 -c 'import time; print(time.time())')"; break; }; sleep 0.05; done
+  set +e; wait "$drv"; rc=$?; set -e
+  out="$(cat "$tmp/$1.out")"; left="$(pgrep -f -- "$sn/node" || true)"
+  took="$(python3 -c 'import sys; print(int((float(sys.argv[2]) - float(sys.argv[1])) * 1000))' "$(cat "$sn/term" 2>/dev/null || echo 0)" "$gone")"
+}
+engines_limit site-out-engines
+[ "$rc" = 1 ] && grep -qx 'FAIL / load \[firefox 390\]: the stand-in record' <<<"$out" \
+  && grep -qxF "note: firefox stopped at the run's 15 s limit: what it measured before it is reported" <<<"$out" \
+  && grep -qxF "note: no sheet for /: the 15 s limit ran out" <<<"$out" \
+  && [ -s "$sn/term" ] && [ "$took" -ge 4500 ] && [ "$took" -le 7000 ] && [ -z "$left" ] \
+  || fail "site: a Firefox run past the run's limit: want exit 1 with its record kept, a note, a TERM, then the stand-in gone 4500 to 7000 ms later (got $took ms, left: [$left]); got exit $rc: $out"
+# the same limit with nothing failing in what was kept: the run was cut short, so it is exit 2, not a pass
+STAND_IN_OK=1 engines_limit site-out-engines-ok
+[ "$rc" = 2 ] && ! grep -q '^FAIL' <<<"$out" && grep -qxF "note: firefox stopped at the run's 15 s limit: what it measured before it is reported" <<<"$out" \
+  || fail "site: a Firefox run cut by the run's limit with no failure kept: want exit 2 and no FAIL line; got exit $rc: $out"
+echo "ok: dk check --site found the overflow and the console error a crawl reaches, followed a root redirected to another origin, --pages included, refused one redirected to another host, passed a clean site, and kept to its own limit"
 
 # a server recorded as newer is kept, and this one answers no check route: the check needs none
 bash "$here/preview.sh" --docroot "$DK" --stop >/dev/null

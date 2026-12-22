@@ -29,7 +29,7 @@ needs must travel inside the prompt itself:
   "every caller of parse() listed with path and line, past the length cap
   a count of the rest", not "find the callers". A vague bar is where a
   worker stops short. Standing: recorded — this plugin's
-  `scripts/dispatch-lint.sh` does not look for one.
+  `scripts/dispatch-lint.sh` looks for one only in a design, visual or copy prompt.
 - **The closing instruction.** The final message is data for the
   orchestrator, not prose for a human. Say so explicitly, or you get
   an essay.
@@ -40,6 +40,14 @@ not the agent. Then lint it: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dispatch-lint.
 (stdin with no file) exits 1 naming each missing part it can see in the text — an absolute
 path, a scope lock, a return shape, the closing data instruction. Standing: gate where run;
 whether the scope is the right one, the constraints and the done-when stay judgment.
+On a design, visual or copy prompt it also wants the user's own words, who it is for, a
+reference and a done-when a reviewer can check (a fork inherits the first two), and flags fixed
+copy, a typeface or medium the user never named, a ban list of four or more and a dictated
+section list. `hooks/dispatch-check.sh` runs those checks on every Agent dispatch and sends the
+first failing one in a session back once, then notes once (`CC_DISPATCH_LINT=off`).
+
+A brief for an outside tool (design canvas, Codex, an image, 3D or video generator) follows
+`references/external-brief.md`; `scripts/brief-lint.sh` scores it.
 
 ## Compressed returns
 

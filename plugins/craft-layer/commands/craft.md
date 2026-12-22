@@ -220,6 +220,11 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    scroll device are structural, not decoration applied afterwards. A section assigned to a registry
    block is restyled to this build's tokens IN THAT SAME PASS and ships its `component-source:` marker.
 
+   **Hero first on a marketing build:** the first deliverable shown is the first viewport at production fidelity —
+   real art asset, tuned display type, real copy — shot at 1440 and 390 and Read, before any infrastructure phase
+   (deploy config, waitlist backend, CI, legal pages). Standing: agent-graded; `hooks/look-first.sh` sends back (denies) the
+   first deploy, CI, schema or form-endpoint write made before any image was viewed, once per session; a second write passes.
+
    **Each region `Spine regions:` names ships its anchor** — the `id` goes on the element HOLDING that
    slot's copy, not on a wrapper or a self-closing component invocation, or the register gate addresses
    nothing and reports the slot unchecked. The three BUYER regions — plain-what, audience, problem —

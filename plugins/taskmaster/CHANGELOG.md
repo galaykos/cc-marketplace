@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.69.0 — 2026-12-21
+
+- **Intake questions for product builds.** A prompt to build or redesign a site, landing page, app, dashboard, screens or design system gets the questions to ask until clear, taste and intent first: audience and buyer, the one message the first screen must land, references liked and disliked, art medium and tools, voice, what done and marketable mean, look first or plumbing first; technical picks last. Standing: recorded (once per session).
+- **An all-technical first question batch is sent back once.** The first AskUserQuestion batch after such a prompt that asks only stack, hosting, storage or similar picks returns with the missing intent areas named; a re-asked batch that is still all technical goes through with a note. Replayed on a real session whose first batch was framework, CTA, repo and languages. Standing: gate. Off: `CC_INTAKE=off` or the `cc_intake` option.
+- **grill gains a creative question round** for product-surface tasks, before any technical pick. Standing: agent-graded.
+
 ## 0.68.28 — 2026-12-19
 
 - **Host names checked against Claude Code 2.1.353 and its docs.** The workflow-size guideline at its default, *medium*, is fewer than 10 agents (*small*, fewer than 5, on a Pro plan from 2.1.271), not about 15. The Browser pane's start tool is also spelled `mcp__Claude_Preview__preview_start` on Desktop builds before the pane's rename. `preview_stop`, which nothing confirms, is gone: a server this flow started there is stopped with the pane's stop tool when the tool list has one, else through the pane's Dev servers menu. `askUserQuestionTimeout`, `budget.remaining()` and the CLI versions cited (2.1.284, 2.1.285, 2.1.288, 2.1.292) were confirmed as written. Standing: recorded.

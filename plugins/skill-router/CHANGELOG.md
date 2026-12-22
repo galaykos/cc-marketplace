@@ -2,6 +2,10 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.36.0 — 2026-12-21
+
+- **The command nudge comes back once when you judge the look.** A later prompt such as "the site looks empty and generic", "the font is ugly" or "we also want custom graphics and motion" gets the command-listing rules again, scoped to design and craft commands, once per session. A session that started on engineering work is still pointed at `/craft-layer:craft`-style pipelines when the talk turns to the look. It names no command itself; `CC_ROUTE=off` turns it off. Standing: gate (`scripts/smoke/prompt-route-tests.sh` replays three real steering prompts and two negative controls; `gate-mutations` row `route-prompt-pivot-marker`).
+
 ## 0.35.8 — 2026-12-19
 
 - **A subagent working in another worktree or repo is told about a skill the main session was already told about.** Inside a subagent the host sends the main session's transcript, and `route.sh` read it, so a nudge the main session got counted as already given to a worker that never saw it. A subagent now checks only its own transcript. One in the main session's repo still shares the session's state and is not told twice. Standing: gate — `scripts/__tests__/route.test.sh` case 29.

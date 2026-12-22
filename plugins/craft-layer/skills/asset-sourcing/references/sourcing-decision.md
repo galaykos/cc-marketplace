@@ -52,11 +52,13 @@ the source is out regardless of the other four.
 ## When the answer is COMMISSION, say so and stop
 
 This decision can return an answer the craft flow cannot execute. Commissioned
-illustration, a photoreal 3D scene, a bespoke type sculpture — these are what the top of
-the field is actually built from, and no orchestration layer produces them. The honest
-failure mode is not admitting it: the axes get re-run until they yield something
-build-in-code can satisfy, and the result is recorded as a decision when it was a
-capitulation.
+illustration, a bespoke type sculpture, a photoreal 3D scene with no Blender to render it —
+these are what the top of the field is actually built from, and no orchestration layer
+produces them. A product or object shot leaves that list when
+`bash "${CLAUDE_PLUGIN_ROOT}/template/render-kit/find-blender.sh"` prints a Blender: the render kit
+makes it build-in-code at rendered fidelity (`render-kit.md`). The honest failure mode is not
+admitting it: the axes get re-run until they yield something build-in-code can satisfy, and
+the result is recorded as a decision when it was a capitulation.
 
 So when the axes point at commission:
 
@@ -79,12 +81,13 @@ asked for the one thing emptiness cannot deliver. The floor is waivable in the d
 record with the reason; it is not waivable by silence.
 
 The escape from that floor is **build-in-code**, not commission. Class 1 covers generative
-and procedural imagery — canvas, shaders, programmatic SVG systems, sprite systems — which is
-authored art direction this flow can actually execute, at a fidelity hand-authoring a rich
+and procedural imagery — canvas, shaders, programmatic SVG systems, sprite systems, and a
+rendered 3D product shot from the render kit when `find-blender.sh` prints a Blender — which
+is authored art direction this flow can actually execute, at a fidelity hand-authoring a rich
 illustration never reaches. Commission stays the honest answer for character illustration,
-photoreal 3D, and bespoke type sculpture, and stays unexecutable. Reading the floor as
-pressure to re-run the axes until they yield commission is backwards: it is pressure to
-notice that class 1 was available and nobody reached for it.
+bespoke type sculpture, and photoreal 3D when no Blender is found, and stays unexecutable.
+Reading the floor as pressure to re-run the axes until they yield commission is backwards: it
+is pressure to notice that class 1 was available and nobody reached for it.
 
 ## The five source classes
 
@@ -150,6 +153,8 @@ The asset is generated or substantially derived with an AI tool.
 
 ## Selection criteria (summary)
 
+- Product or object art at render fidelity, `find-blender.sh` prints a Blender →
+  **build-in-code** through the render kit (`render-kit.md`).
 - High uniqueness + high fidelity, infeasible to hand-author → **commission**.
 - High uniqueness + moderate complexity, controllable in code → **build-in-code**.
 - Low uniqueness, open asset exists at fidelity, declarable licence → **open-source-lib**.

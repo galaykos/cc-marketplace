@@ -107,6 +107,13 @@ Two more, every run, settled in round 1 (agent-graded; no lint sees the walk):
   Exact for money, auth, stored data, migrations, public contracts, else Guided; no user → that
   rule, ASSUMED. The spec header records `Detail: guided|exact` (`spec-ledger-lint.sh`: a bad value is a **gate**, a missing line a WARN).
 
+A site, landing page, app, dashboard, screens or design system to build or redesign adds a
+creative round before any technical pick: audience and buyer; the one message the first
+screen must land; 2-3 references liked, one disliked; the art medium (3D renders, screenshots,
+photos, illustration) and the tools installed for it; voice; what done and marketable mean;
+look first or plumbing first. Agent-graded; `hooks/intake.sh` sends back an all-technical
+first batch once (gate).
+
 ## Question mechanics
 
 - Batch through `AskUserQuestion`: up to 4 questions per round, each single-topic.

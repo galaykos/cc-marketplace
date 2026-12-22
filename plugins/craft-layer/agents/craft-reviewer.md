@@ -76,6 +76,23 @@ without exception:
 
 ## Checklist
 
+- [ ] PRODUCTION VALUE, checked FIRST on a marketing surface — from the shots, then source.
+      Hero and feature art at render or photo fidelity (the "Render it" lane in
+      `${CLAUDE_PLUGIN_ROOT}/skills/asset-sourcing/SKILL.md`), not line art standing in for a
+      product shot; display type tuned, its size, weight and tracking stated in source; real
+      brand marks for every named stack or integration, not the names set as text; and a
+      product demo that works — wired in source, the app visible in the shots — where the
+      product has a UI. One finding per miss, the row named; a concept that argues for no art
+      passes with the argument cited; no shots injected → graded from source, and said so.
+      Agent-graded.
+- [ ] Category-default chrome is NOTICED, not banned
+      (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/sameness-fingerprint.md`
+      § Category-default chrome): an agent-graded row's presence is never a finding on its
+      own; a finding needs the execution to read generic in the shot, on a page the row above
+      does not carry. Rebalanced 2026-12-21 on a small sample (8 runs, 3 blind pairs, one
+      rater; the dated note is in that section). The four lexicon rows (eyebrow, middle-dot
+      meta string, trailing arrow, scroll cue) stay a gate: `copy-register` FAILs on them
+      whatever the execution, and you report that verdict as the scripted half below.
 - [ ] The typeface decision was MADE, not defaulted — the record carries the family
       assignment per role, the loading strategy, AND the spec it satisfies (strategy,
       required axes/features, coverage, licence class, KB ceiling). Check the build against

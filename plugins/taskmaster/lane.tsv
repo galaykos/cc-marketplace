@@ -16,6 +16,9 @@ taskmaster:shape-guard	hook	shape	brainstorm-shape-write-guard	a Write/Edit/Mult
 taskmaster:task	command	shape	task-to-spec-pipeline	invoked as /taskmaster:task [ultra|goal|goal-lean] [task]: grill, visual decisions, spec, red-team and cards, no implementation code	-
 taskmaster:taskmaster	command	shape	task-to-spec-pipeline	invoked as /taskmaster:taskmaster, the alias of /taskmaster:task	taskmaster:task
 taskmaster:brainstorm	command	shape	idea-to-design-doc	invoked as /taskmaster:brainstorm [idea], or reached from /taskmaster:task given an idea with no capability list: an approved design doc or a no-go record, nothing else written	-
+# intake speaks beside remind on one prompt (remind says when to ask, intake what to ask) and yields to a running grill.
+# lane-cofire-ok: taskmaster:remind taskmaster:intake
+taskmaster:intake	hook	shape	requirements-clarification	a prompt head (first 400 characters, outside a paste, fence or harness frame) asks to build or redesign a site, landing page, app, dashboard, screens or design system: the intake set, once per session; then the first AskUserQuestion batch after such a prompt in the transcript, every question a technical pick and none on intent: sent back once, its re-ask noted once	taskmaster:grill
 # remind names the grill at prompt time and the grill runs its rounds after; they speak in turn, never over one another.
 # lane-cofire-ok: taskmaster:remind taskmaster:grill
 taskmaster:grill	skill	shape	requirements-clarification	a task request is vague, large or open to several readings and no plan, spec or code exists yet: question rounds against an ambiguity ledger	-

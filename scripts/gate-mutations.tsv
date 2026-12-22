@@ -191,3 +191,4 @@ craft-command-bare-references-path	plugins/craft-layer/commands/craft.md	${CLAUD
 craft-command-skill-relative-path	plugins/craft-layer/commands/craft.md	(`${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/tier-budgets.md`)	(`motion-tiers/references/tier-budgets.md`)	bash plugins/craft-layer/scripts/__tests__/command-rules.test.sh
 craft-command-elided-path	plugins/craft-layer/commands/craft.md	${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/rtl-bidi.md	.../rtl-bidi.md	bash plugins/craft-layer/scripts/__tests__/command-rules.test.sh
 craft-command-plugin-root-missing	plugins/craft-layer/commands/craft.md	${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/register-corpus.md	${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/register-corpora.md	bash plugins/craft-layer/scripts/__tests__/command-rules.test.sh
+route-prompt-pivot-marker	plugins/skill-router/hooks/route-prompt.sh	&& pivot=1	&& :	bash scripts/smoke/prompt-route-tests.sh

@@ -134,3 +134,24 @@ OUTSIDE_CHARS is 18,000: the 12,415 measured plus about a dozen more outside ski
 measured ~430-char average. It is a constant because the script cannot see those skills;
 it is not re-measured by anything. Reading the flag cache is the only way to know the
 minimum offline, and a renamed key reads as no minimum, which leaves the 0.7.11 behaviour.
+
+## plugins/all-plugins/hooks/notice.sh
+
+Added 2026-12-21 on branch `review/acme-opus-vs-codex`. Standing: the hook is advisory (`additionalContext`); its harness is section 12 of `scripts/__tests__/all-plugins.test.sh`.
+
+**What shipped that made it exist.** Acme v1 (session `03143555`, 2026-12-18) began with the planning and design plugins (taskmaster, craft-layer, design-kit, code-architecture, approaches) installed but not enabled. Only all-plugins, stack-scan, plugin-updater and playwright were on at user scope, and nothing said so. `.cc-artifacts/acme-review-2026-12-21/understanding-coverage.md` § 0 and gap 1 record it: the wrong first questions, the infra-first plan and the first build all ran in that window. `hint.sh` stayed silent because it speaks only when all-plugins is the only plugin of its marketplace, and stack-scan and plugin-updater were on too.
+
+**Why UserPromptSubmit, not SessionStart.** The trigger is the prompt: speak only when the work is a product build. SessionStart cannot see the prompt, so it would speak in every session or in none. UserPromptSubmit also reads the state at the moment of the build ask, after any `/plugin` change made earlier in the session; v1 enabled the plugins mid-session (window B).
+
+**Why `claude plugin list --json`, not the settings files.** Each row's `enabled` is the host's own merge for the directory the CLI runs in. Measured on CLI 2.1.353: the same `api-design@…` local row read `enabled: false` from `/tmp` and `true` from this repository, whose `.claude/settings.local.json` enables it; from the Acme folder the five read false. Re-merging the settings (as `hint.sh` does) would re-implement the host's precedence, and that copy misses managed settings and the git toplevel and worktree `settings.local.json` that taskmaster's `cc_plugin_off` adds. Cost: 1.1–2.1 s on this machine, which has 6,449 install rows; 0.45 s with a fake config dir. The marker is claimed before the CLI runs, so it runs at most once per session. A list that does not show all-plugins itself enabled is not this session's view (wrong directory, a different CLI), so the hook stays silent then.
+
+**Classifier.** The verb must open the clause or follow a word that leads one (to, please, we, you, can, let's…), so "the build" and "website design" stay nouns. A surface noun must follow within 60 characters. Two more forms: want/need + a/an/new + the noun, and the noun first with "build it" (or create/design/redesign/restyle/craft/make it) after. Clauses that open with a question word are dropped. Checked against v1's 22 short prompts: only the first speaks. "Approve, build tokens" and "Port it to the site" stay silent, and so do the five prompts in `context-budget.sh`'s corpus, so the dynamic channel still reads 0 for all-plugins.
+
+**Limits.** `--plugin-dir` and `--settings` loads are invisible to a separate CLI process, so a plugin enabled only there is named as off. A compile ask ("build the app and run tests") speaks. An ask past the first 400 characters, or noun-first without a trailing "build it", is missed. With no `claude` on PATH, no jq, a CLI past 8 s, or an unwritable TMPDIR, the hook is silent. A headless `claude -p` run on a machine with all-plugins enabled gets the notice on a build prompt; set `CC_ALL_PLUGINS_NOTICE=off` for a control arm.
+
+**Live check, 2026-12-21, CLI 2.1.353.** `claude -p` with v1's first prompt, `--plugin-dir plugins/all-plugins`, in an empty `/tmp` folder under the real user config (all-plugins, stack-scan, plugin-updater and playwright on at user scope, as in v1). The transcript carries one `hook_additional_context` attachment from UserPromptSubmit naming all five and the plugin-scout route. Wording "before you start, tell the user" drew no text from Opus before three tool calls (one run). Wording "open your reply, before any tool call, with one line" drew the line as Opus's first text (one run). Both n=1.
+
+**Review fix, 2026-12-21.** "Open your reply … with one line" contradicted ask-ledger, which asks the first reply to
+open with a Reading line. The notice now asks for its line before any tool call and after any Reading line. The speak
+cases in `all-plugins.test.sh` assert the new phrase and the old one's absence; against the hook before: 147 pass,
+3 fail. The new wording is not live-checked; the n=1 run above used the old one.

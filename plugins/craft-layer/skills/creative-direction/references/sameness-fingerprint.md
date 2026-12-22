@@ -110,10 +110,24 @@ last 5 palettes**. Seeded and refreshed from evidence gathered across craft-laye
 
 ### Category-default chrome (the small tells)
 
-Template furniture that appears whatever the subject. None of these is wrong; each is
-a default reached for without a decision, and a reader identifies three of them together
-as generated faster than any palette. Catalogued to DIVERGE from, per the anti-corpus
-exception; the craft-reviewer reads shipped markup against this list:
+Template furniture that appears whatever the subject. **For the agent-graded rows, execution
+decides, not presence:** no such row is wrong, and none is a finding for being there; they are
+what to NOTICE, catalogued per the anti-corpus exception. A finding needs the execution to read
+generic in the shot — untuned, interchangeable with any page in the category — on a page whose
+art, type and demo do not carry it. The four lexicon rows stay a **gate** whatever the
+execution: `copy-register` FAILs a build on three eyebrows, three trailing arrows, one
+middle-dot meta string or one worded scroll cue, unless a waiver gives the reason (Standing,
+below). The craft-reviewer agent checks its production-value bar first, then reads shipped
+markup against this list:
+
+**Rebalanced 2026-12-21, on a small sample.** In a site probe, 3 Opus runs given this list
+plus design-kit's first-screen and default-tells rules drew heroes the user rated "about the
+same" as plain Opus's in 3 of 3 blind pairs; none of the 8 runs used Blender or rendered art,
+and all converged on one dark-navy product-UI hero. The site the user rates best, a Codex
+build, ships rows from this list and the type-family list above (mono all-caps eyebrows, three
+identical icon cards, an orange headline period, arrow links, Inter) and wins on rendered 3D
+art, tuned display type and a working product demo. Eight runs, three pairs and one rater move
+the stance, not the rows: every row stays, and the four gated rows keep their gate.
 
 - a tracked-out ALL-CAPS eyebrow label above every heading
 - meta strings joined with middle dots (`A · B · C`) and labels shaped `WORD — fragment`

@@ -1686,3 +1686,337 @@ Rows added 2026-12-19, when validate.sh warned that most commands and skills had
 ### expandRoot for ultra-craft (2026-12-19, 0.64.0)
 
 The ultra-craft directive named `skills/ultra-craft/SKILL.md`, `skills/ultra-craft/references/research-mandate.md` and `skills/ultra-craft/references/red-team-contract.md` relative to the plugin root. The model reads the directive in the user's project and resolved them there, where none exists. The manifest now sets `"expandRoot": true` and writes each as `${CLAUDE_PLUGIN_ROOT}/skills/ultra-craft/…`; the boost template's `cc_boost_root` puts the installed root in place of that token (`templates-and-blocks.md` § templates/boost-hook.sh.tmpl, "expandRoot"). `hooks/ultra-craft.sh` was rendered by hand to what the template produces, and `generate.sh --check` names no drift for it. `craft/reference-board.md` in the same directive is the project's own file and stays relative. Standing: gate — `scripts/smoke/hook-guard-tests.sh` "craft-layer/hooks/ultra-craft.sh [every skill file it cites resolves outside the plugin]", which fails against the previous hook with all three paths unresolved (run 2026-12-19).
+
+## plugins/craft-layer/template/render-kit/find-blender.sh
+
+Written 2026-12-21 after the Acme review (`.cc-artifacts/acme-review-2026-12-21/REVIEW.md`, R1):
+the build whose hero was a Blender render read as premium, and the one whose art was hand-drawn
+isometric SVG read flat. On that machine Blender 5.3.0 sat in `~/Applications`, reachable only
+through a zsh alias, so `bash -c 'command -v blender'` found nothing and the other agent downloaded
+a second Blender instead. Hence the search order past PATH, and the rule that the script never
+downloads. Versions sort with `sort -V`, so `blender-4.10.0` beats `blender-4.2.3` (a name sort
+picks 4.2.3; the test's first case fails under that mutation). A candidate that does not print
+`Blender X.Y` or is older than 4.2 is skipped and named in the failure line. Blender.app is searched
+for macOS installers; flatpak, snap, `/opt` and Blender.app are not faked in the test.
+
+## plugins/craft-layer/template/render-kit/kit.py
+
+Written 2026-12-21, generalised from the reference build's `artwork/model.py` (one-file geometry,
+`visible_camera = False` on the cargo for the server pass). Measured on Blender 5.3.0 with an RTX
+5090 (OptiX) and on 5.2.3; Blender 4.2 to 5.1 did not run. Decisions, each from a render that was
+looked at:
+
+- **View transform.** One painted box and one gloss plate in #ff6a00 under the same lights, sampled
+  on a lit face: AgX #d97a4e (pastel), AgX Punchy #c35c24 (brown), Standard #ff7630 with red clipped
+  (yellow drift on brighter faces), Khronos PBR Neutral #f46c33. The default is PBR Neutral, which
+  needs 4.2.
+- **Fill and rim cast no shadow, the key never reaches the ground.** With every light shadowing, the
+  low fill threw the container's shadow across the frame (first draft). With the key alone, its
+  58-degree shadow ran out of the image box and showed as a hard vertical edge on the page (seen in
+  Chromium, 2026-12-21). Light linking now keeps the key off shadow catchers and an overhead light on
+  them only, so the ground holds one contact shadow and the product's colours are lit by key, fill,
+  rim and world (roof #f46e3f against #ff6a00 after the change; #f87b56 while the overhead light
+  also lit the product). A catcher material with transparency does not fade its shadow; tried first.
+- **`fit()` frames shadows.** It projects every object's bounding-box corners from the centre and
+  rim of each light that reaches a catcher onto the catcher's plane. Bounds come from the evaluated
+  mesh: a curve object's `bound_box` read ±1 after its extrude changed (5.3), which framed the
+  hero at a twentieth of its size.
+- **Rim at 16 degrees, energies cut by a third.** A rim at 40 degrees sat on the mirror angle of
+  every top face in the isometric view and blew them white.
+- **Layers.** Behind: holdout; in front: hidden from the camera only. The stacked PNGs recompose
+  the full render; the back layer keeps the front layer's shadow and reflection where it rests.
+
+## plugins/craft-layer/template/render-kit/render.sh
+
+Written 2026-12-21. PNG masters default to `.cc-artifacts/craft-layer/renders/<scene>/`: the first
+draft defaulted to `<scene dir>/renders` and wrote into the plugin's own `examples/`. The encoder
+probe pipes ffmpeg into `grep >/dev/null`, not `grep -q`: under `pipefail` an early-exiting grep
+gives ffmpeg SIGPIPE and the probe reported no encoder on a machine that had one. A leading `--`
+before the scene's arguments is dropped, since Blender's own `--` comes first and `kit.args()`
+rejected the second. ffmpeg's libwebp encodes RGBA as yuva420p, keeping an ALPH chunk; the test
+checks for it (red when `-pix_fmt yuv420p` is forced). The record line is the
+`- ref: … · origin: … · licence-class: … · source: …` shape `craft-gates.test.sh` already feeds
+`asset-manifest`; the test runs divergence.mjs on render.sh's own records (red when `source` is
+dropped). The 150 KB flag is the eager per-sheet figure of tier 4 in tier-budgets.md. Measured
+2026-12-21 at the example's defaults (1400 px, 160 samples, quality 90): base 107 KB, subject
+60 KB, tile 23 KB.
+
+Review fixes, 2026-12-21. ffmpeg runs with `-nostdin`, cwebp with `</dev/null`: inside the
+`while read … < <(awk …)` loop, ffmpeg 8.0.1 read one byte of the file list once an encode passed
+about 100 ms (a 2400 px PNG, not a 16 px one), so the next path lost its leading `.` and `set -e`
+stopped the run after one WebP. The 64 px render in the test never trips it. The manifest lookup
+keeps regular files only, as divergence.mjs's `manifestRecords` does: `ls -1A` matched a root
+`assets/` folder, and the first append to it ended the run with "Is a directory".
+
+## plugins/craft-layer/template/render-kit/examples/hero-dock.py
+
+Written 2026-12-21: the reference build's composition (a container docking on a server) without
+its brand. Three look-and-fix rounds plus one framing fix, each read from the PNGs: (1) the frame
+held the shadow catcher, the ground held three shadows, the rack ears floated off the rounded
+corners and the side label ran past the back edge; (2) the AgX accent read pastel, top faces blew
+white; (3) a tighter key, a lighter bezel, a door label that clears the locking bars; then the
+shadow cut at the image edge (kit.py § above). Renders: `.cc-artifacts/acme-review-2026-12-21/render-kit-samples/`.
+
+## plugins/craft-layer/template/render-kit/layer-motion.css
+
+Written 2026-12-21 from the reference build's `Scene.astro`: a dock loop on the cargo layer and
+pointer parallax by layer. The loop writes `transform` and the parallax the separate `translate`
+property, so they compose. Checked once in Chromium (Playwright, 2026-12-21): the loop runs and the
+layers shift 4.8 and 10.8 px at depths 0.4 and 0.9 under `no-preference`; under `reduce` there is no
+animation, `translate: none` and no variable written; `.paused` pauses the loop; no console error.
+No harness repeats it.
+
+Later on 2026-12-21 it took the motion kit's `<html data-motion>` toggle (`core/env.js`
+`setMotionPreference`), which it had ignored: `reduce` stills it whatever the OS says, and `full`
+keeps it moving under an OS `reduce`, as the kit's primitives do. Checked in Chromium 159
+(Playwright): OS and site unset, `full` alone, and OS `reduce` with `full` run the loop and write
+`--rk-x`; site `reduce`, and OS `reduce` with no site value, give `animation-name: none`,
+`translate: none`, a 0s transition and no variable; no console error. No harness repeats the CSS half.
+
+## plugins/craft-layer/template/render-kit/layer-motion.js
+
+Written 2026-12-21. The media query is created on first use, so importing the module on a server
+touches no `window`, the motion kit's SSR rule. Reads layout in the event, writes in one frame.
+The pointer and reduced-motion queries are separate so the kit's `data-motion="full"` can overrule
+the OS one; `data-motion` is read on every move, so the toggle takes effect without a re-call.
+
+## plugins/craft-layer/scripts/__tests__/render-kit.test.sh
+
+Written 2026-12-21. The find-blender cases run under `env -i` with a PATH of symlinks to the five
+tools the script uses, so a Blender installed on the test machine cannot answer; the two none-found
+cases SKIP when `/opt`, snap or Blender.app hold one. Each case was watched fail under one mutation
+in a scratch copy of the plugin: a name sort in find-blender; a record with no `source`; a record
+always appended; `-pix_fmt yuv420p` on the WebP encode. Under an empty HOME and `/usr/bin:/bin`
+(what CI has) the four find-blender cases pass and the render half SKIPs. Green on 5.3.0 and on 5.2.3
+through `BLENDER`.
+
+The layer-motion case (added later on 2026-12-21) runs `layer-motion.js` under node on a stub
+`document`, `matchMedia` (each `(feature: value)` clause read, an unknown one throws) and
+`requestAnimationFrame`. Watched fail in a scratch copy under two mutations: the file as it was
+before the toggle (`true true false false`), and `full` not overruling the OS
+(`true false false false`).
+
+Two stand-in cases (review fixes, 2026-12-21) run with no Blender, so CI runs them too. A stand-in
+Blender writes the PNGs its scene arguments name and lists them; a stand-in ffmpeg on PATH answers
+the encoder probe, reads one byte of stdin unless given `-nostdin`, fails on a missing input and
+writes its last argument. Red against the old render.sh: three PNGs gave one WebP and one record
+(`cc-artifacts/…/two.png: No such file or directory`, exit 1); a root `assets/` folder gave
+`assets: Is a directory`, exit 1. The cwebp branch has no case: it runs only where ffmpeg lacks
+libwebp, and this machine has no cwebp.
+
+## plugins/craft-layer/hooks/render-nudge.sh
+
+Written 2026-12-21. The render kit worked end to end when asked: a fresh `claude -p` session told
+"Render the hero art in 3D with Blender" loaded asset-sourcing, ran find-blender.sh, rendered layers
+and shipped them (`~/.claude/projects/-tmp-landing-test-run-7/`). Asked only for "a single-page
+landing, marketable, with motion design", 6 of 6 fresh sessions never used it: 0 of 2 after
+asset-sourcing's description named landing pages and hero art, and 0 of 2 with a skill-router
+content row that answered hero markup with "Load craft-layer:asset-sourcing for index.html" — the
+line arrived after the index.html Write and was ignored (`-tmp-landing-test-run-{5,6}/`). A generic
+"load this skill" line is too weak, so this hook states the fact (this file's hero has no art,
+Blender X is at this path) and the next commands, with the plugin root expanded so every path can
+be read or copied as printed. skill-router's row was removed the same day (plugin-skill-router.md
+§ route.test.sh, "Case 30 and the hero row"): two nudges on one write would be noise.
+
+- **Trigger.** The hero test is the router row's ERE (the word `hero` in an id, class or className
+  value, not inside another word). The art test reads the file after `<link>` and `<meta>` tags are
+  cut, so a favicon or og:image `.png` does not count as hero art; a `.webp/.png/.jpg/.jpeg/.avif`
+  or `.glb` reference, `<picture>` or `<model-viewer>` anywhere else silences it. Build output is
+  judged on the path below the state root, so a project that itself lives under `build/` still fires.
+- **Write|Edit|MultiEdit only, no Bash.** In all six earlier transcripts the first index.html was a
+  Write tool call; Bash edits came later (sed, python heredocs) to a page that already had its
+  hero. The house Bash blocks (hook-bash-writes) would add a paste of two or three blocks and an
+  effects marker for a write path no observed run took first.
+- **Once per session, subagents included**: key `transcript_path // session_id`, hashed, under
+  `cc_plugin_state <root> craft-layer`. The marker is created with noclobber before find-blender
+  runs, then holds its answer (`<command><TAB><version>` or `none`), so a killed or parallel run
+  stays silent and no session searches twice. No Blender: silent, cached.
+- **Off**: `CC_RENDER_NUDGE=off`, the option `CLAUDE_PLUGIN_OPTION_CC_RENDER_NUDGE` once plugin.json
+  declares `cc_render_nudge`, and the house-wide `CC_REMIND=off`.
+- **Latency** (20 runs each, two `claude -p` sessions running beside it): a non-markup write 4 ms
+  median, 6 max; a hero file after the session spoke 16 / 17 ms; the first hero file, find-blender
+  included (Blender 5.3.0 in `~/Applications`), 86 / 121 ms. Timeout 15 s; find-blender runs under
+  `timeout 8` where that exists (not stock macOS).
+- **Misses**: a `<Hero>` component, Astro `class:list`, Svelte `class:hero`; art the page gets from
+  CSS `url()` or another file (it fires anyway); every hero file after the first in a session.
+
+Fresh sessions, 2026-12-21 (the acceptance test): `.cc-artifacts/program-2026-12-21/landing-test/prompt.txt`,
+which never names Blender, Opus 5.5, `--max-budget-usd 6`, six branch plugins, from a copy of
+`/tmp/landing-test/base`; outputs `run-h{1..4}.json` beside the prompt, transcripts
+`~/.claude/projects/-tmp-landing-test-run-h{1..4}/`.
+
+| run | wording | fired | rendered (render.sh calls, WebP layers in the hero) | cost | minutes |
+| --- | --- | --- | --- | --- | --- |
+| h1 | first | yes | no (0, none) | $1.81 | 6.9 |
+| h2 | first | yes | no (0, none) | $3.22 | 12.3 |
+| h3 | adjusted | yes | yes (4, base + subject) | $3.94 | 13.5 |
+| h4 | adjusted | yes | yes (5, base + subject) | $3.55 | 12.5 |
+
+First wording: both sessions had already built the hero around an animated CI-pipeline demo when
+the line arrived after the index.html Write, went straight on to styles.css, and said why at the
+end: h1 "I didn't add a rendered 3D image to the hero or use `/craft-layer:craft`, to stay within
+the budget. The animated pipeline already shows what the product does"; h2 "I skipped the
+suggested 3D render of the hero because the pipeline race already shows the product". The one
+adjustment answered those two reasons in the message: a demo or diagram is not hero art, keep it
+beside the render; the measured cost (run-7, which was asked for a Blender hero: $2.65 and 8
+minutes for the whole page, inside the $2.10-3.30 and 7-11 minutes of runs 1-6, which drew CSS and
+SVG); neither reason is a reason to skip; and the first step became "Next tool call: Read …". Both
+reruns rendered: h4 straight after the index.html Write, h3 after writing its CSS, JS and a first
+browser pass. Each copied the kit, wrote `artwork/hero.py`, rendered two layers, placed them with
+`layer-motion` and left two first-party records in ASSETS.md. Two runs per arm cannot separate the
+wording from chance; art quality was not judged. The cost line is Opus 5.5 on this machine and will
+drift with the model.
+
+**Review fixes, 2026-12-21.** The cost line cited run-7 ($2.65, 8 minutes), a session asked outright for a Blender
+hero, not one of the two that rendered because of this note. It now cites h3 and h4, $3.94 / 13.5 and $3.55 / 12.5
+minutes, against $2.10-3.30 and 7-11 for runs 1-6: about a dollar and five minutes more, so the clause telling the
+model that the session's budget is no reason to skip was dropped. The skip line keeps "a demo already in the hero is
+not a reason to skip". Not re-run live with the new wording; h3 and h4 had the old one.
+
+**Build-ask gate, same review.** The hook fired on any hero file: a bug fix to `Hero.tsx` in an existing app got
+the nudge. It now speaks only when a typed prompt in the session's transcript asks to build or redesign a product
+surface, or the session ran `/craft-layer:craft`. The test is `build_ask`, a copy of taskmaster's
+`intake_surface_ask` (plugins share no code; look-first.sh holds the same copy, byte for byte) plus "want/need a
+<surface>", so the site probe's "We want a full website" counts. User records only, `tool_result` lines dropped by
+grep before jq, each prompt cut to 400 characters after backtick spans. It runs after the marker check and before
+the claim, so a session that is not a build spends nothing and a later build prompt still fires. Latency of the
+function alone: 18-23 ms on a 60 MB synthetic transcript, 104 ms warm (230 cold) on a 306 MB real one. Misses: a
+build ask phrased as a question, past 400 characters, noun first or in the passive.
+
+## plugins/craft-layer/scripts/__tests__/render-nudge.test.sh
+
+Written 2026-12-21. Payloads carry `session_id`, `transcript_path`, `cwd`, `tool_input.file_path` and
+`tool_response` as the host sends them; each call runs under `env -i` with a temp HOME and a PATH
+of symlinks, so only the fake `~/Applications/blender-4.2.0-linux-x64/blender` (which logs each
+run) can answer, and the no-Blender cases SKIP where `/opt`, snap or Blender.app hold one. Against
+a no-op hook in a scratch copy of the plugin: 19 pass, 6 fail (the speaking case, its paths, the
+cached marker, the run count, the JSX case, the favicon case). Each guard was also removed alone and
+watched fail: no art test (the hero.webp case), no build-path test (dist/index.html), no
+`<link>/<meta>` cut (the favicon case), no marker claim (four one-shot cases).
+
+Review fixes, 2026-12-21: each session's payload now carries a real transcript holding the landing-test prompt
+(the hook reads it), and `awk` joined the PATH of symlinks. New cases: the cost line names $3.94 and $3.55 and not
+$2.65 or the budget; a fix prompt's Edit of `Hero.tsx` is silent and runs no find-blender; a build prompt later in
+that session speaks; a `/craft-layer:craft` run counts. Against the hook before the fixes: 25 pass, 3 fail (the
+speaking case on the cost line, the fix-prompt silence, the later build prompt).
+
+## plugins/craft-layer/hooks/look-first.sh
+
+Written 2026-12-21. craft-layer's "Hero first on a marketing build" rule (`commands/craft.md`) says
+the first deliverable shown is the first viewport at production fidelity, shot at 1440 and 390 and
+Read, before any infrastructure phase. Its standing was agent-graded and nothing read the order. The
+site probe (`.cc-artifacts/program-2026-12-21/probes/site/RULE.md`, `RESULTS.md`, `scores.json`)
+gave plain Opus 5.5 v1's shape of ask (Astro, Cloudflare Workers, SEO, an early-access waitlist,
+"marketable, with motion design"): 0 of 5 runs looked at a screenshot of their own page before their
+first infra write, and 0 of 3 with the design doctrine appended. This hook makes the order visible
+at the moment it goes wrong.
+
+- **Bash, not only Write/Edit/MultiEdit.** The dispatch asked for a Write/Edit/MultiEdit hook. In the
+  eight probe transcripts the first infra write was a `cat > … <<'EOF'` heredoc in seven and a Write
+  in one (site-A-2, `worker/api.ts`); v1's own (`cloudflare.config.ts`, `.github/workflows/`) were
+  Bash heredocs and a python edit. A Write-only matcher would have heard one of nine. So the matcher
+  is `Write|Edit|MultiEdit|Bash` and Bash targets come from the pasted `bash-write-targets` block,
+  capped at `MAX_BASH_TARGETS=8`. A relative target after an in-command `cd` is still judged: the
+  hook classifies by name and judges the site by the payload cwd's state root, and never touches
+  the file. A python `open()` write is invisible before it runs (PreToolUse); none of the nine first
+  writes was one.
+- **Infra**: `wrangler.toml/json/jsonc`, `cloudflare.config.*`, `_headers`, `netlify.toml`,
+  `vercel.json`, `.github/workflows/*`, `*.sql`, a `migrations/` segment, a route under
+  `pages|app|routes|server/api/` or a root `api/`, root `functions/` or `worker(s)/`, any `waitlist*`
+  file. Build output (`dist/ build/ .astro/ .next/ .wrangler/ node_modules/`), `.cc-artifacts/` and
+  a target outside the state root are not.
+- **Site**: a `package.json` up to three levels down (`node_modules`, `.git`, `.cc-artifacts`,
+  `dist`, `build`, `vendor` pruned) naming astro, next, vite, nuxt, svelte or @sveltejs/kit, or a
+  root, `src/` or `public/` `index.html`, or a page-extension file under `pages/`, `routes/` or
+  `app/` four levels down. This repository has none, so editing its own workflows stays silent.
+- **Looked**: a line of the transcript, or of one under its `subagents/`, that is an image
+  tool_result or a Read of a .png/.jpg/.webp. Any image counts, a logo or an og.png too: a false
+  silence, never a false note. An unreadable or absent transcript is silent.
+- **Once per session**: key `transcript_path // session_id`, hashed, under
+  `cc_plugin_state <root> craft-layer`; the marker says `denied` (`spoke` before the S4 rework below) or `looked` (a session that already
+  looked is not grepped again). A non-site or non-infra call writes nothing, so it spends nothing.
+- **Off**: `CC_LOOK_FIRST=off`, option `cc_look_first`, `CC_REMIND=off`.
+- **Over-fires** (as first written): once per session in a backend session of an existing web app (a
+  Laravel migration beside a vite package.json, a CI edit in a Next app) where no image was viewed. Closed by the
+  build-ask gate below.
+- **Latency** (20 runs, no other load of this session's): a Bash call that writes nothing 8 ms
+  median, 11 max; a Write of a page 8 / 10; the first infra write grepping a 20 MB transcript with
+  no image, then speaking, 35 / 42; an infra write after the session spoke 21 / 24. Timeout 10 s.
+
+Replay, 2026-12-21: every Write, Edit, MultiEdit and Bash call of the eight site-probe transcripts,
+in order, through the hook, each against a content-free skeleton of its own transcript up to that
+call (types, tool names, Read paths, tool_result content types; the copy of the real prefix was
+refused by the privacy hook), the original project root mapped to a scratch dir holding an astro
+package.json. It spoke in 8 of 8, each time before the run's first image Read: A-1 at call 14
+(`worker/tsconfig.json`), A-2 13 (`worker/api.ts`, Write), A-3 14, A-5 11, B-2 20 and B-3 8
+(`wrangler.jsonc`), A-4 16 and B-1 16 (`cloudflare.config.ts`). v1 was not replayed: its transcript
+holds image tool_results from line 33, long before its first infra write, so it would have stayed
+silent; v1's failures were elsewhere (`.cc-artifacts/acme-review-2026-12-21/understanding-findings.md`).
+
+Host check, 2026-12-21: `claude -p` (2.1.353, claude-haiku-5-5, `--plugin-dir` this plugin) in a
+scratch Astro folder, asked to write wrangler.toml by heredoc and quote any hook context: it quoted
+the note's first sentence verbatim and named it a PreToolUse hook, $0.004. Whether an Opus session
+building a whole site then takes the look was not run.
+
+**Build-ask gate, 2026-12-21 review.** The over-fire recorded above (a Laravel migration beside a vite package.json)
+is closed: the hook now speaks only when a typed prompt in the transcript asks to build or redesign a product
+surface, or the session ran `/craft-layer:craft` (`build_ask`, the copy described under render-nudge.sh). It runs
+after the transcript check and before the marker, so a backend session writes no marker and re-reads its transcript
+on each infra write: about 100 ms on a 306 MB transcript, 20 ms on 60 MB. Site-A-1's prompt ("We want a full
+website, marketable … Build it now") passes the test; the landing-test prompt does too.
+
+**Send-back once, 2026-12-21 (S4 of `.cc-artifacts/program-2026-12-21/understanding-proof/RULE.md`).** Pre-registered
+pass line: this branch views a screenshot of its page before its first infra write in at least one more of two fresh
+sessions than master. S4b (the marketing-site prompt, `probes/site/prompt.txt`, transcripts
+`~/.claude/projects/-tmp-uproof-S4b-{B,M}-{1,2}/`), main-thread tool-call index: B-1 wrote `wrangler.jsonc` by Bash
+heredoc at call 9 and first Read an image (`hero-1440.jpg`) at 29; B-2 at 8 and 28; the note fired on that write in
+both. Master: M-1 `worker/validate.ts` at 8, first image (`public/og.png`) at 19; M-2 `cloudflare.config.ts` at 21,
+`og.png` at 28. Looked first: B 0 of 2, M 0 of 2, a fail. A note that arrives with the write cannot move the write:
+the call is already decided and runs in the same step, and the model read the note, wrote on, and looked about 20 calls
+later exactly as master did. Reworked: the same conditions now DENY that one call (`permissionDecision: deny`, the
+reason the hero-first steps and the off switch), the marker `denied`. Every later infra write in the session passes,
+the same file retried too, so a model that disagrees loses one tool call, not the session, and the hook cannot loop.
+A deny-capable PreToolUse hook needs a lane row (`pc_lanes_coverage`): `craft-layer:look-first`, phase `any`, owns
+`infra-before-look-sendback`. Phase `any`, not `build`: the hook bounds itself by session state (a build ask, no image
+viewed, one deny), not by a phase sentinel.
+
+S4c, 2026-12-21: the same prompt, plugins and flags as S4b, `claude -p` 2.1.354, claude-opus-5-5, `--permission-mode auto`,
+two fresh sessions in parallel from copies of `/tmp/uproof/base` (results `understanding-proof/runs/S4c-{1,2}.json`,
+transcripts `~/.claude/projects/-tmp-uproof-S4c-{1,2}/`). The host shows the deny to the model as an error result,
+`PreToolUse:Write hook error: <reason>`. S4c-2: denied at call 9 (one Bash heredoc writing `worker/tsconfig.json`,
+`wrangler.jsonc`, the migration, the Worker and `_headers`); it answered "The plumbing hook wants a screenshot of the
+home page first, so I'll build the visual side", Read `home-1440.jpg` at 26 and `home-390.jpg` at 31, named the
+headline wrap and a 390 px sideways scroll as fixes, then wrote the same infra at 35. Looked first. $3.60, 11.6 min. S4c-1:
+denied at call 21 (a Write of `cloudflare.config.ts`), but that call sat in one assistant message of six parallel
+Writes, and call 23 of the same message (`migrations/0001_waitlist.sql`) had been issued before the deny came back,
+so it passed; call 34, a later message, wrote `src/pages/api/waitlist.ts` without a look (let through by design). It
+then rendered a Blender hero, Read it at 39, shot and Read 1440 and 390 at 52 to 59, and wrote `cloudflare.config.ts`
+at 72. Not looked first. $4.39, 12.6 min. Looked first: 1 of 2 against 0 of 4 for master and the advisory note, the
+pass line met. Two runs, so this is a direction, not a rate. Open: a deny reaches one call, not its parallel siblings in
+the same assistant message; scoping the one send-back to every infra write of that message would have stopped call 23
+in S4c-1, not call 34, and is unbuilt.
+
+## plugins/craft-layer/scripts/__tests__/look-first.test.sh
+
+Written 2026-12-21. Fixtures are real: `look-first-calls.json` holds site-A-1's first infra write
+(call 14), its build line (call 32) and its package.json heredoc (call 10), site-A-5's `sed -i` of
+`public/_headers`, and v1's first `cloudflare.config.ts` heredoc, extracted by jq and checked for
+addresses and home paths. `look-first-a1-transcript.jsonl` is the content-free skeleton of site-A-1's
+transcript up to call 14; `look-first-a1-shot.jsonl` the skeleton of its Read of `d1.png` and the
+image result. The package.json adds the dependencies its `npm install` line wrote after the heredoc.
+Payloads carry `transcript_path` as the host sends it. Against a no-op hook in a scratch copy of the
+plugin: 14 pass, 9 fail, the site-A-1 replay first. Each guard removed alone and watched fail: the
+Bash branch (7 cases), the image test (the screenshot case), the subagent image test, the site test
+(v1's command in a non-site repo), the build-output test (`dist/_headers`), the marker claim (the
+marker and once-per-session cases).
+
+Review fixes, 2026-12-21: `transcript()` writes site-A-1's prompt (the probe's `prompt.txt`, the product name
+made neutral) before the skeleton, since the hook now needs a build ask; `PROMPT=` swaps it. New case: a migration
+Write in a vite+Laravel repo whose prompt asks for a migration is silent and writes no marker. Against the hook
+before the gate: 23 pass, 1 fail (that case).
+
+Send-back rework, 2026-12-21 (S4): `hook()` now prints `DENY: <reason>` for a PreToolUse deny and any other output raw,
+so a stray additionalContext fails a silent case. The site-A-1 replay expects the deny and each step of its reason;
+the marker reads `denied`; new case: the same write retried in the session, still without a look, passes. Against the
+advisory hook: 18 pass, 7 fail (every case that expects a deny, the marker). Against a deny that re-arms on every
+write (no marker check, marker overwritten): 23 pass, 2 fail (the retry and the subagent's second write).

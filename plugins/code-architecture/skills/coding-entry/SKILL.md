@@ -67,6 +67,10 @@ row matches does the size question below apply.
 | an error, a failing test, a symptom | `/debugging:debug` | owns root-cause-before-fix |
 | "what is the state of X", an unfamiliar library or vendor | `/ultra-deep-research:research` | owns cited, date-stamped findings |
 
+A landing page or marketing site keeps `/craft-layer:craft`'s hero-first order on every route, spec or
+program included, and the ask handed on says so: the first viewport at production fidelity, shot at
+1440 and 390 and looked at, before any infrastructure milestone (deploy config, waitlist backend, CI, legal pages).
+
 Handing over is not a smaller answer. Those commands prime their own skills and carry
 their own gates; re-implementing any of that here would be the fourth pipeline this
 skill exists to avoid.

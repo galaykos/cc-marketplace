@@ -83,9 +83,10 @@ an asset, and would leave a visible hole if deleted. A mark set styles text and 
 still read fine without it.
 
 This floor is reachable. It asks for art direction the flow can EXECUTE — code-authored
-imagery — and never for commissioned illustration or photoreal 3D, which
-`sourcing-decision.md` correctly routes to `commission` and which no orchestration layer
-produces. See "What this does not buy" below.
+imagery, a rendered 3D product shot included when `find-blender.sh` prints a Blender
+(`../../asset-sourcing/references/render-kit.md`) — and never for commissioned illustration,
+or photoreal 3D with no Blender, which `sourcing-decision.md` correctly routes to
+`commission` and which no orchestration layer produces. See "What this does not buy" below.
 
 ### 3. Asset posture — an empty manifest is not a pass
 
@@ -144,9 +145,12 @@ the ceiling wins and the floor is waived in the record with that as the reason.
 ## What this does not buy
 
 `maximal` raises the ceiling on art direction the flow can execute in code. It does not close
-the gap the README names: commissioned illustration, photoreal 3D, bespoke type sculpture and
-cinematic rendering are what the top of the field is built from, and they remain out of reach
-for an orchestration layer. A `maximal` build is a build that reached as far as code-authored
+the gap the README names: commissioned illustration, bespoke type sculpture and cinematic
+rendering are what the top of the field is built from, and they remain out of reach for an
+orchestration layer. Photoreal 3D is out of reach only without Blender: when `find-blender.sh`
+prints one, a product or object shot renders through the render kit
+(`../../asset-sourcing/references/render-kit.md`); a character or an organic model still does
+not. A `maximal` build is a build that reached as far as code-authored
 craft goes — which is further than `standard`, and is not the same as the top of the field.
 
 ## Anti-patterns

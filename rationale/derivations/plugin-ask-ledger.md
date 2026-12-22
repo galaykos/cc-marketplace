@@ -62,6 +62,19 @@ The two-block limit still let a word no reply can account for hold the turn twic
 
 The residual above is closed in ledger.sh (next section): a prompt that names a name again takes it off the asked list, so its next miss blocks once more (review of 2026-12-18, M1). Case 6e asked a new name after an accounted one, so deleting the asked-list reset on a clean stop stayed green (M2); it now asks the same name again, and mutation row `ask-ledger-asked-reset` plants that deletion. The give-up line went to stderr on exit 0, which a passing Stop hook shows no one (L3); it is now the stop's systemMessage, and rides a block's systemMessage when another name is sent back in the same stop. Standing: gate — `gate-hook.test.sh` 6a, 6e, 6g, 13f.
 
+### The Reading line (2026-12-21)
+
+Acme v1 (session 03143555, 2026-12-18) answered "Lets plan accordingly" with a reply that restated repo facts ("What I took from your repos") and an infra-first phase list, never the ask; the user corrected that reading twice ("lets do /design preview", "You are rushing to deploy, the site looks empty and generic"). Every restatement rule in the marketplace lived inside a pipeline v1 never entered (grill, craft's offer contract, overseer's charter), and the names gate passes "Design: as named" while the reading behind it is wrong. Evidence: `.cc-artifacts/acme-review-2026-12-21/understanding-findings.md` §1 D1-D7 and `understanding-coverage.md` (d) and gap 5 (gitignored). Owner's decision the same day: keep asking until every requirement is clear or explicitly assumed, and restate first.
+
+So the session's first work-shaped prompt owes one `Reading: <the ask in one sentence, naming what you inferred and what you will not do yet>` line. Choices:
+- Once per session, not per prompt: a hook fires at most once per session per kind, and a second task in the same session owes nothing (residual).
+- Any reply since the prompt counts, not only the turn's last message: ledger.sh records the transcript's line count, and gate.sh reads the assistant text after it. A model that restates before the work, as asked, writes the line above the turn's last message, and reading only that message would send back the behaviour the line exists to get.
+- Not deferred while background agents run, unlike names: the restatement needs no finished work, and the first reply is the one it belongs in.
+- One block, then dropped with one systemMessage line, the names' send-back-once rule.
+- Its own off switch (CC_ASK_LEDGER_READING, /config cc_ask_ledger_reading), read only by ledger.sh, so the names gate can stay on alone. The block names the /config option rather than the variable: `scripts/smoke/validate-fixtures/gate-fixtures-check.sh` strips `CC_ASK_LEDGER=off turns this check off` from a copy of this file and expects no other `CC_ASK_LEDGER` prefix left in its prose.
+
+Standing: gate on the shape (a line opening `Reading:` with text after it exists in the turn); agent-graded on the truth (whether it states the ask, the inference and what waits). Misses: whether it comes before the questions (the instruction says so, the script does not check order), a line the block forces after questions already asked through AskUserQuestion (the gate sees the turn only at its end), and a Reading line in a turn ended by an interruption, which the next stop still credits. Replay: `gate-hook.test.sh` 14a-14h, with v1's first prompt and first turn's text verbatim; 14b, 14c and 14g fail on the hooks before this change.
+
 ## plugins/ask-ledger/hooks/ledger.sh
 
 ### Header
@@ -207,3 +220,7 @@ The desktop app's Create PR template (`## Overview`, `## Steps`) ledgered "Overv
 ### A name named again (2026-12-19)
 
 The entries dedupe kept a re-named name from being appended twice, which is right for the ledger, but it also left the name on gate.sh's asked list: after a block whose retry stopped while a subagent ran, or was cut off, the same name asked again was dropped with the give-up line instead of blocked, against the README's "owed again by any later turn whose prompt names it again". Every name the prompt names, after the repo filter, now leaves the asked list. A failed rewrite keeps the old list, so that name passes with the line, as before.
+
+### The Reading line's marker (2026-12-21)
+
+On the session's first work-shaped prompt (the same verb-and-clause test that ledgers names, so questions and slash commands owe nothing) ledger.sh writes `reading` in the session's state dir as `owed <transcript line count>` and adds the Reading instruction to its context line, ahead of any names. It writes the marker before the name extraction, because a prompt naming nothing still owes the line. A marker that exists in any state (owed, asked, done) is never re-armed, so the instruction is said once per session. Derivation: the gate.sh section above, "The Reading line (2026-12-21)".

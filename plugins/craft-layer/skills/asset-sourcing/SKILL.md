@@ -1,6 +1,6 @@
 ---
 name: asset-sourcing
-description: Use when a web-app surface needs a visual asset — an icon system, SVG/vector, 3D model, illustration or imagery, a font, or background video — deciding build vs source vs commission, format, bundle cost, licence/provenance. Never names a vendor, never ships an asset.
+description: Use when a landing page, marketing site or web-app surface needs hero or feature art or another visual asset — a rendered 3D product shot (headless Blender render kit), illustration or imagery, an icon system, SVG/vector, a 3D model, a font, or background video — deciding build, render, source or commission, format, bundle cost and licence/provenance. Never names a vendor.
 ---
 
 ## What this decides
@@ -40,7 +40,8 @@ Answer in order; the first kind that matches routes the decision:
 3. A real **3D** model, product viewer, or AR object (glTF / GLB / USDZ)? →
    `references/vector-3d.md` (3D half) — budget + correctness hard-cited to threejs.
 4. **Illustration or photographic imagery** — a hero, spot art, a content photo? →
-   `references/illustration-imagery.md`.
+   `references/illustration-imagery.md`; product or object art on a marketing surface takes
+   "Render it" below first.
 5. **Animated overlay content** — a Lottie / animated-SVG / short video living inside
    a modal? → `references/animated-modals.md` (owns SOURCING the content; cites modal
    mechanics by path).
@@ -77,6 +78,29 @@ on six axes — budget · licence · format · perf/bundle · fidelity · **uniq
 across build-in-code · open-source-lib · asset-marketplace · commission · AI-assisted.
 The uniqueness axis feeds the EXISTING anti-sameness gate: a default stock hero or a
 default icon set is a fingerprint default, not a neutral choice.
+
+## Render it — product-shot art for a marketing surface
+
+Hero, feature or tile art on a marketing page takes this lane before hand-drawn SVG whenever
+`bash "${CLAUDE_PLUGIN_ROOT}/template/render-kit/find-blender.sh"` prints a Blender. It is build-in-code
+(class 1) at rendered fidelity: procedural geometry, PBR materials and studio light in a scene
+script, Cycles to transparent PNG, WebP out. Isometric SVG drawn by hand reads flat beside it.
+
+- **Model from the brand.** The accent hex and logo SVG are scene arguments; start from
+  `template/render-kit/examples/hero-dock.py`. The kit ships code, never art.
+- **Layer what moves.** `kit.render_layers()` renders each moving group through one camera, the
+  back layer carrying the front layers' shadows; `layer-motion.css` stacks and moves them.
+- **Look before it ships.** Draft at `--size 400 --samples 32`, Read every PNG, fix light and
+  materials, render full size, Read again: clean bevels, distinct materials, one soft shadow inside
+  the frame, nothing clipped, the accent true to its hex.
+- **Budget and provenance.** `render.sh` flags a WebP over the eager figure and records each one
+  `origin: first-party` with the scene script as its source: commit the scene and `kit.py`.
+- **No Blender:** say so in one line and take another lane; never download or install one unasked.
+
+API, layering, art-direction checks and the page side: `references/render-kit.md`. **Standing:**
+find-blender's order and the WebP layers with their manifest records are `gate`
+(`scripts/__tests__/render-kit.test.sh`; the render half SKIPs in CI, which has no Blender); the
+look is `agent-graded`.
 
 ## The component decision (four classes)
 
@@ -132,6 +156,8 @@ and a run that never dispatches the audit ships it unchecked. Both apply on top 
   (custom-vs-open, AVIF / WebP, `<picture>`), feeding the "no default stock hero".
 - `references/animated-modals.md` — sourcing the animated overlay CONTENT; cites modal
   mechanics + `/ui-ux:audit` by path.
+- `references/render-kit.md` — rendering product-shot art with headless Blender: setup, the
+  `kit.py` API, matched-camera layers, the art-direction checks, budget, provenance, page markup.
 
 ## Anti-patterns
 

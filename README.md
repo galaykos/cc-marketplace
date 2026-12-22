@@ -184,9 +184,12 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | Variable | Plugins | Default | What it does |
 |----------|---------|---------|--------------|
 | `CC_ALL_PLUGINS_HINT` | all-plugins | — | CC_ALL_PLUGINS_HINT=off hides the startup line naming all-plugins as the only plugin enabled |
+| `CC_ALL_PLUGINS_NOTICE` | all-plugins | on | Once per session, on the first prompt that asks to build or redesign a website, app, dashboard or design … |
 | `CC_ASK_LEDGER` | ask-ledger | on | Ledger what a prompt names and have the Stop gate ask for an accounting line for each: on or off |
+| `CC_ASK_LEDGER_READING` | ask-ledger | on | Have the session's first reply to a work request open with one line restating the ask, what was inferred … |
 | `CC_AVERT` | candor | notify | A write or dispatch that carries a hedge the user never raised: notify (a note to you and the model), on … |
 | `CC_BOOST` | craft-layer, task-runner, taskmaster | on | Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off |
+| `CC_BRIEF_LINT` | task-runner | on | Score a written file named *brief*.md or *brief*.txt against the brief template for outside tools and no … |
 | `CC_CANDOR_GATE` | candor | block | The whole candor Stop gate: block, warn (print, never block) or off |
 | `CC_CARDLINT` | taskmaster | on | Say when a card set reaches execution without its author-time linters having run: on or off |
 | `CC_CLARIFY_GATE` | taskmaster | off | Refuse the first code write after a work-shaped prompt, once per session: block or off |
@@ -199,6 +202,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_DESIGN_CONTRACT` | ui-ux | on | When the project declares .cc-artifacts/design-kit/design-system/contract.json, name UI lines an edit ad … |
 | `CC_DESIGN_KIT_AUTO_BUNDLE` | design-kit | on | Rebuild an artifact when the session edits its source under .cc-artifacts/design-kit/artifacts/.src/, an … |
 | `CC_DESIGN_KIT_PICK` | design-kit | on | Tell the session when a pick sent from a design-kit board is unread, how many notes, page actions and re … |
+| `CC_DISPATCH_LINT` | task-runner | on | Check a design, visual or copy subagent prompt for the user's words, the audience, a reference, a checka … |
 | `CC_DRIFT` | task-runner | on | Nudge when a turn touches files well beyond the request, outside a task-runner run: on or off |
 | `CC_ELISION_GUARD` | code-review | on | Refuse, not just warn about, a write replacing code with // … existing code … or similar: on or off |
 | `CC_EVIDENCE_GATE` | candor | block | Stop-gate clause for a completion claim with nothing run since the last edit: block, warn or off |
@@ -208,7 +212,9 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_HUD_STATUS` | session-hud | off | Also pin the HUD segments as a status line under the prompt, which the engine prefixes with a warning ma … |
 | `CC_HUD_SUBAGENTS` | session-hud | on | Draw each subagent row as its type, model, effort, context use and age instead of the default row: on or … |
 | `CC_HUD_TURN` | session-hud | off | Add a turn's output tokens, cost and context growth to the line that closes it: on or off |
+| `CC_INTAKE` | taskmaster | on | On a prompt to build or redesign a site, app, dashboard or design system, name the taste-and-intent ques … |
 | `CC_LOCKFILE_GATE` | candor | on | Stop-gate clause for a dependency manifest changed with its lockfile untouched: on or off |
+| `CC_LOOK_FIRST` | craft-layer | on | In a site build session, send back once the first deploy, CI, schema or form-endpoint write made before  … |
 | `CC_MERGE_CHECKS` | git-workflow | on | Ask before gh pr merge while the pull request's checks are pending or failing: on or off |
 | `CC_PALETTE` | ui-ux | on | Name the category-default indigo, violet or purple accent when a UI write uses it: on or off |
 | `CC_PLUGIN_UPDATER_AUTO` | plugin-updater | on | At session start, when the folder's last completed run is older than the interval, run the updater detac … |
@@ -218,7 +224,8 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_PREVIEW_GUARD` | taskmaster, ui-ux | on | Ask before an HTML page is published as a remote artifact instead of served locally: on or off |
 | `CC_PROBE_GUARD` | debugging | on | Note a git commit whose staged lines add a [DEBUG- probe tag: on or off |
 | `CC_PROTECT_TESTS` | testing | on | Refuse an edit that adds a skip or only marker to a test, or empties a test file: on or off |
-| `CC_REMIND` | api-design, approaches, code-review, debugging, design-kit, secret-scanning, security, skill-router, task-runner, taskmaster, testing, ui-ux | on | Reminder hooks that add guidance to the session: on or off |
+| `CC_REMIND` | api-design, approaches, code-review, debugging, design-kit, secret-scanning, security, skill-router, task-runner, taskmaster, testing, ui-ux, craft-layer (env only) | on | Reminder hooks that add guidance to the session: on or off |
+| `CC_RENDER_NUDGE` | craft-layer | on | When a page hero is written with no rendered art and Blender is installed, name the render-kit steps onc … |
 | `CC_REVIEW_NUDGE` | code-review | on | Suggest an independent review once enough unreviewed or sensitive code has changed: on or off |
 | `CC_ROUTE` | skill-router | on | Hand the model command-picking rules: on or off |
 | `CC_SECRET_COMMIT_SCAN` | secret-scanning | on | Refuse a git commit or push whose added lines hold a high-confidence secret: on or off |

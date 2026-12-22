@@ -2062,7 +2062,7 @@ pc_route_prompt_literals() {
   return 1
 }
 
-# pc_route_prompt_greps <hook> — over 4 lines piping printf .%s. "$head" into grep (three refusals plus the work gate): prints the count, returns 1.
+# pc_route_prompt_greps <hook> — over 4 lines piping printf .%s. "$head" into grep (two refusals, the look test and the work gate): prints the count, returns 1.
 # Misses greps spelt another way and a widened alternation in an existing grep; counts lines, so two on one line count once.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_route_prompt_greps
 pc_route_prompt_greps() {

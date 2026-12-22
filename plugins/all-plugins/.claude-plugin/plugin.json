@@ -1,6 +1,6 @@
 {
   "name": "all-plugins",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Installs every leaf plugin of this marketplace at one scope (/all-plugins:install asks local or project once when --scope is absent; the script alone defaults to local), with --budget also raises skillListingBudgetFraction in that scope's settings so the whole skill listing is sent instead of overflowing the default budget (about 6x at 200k), and undoes both — one script with an exit code (0 done, 1 a plugin failed, 2 marketplace not added), via /all-plugins:install and /all-plugins:uninstall or straight from the marketplace clone. Re-run after marketplace updates. Never picks — that is /stack-scan:suggest.",
   "author": {
     "name": "Ivan-WG",
@@ -9,5 +9,13 @@
   "keywords": [
     "tooling",
     "generic"
-  ]
+  ],
+  "userConfig": {
+    "cc_all_plugins_notice": {
+      "type": "boolean",
+      "title": "Plugins-off notice (CC_ALL_PLUGINS_NOTICE)",
+      "description": "Once per session, on the first prompt that asks to build or redesign a website, app, dashboard or design system, tell Claude which of taskmaster, craft-layer, design-kit, code-architecture and approaches are not enabled, so it says so and how to turn them on: on or off. The environment variable CC_ALL_PLUGINS_NOTICE overrides this.",
+      "default": true
+    }
+  }
 }

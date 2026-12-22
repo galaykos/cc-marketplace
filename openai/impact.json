@@ -1,13 +1,13 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "902d886797432708e83eee1b6669668a762e6b299b2f090c25469719b7666f7a",
-    "reason": "A lane noun and derivation notes for the Claude task board. Not shipped to Codex."
+    "digest": "83a0597663a2dd9ea273e83a407481c92f503010bea512b3f172de40be110d2a",
+    "reason": "Rationale wording only (a prompt name made neutral); no Codex package effect."
   },
   "all-plugins": {
     "decision": "claude-only",
-    "digest": "af7d2909e457072b263ccbe817a7cd43bc1f186dd823653cd3d1199bd5fd3d60",
-    "reason": "Description figure for Claude Code's listing budget; Codex has its own installer."
+    "digest": "1a14353422d0838887626cc605d409a95b92343fd0ecb8700a9560ff749c724f",
+    "reason": "Plugins-off notice reads the Claude host's plugin list; HOST_ONLY plugin."
   },
   "api-design": {
     "decision": "claude-only",
@@ -21,8 +21,8 @@
   },
   "ask-ledger": {
     "decision": "claude-only",
-    "digest": "c86b0446597f5440b127f6313f81e2991b367ba3ca41818291e42193f86bfaa7",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "f924860c21612d076c71c77838a5543c02f4a329daa5b9b62af1e2efc757f719",
+    "reason": "Reading-line Stop gate is a Claude hook; ask-ledger ships no files to Codex (its restatement rule rides in plan-cards via the taskmaster record)."
   },
   "brain": {
     "decision": "adapted",
@@ -36,8 +36,8 @@
   },
   "code-architecture": {
     "decision": "claude-only",
-    "digest": "6715698c2a541ddd1f26d6bf5590431b0bf6aa8336b507e59f5203466e91ada6",
-    "reason": "/code-architecture:work passes --diagnose for a risky bug; a Claude command route."
+    "digest": "edd098524db5bf66d8971eb96e39a1aa158d63357b0a9ffd73e510bbc4030582",
+    "reason": "Hero-first line lives in skills/coding-entry, which GUIDES does not ship and plan-change does not carry; Claude routing only."
   },
   "code-review": {
     "decision": "claude-only",
@@ -50,9 +50,9 @@
     "reason": "Version constant in destructive-guard.sh, copied by the existing mapping; the settings-lint message is Claude-only."
   },
   "craft-layer": {
-    "decision": "adapted",
-    "digest": "64cdcf9a57a55b2fe42af7cee0bd5f0e8f88b081b508208f0fa2831eb7f26512",
-    "reason": "direct-interface gains the motion kit, its installer, the token audit and a short reference (missing since 0.64.0)."
+    "decision": "claude-only",
+    "digest": "5cc96ba6775d3baa227424948160ed35fba76aa63ac76d6d2b212d214624e8e4",
+    "reason": "render-nudge and look-first are Claude hooks and craft.md is not shipped; the render kit the hooks point at already ships."
   },
   "database": {
     "decision": "claude-only",
@@ -66,8 +66,8 @@
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "d0f6971e91b0da7d96c27d71251d0c49127f3d0196e055d6ebe9354167c61b0f",
-    "reason": "Plugin description says 2-6 artboards."
+    "digest": "b60c4532fc4649b0372ca5c055e4052a163d3100c1d4b78c15adf31cc4793c48",
+    "reason": "Test fixture wording only (product name neutralised); no shipped file changed."
   },
   "devops": {
     "decision": "claude-only",
@@ -121,8 +121,8 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "16c7110b57d182d432e61d9b413bf182ee259f15569121a4810e08c40377b541",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "1ba4885ea5994cabfdda609563292641ddcff6d1620e0627c8505465217c5851",
+    "reason": "Hero routing row removed again (superseded by craft-layer's hook); HOST_ONLY plugin."
   },
   "stack-scan": {
     "decision": "claude-only",
@@ -131,13 +131,13 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "140f7b602cf3707732b2bc9464b883fd9b46dc84cbe0d434fd8e81b8cff18239",
-    "reason": "The /task-board pane is a Claude hooks module; Codex has no place to draw it. The task-execution wording is not copied."
+    "digest": "e81917b34cbd677e8caa8fe71e9118868e5794d443ee5bb951497fb269cdced5",
+    "reason": "dispatch-check and brief-check are Claude hooks; dispatch-lint, brief-lint and delegation-contracts are not in the Codex selection."
   },
   "taskmaster": {
-    "decision": "claude-only",
-    "digest": "7f14af3b1baa34094afaf2c869433f276745da389f64478172cd8cef5930aab6",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "adapted",
+    "digest": "3eba33808441c583bc0b05d797ebc91cff156422cd15581f866b0da93a917b4f",
+    "reason": "Intake hook is Claude-only; the taste-and-intent-first question order and the restatement line are carried into the Codex plan-cards entry skill by hand."
   },
   "testing": {
     "decision": "shared",

@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.26.0 — 2026-12-21
+
+- **`dk check --site <url>` checks a whole site in one run.** It crawls your dev server's same-origin pages (30 by default, or `--pages`), scrolls each through at 1440, 768 and 390 px, and fails on HTTP errors, console errors, same-origin 4xx/5xx, a missing or doubled h1, sideways scroll (naming the widest elements), broken links or #anchors, and axe WCAG 2.1 AA serious/critical. Each page gets one contact-sheet PNG with the widths side by side, so a check is one image per page rather than a screenshot per width; `report.json` and a failures-only summary land in `.cc-artifacts/design-kit/.checks/site-<ts>/`, which the preview server does not serve. Firefox and WebKit join when your project's Playwright has them. Exit 1 failures, 0 clean, 2 not fully measured (read the notes). It follows a first redirect only to the same host (http to https, bare to www) and stops with exit 2 on another host, such as a login page. Standing: gate for its own fixtures (`check.test.sh`).
+- **A board opened as a file no longer loses your pick.** "Pick this" on a `file://` board said "Picked X" and sent nothing; it now copies the pick as a prompt and says to paste it into the session. Standing: gate (`board-file-pick.test.sh`).
+- **/design-kit:design judges execution, not chrome.** Eyebrows, numbered markers, icon cards and arrow links are no longer defects by being present; a new rule asks for production value instead: hero art at render or photo fidelity, display type with stated size, weight and tracking, and real brand marks. Standing: agent-graded, from a small blind check (3 pairs) and one site comparison.
+
 ## 0.25.1 — 2026-12-20
 
 - The plugin description says `/design-kit:design` draws 2 to 6 artboards, the range `--screens` takes; it said 3-5. Standing: recorded.

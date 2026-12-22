@@ -17,7 +17,7 @@ retired on 2026-09-26. `/stack-scan:suggest` offers it with the rest of the rema
 The plugin routes on two independent signals, and it helps to keep them apart:
 
 - **File → skill** (`rules.tsv`, pattern-matched in the hook): you edited a `.sql` file, so load the SQL skill. Fires after an edit. Deterministic, because "this path is SQL" is a fact.
-- **Prompt → command** (the host's own command listing + model judgment): you asked for a landing page, so `/craft-layer:craft` may fit better than the pipeline you named. Fires before any work starts. Judged, not matched, because "which tool fits this ask" is not a fact about the string.
+- **Prompt → command** (the host's own command listing + model judgment): you asked for a landing page, so `/craft-layer:craft` may fit better than the pipeline you named. Fires before any work starts, and comes back once per session when you judge the look or ask for visual craft. Judged, not matched, because "which tool fits this ask" is not a fact about the string.
 
 ## What it does
 
