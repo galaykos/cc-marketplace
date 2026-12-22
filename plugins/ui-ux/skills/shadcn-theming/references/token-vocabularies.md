@@ -166,7 +166,7 @@ Three traps:
 
 ## Detection, before asking
 
-Ask only what the repo cannot answer. Collect EVERY signal before deciding —
+Ask only what the repo cannot answer. Collect every signal before deciding —
 this is not a first-match cascade. Stopping at the first hit is what silently
 mis-targets a migration, where two stacks are present by definition:
 

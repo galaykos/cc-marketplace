@@ -52,7 +52,7 @@ quoted output is taken as given — a brief the code contradicts wastes the cons
 
 ## The blind rule
 
-The brief MUST NOT contain the session's preferred answer, current hypothesis,
+The brief leaves out the session's preferred answer, current hypothesis,
 leading framing ("I think it's the cache — check the cache"), or ranked
 options. Attempts already made are facts and belong in the brief; the
 conclusion drawn from them does not. This is the same blind-dispatch
@@ -96,7 +96,7 @@ disagreeing with the consultant is a legitimate outcome and needs no defense.
 If the consultant returns empty, malformed, or errors out (model unavailable,
 dispatch failure), print the one-line notice "no advice returned" and continue
 normally. Never dead-end the session on a failed consult, never loop retries,
-never fabricate a take on the consultant's behalf. No Agent tool (you are a subagent):
+never fabricate a take on the consultant's behalf. No Agent tool (a subagent whose `tools:` leaves it out):
 return the linted brief to your caller instead; the consult is the caller's to run.
 
 ## When the nudge fired
@@ -108,7 +108,7 @@ is never a reason to consult by itself; the moment is.
 
 ## Beside the host's `/advisor`
 
-Claude Code's `/advisor` (present by 2.1.117; on Claude Platform on AWS since 2.1.300)
+Claude Code's `/advisor` is deprecated and turns off starting in January 2027. Until then it
 also puts a stronger model beside the session, server-side, consulted mid-generation. It is cheaper to reach and needs no
 brief. What a consult keeps: the brief is blind and facts-only, so the consultant never
 sees the session's hypothesis — the advisor is consulted from inside the session's own

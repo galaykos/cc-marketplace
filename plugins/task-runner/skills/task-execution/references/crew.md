@@ -2,7 +2,7 @@
 
 The `--crew` flag adds a per-card verify **crew** after a card's build verify passes:
 the read-only reviewers run concurrently (the baseline dispatch), then a sequential test-only authoring pass, then
-an unconditional verify re-run and a fresh bounded fix loop. Everything runs in the **same
+a verify re-run when the tree changed, and a fresh bounded fix loop. Everything runs in the **same
 working tree on the same branch** — no worktrees, no snapshots, no classifier, no revert.
 Only the main `/task-runner:run` orchestrator runs a crew; a delegated leaf never can.
 
@@ -20,8 +20,9 @@ After the card's build verify passes:
 
 1. **Reviewer pass** (concurrent, § Reviewer pass).
 2. **Test-only authoring** if the card is test-eligible (§ Eligibility, § Authoring).
-3. **Unconditional card-verify re-run** — the runner re-runs the card's exact verify
-   command before the card may close, so a card never closes on a stale pre-crew result.
+3. **Card-verify re-run** — when step 2 wrote a file, the runner re-runs the card's exact
+   verify command before the card may close, so a card never closes on a stale pre-crew
+   result. Nothing changed since the build verify → that result stands.
 4. **Fresh bounded fix loop** if any reviewer critical/high finding or failing authored
    test remains (§ Fix loop).
 

@@ -14,7 +14,7 @@ accent swap.
    `components.json` (cssVariables, baseColor), `package.json`/lockfile for
    `bootstrap` vs `tailwindcss`, any `.scss` importing `bootstrap/scss/bootstrap`,
    the current `globals.css` token blocks, and the Tailwind major version; if
-   the stack-scan plugin is installed, reuse its inventory. Collect EVERY
+   the stack-scan plugin is installed, reuse its inventory. Collect every
    signal before deciding — not a first-match cascade, or a migration resolves
    to whichever rule you happened to check first. `components.json` +
    `tailwindcss` is ONE signal (shadcn is Tailwind-based), not two. Then:

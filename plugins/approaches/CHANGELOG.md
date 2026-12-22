@@ -3,6 +3,11 @@
 All notable changes to the approaches plugin. Started at 0.7.0; earlier versions
 have no entries rather than invented ones.
 
+## 0.14.10 — 2026-12-22
+
+- `/advisor` is named as deprecated: it turns off starting in January 2027. Standing: recorded.
+- The consult skill says which subagents cannot dispatch the consultant: those whose `tools:` leaves the Agent tool out. Standing: recorded.
+
 ## 0.14.9 — 2026-12-19
 
 - **A headless run of `/approaches:compare`, `/approaches:opinions` or approach-deliberation ends at the pick.** With no one to answer, it prints the pick, the runner-up and the kill-trigger and stops before any plan or code, instead of waiting on a question. Inside a round taskmaster's grill or brainstorm runs, it hands the pick back as an ASSUMED row naming the runner-up and the kill-trigger, and that pipeline continues, as its headless path does for every question. `CC_AUTOPROCEED` is now checked with `printenv`; it was named but never read. `/approaches:compare` asks its one question once; the skill's approval and the command's hand-off were two. Standing: recorded.

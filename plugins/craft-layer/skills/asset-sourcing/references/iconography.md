@@ -27,11 +27,11 @@ weight/grid, or commission the brand-defining marks, so the iconography is a cho
   and a font licence (often SIL-OFL — see `licence-discipline.md`). Prefer SVG unless a font is
   mandated.
 
-## Colour: technique only (theming stays Part C)
+## Colour: technique only
 
 Icons inherit text colour via `currentColor` — a colour-INHERITANCE technique, so an icon tints
-with its context for free. Deriving the theme's token VALUES (which colour, which surface) is NOT
-decided here — that is the theming system (Part C). This file only says "inherit, don't hardcode."
+with its context for free. Deriving the theme's token VALUES (which colour, which surface) is not
+decided here — the roles are `ui-ux:theming-system`, the values `/ui-ux:theme`. This file only says "inherit, don't hardcode."
 
 ## Accessibility
 

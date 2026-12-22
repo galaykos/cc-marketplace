@@ -8,6 +8,11 @@ whose job is history would be worse than the gap. Adding this file opts the plug
 `scripts/check-version-bumps.sh`'s changelog gate permanently — every bump from here on
 must carry an entry.
 
+## 0.9.7 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **A worker rejects a finding that is wrong.** It checks each finding against the code, fixes the ones that hold and returns the others with the line that shows why; before, it was told the review's judgment stands. Standing: recorded.
+
 ## 0.9.6 — 2026-12-19
 
 - **A headless `/resilience:review` says what it prints instead of dispatching**: one line to paste into an interactive session, naming each rubric group and the worker it goes to. It said "the apply command", and this plugin has none. Standing: gate — `command-rules.test.sh` pins the text; it cannot tell whether a model follows it.

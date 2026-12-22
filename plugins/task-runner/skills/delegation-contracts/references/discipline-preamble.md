@@ -23,7 +23,10 @@ worker's own default procedure wherever they differ.
    never edit the out-of-set file. Blaming an out-of-set file for a failed check
    requires the tool-output line that names that file; a failure your own output
    attributes to your own file is yours.
-5. Run the project's full check suite at the end, not only the per-card verify. Give
+5. When your last change is in, run the tests and linters that cover it, once. The
+   project's full check suite belongs to the orchestrator, at a milestone's close or the end of
+   the run, after every worker has returned: run it yourself only when this prompt asks for it, or when your
+   list is the whole piece of work (a fix list, not a card of a run). Give
    every test command a wall-clock timeout and a memory cap where the process runs
    (inside the container for a shim). Full suites run one at a time, under
    `flock "$(git rev-parse --git-common-dir)/verify.lock"` (no `flock`, e.g. stock macOS:

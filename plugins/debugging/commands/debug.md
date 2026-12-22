@@ -20,12 +20,11 @@ diagnosis level instead of trying a fourth.
 
 Dispatch, unless the triage is trivially settled in one read: hand the
 investigation to this plugin's own `debugging:debugger` agent rather than running
-the hypothesis cycles in the main thread. A bisection burns context proportional
-to how confused the run is, which is exactly the context the main thread needs to
-apply the fix afterwards. The agent returns the diagnosis and the minimal fix; it
-does not decide whether to ship it. It sees only its prompt: paste into it the
-symptom, the exact error text, the repro command and any ci-triage output, never
-"the failure above".
+the hypothesis cycles in the main thread. Repro and bisection runs print a lot that
+nobody needs once the cause is known, so that output stays in the agent. The agent
+returns the diagnosis and the minimal fix; it does not decide whether to ship it. It
+sees only its prompt: paste into it the symptom, the exact error text, the repro
+command and any ci-triage output, never "the failure above".
 
 **`--diagnose`**, or an ask that says diagnosis only or change nothing: find the cause and leave the
 project's files as they were. Take the flag out of the symptom, and open the debugger's prompt with

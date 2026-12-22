@@ -11,9 +11,9 @@ to the per-framework review plugins.
 Claude Code ships its own `code-review` skill, and the names collide: `/code-review`
 is the built-in, `/code-review:review` is this plugin. They are not substitutes —
 since 0.17.0 this command **wraps** the built-in: when the session has it, the
-generic correctness/smell/convention pass is delegated to it (report-only, through
-the Skill tool) and this command keeps the hunk read, the history pass, the comment
-pass, the stack fan-in, the merge and the single `ReportFindings` emission; without it, the
+correctness pass is delegated to it (report-only, through the Skill tool) and this
+command keeps the hunk read, the smell, convention, history and comment passes (the
+built-in reports only bugs and CLAUDE.md violations since 2.1.328), the stack fan-in, the merge and the single `ReportFindings` emission; without it, the
 generic pass runs inline as before.
 
 The built-in is deeper on one diff — it carries effort levels from low to max, an

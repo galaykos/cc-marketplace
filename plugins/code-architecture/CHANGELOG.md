@@ -2,6 +2,12 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.22.3 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **Verification happens once per piece of work.** `work-verification` asks for the tests of what changed while you work and the full suite once at the end; that run covers the handoff, commit and PR while nothing has changed since. Standing: agent-graded.
+- `drift-review` checks a reviewer's flag against the diff before acting, and can reject it with the reason. Standing: agent-graded.
+
 ## 0.22.2 — 2026-12-21
 
 - **coding-entry keeps a website's hero first on every route.** A landing page or marketing site, routed to quick, spec or program, shows its first viewport at production fidelity before infrastructure work, as `/craft-layer:craft` does. Standing: recorded.

@@ -54,8 +54,8 @@ read what is still on disk.
    brain plugin's map exists; a mechanical correction becomes a proposed check in the linter,
    pre-commit hooks or CI the repo already runs, printed for you to apply and never
    written. A finding that contradicts a line already written is proposed as a replacement
-   of that line, never appended beside it (agent-graded). Ideas hand off to a `/new-skill` or `/new-plugin` project skill when the
-   project has one. Warnings land in `.cc-artifacts/hindsight/anti-patterns.md`.
+   of that line, never appended beside it (agent-graded). Each picked idea becomes a brief ready to paste as a
+   prompt, naming what to create and where. Warnings land in `.cc-artifacts/hindsight/anti-patterns.md`.
 5. **Mark (script)** — `select.sh --mark` flags every mined transcript in the ledger, so
    the next harvest does not offer it again. With `CLAUDE_CONFIG_DIR` set, the selector reads
    and marks that profile's transcripts; the ledger stays in `~/.claude/hindsight/`, and a

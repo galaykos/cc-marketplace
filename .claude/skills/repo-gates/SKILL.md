@@ -64,7 +64,7 @@ BLOCKING token gate vs committed baselines, three metered channels plus one repo
 | always-on | `scripts/context-budget-baseline.json` | descriptions + SessionStart stdout + local MCP `tools/list` |
 | dynamic | `scripts/context-budget-dynamic-baseline.json` | UserPromptSubmit + per-tool hook stdout, MAX across a prompt corpus and five file shapes |
 | activated | `scripts/context-budget-activated-baseline.json` | the always-on surface with the state its hooks WAIT for |
-| listing (report-only) | — | CLI entry cost (`name + 4 + capped desc`) vs the formula budget: 6,000 chars at the default 200k window, 30,000 at 1M — derivation in `rationale/derivations/scripts.md` § scripts/context-budget.sh |
+| listing (report-only) | — | CLI entry cost (`name + 4 + capped desc`) vs the formula budget: 6,000 chars at a 200k window, 30,000 at 1M (Opus 5.6's window) — derivation in `rationale/derivations/scripts.md` § scripts/context-budget.sh |
 
 Accept intentional growth with `--update-baseline`, **never in CI**, and never blanket — a
 blanket run has moved baselines it should not have (`5192047a`). `--reconcile` is local and
@@ -128,7 +128,8 @@ branch, so the behaviour half is **agent-graded**, and saying so is the point.
 
 ## Every enforcement surface, by tier
 
-The four scripts in `CLAUDE.md` are the ones you invoke; they are **not** all the enforcement.
+The scripts under "Before you push" in `CLAUDE.md` are the ones you invoke; they are **not** all the
+enforcement.
 `references/enforcement-tiers.md` names every surface by file and standing: what else fails CI,
 what only warns, the Stop hook, the advisory hook and the maintainer paths. Read it when CI is red
 after a green local run, or to answer which check enforces a rule.

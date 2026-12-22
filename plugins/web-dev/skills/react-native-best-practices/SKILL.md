@@ -145,7 +145,7 @@ Standing: **gate** where run (exit 1); that it ran is **recorded**.
 do not scale down with the model. **Compensation (worker-tier)** — the detect → pin →
 verify order the `/code-review:review` fan-in runs (detect the stack from the lockfile,
 pin the version, verify each rule), followed literally, every skill in scope applied
-to every file in scope; a Fable-class session may compress it once the lockfile is read.
+to every file in scope; a current Opus or Fable session may compress it once the lockfile is read.
 **Skip** — a diff touching no list, no navigator, no animation, no native config, no `.ios`/`.android` split and no locale file earns a one-line verdict; do not walk the rubric to prove it.
 
 ## Common mistakes

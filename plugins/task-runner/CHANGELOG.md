@@ -2,6 +2,14 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.72.1 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **Workers test their change; the full suite runs once per run.** The shared worker preamble made every worker run the full suite; the orchestrator now runs it after all workers have returned. Standing: agent-graded.
+- Reviewer findings are checked against the code before they enter the fix loop, and a rejected one is named in the report. Standing: agent-graded.
+- Background subagents are waited for: in an interactive session Agent calls return at once, so a wave merges only after its last track has reported. Standing: agent-graded.
+- Reference pages with runnable commands say what `${CLAUDE_PLUGIN_ROOT}` stands for, since a page that is read does not expand it. Standing: recorded.
+
 ## 0.72.0 — 2026-12-21
 
 - **Design dispatches are checked before they go out.** `hooks/dispatch-check.sh` reads each Agent prompt that asks for design, visual or copy work for the user's own words, the audience, a reference or quality bar and a done-when a reviewer can check, and flags over-constraint: fixed copy, a typeface or medium the user never named, a ban list of four or more, a dictated section list. The first failing dispatch in a session is sent back once with its gaps, the next gets a note, then nothing. Standing: gate on the first, advisory after. Off: `CC_DISPATCH_LINT=off`.

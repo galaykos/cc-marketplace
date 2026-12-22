@@ -14,7 +14,7 @@ cleanup, and `gsap.matchMedia()` already live in
 **GSAP reconciliation:** GSAP is NOT a motion tier. Element and UI animation is a
 tier choice in `../motion-tiers/SKILL.md`. GSAP — via
 ScrollTrigger — IS the scroll-orchestration engine. Different jobs: pick a tier for
-the element, pick a scroll engine for the page. Do not list GSAP as a fifth tier.
+the element, pick a scroll engine for the page.
 
 ## Decide: does scroll motion earn its cost?
 
@@ -40,7 +40,7 @@ engine). Options 2 and 4 still stand — the `@supports` + visible-base-rule aut
 scroll-driven as a PROGRESSIVE ENHANCEMENT, never a universal engine: no meaning may
 live in motion the static state loses.
 
-Full decision: `references/orchestration-decision.md`. What a scrubbed or pinned scene can
+Trigger vs scrub vs parallax: `references/orchestration-decision.md`. What a scrubbed or pinned scene can
 BE — pinned act, frame sequence, revealed panel — plus their budgets: `references/scroll-acts.md`.
 
 ## The single scroll contract (one source of truth)
@@ -93,7 +93,7 @@ breaking anchor links and keyboard scroll.
 
 ## Reveal with fallback (do not re-bake)
 
-Any scroll reveal MUST stay readable with the animation stripped out — no-JS,
+Any scroll reveal must stay readable with the animation stripped out — no-JS,
 prerender, print, a full-page screenshot, or an observer that never fires. The
 reveal-with-fallback pattern (start visible, hide only once JS is confirmed; pair a
 once-fired reveal with a safety timeout) lives in
@@ -113,7 +113,7 @@ The full decision + reuse of the i18n base rules:
 
 Every scroll surface answers this or it does not ship:
 
-- When reduced, DO NOT start Lenis — leave native scroll intact.
+- When reduced, do not start Lenis — leave native scroll intact.
 - Drop scrub, pin, and parallax; keep at most an opacity crossfade. Gate ScrollTrigger
   scenes with `gsap.matchMedia()` (see gsap.md); CSS scroll-driven rules go behind
   `@media (prefers-reduced-motion: no-preference)`.

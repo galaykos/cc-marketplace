@@ -135,7 +135,7 @@ is indistinguishable from one nobody tried.
   competitor, a paywalled publication. There the refusal IS the answer, and the
   search-layer fallback above is what discharges it. A JS-rendered `200` from one of them
   refused nothing, so the bound does not reach it — viewing it is observation (move 1).
-- **`when-available`, NEVER mandatory.** Browser paths are absent in headless runs, and
+- **`when-available`, never mandatory.** Browser paths are absent in headless runs, and
   nothing here makes installing one a precondition for a source, a lane, or a step. No
   browser reachable → record `browser unavailable` on the row and go straight to move 2.
   A run that installed a browser in order to satisfy this rule has read it backwards.

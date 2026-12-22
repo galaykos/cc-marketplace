@@ -19,7 +19,7 @@ none: ask for the list, headless print the argument hint and stop).
    recommendation (`{default, workflow-tracks}` — see
    `skills/parallel-planning/references/dispatch-selection.md`). `BATCH` levels
    and the `Dispatch:` line are part of the same computed plan.
-4. Do NOT execute yet. Offer the next step as a selectable choice
+4. Do not execute yet. Offer the next step as a selectable choice
    (AskUserQuestion): "Run now with this plan (Recommended)" / "Stop here".
    On "Run now", first register the run —
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/register-run.sh" --index <00-INDEX.md> --session "${CLAUDE_SESSION_ID}"`

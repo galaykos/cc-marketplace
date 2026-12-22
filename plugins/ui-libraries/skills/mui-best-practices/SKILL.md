@@ -68,7 +68,7 @@ never answered from the digest. Before writing any MUI code:
   `transition`, `backdrop`); the `*Props`/`*Component` props they replaced were
   deleted across v7–v9. System shorthand props (`mt={2}` on `Box`, `Stack`,
   `Typography`) are gone in v9 — put them in `sx`.
-- Layout: `Grid` is the CSS-grid based component with `size={{ xs: 12, md: 6 }}`
+- Layout: `Grid` is a 12-column flexbox layout with `size={{ xs: 12, md: 6 }}`
   (v7+); `GridLegacy` existed for one major and is removed in v9. `Stack` for
   1-D flow, `Box` as the styled `div`.
 - Pigment CSS (zero-runtime) remains alpha and opt-in; Emotion is the default

@@ -1,5 +1,8 @@
 # Authoring a shell mockup
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 How to fill `assets/shell.html` once it is copied to
 `.cc-artifacts/taskmaster/mockups/YYYY-MM-DD-<topic>.html` (the dated ledger file —
 each authored pass is then copied over `current.html`, the single file the
@@ -694,7 +697,7 @@ Direction (LTR/RTL) is a preview axis, like width and scheme: the header's
 `Direction` toggle sets `dir`/`data-vd-dir` on `<html>` and every frame
 mirrors at once. Nothing to author and nothing to hand-flip — content built
 from the primitives mirrors automatically: every one uses logical properties. Do
-NOT translate copy or lay out a frame differently for RTL; that is a separate
+not translate copy or lay out a frame differently for RTL; that is a separate
 decision, not this axis. Two deliberate exceptions stay physical in both
 directions: numeric cells (`vd-num`) keep right alignment (tabular convention),
 and `vd-m-slide-left/-right` keep their fixed screen direction (use
@@ -739,7 +742,7 @@ RTL.
 
 When the decision is which visual LANGUAGE — not which layout — keep every
 frame's content byte-identical and vary ONE token axis per frame via a preset
-in the `SLOT: custom-css` block, scoped to `.vd-content` (NEVER `.vd-frame`, so
+in the `SLOT: custom-css` block, scoped to `.vd-content` (never `.vd-frame`, so
 the header/caption/tradeoff scaffolding stays neutral and only the content
 restyles), e.g. `#vd-a .vd-content{--vd-radius:0;--vd-space:6px;--vd-shadow:none}`.
 Three sanctioned axes, one per pass:

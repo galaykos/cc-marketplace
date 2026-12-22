@@ -43,11 +43,11 @@ Each is a filter, not a preference. Run them in order; most briefs are fully
 determined by the first four.
 
 1. **Are numbers read down a column?** Any table, ledger, dashboard, price list
-   or spec sheet → **tabular figures are REQUIRED**, and proportional-only faces
+   or spec sheet → **tabular figures are required**, and proportional-only faces
    are out. Ask first: it is the cheapest question and it eliminates most
    display faces immediately.
 2. **Are machine strings shown?** Commands, IDs, hashes, API paths, log lines →
-   **a monospace cut metrically compatible with the text face is REQUIRED** —
+   **a monospace cut metrically compatible with the text face is required** —
    matched x-height and cap height, so a command set inside a sentence does not
    jump. It points at the superfamily strategy in filter 4. Machine strings are
    the data argument the fingerprint's mono-label row asks for, not that default.

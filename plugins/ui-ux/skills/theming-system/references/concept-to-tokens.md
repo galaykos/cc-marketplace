@@ -17,7 +17,7 @@ exactly one owner, and this file is only the third:
 
 1. **EXTRACT the concept** — `creative-direction` (central metaphor · editorial voice ·
    signature interaction, plus the palette DIRECTION and divergence record) and
-   `design-research` (`SKILL.md:67-75`, "Concept input", which receives that concept and
+   `design-research` (its "Concept input" section, which receives that concept and
    biases the briefs). They decide WHAT the concept IS. This file never restates that.
 2. **MAP mood → tier relationships** — `token-tiers.md` owns which tiers exist and how the
    concept's mood sets the RELATIONSHIPS between them (chroma / contrast-step / warmth as
@@ -43,8 +43,9 @@ voice    → type/contrast direction: <how the editorial voice shapes the type p
            how sharp or soft the steps between tiers and ink ranks read>
 mood     → chroma/warmth direction: <how saturated the accent/tints sit relative to
            neutral, and the one temperature bias shared across neutrals and accent>
-accent   → split + duality: <that a DISPLAY accent and a darker TEXT/MARK accent step are
-           separate roles, which surfaces each lands on, and how both flip light↔dark>
+accent   → split + duality: <that a DISPLAY accent, a FILL that carries a label and a
+           TEXT/MARK step are separate roles, which surfaces each lands on, and how all
+           three flip light↔dark>
 roles    → status + chart intent: <the reserved status roles, and whether chart series read
            as one hue's ramp or as distinct categorical hues>
 ```
@@ -77,10 +78,8 @@ Rules the payload obeys:
 ## What this file does not do
 
 - It does not EXTRACT or generate the concept — `creative-direction` and `design-research`
-  (`SKILL.md:67-75`) own metaphor · voice · mood; this file only carries them forward.
+  own metaphor · voice · mood; this file only carries them forward.
 - It does not MAP mood to tier relationships — `token-tiers.md` owns chroma / contrast-step
   / warmth as tier RELATIONSHIPS; this file references that map, it does not restate it.
 - It does not GENERATE values — `/ui-ux:theme` resolves the direction to light/dark values;
   `design-tokens` owns the numeric ramps.
-- It emits no hex, no functional-colour scalar, and no named colour used as a value — the
-  payload is direction all the way down.

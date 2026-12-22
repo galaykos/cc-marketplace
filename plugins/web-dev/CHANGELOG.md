@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.0; earlier versions have no entries rather than invented ones.
 
+## 0.13.2 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **A worker rejects a finding that is wrong.** It checks each finding against the code, fixes the ones that hold and returns the others with the line that shows why; before, it was told the review's judgment stands. Standing: recorded.
+- Current Opus and Fable sessions may compress the skills' procedure steps; before, only a Fable session could. Standing: recorded.
+
 ## 0.13.1 — 2026-12-19
 
 - **React Native: the description names the Expo prebuild trap as it is from SDK 57.** It named `expo prebuild --clean`; a bare `expo prebuild` now cleans the native dirs, and `--clean` is a no-op.

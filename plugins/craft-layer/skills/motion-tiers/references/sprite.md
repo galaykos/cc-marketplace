@@ -87,8 +87,8 @@ The full canvas `draw()` and a ping-pong variant are in the second half of this 
 ## `prefers-reduced-motion`: freeze to a poster frame
 
 A flipping sprite is exactly the large, repetitive motion that triggers vestibular
-discomfort, so it MUST have a reduced-motion path — this is an accessibility requirement,
-not polish. The right fallback is a POSTER FRAME: stop advancing and hold one
+discomfort, so it needs a reduced-motion path: an accessibility requirement, not polish.
+The right fallback is a POSTER FRAME: stop advancing and hold one
 representative still frame (usually frame 0 or the resting pose).
 
 ```css
@@ -97,11 +97,18 @@ representative still frame (usually frame 0 or the resting pose).
 }
 ```
 
-In JS, gate the loop the same way and paint one frame instead of starting `tick`:
+In JS, gate the loop the same way and paint one frame instead of starting `tick`. Subscribe
+to the query, since the preference can change while the page is open:
 
 ```js
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) draw(0);
-else raf = requestAnimationFrame(tick);
+const mq = matchMedia("(prefers-reduced-motion: reduce)");
+const apply = () => {
+  cancelAnimationFrame(raf);
+  if (mq.matches) draw(0);
+  else raf = requestAnimationFrame(tick);
+};
+apply();
+mq.addEventListener("change", apply);         // remove it on unmount
 ```
 
 Do not merely slow the loop or drop to instant looping — hold a single static frame.
@@ -179,15 +186,21 @@ size — then wrap to a grid.
              steps(var(--frames)) infinite;
 }
 @keyframes sprite-play {
-  /* end position pulls the strip left by its full width, minus the last cell
-     that steps() already accounts for */
+  /* the end position is one full strip to the left; steps(N) never paints it while
+     looping, so the last frame shown is N - 1 */
   to { background-position: calc(var(--cell) * var(--frames) * -1) 0; }
 }
 
-/* play once, then hold the final frame */
+/* play once, then hold the final frame: holding sprite-play's end position would show an
+   empty box, so this one ends on the last cell and jump-none gives every frame a step */
 .sprite--once {
+  animation-name: sprite-once;
+  animation-timing-function: steps(var(--frames), jump-none);
   animation-iteration-count: 1;
   animation-fill-mode: forwards;
+}
+@keyframes sprite-once {
+  to { background-position: calc(var(--cell) * (var(--frames) - 1) * -1) 0; }
 }
 ```
 
@@ -235,7 +248,9 @@ function createSpritePlayer(canvas, { src, cellW, cellH, frames, cols, fps }) {
 
 Always call `stop()` on component unmount (React `useEffect` cleanup, Vue
 `onUnmounted`, or `disconnectedCallback`) — an orphaned `requestAnimationFrame` keeps the
-GPU and battery awake for a canvas no one can see.
+GPU and battery awake for a canvas no one can see. `play()` reads the preference only when
+called, so subscribe here too: on the query's `change`, call `stop()` and `draw(0)` when it
+matches, else `play()`.
 
 ## Ping-pong (yo-yo) variant
 

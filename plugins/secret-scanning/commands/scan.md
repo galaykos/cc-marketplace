@@ -11,7 +11,7 @@ write-time guard hook.
    `git diff --cached --quiet` exits 1, else the whole tracked tree (the path printed by
    `git rev-parse --show-toplevel`, so a run from a subdirectory still covers the repo).
 
-2. Run the pattern scanner FIRST, before reading any file yourself:
+2. Run the pattern scanner first, before reading any file yourself:
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/scan-range.sh" <range | --cached | path…>`
    It applies the hook's own `hooks/patterns.tsv` to the lines a range or the index added
    (named from the repo root), or to whole files for a path. Exit 1: each stdout line is
@@ -30,7 +30,7 @@ write-time guard hook.
    path:line — type — confirmed/suspected — why-it-looks-real — remediation
    Confirmed first, placeholders last.
 
-5. For each confirmed secret, the remediation is: move to env/secret store, AND
+5. For each confirmed secret, the remediation is: move to env/secret store, and
    rotate the exposed credential (a committed secret is compromised regardless of
    later removal). Say so explicitly — do not imply deletion un-leaks it. A range reads
    added lines only, so a secret a later commit removed is still in history.

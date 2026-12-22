@@ -3,7 +3,6 @@ name: ui-ux-reviewer
 description: Use PROACTIVELY after modifying markup or styles ONLY — shadcn/ReUI/Aceternity/Astryx/MUI/Tailwind best practices, any other component library via ui-libraries:component-libraries, and accessibility basics. Component logic → frontend-reviewer.
 tools: Read, Grep, Glob, WebFetch
 model: inherit
-effort: xhigh
 skills: [ui-ux:a11y-audit]
 bestpractices-skill: tailwind-best-practices,shadcn-best-practices,motion-best-practices
 ---

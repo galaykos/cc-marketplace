@@ -51,7 +51,7 @@ The derivation already produces the right shape; the format only needs it named:
 | --- | --- |
 | Surface / ink / accent TIERS (`token-tiers.md`) | the semantic tier — tokens whose values are aliases |
 | The ramps those tiers step along | the primitive tier — tokens with literal values |
-| Display-vs-text/mark accent split (`accent-system.md`) | two distinct semantic tokens, never one token used twice |
+| Display / fill / text-mark accent split (`accent-system.md`) | three distinct semantic tokens, never one token used twice |
 | Light/dark duality (`light-dark-duality.md`) | modes on the collection, both authored, neither derived by inversion |
 | Reserved status + chart palettes (`status-and-chart-palette.md`) | their own semantic groups, so a data series can never alias a status token |
 

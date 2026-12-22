@@ -12,7 +12,7 @@ the source — never a specific stock library or photo (kill-trigger).
   the language.
 - **Uniqueness (fingerprint)** — a **generic stock-photo hero** is a sameness-fingerprint default
   (`../../creative-direction/references/sameness-fingerprint.md`); breaking it
-  is what the anti-sameness gate rewards. NEVER fabricate a photo of a real place / person / event
+  is what the anti-sameness gate rewards. Never fabricate a photo of a real place / person / event
   to fill the slot — commission, illustrate, or use an honestly-sourced image.
 
 ## Format + responsive

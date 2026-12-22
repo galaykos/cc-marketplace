@@ -1,25 +1,28 @@
 # Every enforcement surface, by tier
 
-The four scripts in `CLAUDE.md` are the ones you invoke. They are **not** all the enforcement.
-Named by filename and standing, per `CLAUDE.md`'s has-teeth convention:
+The scripts under "Before you push" in `CLAUDE.md` are the ones you invoke. They are **not** all the
+enforcement. Named by filename and standing, as `authoring-skills` § "Say what has teeth" defines them:
 
-**Blocking — fails CI.** The CI step count and its recount command live in `CLAUDE.md`, the one
-count it carries. Beyond the four scripts: each harness under `scripts/smoke/` is its own named CI
+**Blocking — fails CI.** Beyond those scripts: each harness under `scripts/smoke/` is its own named CI
 step. The plugin harnesses (author-time lints) run in one shared CI step globbing
 `plugins/*/scripts/__tests__/*.test.sh`, so ANY plugin shipping a harness is enforced the moment it
 lands. The job `plugin-tests-bash32` runs the same harnesses again under bash 3.2, macOS's `/bin/bash`, in
 a container (`scripts/bash32-harnesses.sh`, after its own self-test; run one by path to reproduce a
 red), and the step "bash 3.2 parse check" (`scripts/bash32-check.sh`) parses every tracked `.sh`
-there. `scripts/eval-cases.sh` (`CLAUDE.md` § Evals) and `scripts/mod-tests.sh` are steps of
-their own, and so is `scripts/gate-mutations.sh`, in a job of its own: each named defect in
-`scripts/gate-mutations.tsv` must turn its harness red, after the runner's own self-test. The host's own validator, `claude plugin validate --strict` over
-every plugin and the marketplace manifest, runs through `scripts/official-validate.sh` with its
+there. `scripts/eval-cases.sh` (`.claude/rules/evals.md`) and `scripts/mod-tests.sh`
+(`.claude/rules/mods.md`) are steps of their own, and so is `scripts/gate-mutations.sh`, in a job of
+its own: each named defect in `scripts/gate-mutations.tsv` must turn its harness red, after the
+runner's own self-test. The host's own validator, `claude plugin validate --strict` over every plugin
+and the marketplace manifest, runs through `scripts/official-validate.sh` with its
 pinned CLI version asserted. It catches manifest SCHEMA errors and hooks.json, `.mcp.json`,
 install-name and component-path faults `validate.sh` never models, and fails a mod gating hook
-with no `.catch`. It checks nothing about SKILL.md frontmatter; its header lists each and says
-why. **Do not record the count here**; recount:
+with no `.catch`. In SKILL.md frontmatter it reports only YAML that does not parse and a missing
+description (run on 2.1.355); invented keys pass, which is `validate.sh`'s job. **Do not record a
+count here**; recount. The first command prints the named steps, those that can fail the build, and
+those that run only on a pull request:
 
 ```bash
+python3 -c "import re;s=open('.github/workflows/validate.yml').read();t=re.split(r'\n      - name:',s)[1:];f=[x for x in t if 'continue-on-error: true' not in x];print(len(t),'named',len(f),'fail-capable',len([x for x in f if 'pull_request' in x]),'PR-gated')"
 grep -c 'run: bash scripts/smoke/' .github/workflows/validate.yml   # smoke steps
 ls plugins/*/scripts/__tests__/*.test.sh | wc -l                    # plugin harnesses
 bash scripts/gate-coverage.sh   # which author-time checks a harness exercises
@@ -27,7 +30,7 @@ bash scripts/gate-coverage.sh   # which author-time checks a harness exercises
 
 `scripts/smoke/canary.sh` is deliberately NOT a CI step: its own header says it needs a live
 model; it stays a local authoring harness. `CLAUDE.md` states the opt-in rule every live-model
-script under `scripts/smoke/` follows. CI can still be red after a green local four-script pass:
+script under `scripts/smoke/` follows. CI can still be red after those scripts pass locally:
 several of those harnesses assert **exact gate message strings**, so rewording a gate's error
 breaks CI even when the gate itself still works.
 
@@ -40,13 +43,14 @@ warns or a user asks whether something is stale. `scripts/host-constants.sh --ch
 listing constants (warn-only)") re-reads the four skill-listing constants from the pinned CLI binary; without that build, the CI norm, it WARN-skips.
 
 **Blocking — fails the turn.** `scripts/done-gate.sh`, a `Stop` hook wired in
-`.claude/settings.json`. A Stop hook can reach the model two ways — stdout
-`{"decision":"block","reason":…}` with exit 0, or exit 2 with a reason on stderr. This one uses
-exit 2, printing that JSON blob to stderr, so the model receives it as raw prose.
+`.claude/settings.json`. A Stop hook can reach the model three ways — stdout
+`{"decision":"block","reason":…}` or `hookSpecificOutput.additionalContext` with exit 0, or exit 2
+with a reason on stderr. This one uses exit 2, printing the `decision` JSON to stderr, so the model
+receives it as raw prose.
 
 **Advisory — never blocks.** `scripts/authoring-guard.sh`, a `PostToolUse` hook on every
 `Edit`/`Write`, fail-open by its own declaration (`:2-3`). It warns; it cannot stop anything.
-Counting it as enforcement is the tier over-claim `CLAUDE.md`'s has-teeth convention forbids.
+Counting it as enforcement is the tier over-claim that convention forbids.
 
 **Maintainer path, not a gate.** `scripts/turn-cost.sh` — the only instrument here that meters
 something other than bytes: **turn blocks**, one human instruction and the model requests it took.

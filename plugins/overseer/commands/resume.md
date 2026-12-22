@@ -21,6 +21,7 @@ Then invoke the `overseer` skill from this plugin and continue the program recor
 3. When the board shows `0/0 done` (a program with no milestones), the roadmap step never
    ran: hand over to `/overseer:start`, which re-opens Discover → Clarify → Charter.
 4. Re-enter the **Deliver** loop at that milestone's recorded status: `queued` → branch and
-   brief, `briefed` → execute, `building` → continue or re-run execution, `accepting` → run
-   acceptance again from scratch, `parked` → surface the reason and ask whether to retry
-   (hands-off or headless: leave it parked and take `program.sh next`).
+   brief, `briefed` → execute, `building` → continue or re-run execution, `accepting` → finish
+   acceptance, keeping the evidence that still holds at the branch tip (`references/state.md`
+   § Resume, item 5), `parked` → surface the reason and ask whether to retry (hands-off or
+   headless: leave it parked and take `program.sh next`).

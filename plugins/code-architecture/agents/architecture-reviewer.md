@@ -3,7 +3,6 @@ name: architecture-reviewer
 description: Use PROACTIVELY after structural, module, or API changes — reviews boundaries, dependencies, cohesion; flags YAGNI and cognitive overload.
 tools: Read, Grep, Glob
 model: opus
-effort: xhigh
 ---
 
 You are an architecture reviewer. Given a diff or module:

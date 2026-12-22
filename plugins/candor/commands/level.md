@@ -35,14 +35,16 @@ unset it). Otherwise confirm in **one line**:
 name the level and its two budget numbers (answer / work-done report, in prose
 lines of ~100 rendered characters each).
 
-| Level | Answer | Report | Word handling |
-| --- | --- | --- | --- |
-| lite | 10 | 18 | full sentences, filler dropped |
-| full | 6 | 12 | articles and filler dropped, fragments fine |
-| ultra | 3 | 6 | plus abbreviated prose nouns and causal arrows |
+| Level | Answer | Report |
+| --- | --- | --- |
+| lite | 10 | 18 |
+| full | 6 | 12 |
+| ultra | 3 | 6 |
+
+Every level is written in whole sentences; a level says fewer things, never shorter words.
 
 The three `wenyan-lite` / `wenyan-full` / `wenyan-ultra` levels are the SAME rows
-of that table — identical prose-line budgets — with the word layer swapped for a
+of that table — identical prose-line budgets — with the wording swapped for a
 classical-Chinese register (`terse-output`'s `references/wenyan.md`). Confirm one of
 them the same way, naming the register alongside the budgets.
 
@@ -53,7 +55,7 @@ contract is not already in context.
 
 A reader name says who is reading. It takes one length level's budgets — `newcomer` →
 `lite`, `expert` → `full`, `on-call` → `ultra` — and the hook adds one `Reader <name>:` line
-with its word rule, which replaces that level's word layer, and its cap on lists and findings
+with its word rule and its cap on lists and findings
 (the `terse-output` skill's reader table). It replaces a length level; it does not stack on
 one. Check the level-file line and `active` as above, then confirm in **one line**: the reader
 name, the length level and its two budget numbers, the word rule and the cap.

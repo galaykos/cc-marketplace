@@ -117,7 +117,7 @@ the specific brief (Awwwards/FWA/Godly/Land-book classes of pattern), folded int
 concept as direction — never copied assets or a literal design.
 
 - **Reuse, do not build a scraper.** The live pass presence-PROBES the `ultra-deep-research`
-  plugin and runs through it. `ultra-deep-research` is a SEPARATE plugin and is NEVER a
+  plugin and runs through it. `ultra-deep-research` is a separate plugin and is never a
   declared dependency of craft-layer (a declared dependency would make craft-layer a
   bundle).
 - **Probe → degrade.** If `ultra-deep-research` is absent, offline, rate-limited,

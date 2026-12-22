@@ -21,7 +21,7 @@ skill; the banner IS its status line); a standard run prints
 `ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
 `ultra-task`/`ultratask` or `ultra-goal`/`ultragoal` token. Only the explicit
 tokens cross a command boundary — a bare token owned by an earlier chained
-command (e.g. `caveman ultra` preceding this command) NEVER triggers this run.
+command (e.g. `caveman ultra` preceding this command) never triggers this run.
 No tier suffixes: the tier is fixed at model=auto, effort=xhigh (`auto` =
 session model or opus, whichever is higher — escalate, never downgrade). On a
 match, strip the matched token and apply the taskmaster `ultra` skill

@@ -50,7 +50,7 @@ of:
 **Offer numerals vs claim metrics — a numeral is not automatically specificity.** A numeral
 counts only when it is part of the OFFER: something the design decides ($19/mo, 4% fee, 3
 steps, 5 seats). A **claim / aggregate metric** — GMV, user/customer/creator counts, ratings,
-"used by N teams", payout times — is a fact about the world the build CANNOT know, so it MUST
+"used by N teams", payout times — is a fact about the world the build cannot know, so it must
 ship as a `{{metric:*}}` slot, **never as an invented literal.** A fabricated claim numeral
 does not satisfy the rule — it fails it exactly like generic prose, the numeral only hides the
 fabrication. Ship `{{metric:gmv}}`, not `$48M`; `{{metric:active_users}}`, not `12,400`.

@@ -110,7 +110,7 @@ while IFS='|' read -r name len budgets jargon cap; do
 done <<'EOF'
 newcomer|lite|answer 10, report 18|explain in plain words, at first use, any plugin or project term a newcomer would not know|≤ 5
 expert|full|answer 6, report 12|jargon allowed|≤ 8
-on-call|ultra|answer 3, report 6|plain words only: no abbreviations, arrows or internal terms; this replaces ultra's word layer|≤ 3
+on-call|ultra|answer 3, report 6|plain words only: no abbreviations, arrows or internal terms|≤ 3
 EOF
 
 rm -f "$CLAUDE_CONFIG_DIR/terse-mode"

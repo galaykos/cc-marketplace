@@ -7,8 +7,8 @@ wants theatre — the dial is where you start, not where you must land).
 
 ## Classify the brief
 
-The `/craft-layer:craft` command (or the creative-director agent's first move) picks ONE
-archetype from the product description and audience:
+The `/craft-layer:craft` command picks ONE archetype from the product description and
+audience, before it dispatches the creative-director agent:
 
 - **creative/portfolio** — a studio, designer, agency, or showcase whose product IS the
   craft. Distinctiveness is the deliverable.

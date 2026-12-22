@@ -5,10 +5,10 @@ description: Use before the first edit of ad-hoc coding work typed straight into
 
 ## The window this covers
 
-Skills reach work in exactly two ways today. A taskmaster card names its skills in `<skill>` stamps,
-primed at dispatch. The skill-router nudges after a file is edited. Neither covers the
-common case: a coding request typed straight into a session, where the first line is
-written before anything says what the house rules are.
+A taskmaster card names its skills in `<skill>` stamps, primed at dispatch. With skill-router
+installed, its hooks name the repo's stack skills at session start and again after a file is
+edited. Neither covers the house rules for a coding request typed straight into a session,
+where the first line is written before anything says what they are.
 
 This skill owns that window and nothing else. It does not clarify requirements (grill
 owns that), write a spec or cards (taskmaster), or execute a list (task-runner).

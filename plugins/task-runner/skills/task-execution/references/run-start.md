@@ -12,7 +12,10 @@ the tool call in the same message. Inside a live run a turn ends through a TOOL,
 through prose: need a decision → ask it with `AskUserQuestion` (which is not a stop; headless, park the task `needs-user`);
 blocked → park the task with a reason. Prose that announces the next task and then
 ends the turn ("starting card 01 now") binds nothing — the run reads live, is dead,
-and the user waits on a turn that already ended.
+and the user waits on a turn that already ended. The one exception is waiting on workers:
+in an interactive session they run in the background, so when nothing else can move until
+one reports, say in a line what you wait for and end the turn. Its completion notification
+starts the next one, and candor's completion clause allows that stop.
 
 ## Registration
 

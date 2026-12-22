@@ -5,9 +5,8 @@ description: Use when spawning subagents, delegating via Task/Agent, writing an 
 
 # Delegation Contracts
 
-The orchestrator's context window is the scarcest resource in a
-multi-agent run. Every dispatch spends it on a prompt; every return
-spends it on a report. Both are contracts — write them like APIs.
+A subagent knows only what its prompt says, and you know only what its
+report says. Both are contracts — write them like APIs.
 
 ## Prompt contract
 
@@ -133,8 +132,9 @@ The failure mode is silent: two writers touch one file, the second write clobber
 
 ## Skill priming (authoring-time)
 
-A delegated implementer writes stack code in a fresh context: no inherited skill
-auto-loading, no `Skill` tool, and a project-CWD glob misses an installed skill (CWD is the
+A delegated implementer writes stack code in a fresh context: none of the skills you
+loaded, no `Skill` tool in a marketplace worker (a general-purpose delegate has one,
+but is not told which skill applies), and a project-CWD glob misses an installed skill (CWD is the
 user's project; skills live under `~/.claude/plugins/…`). A marketplace agent can still
 self-locate one as a fallback, by the plugin-root rule in its own body (canonical wording:
 `.claude/skills/authoring-agents/SKILL.md` in the marketplace repository, "Reaching a skill

@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.4.6; earlier versions have no entries rather than invented ones.
 
+## 0.6.1 — 2026-12-22
+
+- **A small map refresh waits for your task.** With 1–5 files changed since the map was built, the session-start hint told Claude to refresh it before other work, on resume and after compaction too. It now asks for the refresh once your task is done. Standing: gate for the text (`inject-hook.test.sh`); the order is recorded.
+- Plain wording instead of capitals and repeated rules. Standing: recorded.
+
 ## 0.6.0 — 2026-12-19
 
 - **`decisions.md` records the picked shape, its reason and its kill-trigger.** The approaches plugin's marker has carried `shape`, `why` and `kill_trigger` since its `mark-deliberated.sh` took those flags, but the indexer still read the marker as task, by and at only and wrote `_not in marker — fill in_` in all three slots. It now copies each field the marker holds, and writes the placeholder only for one it lacks. `/brain index <area>` with a name the map does not list returns `no such area` and the known names instead of creating an area, which only `--full` does; `/brain index decisions` is the exception and builds the ledger even before the map has its line; the command dispatches the indexer as `brain:indexer` and passes `all` on as `--full`. Standing: recorded — no script reads what the indexer writes.

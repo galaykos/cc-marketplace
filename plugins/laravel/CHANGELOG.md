@@ -2,6 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.10.3; earlier versions have no entries rather than invented ones.
 
+## 0.11.5 — 2026-12-22
+
+- **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.
+- **A worker rejects a finding that is wrong.** It checks each finding against the code, fixes the ones that hold and returns the others with the line that shows why; before, it was told the review's judgment stands. Standing: recorded.
+- The version map reads the installed major and older ones; it pointed at newer majors. Standing: recorded.
+- Current Opus and Fable sessions may compress the skills' procedure steps; before, only a Fable session could. Standing: recorded.
+
 ## 0.11.4 — 2026-12-19
 
 - **backend-engineer reads `inertia-best-practices` on an Inertia app.** It owns the Inertia page contract, but its rubric named only the Laravel and SQL skills, so props, shared data and redirects were written from memory. With `inertiajs/inertia-laravel` in `composer.lock` it now names this plugin's Inertia skill for that contract. Standing: recorded.

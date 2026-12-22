@@ -30,8 +30,9 @@ Scaffold a new plugin from $ARGUMENTS. Steps:
    ```
 
    Then create the chosen artifact dirs (`skills/`, `agents/`, `commands/`,
-   `hooks/`) and scaffold their contents with the sibling project skills (/new-skill, /new-agent,
-   /new-hook) or by hand.
+   `hooks/`) and scaffold their contents by hand, or by following the sibling
+   `.claude/skills/new-skill/SKILL.md` (or `new-agent`, `new-command`, `new-hook`);
+   only the user can start those by name.
 4. Register the plugin — mandatory when `.claude-plugin/marketplace.json`
    exists at the repo root; this marketplace's validator fails on any
    plugin directory not listed there. Append to the plugins array in the

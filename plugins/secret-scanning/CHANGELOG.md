@@ -3,6 +3,11 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.21.2 — 2026-12-22
+
+- **The prompt check is faster on a long draft with unclosed key blocks.** A 100 KB draft of them takes 19 ms instead of 34 ms; what is masked is unchanged. Standing: gate for the 50 ms limit (`tests/redact.test.ts`).
+- Plain wording instead of capitals and repeated rules. Standing: recorded.
+
 ## 0.21.1 — 2026-12-20
 
 - The plugin description and the `CC_SECRET_SCAN` option say what the guards really do: a shell heredoc or `echo` into a file is refused, other shell writes are not read before they land, and a prompt holding a secret raises a question instead of being masked silently. No behaviour changed. Standing: recorded.

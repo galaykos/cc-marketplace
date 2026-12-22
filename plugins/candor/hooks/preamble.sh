@@ -160,7 +160,7 @@ MARKER_TTL_MIN=1440
       | web-dev:frontend-reviewer) exit 0 ;;
     esac
     ctx="$aid"
-    extra=' A subagent with no browser tool proves what its own tools reach and names the browser check as untested for its caller.'
+    extra=' A subagent with no browser tool proves what its own tools reach and names the browser check as untested for its caller. On one part of a larger run, test your own change and leave the full suite to your caller.'
   else
   extra=''
   prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null) || exit 0
@@ -185,7 +185,7 @@ MARKER_TTL_MIN=1440
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-preamble-*' -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
   mkdir "${TMPDIR:-/tmp}/cc-preamble-$key" 2>/dev/null || exit 0
 
-  jq -cn --arg m 'candor: five moves before the first edit, this session. (1) Make the smallest change that satisfies the ask; anything more needs a trigger named in place — the user asked, a stated criterion, an observed defect — or is left out; an unasked feature or file admitted afterwards is not a trigger. Add no code comment unless it states what the code cannot; a CLAUDE.md house style wins. (2) Prove it through the surface the user will use — the browser, the live endpoint, the real host — never only a double you wrote: it encodes your guess and cannot disagree with you. If the user said they will test it themselves, name what is untested and stop. (3) A green run that predates your last edit, or ran under your own background load, is not evidence; run it again. (4) Before stating a limitation (a tool missing, a host unreachable), run the command that checks it. (5) The final message names what is untested, what you cut, and what the user must configure.'"$extra" \
+  jq -cn --arg m 'candor: five moves before the first edit, this session. (1) Make the smallest change that satisfies the ask; anything more needs a trigger named in place — the user asked, a stated criterion, an observed defect — or is listed, not done; an unasked feature or file admitted afterwards is not a trigger. Add no code comment unless it states what the code cannot; a CLAUDE.md house style wins. (2) Prove it through the surface the user will use — the browser, the live endpoint, the real host — never only a double you wrote: it encodes your guess and cannot disagree with you. If the user said they will test it themselves, name what is untested and stop. (3) After the last edit, test the change and the full suite once; a run before it or under your own load is no evidence. (4) Before stating a limitation (a missing tool or host), run the command that checks it. (5) The final message names what is untested, what you cut, and what the user must configure.'"$extra" \
     --arg e "$event" '{hookSpecificOutput:{hookEventName:$e,additionalContext:$m}}' 2>/dev/null
 } 2>/dev/null
 exit 0

@@ -114,7 +114,7 @@ the loading state the charter promised must be seen, not inferred from the code)
    - **A suggestion** (`program.sh suggestion add --from <id>`), never a fix here:
      everything lower; anything that also shows on the base branch; a miss against the
      list below on a screen the milestone did not touch.
-   - Send ALL the fixes as ONE dispatch (`<n>-followup.md` to a live worker, `<n>-fix.md`
+   - Send all the fixes as one dispatch (`<n>-followup.md` to a live worker, `<n>-fix.md`
      to a fresh one), then walk again. The second walk is a regression pass over the same
      lines: a new observation below the bar is a suggestion, not another cycle.
    - A milestone buys three fix dispatches, counted across review and acceptance — every

@@ -33,7 +33,7 @@ Direction-bearing motion follows the reading direction — flip it when `dir="rt
 Drive these from the resolved direction (`getComputedStyle(el).direction`) or logical
 properties, so one codebase serves both — never hard-code LTR pixel signs.
 
-## Keep these as LTR-islands (do NOT mirror)
+## Keep these as LTR-islands (do not mirror)
 
 Some content is LTR by convention even inside an RTL page — wrap each in `dir="ltr"`:
 
@@ -55,5 +55,5 @@ DIRECTION, not whether the effect runs.
 1. Is the target (or a locale it serves) RTL / BiDi? If not, ignore this file.
 2. For each animated element: does it carry reading direction (scroll, marquee, entrance,
    parallax)? → mirror it. Is it data / numeric / code? → LTR-island (`dir="ltr"`).
-3. Verify against a different RTL brief: effects flow right-to-left AND every chart and
+3. Check the built page in RTL once: effects flow right-to-left and every chart and
    number still reads left-to-right.

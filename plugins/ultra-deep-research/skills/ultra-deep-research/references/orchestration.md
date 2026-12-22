@@ -17,7 +17,7 @@ Runs anywhere, no opt-in. One round of shards, one refutation pass.
 4. **Corroborate** — mark every load-bearing claim `confirmed` only if ≥2 independent
    Tier-1/2 sources support it and they do not trace to one origin.
 5. **Refute** — spawn `verifier` agents (`subagent_type: ultra-deep-research:verifier`, parallel) over the load-bearing claims. Drop
-   or downgrade whatever a refuter breaks.
+   or downgrade what a refuter breaks, once its `REASON` holds against the quote (SKILL step 4).
 6. **Synthesize** the report and write the file.
 
 ### researcher return shape (bound by `agents/researcher.md`; shown for the merge step)

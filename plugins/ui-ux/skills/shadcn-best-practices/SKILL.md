@@ -190,7 +190,7 @@ are NOT stated above and live here:
 
 shadcn ships its own MCP server — `npx shadcn@latest mcp init --client claude` wires it into this
 project. When its tools are connected, read a component's actual
-props/variants/dependencies from them BEFORE writing usage code: a component API
+props/variants/dependencies from them before writing usage code: a component API
 written from recall is the failure that server exists to stop. Without it, the fallback
 is the current docs at https://ui.shadcn.com — CLI flags, registry structure and props
 change between releases, and memory does not.

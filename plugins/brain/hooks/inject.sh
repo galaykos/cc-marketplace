@@ -138,7 +138,7 @@ cc_run_get() { sed -n "s/^$1=//p"; }
           if [ -n "$built_current" ]; then
             :
           elif [ -n "$count" ] && [ "$drift" -le 5 ] && [ -z "$scoped" ]; then
-            hint="⚠ brain map is behind HEAD (built $built$count) — Claude: run the incremental /brain index refresh now, before other work; no need to ask."
+            hint="⚠ brain map is behind HEAD (built $built$count) — Claude: run the incremental /brain index refresh once the user's task is done; no need to ask."
           else
             hint="⚠ brain map is behind HEAD (built $built$count) — offer /brain index to refresh."
           fi

@@ -112,7 +112,7 @@ two compatible:
 
 ## What does NOT change
 
-- Red-team and coverage still run **ALWAYS** — Lever 2 sets their N, not whether
+- Red-team and coverage always run — Lever 2 sets their N, not whether
   they happen. An ultra run never ships without them.
 - The resolved tier still lands on both the inline `Agent` path and the `Workflow`
   `agent()` path — for the reasoning roles (inline `effort` only where the Agent tool lists it).
@@ -131,7 +131,9 @@ no lint can read: that a card is self-contained for a fresh session.
   execute it. Read it, check its `<facts>` against the code with Read, Grep and Glob, and list
   every question you would have to ask before starting, one line each:
   `<card element> — <missing or contradicted fact> — <question>`. No question: answer `ready`."
-- Each question is a card defect. Answer it from the spec and write the answer into the card
+- Check each question against the card and the code first. One the card already
+  answers, or that misreads the code, changes nothing: list it with the reason. One that holds is
+  a card defect: answer it from the spec and write the answer into the card
   (a `<file>`, `<current>`, `<interface>`, `<convention>` or `<criterion>`), then re-run the
   four card lints on that card. A question the spec cannot answer goes back to grill as an
   UNKNOWN row; under Goal it becomes ASSUMED and a goal-ledger line.

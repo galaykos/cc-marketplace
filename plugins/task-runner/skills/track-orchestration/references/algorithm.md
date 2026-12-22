@@ -1,5 +1,8 @@
 # Track orchestration algorithm
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 The step-by-step the `track-orchestration` orchestrator runs. All git commands are pinned with `-C`; no command relies on an
 inherited cwd.
 
@@ -60,9 +63,11 @@ Repeat until no eligible milestone remains:
    agent, Agent-tool subagents included). A workflow agent restarts up to five times, then
    comes back `null`; a subagent is aborted and its stall reported. A track that keeps working
    holds its wave until it returns or the user stops it. No `Workflow`
-   tool: send the wave as Agent calls in ONE message, none with `run_in_background`,
+   tool: send the wave as Agent calls in ONE message,
    `subagent_type: task-runner:task-executor`, `model:` as a parameter and `effort:` only when
-   the Agent tool lists it; the turn resumes once all return, so the wave stays fork-join.
+   the Agent tool lists it. In an interactive session they start in the background and each
+   reports in its own completion notification; the wave stays fork-join because you merge
+   nothing and start no serial milestone until the last track of the wave has reported.
    **Tier is a PARAMETER of this call, not prose in the prompt:** under a marker pass
    `model:` (and `effort:`, valid on this `Workflow` path) as `agent()` options, using the
    tier RESOLVED per task-execution's `references/boost-execution.md` — never the literal `auto`, which is
@@ -92,8 +97,8 @@ The prompt to each track-worker contains, in order:
    `${CLAUDE_PLUGIN_ROOT}/skills/delegation-contracts/references/discipline-preamble.md`
    and paste it).
 2. The worktree **absolute path**, and: *"Your cwd resets between bash calls. Pin every
-   command to this worktree with `git -C <abs>` or absolute paths. Do NOT touch any path
-   outside it. Do NOT write `00-INDEX.md` (you do not have it)."*
+   command to this worktree with `git -C <abs>` or absolute paths. Do not touch any path
+   outside it. Do not write `00-INDEX.md` (you do not have it)."*
 3. The milestone's card **text** inline, in dependency order.
 4. For every skill named in the cards' `<skill>` elements, the orchestrator resolves its
    installed `SKILL.md` and injects a `Read <abs-path>` line HERE (delegation-contracts
@@ -159,7 +164,7 @@ The prompt to each track-worker contains, in order:
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"` from the repo root (task-execution `references/run-close.md` § The close
    says what each exit means and which lines the report copies). Exit 0 → delete merged track branches, `git worktree remove` their (clean)
    worktrees, `track-ports.sh release --id <slug>` each, drop the lock, hand off to `git-workflow:finish` on the run branch.
-4. **Red** → do NOT rollback. Preserve the run branch, all track branches, and their
+4. **Red** → do not roll back. Preserve the run branch, all track branches, and their
    worktrees; report the failure and point the user at the retained branches for bisection.
 
 ## Partial failure, no report, cleanup

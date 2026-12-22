@@ -41,7 +41,7 @@ Work-done reports use one skeleton, same order every time, empty parts skipped:
    purpose: a reader of a long run looks for what is waiting on them before anything else.
 3. **Artifacts** — table or tree. Path plus one phrase. No sentences.
 4. **Findings** — max 5, ranked by cost of not knowing, one line each, in the form
-   `path:line — problem → impact`. Drop the `:line` (keep the path) when the turn
+   `path:line — problem — impact`. Drop the `:line` (keep the path) when the turn
    itself deleted, renamed or shortened that file: this plugin's own Stop gate cannot
    see intent and blocks a citation that no longer resolves, so a line number for a
    line that is gone fails the turn rather than informing it. Overflow goes to a file outside the source tree
@@ -72,25 +72,18 @@ Format law: 3+ items sharing 2+ attributes → table; sharing 1 → list; never 
 sentences in a row. Bold at most once per block. No emoji — except a protocol banner another artifact mandates byte-for-byte (taskmaster prints one, parity-gated by `validate.sh`); a terse level shortens prose, it does not rewrite another plugin's contract. Sentences hidden in table
 cells are prose that dodged the count — the budget applies to them too.
 
-Word level, applied after shape: drop articles and filler at **full**; add
-abbreviation of common prose nouns (DB, auth, config, req/res, fn, impl) and
-causal arrows (X → Y) at **ultra**. Never abbreviate a symbol, function, API name,
-or error string. **lite** keeps full sentences and only drops filler. The
-`wenyan-lite` / `wenyan-full` / `wenyan-ultra` levels swap this paragraph for a
-classical-Chinese register at the same budgets — `references/wenyan.md`.
-
-**Surface exception, word level only.** Where the host prompt bans telegraphese
-(the Claude Code desktop app bans "fragments, abbreviations, arrow chains like
-`A → B → fails`, or jargon"), hold **lite** word rules at every level. Budgets
-and shape are unchanged: cut by deleting content, never by abbreviating it.
+Write whole sentences in ordinary words at every level: keep the articles, spell words
+out, and write "because" or "so" where an arrow is tempting. A reply gets shorter by
+saying fewer things, and a sentence with its grammar removed takes longer to read than it
+saves. The `wenyan-lite` / `wenyan-full` / `wenyan-ultra` levels swap this paragraph for
+a classical-Chinese register at the same budgets — `references/wenyan.md`.
 <!-- terse-contract:end -->
 
 ## Reader names
 
 `/candor:level newcomer`, `expert` or `on-call` says who is reading instead of naming a length.
 Each takes one length level's budgets and report shape unchanged and adds a word rule and a cap
-on lists and findings. The word rule replaces that level's word layer: where they disagree, the
-reader's rule wins. It is one dial: a reader name replaces a length level, it never stacks on
+on lists and findings. It is one dial: a reader name replaces a length level, it never stacks on
 one. The hooks inject a row of this table as one line, `Reader <name>: <word rule>. Lists and
 findings <cap> (…)` — edit the wording here. The Length column documents the mapping; the hooks
 and scripts hold it in code.
@@ -100,7 +93,7 @@ and scripts hold it in code.
 | --- | --- | --- | --- |
 | newcomer | lite | explain in plain words, at first use, any plugin or project term a newcomer would not know (for example gate, card, lane, boost) | ≤ 5 |
 | expert | full | jargon allowed | ≤ 8 |
-| on-call | ultra | plain words only: no abbreviations, arrows or internal terms; this replaces ultra's word layer | ≤ 3 |
+| on-call | ultra | plain words only: no abbreviations, arrows or internal terms | ≤ 3 |
 <!-- terse-readers:end -->
 
 No cap when findings are the deliverable: an invoked review or audit returns every finding.
@@ -122,12 +115,9 @@ the fact by `/candor:check`, which is report-only.
 
 ## Exceptions
 
-Suspend the word level, keep the shape level, when: a security or destructive-action
-warning is being given; the user must follow multi-step instructions by hand where
-fragment order risks misreading; compression itself creates ambiguity; the user asks
-to clarify, repeats a question, or explicitly asks for detail or a walkthrough.
-
-Clarity needs grammar. It does not need twelve extra lines — the budget still holds.
+Leave the `wenyan` register, keep the shape, when: a security or destructive-action warning
+is being given; the user must follow several steps by hand; the register itself creates
+ambiguity; the user asks to clarify, repeats a question, or asks for detail or a walkthrough.
 
 ## Example
 
@@ -146,9 +136,9 @@ GOOD
 4 SCHEMA.md written, 1,320 lines, parsed from 252 migrations.
 | file | lines |  (table)
 Findings:
-- 2023_07_27_112930 up() drops affiliate_payout_rules.payout+.type → amount derived at read
-- LeadExtraInfo → table thank_you_page_answers (model carries a todo comment)
-- payout_records.sum, cpl_payout, ftd_amount are integer → fractional payout impossible. Intended?
+- Migration 2023_07_27_112930 drops affiliate_payout_rules.payout and .type, so the amount is derived when it is read.
+- The LeadExtraInfo model uses the table thank_you_page_answers, and only a todo comment says so.
+- payout_records.sum, cpl_payout and ftd_amount are integers, so a fractional payout cannot be stored. Is that intended?
 ```
 
 ## Anti-pattern: quiet loss

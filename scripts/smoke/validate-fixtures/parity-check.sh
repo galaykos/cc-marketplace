@@ -88,9 +88,9 @@ mkagent() {  # mkagent <path> <name> [extra frontmatter lines]
 }
 mkagent "$RFA" _parity_rf
 mkagent "$RFX" _parity_rf_exempt 'floor: none' "floor-reason: $RFX_REASON"
-# No effort: and a 610-char description: one structural FAIL, one linter FAIL, which
+# An unknown effort: level and a 610-char description: one structural FAIL, one linter FAIL, which
 # validate.sh must print in that order (card 10b parks linter lines for its later loop).
-printf -- '---\nname: _parity_fm\ndescription: Spawned by the parity harness %s\nmodel: inherit\n---\n\nscratch\n' \
+printf -- '---\nname: _parity_fm\ndescription: Spawned by the parity harness %s\nmodel: inherit\neffort: ultra\n---\n\nscratch\n' \
   "$(printf 'x%.0s' $(seq 1 580))" > "$MIRROR/$FMA"
 chmod -x "$MIRROR/$HK"
 mkdir -p "$MIRROR/$STRAY/.claude/scratch" && : > "$MIRROR/$STRAY/.claude/scratch/marker"
@@ -165,7 +165,7 @@ elif printf '%s\n' "$out" | grep -qF 'FAIL: skill-router route-prompt.sh matches
 else
   echo "FAIL: e2e route-prompt fifth-grep FAIL did not reach the build"; rc=1
 fi
-fm_s=$(printf '%s\n' "$out" | grep -nxF "FAIL: $FMA: frontmatter missing effort: (agents default to xhigh)" | cut -d: -f1)
+fm_s=$(printf '%s\n' "$out" | grep -nxF "FAIL: $FMA: effort: is not one of low|medium|high|xhigh|max (leave it out to follow the session)" | cut -d: -f1)
 fm_l=$(printf '%s\n' "$out" | grep -nxE "FAIL: $FMA: description [0-9]+ chars \(max 500\)" | cut -d: -f1)
 if [ -n "$fm_s" ] && [ -n "$fm_l" ] && [ "$fm_l" -gt "$fm_s" ]; then
   echo "PASS: e2e frontmatter structural and linter FAILs reach the build, structural first"

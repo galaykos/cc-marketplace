@@ -1,18 +1,19 @@
 # Dispatch prompts — the brief, the worker, the reviewer, the browser tester
 
-The orchestrator's prompt is the only thing a delegate ever sees. When `task-runner`
-is installed, `cat` its `delegation-contracts/references/discipline-preamble.md` (the
+A delegate sees your prompt, its own agent file and (Explore and Plan aside) the project's
+CLAUDE.md, never this conversation. When `task-runner` is installed, `cat` its
+`delegation-contracts/references/discipline-preamble.md` (the
 `references/` beside `skill-path.sh task-runner delegation-contracts`'s result) into the
 prompt — never retype it; a retyped preamble drifts clause by clause. When none resolves,
 `dispatch check` says the canonical file was not found and counts numbered clauses instead:
-write nine or more (scope lock, the exact verify, halt after three failed fixes, the full
-suite, report a mis-specified card rather than reinterpret it, match the file's idiom, name
+write nine or more (scope lock, the exact verify, halt after three failed fixes, the tests
+for the change with the full suite left to the orchestrator, report a mis-specified card rather than reinterpret it, match the file's idiom, name
 what no test covers, the smallest change, a data-only return). Write each prompt to
 `milestones/<id>/dispatch/<n>.md` and run
 `program.sh dispatch check <file>` before spawning: it refuses a worker prompt in which any
 line of any preamble clause is missing or reworded (whitespace folded, so a reflow passes),
 or that lacks `TOUCH ONLY`, `VERIFY`, or a `…/SKILL.md` path that exists. A reader or
-reviewer carries NO preamble — it is worker discipline (implement, verify, full suite) and
+reviewer carries NO preamble — it is worker discipline (implement, verify, test the change) and
 contradicts a seat that writes nothing; its gate is the read-only line, `RETURN`, `MODEL:`
 and a skill path (§ Reviewer). Exit 0 records the file's
 checksum and kind in `dispatch/.gated`; `accept` counts only gated, unchanged files, so a
@@ -185,7 +186,7 @@ teeth lens.
 
 ```
 <the discipline preamble, cat-ed in verbatim, or the nine-clause fallback — top of this reference>
-You are implementing ONE card in <abs project root>. Cwd resets between commands: use
+You are implementing one card in <abs project root>. Cwd resets between commands: use
 absolute paths or `git -C`.
 CARD: <title>. DONE WHEN: <criteria copied from the brief>. A DONE WHEN line only a
 browser can show is proven by the orchestrator's acceptance walk: list it as untested.
@@ -213,8 +214,8 @@ parked items. No narrative. Your final message is data for the orchestrator.
 ## Direction (a read-only creative or technical direction, BEFORE a build)
 
 ```
-You are the <creative director | architect> for <surface> in <abs root>. You WRITE NO
-FILES; you return a document the orchestrator saves as milestones/<id>/direction.md.
+You are the <creative director | architect> for <surface> in <abs root>.
+You write no file; you return a document the orchestrator saves as milestones/<id>/direction.md.
 READ FIRST: <skill abs paths — craft-layer creative-direction, section-decisions,
 motion-tiers, … or the stack's design skills>; the project's tokens/files: <abs paths>.
 RAW BRIEF (the user's words win): "<…>". Ambition: <…>. Dependencies allowed: <list>.

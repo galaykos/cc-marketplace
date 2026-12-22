@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.4; earlier versions have no entries rather than invented ones.
 
+## 0.13.2 — 2026-12-22
+
+- `/api-design:review` findings carry a severity and a CONFIRMED or PLAUSIBLE label. Standing: agent-graded.
+
 ## 0.13.1 — 2026-12-19
 
 - Text typed after the Create PR button is judged as your prompt; the reminder read only the app's steps in front of it. Standing: recorded for this plugin — `scripts/smoke/hook-guard-tests.sh` runs the case through taskmaster's and approaches' reminders, rendered from the same template.

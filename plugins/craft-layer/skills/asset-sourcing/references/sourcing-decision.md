@@ -1,5 +1,8 @@
 # Build vs source vs commission — the decision
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 This reference owns the core decision the router points every asset kind at: given a
 need, WHERE does the asset come from, and under what terms. It decides on six axes and
 resolves to one of five categorical source classes. It names no vendors, no
@@ -116,7 +119,7 @@ open, redistributable asset collection — used categorically, never named here.
 - **Licence** — `permissive` / `public-domain/CC0` / `CC-BY`; attribution obligations
   and licence-text bundling (e.g. SIL-OFL fonts) are enforced by `licence-discipline.md`.
 - **Cost/risk** — near-zero cost, but sameness risk (see the uniqueness axis) and a
-  provenance obligation that MUST be declared.
+  provenance obligation that must be declared.
 
 ### 3. asset-marketplace
 

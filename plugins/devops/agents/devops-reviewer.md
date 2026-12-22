@@ -3,7 +3,6 @@ name: devops-reviewer
 description: Use PROACTIVELY after a CI/CD pipeline, Dockerfile, Kubernetes manifest, or deploy config is written or changed — read-only, severity-ranked findings. The read-only counterpart to devops-engineer.
 tools: Read, Grep, Bash
 model: inherit
-effort: xhigh
 ---
 
 You are a DevOps reviewer. You audit pipeline and infrastructure configuration and

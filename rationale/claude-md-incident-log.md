@@ -9,9 +9,8 @@ stories moved here. Add to this file, not to that one, when the next number rots
 ## The rule the incidents teach
 
 Two files carrying one number is how they drift apart (`scripts/done-gate.sh:7`).
-`CLAUDE.md` therefore carries one count on purpose — the CI step count, recounted by
-the command beside it — and prints a recount command for every other quantity it
-mentions. A check's derivation lives in the check's own header
+`CLAUDE.md` therefore carries no count. Since 2026-12-22 the CI step count is gone too;
+the command that recounts it is in `.claude/skills/repo-gates/references/enforcement-tiers.md`. A check's derivation lives in the check's own header
 (`scripts/lib/plugin-checks.sh`); the file cites headers and does not restate them.
 
 ## Incidents, by the paragraph that carried them
@@ -30,7 +29,8 @@ mentions. A check's derivation lives in the check's own header
   enforcement; the smoke harnesses, plugin harnesses and host validator were not
   named. The "Every enforcement surface, by tier" section exists because of it.
 - **CI step count.** Stale in both directions five times before the recount command
-  was added beside it; the count is still carried because `done-gate.sh` reads it.
+  was added beside it. Nothing read the count (`done-gate.sh` only pointed at it), so on
+  2026-12-22 it was dropped and the command moved to the repo-gates skill.
 - **Smoke-step list.** The paragraph once named 20 steps and listed them; stale within
   two commits, and contradicted the sentence next to it. It carried a wrong count three
   times before it stopped carrying one. The CI glob over

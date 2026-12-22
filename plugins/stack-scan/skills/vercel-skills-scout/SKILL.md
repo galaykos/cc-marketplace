@@ -44,7 +44,7 @@ never run package managers, and a query is earned only by cited evidence
 | package.json dep vite (devDependencies counts) | `vite` | <!-- removed-ok --> <!-- registry search query, not a marketplace plugin name -->
 | DB engine in .env DSN or docker image | that engine's name |
 
-**Stacks this marketplace does not cover** — check these BEFORE the vite row,
+**Stacks this marketplace does not cover** — check these before the vite row,
 because a meta-framework that builds on vite will otherwise match `vite` and
 return Vite skills for a SvelteKit question. That is the failure mode the
 zero-signals branch below cannot rescue: the repo HAS signals, they are just the

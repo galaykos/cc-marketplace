@@ -1,7 +1,7 @@
 # Accent system — the three-role accent split
 
 This reference owns the DERIVATION of the accent split: how the single accent role divides
-into a display/fill accent and a distinct text/mark accent, and what contrast STEP has to
+into a display accent, a fill accent and a text/mark accent, and what contrast STEP has to
 sit between them and against each surface. It is the single home of the accent split.
 It emits no colour value — no hex, no functional-colour scalar, no named colour used as a
 value. Every entry below is a ROLE, a RELATIONSHIP, or a required RATIO, never a number and
@@ -14,7 +14,7 @@ gate — this file only derives.
 A single accent that reads well as a big hero mark does not automatically read well as
 small text or a thin icon on the same ground. The strength that makes a display accent sing
 at large size is the strength that fails it at small size against its surface. So the accent
-role divides into two:
+role divides into three:
 
 - **display accent** — the expressive role for large, low-density moments: a hero, a
   display heading, a large mark. It carries no small text, so it can run at full strength;
@@ -49,7 +49,7 @@ colliding with the reserved status palette.**
 Status (`status-and-chart-palette.md`) is a FIXED four-role semantic ladder that most
 products inherit rather than choose, and on a data-dense surface it is the loudest thing on
 screen. The accent is FREE. So the free thing is constrained by the fixed one, never the
-reverse — which is why status is reserved BEFORE the accent hue settles, not after.
+reverse — which is why status is reserved before the accent hue settles, not after.
 
 Four filters on the hue, applied before any step derivation:
 
@@ -72,7 +72,7 @@ status, can afford saturation. Decide which of those the brief is before picking
 
 ## The required contrast rules
 
-These ratios are REQUIRED rules the pairing must satisfy. They are the shared WCAG standard,
+These ratios are rules the pairing has to satisfy. They are the shared WCAG standard,
 cited here as the constraint the derivation serves, not owned or invented here:
 
 - **Small text in the accent** must clear `≥4.5:1` against the surface it sits on.
@@ -112,8 +112,10 @@ light ground the derivation reserves a DARKER step of the accent for the text/ma
   surface;
 - icons and thin marks take the same darker step (or darker still) so they clear `≥3:1`
   against their surface;
-- the bright display/fill accent is reserved for large type and fills, where it is not the
-  thing being read at small size.
+- a fill that carries light text takes a darker step too, so its label clears `≥4.5:1`
+  against the fill;
+- the bright display accent is reserved for large type and large marks, where it carries no
+  small text.
 
 The step between display and text/mark is therefore a DIRECTION (darker) and a MAGNITUDE
 (enough to cross the required ratio for each role), never a fixed tone.
@@ -136,13 +138,6 @@ The point across both grounds: the display accent and the text/mark accent are a
 separated by a deliberate contrast step sized to the required ratio for the role, with the
 step's DIRECTION set by the ground.
 
-## Ratio-is-a-rule, value-is-forbidden
-
-A contrast ratio (`≥4.5:1`, `≥3:1`) stays here — it is the whole point of the split. A
-colour value (a hex, a functional-colour scalar, a named colour used as a value) does not:
-that is the kill-trigger, and resolving the step to actual tones along the `design-tokens`
-ramps is `/ui-ux:theme`'s job.
-
 ## Verification lives elsewhere
 
 This file DERIVES the split; it does NOT check it. The ratios are checked by
@@ -157,11 +152,8 @@ there — owner and verifier stay split so neither drifts.
 
 ## What this file does not do
 
-- It does not emit a colour, a hex, a functional-colour scalar, or a named colour used as a
-  value — that is the kill-trigger; this file ships roles, relationships, and required
-  ratios only.
-- It does not NAME the accent tiers — `token-tiers.md` names display and text/mark as roles;
-  this file only derives the step between them.
+- It does not NAME the accent tiers — `token-tiers.md` names display, fill and text/mark as
+  roles; this file only derives the steps between them.
 - It does not add a checker or restate the audit's checklist — `scripts/contrast.mjs` and
   `craft-reviewer` own verification (above); this file points at them.
 - It does not own the universal WCAG ratios — they are a shared external standard; this file

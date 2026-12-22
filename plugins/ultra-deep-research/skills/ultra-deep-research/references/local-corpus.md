@@ -32,9 +32,8 @@ it produces a claim about the world that can be falsified without trusting the
 agent's self-report. A report with no manifest is a report whose coverage is
 whatever the reader assumes, and the assumption is always "all of it".
 
-**The harness caps PDF reads.** `Read` takes at most 20 pages per request and
-requires an explicit page range past 10 pages. A single naive `Read` on a long
-document silently returns a prefix. Page through deliberately, record every range
+**The harness caps PDF reads.** `Read` takes at most 20 pages per request, and
+without `pages` it returns only the first 10 pages of a longer document. Page through deliberately, record every range
 requested, and count the requests in the manifest — the count is the evidence that
 paging actually happened.
 

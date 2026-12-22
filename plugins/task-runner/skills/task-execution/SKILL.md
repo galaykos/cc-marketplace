@@ -38,7 +38,7 @@ apply `references/run-start.md` § Review mode: range is the default.
 Per task, loop — but with a hard ceiling:
 
 1. Implement the change the task describes. Inline, first Read every `<skill>` SKILL.md the card names.
-2. Run the task's verify command — the EXACT command, not a cheaper stand-in.
+2. Run the task's verify command — the exact command, not a cheaper stand-in.
 3. Pass → on a range run, flip. On a per-card run, run the negative-control gate before flipping (`references/negative-control.md`)
    with `--record-dir .cc-artifacts/task-runner/nc --card <cardId>` — the pass record lands
    mechanically, and the completion gate (candor's clause 4, when candor is installed)
@@ -49,7 +49,7 @@ Per task, loop — but with a hard ceiling:
    `debugging:debugger` if installed, its prompt saying "diagnosis only, edit nothing" (the agent
    holds Write and Edit), and attach its diagnosis to the evidence — three failures
    mean the DIAGNOSIS is wrong, not the fix, and a fourth attempt from this thread repeats the
-   same wrong premise with less context left. No new loop: the halt happens either way. Report
+   same wrong premise. No new loop: the halt happens either way. Report
    what was tried, the exact failing output, and the hypothesis. A fourth blind attempt is where
    corruption starts: deleted assertions, weakened criteria, hallucinated fixes.
 
@@ -86,7 +86,7 @@ The boosted form and its marker parsing: `references/boost-execution.md`.
 
 **Upgraded statement:** when `00-INDEX.md` carries a `## Upgraded statement` blockquote
 (the `> `-prefixed section task-cards writes), read it as binding context for every task
-— it sharpens the shared goal, NEVER a license to widen, drop, or reinterpret a card;
+— it sharpens the shared goal, never a license to widen, drop, or reinterpret a card;
 cards stay the sole scope authority, and halt-with-evidence applies as written. No such section → nothing extra to read.
 
 **Extreme Boost:** an `Ultra: true` / `Goal: true` marker in `00-INDEX.md` escalates
@@ -102,7 +102,8 @@ neither flag, the worker verifies via
 no negative control or reviewer pass. Close adds one code-redteam round (`RT-LENS: teeth-<head12>`)
 and runs the suite once, by receipt. The procedure is this skill's `references/range-verification.md`.
 
-Critical/high findings send the task back into the fix loop (read the reviewer's saved return, Glob `rv/return-<card>@*.md`, not the summary in context); each such round counts toward the SAME three-cycle ceiling as verify failures (under `--crew`, the crew loop
+Check each critical/high finding against the code (read the reviewer's saved return, Glob `rv/return-<card>@*.md`, not the summary in context).
+One that holds sends the task back into the fix loop; one that does not is rejected, with the reason in the report. Each such round counts toward the SAME three-cycle ceiling as verify failures (under `--crew`, the crew loop
 uses its own fresh budget) — so the reviewer pass cannot loop unboundedly. Medium/low findings go to the follow-up backlog, except `[duplication]`/`[convention]` mediums, fixed in the card (`references/reviewer-routing.md` § Card-contract inject); after a reviewer-driven fix,
 re-run the verify command before re-review. Accessibility findings and `/ui-ux:audit` deferrals are the exception: they
 close in the run, fixed or recorded (`references/reviewer-routing.md` § UI diffs).
@@ -200,7 +201,7 @@ The run is complete only when:
 2. One **whole-range review**, before the gates: `/code-review:review <start_sha>..HEAD` with `RV-RANGE: <HEAD12>` in its
    arguments (`start_sha` is in `active-run.json`; `references/run-close.md`). Per-card passes never substitute: they cannot
    see what changed across cards. A skip is a `review-skip.sh --card range-<HEAD12>` record and a `Skipped:` line.
-3. The project's FULL check suite passes at the end (local passes can compose into a global
+3. The project's full check suite passes at the end (local passes can compose into a global
    failure) AND the **behavioral-gate** actually runs the produced code (`scripts/behavioral-gate.sh
    --isolate --changed <run's files>` in background Bash, `timeout: 7200000`, never a hand-built checkout) — the repo suite may be a static linter that never runs new code.
    `/task-runner:run` runs neither drift check: `/git-workflow:finish` runs **code-architecture:drift-review** (diff vs. what was ASKED; no suite checks that); run `/api-design:drift` by hand.

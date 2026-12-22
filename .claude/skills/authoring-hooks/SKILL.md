@@ -43,9 +43,10 @@ executable file.
 
 ## Choosing the event
 
-- UserPromptSubmit — fires on every prompt the user submits. Use for
-  per-prompt context injection: reminders, routing nudges, short state
-  summaries.
+- UserPromptSubmit — fires on every prompt the user submits, and also when a
+  scheduled task fires, a background subagent reports back or another session
+  sends a message. Use for per-prompt context injection: reminders, routing
+  nudges, short state summaries.
 - SessionStart — fires once when a session begins. Use for one-time
   setup context: environment facts, project state, standing rules.
 - PreToolUse — fires before a matched tool call runs. Use to guard:
@@ -64,7 +65,7 @@ executable file.
   skill-router's surfaced-signal ledger).
 
 The host documents more events than this tree uses — recount the tree with
-`jq -r '.hooks|keys[]' plugins/*/hooks/hooks.json | sort -u` and the host in
+`jq -r '.hooks // {} | keys[]' plugins/*/hooks/hooks.json | sort -u` and the host in
 the hooks doc's event table (code.claude.com/docs/en/hooks). Reach for
 another only with its real payload in hand.
 
@@ -81,8 +82,7 @@ stays either way: each event maps to groups, each group to a "hooks" array.
 
 ## A real example
 
-The hook-bearing plugins in this repo — taskmaster and api-design
-among them — share this exact hooks.json shape:
+`plugins/api-design/hooks/hooks.json`, whole:
 
     {
       "hooks": {
@@ -103,11 +103,12 @@ among them — share this exact hooks.json shape:
 default: 5s for a jq-only classifier, 10s for git or find work, 15s
 where it shells out to the network, a package manager or node. A hook
 runs inside the user's turn, so the number is your claim about how long
-you may hold it. What a KILLED hook does is not gated and varies by
-event — decide it, and say so.
+you may hold it. On SessionEnd a larger number buys nothing: hooks share a
+1.5-second budget, and a plugin hook's `timeout` does not raise it. What a KILLED
+hook does is not gated and varies by event — decide it, and say so.
 
-Their scripts share a discipline worth copying — fail open, filter
-hard, print at most one short line:
+The hook scripts in this repo share a discipline worth copying — fail open,
+filter hard, print at most one short line:
 
     #!/bin/bash
     # Fail open: never block the prompt.
@@ -152,8 +153,8 @@ event and your script. Design for that:
 ## One-shot state
 
 A hook firing once per file or context remembers with a marker file.
-Four rules; ignoring the first three shipped three broken hooks here at
-once, and ignoring the fourth is why no test noticed. Rules 2 and 4 are
+Four rules; ignoring any of the first three can break the hook silently, and
+ignoring the fourth keeps a test from noticing. Rules 2 and 4 are
 **gates** — `pc_marker_key` and `pc_harness_payload` in
 `scripts/lib/plugin-checks.sh`, wired blocking in `validate.sh`. Rules 1
 and 3 are **agent-graded**: `pc_context_key` fails only a hook whose comments
@@ -202,7 +203,9 @@ is unacceptable.
   author's machine, breaks on every install.
 - Output flooding. Multi-line dumps on UserPromptSubmit bury the
   user's actual prompt under boilerplate, every single time.
-- Failing closed. A script that exits non-zero on an internal error
-  can block the very action the user asked for.
+- Failing closed. A script whose internal error ends in exit 2 blocks the very
+  action the user asked for. Any other non-zero exit is reported as a broken hook
+  and the action goes ahead, except on WorktreeCreate and WorktreeRemove or with
+  `onFailure: "block"`.
 - Invalid JSON. A trailing comma in hooks.json disables every hook in
   the plugin at once; run jq empty on it before committing.

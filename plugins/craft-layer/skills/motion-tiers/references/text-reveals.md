@@ -1,7 +1,7 @@
 # Text reveals — split reveal + phrase cross-fade patterns
 
 Read on demand from `kinetic-typography.md`. These are the two reveal
-patterns; the SKILL owns the decision (animate the focal element only) and the
+patterns; that file owns the decision (animate the focal element only) and the
 reduced-motion mandate.
 
 Mechanics and traps are NOT duplicated here — they are referenced:
@@ -20,8 +20,8 @@ Mechanics and traps are NOT duplicated here — they are referenced:
   from the 4.5.0 source; what a screen reader announces is unverified. The package reads
   `prefers-reduced-motion` nowhere, so both get the gate below. Standing: recorded.
 - Invisibility + screen-reader traps:
-  `gotchas.md` — gotcha A
-  (gradient-clip on split letters → invisible) and gotcha C (which element may
+  `gotchas.md` — gradient text
+  (gradient-clip on split letters → invisible) and split-text headings (which element may
   carry `aria-label`, and the screen-reader-only copy).
 
 ## Split reveal
@@ -34,10 +34,10 @@ per word for punch, per char only for a short accent (chars multiply DOM nodes).
   from an on-enter trigger (`toggleActions`) or a scrub — see `gsap.md`.
 - Revert the split on resize and on unmount so the DOM returns to the real
   markup; re-split after fonts load (`autoSplit`) so line breaks are correct.
-- Trap A (do NOT re-solve here, honour it): if the accent word uses
+- Gradient trap (honour it, do not re-solve it here): if the accent word uses
   `background-clip:text` + `color:transparent`, keep it as ONE element — split
   children inherit `transparent` and paint nothing. Detail in `gotchas.md`.
-- Trap C: split spans make assistive tech spell the word. `aria-label` plus
+- Screen-reader trap: split spans make assistive tech spell the word. `aria-label` plus
   `aria-hidden` pieces is valid only on a heading with plain text (SplitText's default
   `aria: "auto"`); on a plain `div`/`span`, or with a link or `<em>` inside, keep a
   screen-reader-only copy and split an `aria-hidden` wrapper (`aria: "hidden"`).

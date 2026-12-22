@@ -55,7 +55,7 @@ decided about each sentence, attributes carry the evidence. Standing of every ru
 </card>
 ```
 
-One `<skill>` per skill, `name="none"` when none; the executing session MUST Read each
+One `<skill>` per skill, `name="none"` when none; the executing session Reads each
 before implementing. Stamp a marketplace skill as `plugin:skill`: a bare name loses to a
 same-named project skill (Laravel Boost ships its own `laravel-best-practices`), so workers
 read that copy instead; `skills-stamp-lint.sh` warns (never blocks) when a project skill
@@ -102,7 +102,7 @@ at both levels, and each known-bug criterion lands on the card building that kin
   eager implementer argues past.
 - `<skill>`: stamp the stack skills relevant to each card from the stack-scan inventory
   taken at pipeline step 1 (read manifests when stack-scan is absent). delegation-contracts
-  § Skill priming injects a Read-by-path into the dispatch — a delegate cannot self-load.
+  § Skill priming injects a Read-by-path into the dispatch, since a worker whose `tools:` omits `Skill` cannot load one.
 - A card that CREATES a unit (module, class, service, boundary) also stamps
   `approaches:pattern-selection`, so the shape pick is deliberate and reviewable. Not on
   edit-in-place cards — it is a decision aid, not a checklist.

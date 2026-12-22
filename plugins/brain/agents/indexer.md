@@ -62,7 +62,7 @@ built: <short-hash> · <N> areas · <M> files
 
 `<short-hash>` = `git -C <root> rev-parse --short HEAD`, or `(no git)` if not a git worktree.
 `<N>` = area count, `decisions` included when its file exists; `<M>` = total distinct files across
-detail files (`decisions.md` lists none). This MUST fit the inject bound — one line per area
+detail files (`decisions.md` lists none). This has to fit the inject bound — one line per area
 with the ~8–12 cap plus the decisions line fits easily; if you ever exceed it, drop to bare
 names. Check it before returning: `wc -c < <root>/.cc-artifacts/brain/INDEX.md` must be ≤ 2048 and
 `wc -l` ≤ 30 — over-bound is a FAILURE to report, not a formatting choice, because the inject
@@ -142,7 +142,7 @@ Append-only; the dedupe key is each entry's `at`.
 4. **Re-index only the affected areas** — rewrite each one's `<area>.md` (carrying its
    `## Notes` over verbatim) and its `INDEX.md` line. Leave every other area and its detail
    file untouched.
-5. Changed files matching **no** area = new/unplaced. Do NOT invent a new area here — list them
+5. Changed files matching **no** area = new/unplaced. Do not invent a new area here — list them
    and tell the user to run `/brain index --full` to re-taxonomize (full is the only mode that
    adds areas).
 6. Run the Decisions step, then refresh the `built:` hash on `INDEX.md`'s first line to

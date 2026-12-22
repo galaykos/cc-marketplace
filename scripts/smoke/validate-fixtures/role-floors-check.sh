@@ -108,7 +108,7 @@ want "4 tier off ladder"   "role-floors registry: code-architecture:architecture
 cp "$BAK/rf" "$RF"
 
 # ---- Run C: string 9 (row AND floor: none) -----------------------------------
-awk '/^effort:/ && !d { print; print "floor: none"; print "floor-reason: harness"; d=1; next } { print }' \
+awk '/^model:/ && !d { print; print "floor: none"; print "floor-reason: harness"; d=1; next } { print }' \
   "$BAK/cr" > "$CR"
 out=$(pc_role_floors "$RF" plugins 2>&1)
 want "9 row + floor:none"  "$CR: has a role-floors row AND 'floor: none' - a row means floored"

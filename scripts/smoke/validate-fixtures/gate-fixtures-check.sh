@@ -926,7 +926,7 @@ cat > "$OV/bin/claude" <<'SH'
 #!/usr/bin/env bash
 echo "$*" >> "$OV_CALLS"
 case "$*" in
-  --version) echo "2.1.300 (Claude Code)" ;;
+  --version) echo "2.1.355 (Claude Code)" ;;
   *marketplace.json) exit 0 ;;
   *--json*plugins/bad/) cat <<'J'; exit 1 ;;
 {"success":false,"strict":true,"manifest":{"file":"/p/bad/.claude-plugin/plugin.json","errors":[{"path":"name","message":"Plugin name cannot contain spaces"}],"warnings":[],"gatingHooks":[]},
@@ -972,9 +972,9 @@ case "$r:$out" in
   *) fail "official-validate: a clean tree passes" "rc=$r got: $out" ;;
 esac
 
-# ---- turn-cost.sh: older catalog models priced from the CLI 2.1.300 catalog, not the fallback ----
+# ---- turn-cost.sh: a catalog model is priced from its own row, not a shorter prefix or the fallback ----
 # One request of 1M input + 1M output + 1M cache-read tokens costs input + output + read rates.
-for mc in claude-opus-4-1-20250805:91.5 claude-opus-4-20250514:91.5 claude-opus-4-5-20251101:30.5 \
+for mc in claude-opus-5-6:24.2 claude-sonnet-5-6:12.1 claude-fable-5-2:48.2 claude-opus-4-1-20250805:91.5 claude-opus-4-20250514:91.5 claude-opus-4-5-20251101:30.5 \
           claude-sonnet-4-5-20250929:18.3 claude-sonnet-4-20250514:18.3 claude-3-7-sonnet-20250219:18.3 \
           claude-3-5-sonnet-20241022:18.3 claude-3-5-haiku-20241022:4.88 claude-made-up-9:30.5; do
   m=${mc%:*} want=${mc##*:}

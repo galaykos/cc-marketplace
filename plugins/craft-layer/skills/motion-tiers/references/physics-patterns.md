@@ -51,8 +51,8 @@ engine how-to.
 
 ## reduced-motion + fallback (defer, don't restate)
 
-- Under `prefers-reduced-motion: reduce`, do NOT create the runner — render bodies in
-  their settled rest layout (static). The SKILL owns this mandate; this file only notes
+- Under `prefers-reduced-motion: reduce`, do not create the runner — render bodies in
+  their settled rest layout (static). `physics-motion.md` owns this mandate; this file only notes
   the settled arrangement is the fallback content.
 
 ## rapier — the wasm alternative

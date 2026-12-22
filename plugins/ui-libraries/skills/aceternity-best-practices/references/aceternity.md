@@ -3,9 +3,10 @@
 > Last verified: 2026-09-26 — https://ui.aceternity.com/components
 
 Read on demand from aceternity-best-practices. Answers library-shape questions
-locally. Per-component names, props, dependencies, and install commands are
-LIVE-FETCH-ONLY — component code on the site changes in place, so anything
-component-specific comes from that component's page, fetched fresh.
+locally. Per-component names, props, code, dependencies, and install commands are
+live-fetch-only — component code on the site changes in place with no version marker,
+so anything component-specific comes from that component's page under
+https://ui.aceternity.com/components, fetched fresh.
 
 Generic shadcn registry mechanics — namespaces in `components.json`, the CLI's
 built-in directory and its health field, `view`/`add --dry-run`/`--diff` before
@@ -28,8 +29,6 @@ built-in directory and its health field, `view`/`add --dry-run`/`--diff` before
   still show the entry, and the full-URL form
   (`npx shadcn@latest add https://ui.aceternity.com/registry/<component>.json`)
   works either way.
-- Which route a given component supports, and its exact commands, live on that
-  component's page — fetch it; never reuse a remembered install block.
 
 ## Dependency expectations
 
@@ -57,12 +56,6 @@ Get it live instead. `https://ui.aceternity.com/registry.json` is the current
 inventory, raw: per-item dependencies, and the 3D/particle runtimes that price a
 block's bundle cost before it is installed. Aceternity ships no MCP server of its
 own — fetch the JSON, do not recite a count.
-
-## Not in this digest — live-fetch-only
-
-Per-component props, code, dependencies, and install commands. Component code
-changes in place with no version marker; fetch the component's page under
-https://ui.aceternity.com/components before asserting any of them.
 
 Standing: **recorded** — no script checks an install against these facts; applying
 them is **agent-graded**, by the reviewer that loads `aceternity-best-practices`.

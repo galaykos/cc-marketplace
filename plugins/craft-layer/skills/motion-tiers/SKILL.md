@@ -15,8 +15,8 @@ re-teach any library's API. Idioms live elsewhere — reference them by path:
 - Sprite-sheet authoring detail: `references/sprite.md`.
 
 The net-new value here is the taxonomy, the per-tier budgets, the framework bindings,
-and the two mandatory fallbacks. Every tier ships BOTH a `prefers-reduced-motion` path
-AND a reduced-bundle fallback — no exceptions. Record the chosen tier and its measured
+and the two mandatory fallbacks: every tier ships a `prefers-reduced-motion` path and a
+reduced-bundle fallback. Record the chosen tier and its measured
 bundle-KB per surface so the craft audit can check the choice against its budget.
 
 ## Pick a tier
@@ -59,7 +59,7 @@ are **gate** (`pc_source_of_truth`); prose agreement is **recorded** — nothing
   `createScope` media-query branch to `utils.set(finalState)`. reduced-bundle: import
   only the named exports you use, or the `waapi` variant / CSS keyframes for loops.
 - **Tier 3 — 3D / WebGL** (Three.js / R3F, `three`, `@react-three/fiber`): 3D hero,
-  WebGL background, product viewer. Budget ≈ 150KB+ gzip — NEVER in the initial bundle;
+  WebGL background, product viewer. Budget ≈ 150KB+ gzip — never in the initial bundle;
   lazy-load on viewport / interaction; GPU cost gated by render-on-demand, DPR ≤ 2,
   disposal, and a loop paused off-screen. reduced-motion: freeze the loop, one static frame.
   reduced-bundle: a static hero image or `<video poster>`; the 3D chunk loads only

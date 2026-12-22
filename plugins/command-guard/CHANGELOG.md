@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.2 — 2026-12-22
+
+- Reference pages with runnable commands say what `${CLAUDE_PLUGIN_ROOT}` stands for, since a page that is read does not expand it. Standing: recorded.
+
 ## 0.13.1 — 2026-12-20
 
 - **`/command-guard:check --settings` no longer calls `CLAUDE_AI_TRAILER` a one-command switch.** It only works from the environment, for every command, and the finding now says just that. Standing: gate — `settings-lint.test.sh` still matches the finding.

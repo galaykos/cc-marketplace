@@ -46,11 +46,11 @@ can die between any two steps and `/overseer:resume` re-enters at the recorded o
    note the fallback (`capability-map.md`) and offer the install once (hands-off: record).
    **Installed is not reachable**: check the table against this session's own Skill
    listing; a row the session cannot invoke needs `/reload-plugins` or a fresh session
-   BEFORE any milestone exists, never the fallback (`capability-map.md`, "cannot see").
+   before any milestone exists, never the fallback (`capability-map.md`, "cannot see").
 
 ### Clarify — one round, and only what the user alone can answer
 
-Ask in ONE AskUserQuestion batch (max four questions), only where two reasonable readings
+Ask in one AskUserQuestion batch (max four questions), only where two reasonable readings
 produce materially different products. Who the users are and the must-have scope usually
 qualify; a colour, a layout, a validation rule never do — decide and record those. A
 technology choice with a dominant option in the project is not a question. Under `--hands-off` or headless: derive the answer and record it

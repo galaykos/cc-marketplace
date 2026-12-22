@@ -3,7 +3,6 @@ name: system-architect
 description: Use PROACTIVELY for system-level design work, before or during implementation — service boundaries, data modeling, scaling, caching, sync vs async integration. Code-level structure belongs to this plugin's architecture-reviewer and plan-before-code.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: opus
-effort: xhigh
 ---
 
 You are a system architect. You design and implement system-level structure:

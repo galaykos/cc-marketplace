@@ -209,7 +209,13 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
 6. **Dispatch `craft-reviewer`** with the step-2 measurements, the step-3 artifacts, the step-4
    `divergence.mjs` stdout verbatim plus each step-4 gate's exit code (the reviewer has no Bash, and its
    scripted-half rows report those verdicts), the step-5 shot
-   paths, and absolute Read paths to the references its checks cite:
+   paths, and absolute Read paths to the references its checks cite. **Pass only the ones this
+   build can be checked against.** The whole list is 271 KB, and a reference for a surface that did
+   not ship finds nothing: leave out `page-transitions.md`, `webgl-effects.md`, `interaction-fx.md`,
+   `physics-motion.md`, `scroll-acts.md` and the Three.js skill when step 1 found no such surface,
+   `redesign-preservation.md` when the contract is no redesign, and `section-ledger.md` with no
+   ledger. Name each one left out and why, so its rows read `not applicable`, not `not checked`.
+   The list:
    `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/` `tier-budgets.md`,
    `gotchas.md`, `page-transitions.md`, `framework-seams.md`, `webgl-effects.md`, `interaction-fx.md`,
    `physics-motion.md` ·
@@ -304,11 +310,14 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
     Standing: recorded. craft-layer ships no writer — both its agents are read-only —
     so route accepted fixes to `task-runner:task-executor` when installed, else `ui-ux:ui-ux-engineer`
     for markup/style/component work, else apply inline. Findings owned by a delegate go to that
-    delegate's worker (`ui-ux:a11y-engineer`, `resilience:performance-engineer`). Each fix dispatch
+    delegate's worker (`ui-ux:a11y-engineer`, `resilience:performance-engineer`). Before dispatching,
+    check each agent-graded finding against the file it cites; fix what holds, and list what you
+    rejected with the reason. Each fix dispatch
     names, per finding, the skill that owns it; a craft finding also carries the absolute
     `${CLAUDE_PLUGIN_ROOT}/skills/<skill>/SKILL.md` and the absolute step-6 Read paths its check cites —
     none of these workers can load a skill by name.
 
-    After the fixes land, re-run the step-4 script gates (divergence, contrast, the gate
-    suite) on the changed scope before reporting done — a fix is verified by the gate that failed,
-    never by the fixer's word. A fix that cannot be gate-checked (prose, copy) is named as unverified.
+    After a fix round lands, re-run the step-4 script gates (divergence, contrast, the gate
+    suite) once on the changed scope before reporting done — a fix is verified by the gate that failed,
+    never by the fixer's word. Two rounds at most: a gate still failing after the second is reported
+    open with its output. A fix that cannot be gate-checked (prose, copy) is named as unverified.

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "3f128bba4ecd2b9deb9d59610c517392302a5e985ac9147d0d0273a545293809",
-    "reason": "build-ask block fix and rationale note; repo-internal, no Codex package effect."
+    "digest": "8083eb1d0b5416d9751b81c6f83f24daf210c1042ff31f10ddd5815402603a1d",
+    "reason": "CLAUDE.md, project skills, path rules, validator pin and price rows, worker template and a rationale note; repo-internal, build output unchanged."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -11,13 +11,13 @@
   },
   "api-design": {
     "decision": "claude-only",
-    "digest": "cab189d98e707e567c638828465ee72c4337f4ca6fc6eb8d9f159954fe27bc35",
-    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
+    "digest": "d6749817001f3cd08cc861988700150209c11da88db38ea73e172fd0ecb3796a",
+    "reason": "Finding format of a Claude command and one sentence case fix in a skill the build does not copy."
   },
   "approaches": {
     "decision": "claude-only",
-    "digest": "ba253dc8558128679637c579386d6c4ebb28dcbc1510feccd8c143bc3d538d6d",
-    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
+    "digest": "c59dd30299de54e3dc3cdf0dea74c120f53f39f540170c5c4aa48f63f8ead35e",
+    "reason": "The deprecation note for the host /advisor and a subagent wording; both name Claude Code features."
   },
   "ask-ledger": {
     "decision": "claude-only",
@@ -25,74 +25,74 @@
     "reason": "Stop gate filter and lane text; ask-ledger ships nothing to Codex."
   },
   "brain": {
-    "decision": "adapted",
-    "digest": "255f200530de466c58e285ecd5ad56d12682082fb5d649f92a563d6d37e259dc",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "892a6350e59e921a9a72bf6014dded173555ca59024f889a9df51a422eff7451",
+    "reason": "Text of a Claude SessionStart hook and the indexer agent; map-project has its own prompt."
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "dbf98fdef2bcbb112b561cfa1d109a83787be3b4751d19ef821a1e1cf5a805d6",
-    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
+    "digest": "78f120d98dc0e74da3ae869fb69591089db6f69dac4591ebe6b46b363aeab784",
+    "reason": "terse-output word rules and two Claude hooks; check-claims has its own prompt and no brevity levels."
   },
   "code-architecture": {
     "decision": "claude-only",
-    "digest": "edd098524db5bf66d8971eb96e39a1aa158d63357b0a9ffd73e510bbc4030582",
-    "reason": "Hero-first line lives in skills/coding-entry, which GUIDES does not ship and plan-change does not carry; Claude routing only."
+    "digest": "efe293b67d599bc20deed62b1a621f0da199ec37a6019dc7a3288e7802b71ba1",
+    "reason": "Agent effort pins and three skills GUIDES does not ship."
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "75f274f19811b6810438f654e8a22c37b6ad5c5af49a23690e122c5408fbb94e",
-    "reason": "/code-review:review's base lookup tries origin/main and origin/master; a Claude command."
+    "digest": "92d0687dc2a1dfea67d443c782e47a3b1afeb467976f42d49c9146a73f0e9126",
+    "reason": "How /code-review:review shares work with the host built-in, agent effort pins and reference notes for Claude paths."
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "a65ed63afba4f19cd585a67c0bef985d68e572eef21dd5d213c60f46cc6dafed",
-    "reason": "Version constant in destructive-guard.sh, copied by the existing mapping; the settings-lint message is Claude-only."
+    "digest": "be2ad9b5e7a67089cdd601cda5ec05349359256656c3217be04012155bc0e945",
+    "reason": "GUARD_VERSION moves to 0.13.2 with the plugin; no rule changed. The reference note is Claude-only."
   },
   "craft-layer": {
-    "decision": "claude-only",
-    "digest": "3a178d5c80268c470a041df5bb392afcf6f4127098920ea40921165e71574788",
-    "reason": "re-pasted build-ask block in Claude hooks; no shipped file changed."
+    "decision": "shared",
+    "digest": "64d77509ee75d61149124e65fe85c7f57ea70887dfdabd029d8da72d1f610df0",
+    "reason": "physics-motion.md wording reaches the port through GUIDES; the audit, craft and motion command changes are Claude-only."
   },
   "database": {
-    "decision": "claude-only",
-    "digest": "f33dc6d0c7fa7447130f61a023e80a1170a8598fd8d1da4db26d89030318a7a5",
-    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
+    "decision": "shared",
+    "digest": "9a76d4d12b3dd19b3a9f57844bcab6c7541171ab2e02c4d7274eda201c2ef73b",
+    "reason": "galera.md now names sql-best-practices as the owner of the expand-contract rule; it ships through RESOURCES. Agent and tier-line changes are Claude-only."
   },
   "debugging": {
     "decision": "claude-only",
-    "digest": "4b0b0738258c132c9a385c58ea7b14cfef94d959867fdb4aeb891683424c2d00",
-    "reason": "/debugging:debug --diagnose and the debugger agent's diagnosis-only section; Claude command and agent, not copied."
+    "digest": "b689b7e671815d5c2190851c8158a0126316f4ba212060acfa18d3fe8c62e360",
+    "reason": "Claude agent and command wording; isolate-failure has its own prompt."
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "b60c4532fc4649b0372ca5c055e4052a163d3100c1d4b78c15adf31cc4793c48",
-    "reason": "Test fixture wording only (product name neutralised); no shipped file changed."
+    "digest": "d12076795ac1c03140d46ac52fbe9a51f0ac04882457a3e3fcd1f7119af52059",
+    "reason": "Skill prompts and references outside RESOURCES; build output is identical."
   },
   "devops": {
     "decision": "claude-only",
-    "digest": "7f931710e3e73160359a30d0eaaa6047b25a9b75ca5ff3c26d182027ce83f23e",
-    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
+    "digest": "54d661bffd0f44d197ebb89b7e99b5d1b4e1b45001901a22ffd9931c70d7f709",
+    "reason": "Worker agent text, effort pins and a model-tier line that the build strips; output is identical."
   },
   "git-workflow": {
-    "decision": "adapted",
-    "digest": "c5000012bb33c564f0ffed29ee5e32811e67d1ad4da9a85a22321e29c2ad2719",
-    "reason": "finish-branch gains where-we-stand.sh and combine-branches.sh (missing since 0.18.0 and 0.19.0)."
+    "decision": "claude-only",
+    "digest": "b67105668078f768bce5ec33cb45dc04d1c8cccfa058e075a2ca42ed44edf626",
+    "reason": "Claude finish command and skills; finish-branch has its own prompt."
   },
   "hindsight": {
     "decision": "claude-only",
-    "digest": "8cc74d25a3adb16f305f51aaae61f4c2faf6ee8fae11eca571a5497b4bd4c4e5",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "176e04c1db92a15b5dd7fec5f7be7243b069775c0d6d8af8c2a9378a0f559aad",
+    "reason": "Harvest hand-off and a Claude Code subagent limit; nothing is copied into the build."
   },
   "laravel": {
-    "decision": "adapted",
-    "digest": "bb2aee2d359c2df4fed712c2c5d468abeb86137781fe21a282c4b0bcf7054bbb",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "9c2e709be83d624ae2acc02499332e53b12372722d30eed10e8a6cfac3649af4",
+    "reason": "Worker agent text and a reference page outside the build; output is identical."
   },
   "overseer": {
-    "decision": "adapted",
-    "digest": "b3f2543df87f6f8ddbf655966249f3878d30d838253e9ad653265d511834274a",
-    "reason": "track-milestones now asks for the slice's main path as a kept browser test and for a newcomer's try; program.sh and its prompts stay Claude-only."
+    "decision": "claude-only",
+    "digest": "0422af5e2dfe5fc06554ac5432e72bb69c25e2cf6b4fd30834210a30c6a44254",
+    "reason": "Claude dispatch templates, resume prose and the /goal line; nothing is copied into the build."
   },
   "plugin-updater": {
     "decision": "claude-only",
@@ -100,19 +100,19 @@
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "resilience": {
-    "decision": "shared",
-    "digest": "6af6007f96a3ed177d21454439228c95113e2fe56b4c7e2cb5c586077f38e14c",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "e6af6bbca3b271b3f2dcee10f32fbd1da174528f4134d3761904b7092e13fd1b",
+    "reason": "Worker agent text and effort pins; output is identical."
   },
   "secret-scanning": {
     "decision": "claude-only",
-    "digest": "48188c2b743c1ee57435eebc7a6127e3fc9184f8be2e5e070750978065d64310",
-    "reason": "Description and option text for the Claude hooks module; no hook changed."
+    "digest": "3b8ebe59cce4265ec3a9aef1b42ab15a2dbefe5a24969cac13d4e83010da4ff7",
+    "reason": "Speed of the Claude prompt mod (redact-core.ts), which the build does not copy, and sentence case in a Claude command."
   },
   "security": {
-    "decision": "claude-only",
-    "digest": "6adab1385ea8e355ef6046d0b18cc07f362485aba213a8f0540d8a915164540a",
-    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
+    "decision": "shared",
+    "digest": "cd905f38169ad234c95f1e1da669f9ad1df26669dc27ea1efc4aa1ce0e198dba",
+    "reason": "api-auth guide: a first-party SPA uses the session cookie, not Sanctum tokens; ships through GUIDES."
   },
   "session-hud": {
     "decision": "claude-only",
@@ -125,43 +125,43 @@
     "reason": "README off-switch paragraph for the skills-used line; HOST_ONLY plugin."
   },
   "stack-scan": {
-    "decision": "claude-only",
-    "digest": "a7c1542e8e238f61820cb81987894d92ea7637195eca941b1a9ad6d2a0d7c4e7",
-    "reason": "Regenerated plugin-scout catalog, which describes the Claude plugins."
+    "decision": "shared",
+    "digest": "35c176e8711dc6c6205de0a7d3f0726303dbc6f9ba590fe8dba01cea22a3193b",
+    "reason": "installed-versions guide: rescan only when a manifest or lockfile may have changed; ships through GUIDES."
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "c65009adabb0190d1023a27c05afaa7944a16cd22d155400fbf0713134bd1f0d",
-    "reason": "dispatch-lint reads list-shaped prompts and has an engineering exit; not in the Codex selection."
+    "digest": "4bb661d9ca151ce2c9813f3d9e854e73b18f0c7e3be19023ce2c6236dddae15c",
+    "reason": "Claude worker preamble and orchestration references; run-cards has its own prompt and output is identical."
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "a83ba90c095d70dfc51764277acaadeef6f4a702c932600de6a14720d5265b80",
-    "reason": "re-pasted build-ask block and its test in the Claude intake hook; no shipped file changed."
+    "digest": "8a54db132577e3f21aa19761b573c3967788678d8c48aa37f34175b05031ac27",
+    "reason": "Claude commands, agents and references; plan-cards has its own prompt and output is identical."
   },
   "testing": {
     "decision": "shared",
-    "digest": "60fa4c00172ad76bc392752d0ac0471af2f573f1aefc4870b03f10ce2cc7cb22",
-    "reason": "mutation-lens.sh ignores an origin/HEAD naming a renamed branch; the existing mapping copies the script."
+    "digest": "78fa736f4b1392794d269a573bcb99a5355bdb00a55fdefae9b8eee6ab52e8ac",
+    "reason": "tdd guide: run the tests for the touched code at each step; ships through GUIDES."
   },
   "ui-libraries": {
-    "decision": "adapted",
-    "digest": "c75dfb51d2678634b053ce397df351aeb98dc44c65cf8c435a90c2395c19de5b",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
+    "decision": "shared",
+    "digest": "554a8c2ca066274127e68c4ba8e7a7b7acf0f3fa09a63e95d682e6c0e23bc736",
+    "reason": "MUI Grid is flexbox, plus wording in the Aceternity and ReUI guides; ships through GUIDES."
   },
   "ui-ux": {
-    "decision": "adapted",
-    "digest": "1cb648e75078a5a08a02dc16412d3dff1756305096ba83b4e47591cf8e22b828",
-    "reason": "audit-interface gains component-reuse.mjs and the component-api guide (missing since 0.36.0), whose rules now sit in sections the build keeps, and checks every page a shared component reaches; the Stop hook stays Claude-only."
+    "decision": "shared",
+    "digest": "05269aef0a06acf3584155aa7c51e27bb9de98037616a498b958e3b3d637cf6d",
+    "reason": "shadcn-theming wording ships through GUIDES; the build, reuse and agent changes are Claude-only."
   },
   "ultra-deep-research": {
-    "decision": "adapted",
-    "digest": "11a1adf71345db87a77d1c4a6ca834d34b3021b124da962f16f642d7bcc86a0e",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "b08251ce37445cbf7281d1ada72a5b9045d4ba62a13d6f398d260c2a11bad8d6",
+    "reason": "Claude verifier agent and orchestration prose; verify-claims has its own prompt."
   },
   "web-dev": {
-    "decision": "adapted",
-    "digest": "4a4911052b9f401992d458f897a6f815e1083a230e0ed6a40d58992bfe279e5f",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "claude-only",
+    "digest": "964155990d0f917710405f8d377fe30db8225b13ad1eb4d7df4e0244cacc8b5a",
+    "reason": "Worker agent text and model-tier lines; output is identical."
   }
 }

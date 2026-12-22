@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.1 — 2026-12-22
+
+- **Resume keeps evidence recorded at the branch tip** instead of repeating the whole acceptance walk. `program.sh accept` already refuses evidence from another commit. Standing: gate for the refusal; keeping it is agent-graded.
+- The Direction prompt template passes its own `dispatch check`; its wrapped read-only line made the check refuse it. Standing: recorded.
+- The printed headless `/goal` line carries `--permission-mode auto`; a `-p` run in the default mode is denied its edits. Standing: recorded.
+- The fallback preamble leaves the full suite to the orchestrator. Plain wording instead of capitals and repeated rules. Standing: recorded.
+
 ## 0.17.0 — 2026-12-20
 
 - **Every milestone keeps its walk as a test.** The brief template asks for the main path as a browser test in the project's own suite, failing with the feature broken, where Playwright or Pest's browser plugin is installed. Later milestones then re-run it with the suite. Accepted walks were thrown away: the protocol called a generated spec the last resort. Asked for such a test, plain Claude left one that passed 5 of 5 replays and caught all three planted breaks in 5 of 5 runs, for about $0.37. Standing: recorded — taskmaster turns the line into a criterion; no script checks the test exists.

@@ -1,5 +1,8 @@
 # Card agent routing (main-runner only)
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 Only the main `/task-runner:run` orchestrator routes (it spawns subagents and sees the
 agent-types list); a resolved worker is a **leaf** that never re-routes. Tag keys stay in
 sync with `taskmaster/skills/task-cards/references/agent-tags.md`
@@ -47,7 +50,7 @@ generic       → [task-runner:task-executor]
    and inject a `Read <abs-path>` line into the same prompt (delegation-contracts
    § Skill priming) — a delegate cannot self-load skills. Do this **unconditionally, not
    only under ultra**: unprimed, a framework card is written framework-blind.
-   When a stamped skill's `SKILL.md` cannot be resolved (plugin not installed), NEVER
+   When a stamped skill's `SKILL.md` cannot be resolved (plugin not installed), do not
    proceed silently: print one line in the run output — `degraded: card <id> runs
    framework-blind ("<skill>" not installed; install <plugin> to fix)` — and continue.
 5. **Dispatch** the resolved worker with that prompt. **The resolution binds only if the
@@ -67,11 +70,12 @@ generic       → [task-runner:task-executor]
    only place it becomes visible after the fact.
 6. **Enforce + verify on return.** Run a **diff-vs-declared-files check** (git diff of
    the paths the worker touched vs the declared allowed-files); reclaim/reject a card
-   that touched out-of-set files. Then re-run the card's exact verify command yourself
-   (§ Delegating parallel groups) — this holds whether or not a PostToolUse hook fired
-   inside the subagent. On a green re-verify, on a per-card run (under `Verify: range` the
-   card closes here, `references/range-verification.md`), run the **negative-control** before the
-   card closes — the same gate the inline inner loop runs (`references/negative-control.md`,
+   that touched out-of-set files. Then re-verify the card yourself (§ Delegating parallel
+   groups), whether or not a PostToolUse hook fired inside the subagent. Under
+   `Verify: range` that is `check-receipt.sh check`: `fresh:` closes the card here, and only
+   `stale:` means running the verify command again (`references/range-verification.md`).
+   On a per-card run, run the card's exact verify command; on green, run the
+   **negative-control** before the card closes — the same gate the inline inner loop runs (`references/negative-control.md`,
    `task-execution/SKILL.md` inner-loop step 3): `negative-control.sh --verify "<the card's
    exact verify>" --target <impl-file> --auto --record-dir .cc-artifacts/task-runner/nc --card <cardId>`,
    with `--target` set to the CARD's declared primary implementation file, even on a

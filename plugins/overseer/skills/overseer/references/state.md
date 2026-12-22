@@ -140,9 +140,11 @@ program until `decisions.md` carries at least one ASSUMED row (**gate**).
    the milestone (an index with no such line: one naming it in its path or first lines)
    and postdates its registration → continue that run via `/task-runner:run <index>`;
    otherwise re-execute from the brief.
-5. Status `accepting` → acceptance re-runs from scratch. Evidence from a previous session
-   is discarded by `program.sh evidence clear --id <id>` first: a screenshot of yesterday's
-   build proves nothing about today's HEAD.
+5. Status `accepting` → keep the evidence recorded at the branch's current tip and finish the
+   walk: `program.sh accept --id <id>` names each kind that is missing, older than the last
+   worker dispatch or recorded at another commit, and closes the milestone when none is. With
+   uncommitted changes in the tree, which `accept` does not see, run `program.sh evidence clear
+   --id <id>` first and walk it all again.
 
 Before the first brief or dispatch a resumed session writes, read `charter.md` and
 `decisions.md` whole. `program.sh resume` prints only the last decision, and what an

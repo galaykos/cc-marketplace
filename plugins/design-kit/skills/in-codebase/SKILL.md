@@ -127,7 +127,7 @@ Two entry shapes, one procedure:
    "Write the scratch entry (Recommended)" / "Show me the plan only". No write
    before the first option is chosen.
 4. `dk.sh scratch --create <slug> --brief "<one line>"` (the brief seeds the variant strip;
-   omitted, the workshop's brief is used) → edit ONLY the files it
+   omitted, the workshop's brief is used) → edit only the files it
    printed as `wrote=`. `filled=` means the inventory pre-filled the page: keep the
    imports and the app stylesheet import, replace the strip's live renders with the
    composition, and leave each commented-out render in place until its prop has real data. Those comments —

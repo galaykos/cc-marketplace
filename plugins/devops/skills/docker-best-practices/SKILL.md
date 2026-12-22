@@ -120,6 +120,6 @@ when it matters, and flag anything within six months of EOL as
 ## Scope by model tier
 
 **All models** — every rule above. **Compensation (worker-tier)** — the manifests-first
-pin in `/devops:review` step 3, followed literally; a Fable-class session may compress it
+pin in `/devops:review` step 3, followed literally; a current Opus or Fable session may compress it
 once the stack is read. **Skip** — a diff touching no Dockerfile, no compose file and no
 image tag earns a one-line verdict.

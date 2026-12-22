@@ -1,5 +1,8 @@
 # Render kit — product-shot art from a scene script
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 Read before drawing hero, feature or tile art for a marketing surface by hand. The kit lives in
 `${CLAUDE_PLUGIN_ROOT}/template/render-kit/`: `find-blender.sh`, `kit.py` (the helper library a
 scene imports), `render.sh` (render, WebP, provenance), `layer-motion.css` and `layer-motion.js`
@@ -79,7 +82,8 @@ Read every PNG, and a composite on the page colour:
 ffmpeg -v error -f lavfi -i color=c=0xf4f5f7:s=1400x1400 -i hero-base.png -i hero-subject.png -filter_complex '[0][1]overlay[a];[a][2]overlay' -frames:v 1 composite.png
 ```
 
-Judge it as an art director, and say what each round changed:
+Judge it as an art director, in at most two draft rounds. Say what each round changed, and name
+anything still weak rather than starting a third:
 
 - every edge catches a highlight; curves are smooth, not faceted;
 - paint, metal, rubber and the emissive parts read as different materials;

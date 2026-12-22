@@ -1,7 +1,7 @@
 # Voice contract — the concept's editorial voice, made buildable
 
 The concept deck names an **editorial voice** and, until this file existed, that name
-reached the build as a typographic role (`concept-deck.md` Part 5) and nothing else. Brand
+reached the build as a typographic role (`concept-deck.md` Axis 3) and nothing else. Brand
 voice was a slot name, not a capability: the whole marketplace held one operational rule
 about copy craft — the voice line in
 `../../design-research/references/brief-templates.md` — and it lived inside a per-section

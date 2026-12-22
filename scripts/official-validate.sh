@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # official-validate.sh — the host's `claude plugin validate --strict`, one --json run per plugin plus marketplace.json (CI's twin): schema errors, unquoted ${CLAUDE_PLUGIN_ROOT} in hooks.json, .mcp.json, install-name and component-path faults validate.sh never models; FAILs a gating mod hook without .catch (pc_gating_catch).
-# Misses: SKILL.md frontmatter (the host accepts invented keys — validate.sh's job), unquoted roots in commands and skills (pc_plugin_root_quoting), a .catch that still fails open. A CLI other than PIN FAILs unless OFFICIAL_VALIDATE_ANY_VERSION=1.
+# Misses: invented SKILL.md frontmatter keys (the host accepts them — validate.sh's job), unquoted roots in commands and skills (pc_plugin_root_quoting), a .catch that still fails open. A CLI other than PIN FAILs unless OFFICIAL_VALIDATE_ANY_VERSION=1.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/official-validate.sh
 set -u
 cd "$(dirname "$0")/.." || exit 2
-PIN="2.1.300"
+PIN="2.1.355"
 
 command -v claude >/dev/null 2>&1 || { echo "FAIL: claude CLI not on PATH (CI installs @anthropic-ai/claude-code@$PIN)"; exit 1; }
 export HOME; HOME="$(mktemp -d)" || exit 2

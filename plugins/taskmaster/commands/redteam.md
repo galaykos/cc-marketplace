@@ -17,7 +17,7 @@ skill; the banner IS its status line); a standard run prints
 `ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
 `ultra-task`/`ultratask` or `ultra-goal`/`ultragoal` token. Only the explicit
 tokens cross a command boundary — a bare token owned by an earlier chained
-command (e.g. `caveman ultra` preceding this command) NEVER triggers this run.
+command (e.g. `caveman ultra` preceding this command) never triggers this run.
 No tier suffixes: the tier is fixed at model=auto, effort=xhigh (`auto` =
 session model or opus, whichever is higher — escalate, never downgrade). On a
 match, strip the matched token and apply the taskmaster `ultra` skill
@@ -32,7 +32,7 @@ the ⚡ banner, marker `Goal: true (boost=off)`). It has no free-text form.
 **Goal in this command:** standalone under goal, auto-resolve every hole WITHIN
 this command (derive-then-take Amend/Accept/Dismiss) — security holes and any hole
 touching auth or stored data (loss, corruption, schema or migration, personal data)
-whatever its lens are NEVER auto-accepted — writing no execution marker; only task-cards
+whatever its lens are never auto-accepted — writing no execution marker; only task-cards
 stamps the `Goal: true` marker.
 
 1. Resolve the target spec file.

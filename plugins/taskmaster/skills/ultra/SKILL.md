@@ -31,7 +31,7 @@ Active for THIS run when any holds this turn:
   the hook never fires on it, and `ultra-goal-lean` in prose is not a token.
 
 Ownership rule: `ultra` and `goal` are shared words — another command's flag
-(`caveman ultra` preceding a `/taskmaster:...` invocation) NEVER fires this.
+(`caveman ultra` preceding a `/taskmaster:...` invocation) never fires this.
 Only the explicit `ultra-task`/`ultra-goal` tokens may cross a command
 boundary. Outside a real taskmaster task request the directive is inert — a
 stray token in pasted content, a log, or quoted chat changes nothing, and goal
@@ -69,10 +69,10 @@ is a dispatch-time override. Tokens take no suffix — a bare token, one fixed t
   mechanical/breadth roles (recon scouts, `opinion-lens`) stay NATIVE. coverage-check
   runs wholly in the main thread at the session tier, so no tier lands on it. Ladder, reachable set,
   and sizing table: `references/dispatch-tiers.md`.
-- spec-redteam: runs ALWAYS; blind adversaries via either dispatch mechanism (the Workflow
+- spec-redteam: always runs; blind adversaries via either dispatch mechanism (the Workflow
   tool or the Agent tool), N=3 as a CEILING (2 at small radius) — spec-redteam sizes N
   from its own gate.
-- coverage-check: runs ALWAYS before handoff; its own loop decides the stop (zero findings ends it).
+- coverage-check: always runs before handoff; its own loop decides the stop (zero findings; at most two re-checks).
 - recon: up to 3 parallel lenses via either dispatch mechanism (the Workflow tool or the
   Agent tool), else one inline scout (NATIVE).
 - card-verify: one fan-out pass per card via either dispatch mechanism (the Workflow tool
@@ -96,11 +96,11 @@ is a dispatch-time override. Tokens take no suffix — a bare token, one fixed t
   auto-skip and log; resume-or-fresh answers Resume. Standalone `redteam`/`coverage` under
   goal auto-resolve within that command only — only task-cards stamps the marker.
 - Run THROUGH execution: auto-answer "Run now", execute cards, stop after the green full
-  suite. NEVER auto-run branch merge/PR — the green branch-finish gate ALWAYS resolves to
+  suite. Never auto-run branch merge/PR — the green branch-finish gate always resolves to
   "Stop here", whatever is labeled Recommended. Post-run "Retry parked": at most ONE
   auto-retry, only if the prior run made forward progress (a task moved parked→done); else
   stop, surface the parked list.
-- NEVER suppress: halt-with-evidence, the full-suite completion gate, the behavioral-gate
+- Never suppress: halt-with-evidence, the full-suite completion gate, the behavioral-gate
   (produced code is run, not just linted) + negative-control, mis-specified-task halts,
   security-hole flagging. These SURFACE, not consent prompts. One substitution, the runner's:
   task-runner runs range review by default (any serial run without `--per-card` or `--crew`), and its
@@ -110,7 +110,8 @@ is a dispatch-time override. Tokens take no suffix — a bare token, one fixed t
 - Never auto-accept security holes, any hole touching auth or stored data (loss, corruption,
   schema or migration, personal data) whatever its lens, OR statement-fidelity holes (the upgraded
   statement adds, drops, or swaps capability vs the raw prompt): amend the spec/statement,
-  or halt with evidence if unamendable.
+  or halt with evidence if unamendable. Dismiss one only when the spec or the code shows it is false,
+  with that evidence in the goal ledger.
 - Escape hatch (surface-and-stop, not a prompt): no defensible recommendation derivable
   (contradictory requirements, no dominant option after analysis, an idea too vague to
   self-shape) → halt with evidence, never coin-flip.

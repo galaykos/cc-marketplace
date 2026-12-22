@@ -18,7 +18,7 @@ arguments and a lens for knowledge duplicated across cards. The review observer 
 that marker, and candor's clause 4 requires the record at the closing HEAD. Required:
 per-card passes never substitute, because they cannot see what changed across cards.
 With milestones, each already had its milestone review, so this pass looks for what spans
-them. ONE pass: fix its critical/high findings and its `[duplication]`/`[convention]` mediums
+them. ONE pass: fix the critical/high findings that hold against the code (the report names each rejected one, with why) and its `[duplication]`/`[convention]` mediums
 through the bounded fix loop and re-run their verify commands. A commit after the review moves
 HEAD, so mark a pass over `<reviewed head>..HEAD`, the fix commits only, with the new HEAD; it
 checks the fixes, it does not hunt again. **A new critical/high in that mark stops the loop:**
@@ -49,7 +49,7 @@ Then run BOTH completion gates, never one alone:
   2.1.285+; from 2.1.288 in `-p`, SDK, CI and cloud only), and neither stop leaves a verdict.
   `--isolate` builds, verifies and removes its own worktree of HEAD, under the repo's
   gitignored `.cc-artifacts/task-runner/iso/`, and never touches
-  the live `.env`; do NOT hand-build a checkout (`git worktree add`, `cd /tmp/…`,
+  the live `.env`; do not hand-build a checkout (`git worktree add`, `cd /tmp/…`,
   `cp .env…`, `key:generate`) — that improvisation destroyed a live `.env` once. Without
   `--isolate` the gate refuses to run in a registered run's live tree. The gate resolves a
   runner for py, js/ts, go, php, rust, ruby and java/kotlin on its own; for any other
@@ -66,7 +66,7 @@ Then run BOTH completion gates, never one alone:
   `--isolate` the verdict record lands in the live repo's `.cc-artifacts/task-runner/bg`, which
   the Stop hook reads; `--record-dir` overrides it. The repo suite may be a
   static linter that never executes the new code; the behavioral-gate is what proves
-  it ran. A green suite alone does NOT close the run.
+  it ran. A green suite alone does not close the run.
 - **No runner in the project** — `no-behavioral-coverage` because a changed language
   has no test runner here at all (React files in a repo with no JS runner) is the one
   red verdict with a recorded exit: run
@@ -149,6 +149,6 @@ without `--to`. Standing: agent-graded. If tasks were parked, offer instead:
 "Retry parked tasks now" (then this page again from the top, its close-run.sh call included) / "Stop here" — one offer, not both. Headless: print the
 exact next command.
 
-Under a `Goal:` marker this branch-finish question is EXEMPT from take-Recommended: it ALWAYS resolves to "Stop here",
+Under a `Goal:` marker this branch-finish question is exempt from take-Recommended: it always resolves to "Stop here",
 whichever option is labeled Recommended (never auto-run a branch merge or PR). The "Retry parked tasks now" offer follows
 `boost-execution.md`'s one auto-retry on forward progress.

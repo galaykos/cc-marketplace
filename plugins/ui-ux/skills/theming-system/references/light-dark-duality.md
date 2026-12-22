@@ -6,7 +6,7 @@ automatic flip of the other. It emits no colour value; it states a rule, a WHEN,
 
 The generation MECHANICS of dark mode — accent lightening, the elevation shadow↔border
 flip, `card` sitting a step above `background` — are already owned by
-`plugins/ui-ux/skills/shadcn-theming/SKILL.md`, "Dark mode is a second design, not an
+the `shadcn-theming` skill, "Dark mode is a second design, not an
 inversion". This file CITES them; it does
 NOT restate them. Its job is to REQUIRE that both modes are derived, to say WHEN, and to say
 HOW that requirement enters the token-system direction.
@@ -28,7 +28,7 @@ HOW that requirement enters the token-system direction.
 
 - **App surfaces owe both modes** — shells, dashboards, settings, anything a user works in.
 - **A marketing front door may declare ONE polarity.** It is decided with the concept's colour
-  behaviour (Axis 2 of `plugins/craft-layer/skills/creative-direction/references/concept-deck.md`),
+  behaviour (Axis 2 of `references/concept-deck.md` in `craft-layer:creative-direction`),
   and the direction records "light only" or "dark only" with its reason. A declared single polarity is a
   decision; a dark mode that is merely missing is not. With craft-layer absent, record the
   declaration in the theme brief.

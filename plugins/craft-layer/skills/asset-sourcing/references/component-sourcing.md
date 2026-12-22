@@ -16,7 +16,7 @@ never is. Naming a registry as an EXAMPLE of a class is legal; naming one as THE
 is the catalog failure. So this file curates no ranked list — which registries exist is a
 property of the installed plugin set, discoverable at
 `ui-libraries:<registry>-best-practices` (shadcn: `ui-ux:shadcn-best-practices`), and each such skill owns its
-own conventions. **One place a registry MUST be named by name: the target project's own
+own conventions. **One place a registry must be named by name: the target project's own
 provenance manifest.** The anti-catalog rule binds what this plugin SHIPS, not what a
 build RECORDS about itself, and a provenance line reading "a registry" has recorded
 nothing.
@@ -155,7 +155,7 @@ component-source: <class> · <origin + block name> · <licence-class> · compone
 ```
 
 `<class>` is `registry-adapted` or `registry-as-is`. `<origin + block name>` names the
-actual registry and block — this is the one place naming names is REQUIRED.
+actual registry and block — this is the one place naming names is required.
 `<licence-class>` is a token from `licence-discipline.md`. `component:<id>` is the manifest
 key, mirroring `inline:<id>`.
 
@@ -344,9 +344,9 @@ an under-reach the audit will not catch.
 
 | Statement | Enforced by | Standing |
 | --- | --- | --- |
-| Marker ↔ manifest correspondence, both directions | orphan scan (`craft-reviewer`, licence gate) | **gate** — one grep, decidable |
+| Marker ↔ manifest correspondence, both directions | orphan scan (`craft-reviewer`, licence gate) | **agent-graded** — one grep, decidable, but no script runs it |
 | Unmarked sourced block | nothing — presumed first-party | declared blind spot |
-| Class 2/3 carries a marker at all | the same scan, on what IS marked | **gate** for declared blocks only |
+| Class 2/3 carries a marker at all | the same scan, on what IS marked | **agent-graded**, declared blocks only |
 | `registry-as-is` on a visible surface | `craft-reviewer`, agent-graded | finding, no script |
 | An `adapted` block that was not actually restyled | `craft-reviewer`, agent-graded | finding, no script |
 | Registry recorded per run (diversity lever) | build-task line + marker | **recorded, ungated** — no log column, no assertion |

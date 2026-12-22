@@ -117,6 +117,9 @@ Motion row matters, record three things in that row's second column:
    libraries it can see, so the row reads "GSAP + ScrollTrigger + Lenis" rather than "smooth
    scroll, probably". A match is evidence; no match is NOT absence — lazy chunks, bot walls
    and server-only markup hide libraries. Exit 1 is a refused or shell homepage: record it.
+   This file is read, not loaded, so `${CLAUDE_PLUGIN_ROOT}` is not expanded here and is unset in
+   Bash: substitute the craft-layer plugin root, the directory holding `skills/` and `scripts/`,
+   three levels above this file's `references/`.
 2. **A reduced-motion capture** — the page loaded with `prefers-reduced-motion: reduce`,
    screenshotted after load, so the brief knows what the reference owes a user who opted out.
 3. **A short scroll clip** — a few seconds from load through the hero, so choreography,

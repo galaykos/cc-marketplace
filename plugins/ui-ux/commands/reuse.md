@@ -42,11 +42,11 @@ the project root), and `--apply`, a flag rather than part of the path, when a he
      differed, and repoints every import of the others; for a class string, adds the variant and switches every
      listed place to it;
    - replaces every listed call site, then greps for copies of the same markup the scan missed;
-   - runs the project's own typecheck, lint, test and build commands and returns each with its exit code.
-6. **Report.** Re-run step 1's command. Per pick: the files changed, their line counts before and after, whether
-   the candidate is gone from the new scan, and each command's exit code. A pick still listed, or a command that
-   failed, is reported as not done. Then offer the reviewer as `/ui-ux:build` step 5 does; headless, name the
-   review as not run.
+   - runs the project's typecheck and lint and the tests for what it changed, and returns each with its exit code.
+6. **Report.** Re-run step 1's command, then run the project's full test and build commands once, after the last
+   pick. Per pick: the files changed, their line counts before and after, whether the candidate is gone from the
+   new scan, and each command's exit code. A pick still listed, or a command that failed, is reported as not done.
+   Then offer the reviewer as `/ui-ux:build` step 5 does; headless, name the review as not run.
 
 Standing: the scan is a **gate** for the inventory (React, Vue, Blade), `extract` candidates and their props,
 class strings, each directory's framework, the manifest read from the project root and `--inventory --top`

@@ -6,7 +6,7 @@ description: >
   two references add over a page any model writes. The control arm is the runner's
   `--ablation with-without`: the same prompt with no plugin loaded. A case whose control arm
   passes cannot show the skill helping, only that the plugin broke nothing: it is then a
-  regression guard (CLAUDE.md "Evals"). State the run count and the vote spread with any
+  regression guard (.claude/rules/evals.md). State the run count and the vote spread with any
   delta. Shipped in 0.24.0 and not run there: RUN_EVALS=1 spends money and the owner runs it.
 execution:
   timeout_seconds: 900

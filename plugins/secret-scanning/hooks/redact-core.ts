@@ -39,9 +39,12 @@ const KEY_END = /-----END ([A-Z]+ )?PRIVATE KEY( BLOCK)?-----/g
 const KEY_HEADERS = ['Proc-Type:', 'DEK-Info:', 'Version:', 'Comment:', 'Hash:', 'Charset:', 'MessageID:']
 
 const LINE_BREAK = /\n|\\n/g
-const BASE64_CHAR = /[A-Za-z0-9+\/=]/
-const TERMINATOR = /[\r\u2028\u2029]/
 const BLANK = /\s/
+
+// Run per character on a draft with an unclosed key block, where a RegExp call each is slow.
+const isBase64 = (code: number): boolean =>
+  (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || (code >= 47 && code <= 57) || code === 43 || code === 61
+const isTerminator = (code: number): boolean => code === 13 || code === 0x2028 || code === 0x2029
 
 // The only characters grep -i folds into ASCII letters under C.UTF-8; JavaScript's i without the u flag folds neither.
 const FOLDABLE = /[\u017f\u0131]/g
@@ -163,12 +166,21 @@ function spansOf(text: string, pats: Pattern[]): Span[] {
         return
       }
 
-      const stops = { '"': -1, "'": -1, ' ': -1 }
+      const subject = pattern.re.ignoreCase ? folded : line
 
-      // matchAll starts at lastIndex, which a caller's exec() or test() on an exported Pattern may have moved.
+      // Both test and matchAll start at lastIndex, which a caller's exec() or test() on an exported Pattern may have moved.
       pattern.re.lastIndex = 0
 
-      for (const found of (pattern.re.ignoreCase ? folded : line).matchAll(pattern.re)) {
+      // matchAll copies the RegExp on every call, and most lines match no row.
+      if (!pattern.re.test(subject)) {
+        return
+      }
+
+      const stops = { '"': -1, "'": -1, ' ': -1 }
+
+      pattern.re.lastIndex = 0
+
+      for (const found of subject.matchAll(pattern.re)) {
         const end = found.index + found[0].length
         const match = line.slice(found.index, end)
         // A placeholder word in the variable name must not release a real value.
@@ -231,7 +243,7 @@ function quotedRunEnd(text: string, lines: Lines, k: number, at: number): number
 
   const runStart = run
 
-  while (run < end && BASE64_CHAR.test(text.charAt(run))) {
+  while (run < end && isBase64(text.charCodeAt(run))) {
     run++
   }
 
@@ -266,11 +278,11 @@ function lineIndex(text: string): Lines {
     let lastNonBase64 = contentEnd - 1
     let lastTerminator = contentEnd - 1
 
-    while (lastNonBase64 >= at && BASE64_CHAR.test(text.charAt(lastNonBase64))) {
+    while (lastNonBase64 >= at && isBase64(text.charCodeAt(lastNonBase64))) {
       lastNonBase64--
     }
 
-    while (lastTerminator >= at && !TERMINATOR.test(text.charAt(lastTerminator))) {
+    while (lastTerminator >= at && !isTerminator(text.charCodeAt(lastTerminator))) {
       lastTerminator--
     }
 

@@ -19,7 +19,7 @@ each strategy mapped to the risk it beats:
 
 `/approaches:consult` gives a blind second opinion at or above the session tier when you are stuck or
 about to do something irreversible.
-Claude Code's `/advisor` (present by 2.1.117; on Claude Platform on AWS since 2.1.300) overlaps it: a server-side stronger model
+Claude Code's `/advisor` overlaps it until it turns off starting in January 2027: a server-side stronger model
 consulted from inside the session's conversation. Consult keeps three things the advisor
 does not do: a blind, facts-only brief (`scripts/brief-lint.sh` rejects leaning phrasing when the skill runs it; nothing forces the run),
 a read-only investigation of the repo by the consultant itself, and the

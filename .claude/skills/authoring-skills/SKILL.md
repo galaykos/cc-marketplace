@@ -1,6 +1,6 @@
 ---
 name: authoring-skills
-description: Use when writing or editing a SKILL.md — trigger-rich descriptions, line budgets, one-capability scoping, validator frontmatter rules.
+description: Use when writing or editing a SKILL.md — trigger-rich descriptions, byte and line-length budgets, one-capability scoping, validator frontmatter rules.
 ---
 
 ## Anatomy
@@ -22,7 +22,7 @@ loaded when the skill fires:
 `name:` present and equal to the directory name; `description:` present; and the
 body within the budget below. Measure it before committing:
 
-    awk '/^---$/{c++; next} c>=2' SKILL.md | wc -l   # and | wc -c
+    awk '/^---$/{c++; next} c>=2' SKILL.md | wc -c   # bytes; validate.sh also checks line length
 
 ## The description is the trigger
 
@@ -47,9 +47,9 @@ not a summary.
   against every other installed skill?
 - Baseline a NEW behavioral skill: run the scenario WITHOUT it and record the
   failure — none means the skill restates what the model already does. Loop in
-  `references/behavioral-testing.md` (RUNNER: the host `skill-creator`, not
-  ours). <!-- host-ok --> Check `rationale/measured-zero-shapes.md` first — four
-  shapes measured at zero. Standing: **recorded** — no script runs the baseline.
+  `references/behavioral-testing.md` (RUNNER: `claude plugin eval` or the official
+  `skill-creator` plugin, not ours). <!-- host-ok --> Check
+  `rationale/measured-zero-shapes.md` first — four shapes measured at zero. Standing: **recorded** — no script runs the baseline.
 
 ## Activation fields — measured, not assumed
 
@@ -58,7 +58,8 @@ and on a PLUGIN skill it does NOT drop the description from the listing, so it
 buys reach, never budget. `disable-model-invocation: true` does drop it, at the
 cost of the skill's only automatic channel: right for a command's implementation,
 wrong for a prompt-shaped trigger. Measured on 2.1.237, with the meter's own
-error: `references/activation-fields.md`.
+error: `references/activation-fields.md`. The current docs also name a read as
+activating a `paths:` skill, so re-measure before relying on the "not a read" half.
 
 ## One capability per skill
 
@@ -74,9 +75,8 @@ Scope a skill to a single capability with a single trigger.
 A body fails the build over **16,000 bytes, or 300 characters on one line**
 (`pc_skill_budget`, **gate**). Bytes are what a load costs, and a body must
 survive compaction whole: Claude Code re-attaches the first 5,000 tokens of a
-skill, and 16,000 B is about 4,000–4,600. Lines are not counted. A line cap is
-what made authors jam rules onto existing lines and cut reasons to stay
-line-neutral, twice (150 lines in August, 197 in November). Wrap prose at
+skill, and 16,000 B is about 4,000–4,600. Lines are not counted: a line cap makes
+authors jam rules onto existing lines and cut reasons to stay under it. Wrap prose at
 ~90 characters; the 300-char check catches a jammed line. There is **no floor** —
 60 lines that say their piece is finished, not thin. Over a measure means two
 skills, or a `references/` file: a body keeps every rule that must hold for the
@@ -103,6 +103,19 @@ Style:
   reconstruct the skill's argument.
 - Show commands and paths as literal, copyable text, not prose descriptions
   of them.
+
+Write for the current models, which follow a plain sentence and act on what it says:
+
+- State a rule once, in sentence case, with its reason beside it. Capitals, "no exceptions" and
+  repeats make a model apply the rule where it does not belong.
+- Name the check to run and when: what the change touched, once, and the full suite once at the
+  end. "Verify again" or "loop until clean" without a number buys repeated work.
+- Give any review or fix loop a maximum number of rounds, and say what happens to what is left.
+- Another agent's finding gets checked against the code before anyone acts on it.
+- Give the goal, the limits and the way to check, and number steps only where order matters.
+- On a visual task, ask for a polished result. Without that the work stays simple.
+- Pin no `effort:` you have not measured. Sources and numbers:
+  `rationale/opus-5-6-alignment-2026-12-22.md`.
 
 ## Handoff offers, not homework
 

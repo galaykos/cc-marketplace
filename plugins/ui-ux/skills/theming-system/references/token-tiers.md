@@ -59,7 +59,7 @@ way an accent passes review at hero size and fails on its own primary button:
 - **accent-display** — the expressive role for large, low-density moments: a hero, a
   display heading, a large mark, a decorative flourish where the accent can be at full
   strength because it is not carrying small text.
-- **accent-text/mark** — the restrained role for small text on the accent and for small UI
+- **accent-text/mark** — the restrained role for small text set in the accent and for small UI
   marks (icons, indicators, focus rings) that must satisfy the contrast rules (`≥4.5:1` for
   small text, `≥3:1` for marks).
 

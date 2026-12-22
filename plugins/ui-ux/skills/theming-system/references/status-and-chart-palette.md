@@ -25,7 +25,7 @@ Three rules make the palette RESERVED rather than decorative:
   categorical series. If `good` also stands for "series 3", a healthy row and a data category
   stop being distinguishable — the reservation is what keeps status legible. The chart family
   below is drawn from a DIFFERENT part of the system for exactly this reason.
-- **Never colour alone.** A status ALWAYS ships with an icon AND a label, not a coloured dot by
+- **Never colour alone.** A status always ships with an icon and a label, not a coloured dot by
   itself. Colour is reinforcement, never the sole carrier — a colour-blind user, a greyscale
   print, or a fast peripheral glance must still read the condition. Status carried by colour
   only fails the moment colour is unavailable.
@@ -88,7 +88,7 @@ theme.
 
 Everything else about charts belongs to a neighbour, cited not restated:
 
-- `plugins/ui-ux/skills/shadcn-theming/SKILL.md`, the `Data:` row of its token inventory
+- the `shadcn-theming` skill, the `Data:` row of its token inventory
   (`chart-1` … `chart-5`), owns chart-family COHERENCE —
   the `chart-*` token family that reads as one family across any subset. This file requires that
   family to be DERIVED from the theme; shadcn-theming owns how the family itself is made

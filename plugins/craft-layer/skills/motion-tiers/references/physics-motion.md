@@ -59,7 +59,7 @@ weight, collision, or inertia is the point.
 ## Accessibility
 
 - A draggable/throwable object is a pointer affordance — any content or action it gates
-  MUST also be reachable by keyboard and in the static fallback. Never make physics the
+  must also be reachable by keyboard and in the static fallback. Never make physics the
   only path to information.
 - Every drag needs a single-pointer, non-dragging route to the same outcome — a
   click/tap control, not just a tab stop (SC 2.5.7; `ui-ux:a11y-audit` owns it).
@@ -67,7 +67,7 @@ weight, collision, or inertia is the point.
 
 ## prefers-reduced-motion (mandatory)
 
-- When reduced, do NOT start the simulation — render the objects in their rest
+- When reduced, do not start the simulation — render the objects in their rest
   arrangement, so the surface reads correctly with zero motion. Honour a runtime change
   by tearing the world down. The physics runner is the classic miss.
 - Gate both layers and land on the static final state — mechanism and the three ways

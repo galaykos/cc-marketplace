@@ -2,7 +2,7 @@ schema_version: "1.0"
 name: design-tokens-control
 description: >
   A REMOVAL MEASUREMENT, not a headroom case, and it is written down that way because
-  CLAUDE.md's ceiling rule says a case whose control arm passes can never show a skill
+  The ceiling rule in .claude/rules/evals.md says a case whose control arm passes can never show a skill
   helping. That is exactly what is being tested. `rationale/stack-skill-baselines.md`
   recorded the css3 control arm producing a token scale and a color-mix derivation
   unaided (control 6/6, treatment 5/6) on 2026-07-27, and the 2026-09-22 specialist

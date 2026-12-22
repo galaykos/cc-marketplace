@@ -28,4 +28,4 @@ described there, or the current uncommitted work if no argument is given). Steps
 6. If something fails, report it plainly and stop short of claiming the work is done.
 7. If any criterion failed, ask via AskUserQuestion: "Fix the failing checks
    now (Recommended)" / "Stop here — report only". On fix, address the
-   failures and re-run this verification. Headless: report only.
+   failures, then re-run the failed checks and any check the fix could affect. Headless: report only.

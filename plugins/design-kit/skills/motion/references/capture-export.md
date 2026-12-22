@@ -1,5 +1,8 @@
 # Capture, checks and export — the recording half of `motion`
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 Never screen-record in real time: dropped frames and a visible seam. Step a fake clock and
 screenshot every frame. `scripts/motion-check.mjs` is that recorder, on the project's own Playwright:
 

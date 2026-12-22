@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.12.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.7 — 2026-12-22
+
+- Picked ideas become a brief ready to paste as a prompt, naming what to create and where; before, they were handed to a `/new-skill` command most projects do not have. Standing: agent-graded.
+- The host's limit on running subagents is current: 64 from CLI 2.1.349. Standing: recorded.
+
 ## 0.14.6 — 2026-12-19
 
 - **A harvest with no one to ask writes nothing and re-offers next time.** The apply gate asked through AskUserQuestion with no headless path, so a scheduled or `-p` harvest had no rule for its proposals, and marking the transcripts mined would hide them from the next harvest. Headless, it now applies nothing, points to the saved report, and leaves the transcripts unmarked so the next interactive harvest offers them again. The fan-out names the miner by its dispatch name, `hindsight:transcript-miner`, and a miner given a missing, empty or unreadable transcript returns `coverage | none: <reason>` as its first line, the shape the digest reads, instead of a free-form line. Standing: recorded — no script checks how the skill or the miner is followed.

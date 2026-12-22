@@ -743,8 +743,8 @@ standing: **recorded**, nothing here has been run against either tool.
 
 Since 0.2.0 it also writes `components.json` (props with types, defaults, required flags;
 variants; stories; honest `gaps`) and gains `--check`: against the committed `tokens.json` it
-prints one `check:` line per moved token and exits 1, writing nothing — the other four skills
-run it first through `dk check`. Every deck, board and artifact carries
+prints one `check:` line per moved token and exits 1, writing nothing — the artifact, design,
+in-codebase and slides skills run it first through `dk check`. Every deck, board and artifact carries
 `<meta name="design-kit-tokens">`,
 the sha of the tokens file it read (or `none`) plus the git revision, which the gallery badge
 reads. Determinism, `--check` and the stamps are **gate** (harness-driven).

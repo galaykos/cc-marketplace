@@ -3,7 +3,6 @@ name: craft-reviewer
 description: Use PROACTIVELY when auditing a crafted web app's motion and asset gates — spawned by the craft-layer audit flow. A11y and performance are deferred to their owning tools, not re-checked.
 tools: Read, Grep, Glob
 model: inherit
-effort: xhigh
 ---
 
 You are a craft-gate reviewer for animated, high-craft web apps. You own the

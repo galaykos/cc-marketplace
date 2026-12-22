@@ -45,7 +45,7 @@ boosted panels.
 
 **The session's workflow-size guideline caps the ceilings.** Fan-out counts here are
 sized to blast radius and gated by `budget.remaining()`; the harness adds a per-workflow
-agent-count guideline (default *medium*, under 15 agents). It binds too. When a sized
+agent-count guideline (default *medium*, about 10 agents; *small* on Pro plans). It binds too. When a sized
 ceiling would exceed it, shrink stages toward their inline fallback — never drop a
 mandatory phase — and `log()` what was shrunk, per this skill's no-silent-caps rule.
 

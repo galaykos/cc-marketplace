@@ -26,7 +26,7 @@ re-scouts less than one without it is **unmeasured**; the marketplace repository
   repo has moved past it, the injected map carries a one-line hint:
   `⚠ brain map is behind HEAD (built <hash>, <n> files changed) — offer /brain index to refresh.`
   — or, when drift is ≤5 files, the self-heal variant that tells Claude to run the
-  incremental refresh now (see Freshness).
+  incremental refresh once your task is done (see Freshness).
 
 ## Install
 
@@ -63,7 +63,7 @@ size gate.
 
 Small drift **self-heals**: when ≤5 files changed since the `built:` stamp, the
 session-start hint instructs Claude to run the incremental `/brain index` refresh
-immediately — no keystroke needed; you see the refresh happen in-session. Larger
+after the task you asked for, with no keystroke needed; you see the refresh happen in-session. Larger
 drift stays an explicit offer (a big reindex spends real tokens — your call). The
 hook itself never writes anything; the model performs the refresh visibly.
 

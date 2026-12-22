@@ -59,7 +59,7 @@ Engines without a dialect plugin (MySQL, PostgreSQL, …) prime only the sql row
 | the ASK mentions auth, login, token, session, permission, or payment | `security:security-review` |
 | the ASK mentions an external API, webhook, retry, or queue | `resilience:resilience-design` |
 
-The last four rows key off the request, not the repository — they are the surfaces where
+The last two rows key off the request, not the repository — they are the surfaces where
 getting it wrong is expensive and the file that would trigger the router does not exist
 yet, which is exactly the window this command covers.
 

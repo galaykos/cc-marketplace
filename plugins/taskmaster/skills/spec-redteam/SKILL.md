@@ -28,7 +28,7 @@ skipped" in one line and let the handoff proceed: a one-file, two-criterion spec
 not earn a subagent. (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
 **Exception — a boosted run never skips.** Under `ULTRA-TASK ACTIVE` **or** `ULTRA-GOAL ACTIVE` the red-team runs regardless of the bullets (`ultra/SKILL.md`: "spec-redteam:
-runs ALWAYS" in § The boost contract, "spec-redteam always runs under goal" in § Goal audit trail). Both directives count — goal injects `ULTRA-GOAL ACTIVE`, not the ultra-task string, and goal is hands-off, so no user is
+always runs" in § The boost contract, "spec-redteam always runs under goal" in § Goal audit trail). Both directives count — goal injects `ULTRA-GOAL ACTIVE`, not the ultra-task string, and goal is hands-off, so no user is
 present to catch a wrong skip. Zero bullets under a boost still runs; § The panel sizes N.
 `ULTRA-GOAL ACTIVE (boost=off)` (goal-lean) is hands-off WITHOUT the boost: the bullets
 decide as on a standard run, and a skip is written to the goal ledger, not only inline.
@@ -130,7 +130,7 @@ Accept as a known risk, amend nothing unasked, say so in one line and proceed.
 
 Amendments change the spec, so re-confirm they hold — but scale the re-check to the
 change. A blocker closed by adding an idempotency requirement needs a quick re-read
-of that section, not a fresh subagent. Re-dispatch the adversary only when the
+of that section, not a fresh subagent. Re-dispatch the adversary, once at most, only when the
 amendments were broad enough to plausibly open new holes — a reworked data model, a
 new external dependency, a criterion rewritten wholesale. Otherwise, confirm the
 edits actually landed in the spec file and continue to task-cards.
