@@ -162,6 +162,19 @@ Two entry shapes, one procedure:
    `__design-kit__` paths remain and `--verify` fails until they are removed, and offer the
    cleanup again once the real page renders. Standing: agent-graded — no hook sees a pick.
 
+## Checking every page
+
+To verify pages across widths, run `dk.sh check --site <dev_url>` once instead of a screenshot
+per page. It crawls the same-origin links (30 pages; `--pages /a,/b` names them instead), scrolls
+each page through at 1440, 768 and 390 px, and fails on HTTP >= 400, a console error, a same-origin
+4xx/5xx, not exactly one h1, sideways scroll (the widest elements named), a broken link or #anchor,
+and axe WCAG 2.1 AA serious or critical. Firefox and WebKit join when the project's Playwright has
+them. Fix each `FAIL` line, then Read the sheet of each failing or changed page: one PNG, its widths
+side by side. Exit 2 means not fully measured (no browser, the server down, a redirect to another
+host, a run stopped partway): read the notes and say what was not measured, never clean.
+Standing: what it finds is a **gate** where a browser runs `check.test.sh`; running it before
+calling pages done is **agent-graded**.
+
 ## What this cannot do
 
 - Render a stack it does not detect (Angular, SvelteKit, Rails views) — say so and

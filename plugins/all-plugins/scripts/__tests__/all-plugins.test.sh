@@ -21,7 +21,10 @@
 # higher value, keeps every other key, and uninstall removes only the value install
 # sets — a foreign value, invalid JSON and --no-budget all leave the file alone.
 #
-# WHAT IS NOT COVERED. Nothing here runs the real CLI: whether `claude plugin
+# hooks/notice.sh (section 12) is driven with host-shaped UserPromptSubmit payloads; there the real CLI
+# runs when one is on PATH, against fake settings, and the shim serves the same list when none is.
+#
+# WHAT IS NOT COVERED. all-plugins.sh never meets the real CLI here: whether `claude plugin
 # install` accepts these flags on the installed version, what `--json` actually
 # returns, and whether a project-scope install lands in .claude/settings.json are
 # the host's behaviour, and this harness proves only that the script drives it as
@@ -442,6 +445,88 @@ rm -f "$HP/.claude/settings.json" "$HH/.claude/settings.json"
 hint_case "no settings at all: silent" silent "$(hint startup)"
 printf 'not json\n' > "$HH/.claude/settings.json"
 hint_case "unreadable settings: silent" silent "$(hint startup)"
+
+# ---- 12. hooks/notice.sh: the first product-build prompt names the planning and design plugins that are off --------
+# The host's verdict comes from `claude plugin list --json` run in the project. With a real claude on PATH the fixtures
+# below are fed to it (fake CLAUDE_CONFIG_DIR and project settings) and its rows must equal the list written next to
+# them; without one, as in CI, the shim serves that list, so the list is what a local run checks against the host.
+NOTICE="$ROOT/plugins/all-plugins/hooks/notice.sh"
+NC="$WS/notice-cfg"; NP="$WS/notice-proj"; NT="$WS/notice-tmp"; NL="$WS/notice-list.json"
+mkdir -p "$NC/plugins" "$NP/.claude" "$NT"
+REAL_CLAUDE=$(command -v claude 2>/dev/null || true)
+FIVE='["taskmaster","craft-layer","design-kit","code-architecture","approaches"]'
+jq -n --argjson five "$FIVE" '{version:2, plugins:([["all-plugins","stack-scan","plugin-updater"] + $five | .[]
+  | {key:(. + "@cc-plugins-marketplace"), value:[{scope:"user",installPath:"/cache/x",version:"1.0.0"}]}] | from_entries)}' \
+  > "$NC/plugins/installed_plugins.json"
+notice_settings() { # notice_settings <user-enabled json array> <project-enabled json array>: both settings files and the list the CLI owes
+  jq -n --argjson u "$1" '{enabledPlugins:([$u[] | {key:(. + "@cc-plugins-marketplace"), value:true}] | from_entries)}' > "$NC/settings.json"
+  jq -n --argjson p "$2" '{enabledPlugins:([$p[] | {key:(. + "@cc-plugins-marketplace"), value:true}] | from_entries)}' > "$NP/.claude/settings.json"
+  jq -n --argjson u "$1" --argjson p "$2" --argjson five "$FIVE" '($u + $p) as $on | [["all-plugins","stack-scan","plugin-updater"] + $five | sort[]
+    | {id:(. + "@cc-plugins-marketplace"), enabled:(. as $n | $on | index($n) != null)}]' > "$NL"
+  [ -n "$REAL_CLAUDE" ] || return 0
+  local got
+  got=$(cd "$NP" && env -u CLAUDE_PROJECT_DIR CLAUDE_CONFIG_DIR="$NC" DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+        claude plugin list --json 2>/dev/null </dev/null | jq -c '[.[] | select(.id | endswith("@cc-plugins-marketplace")) | {id, enabled}] | sort_by(.id)')
+  if [ "$got" = "$(jq -c . "$NL")" ]; then ok "notice: the real CLI's rows match the fixture list ($1 + $2)"
+  else bad "notice: the real CLI's rows match the fixture list ($1 + $2)" "got: $got"; fi
+}
+notice() { # notice <session> <prompt> [env...] -> stdout of the hook, payload shaped as the host sends it
+  local sid="$1" p="$2"; shift 2
+  jq -nc --arg s "$sid" --arg p "$p" --arg cwd "$NP" '{session_id:$s, transcript_path:("/home/u/.claude/projects/-notice-proj/" + $s + ".jsonl"),
+    cwd:$cwd, permission_mode:"default", hook_event_name:"UserPromptSubmit", prompt:$p}' \
+    | if [ -n "$REAL_CLAUDE" ]; then env CLAUDE_CONFIG_DIR="$NC" CLAUDE_PROJECT_DIR="$NP" TMPDIR="$NT" "$@" bash "$NOTICE"
+      else env PATH="$BIN:$PATH" SHIM_INSTALLED="$NL" CLAUDE_CONFIG_DIR="$NC" CLAUDE_PROJECT_DIR="$NP" TMPDIR="$NT" "$@" bash "$NOTICE"; fi 2>/dev/null
+}
+notice_case() { # desc speaks|silent out
+  if [ "$2" = speaks ]; then
+    if printf '%s' "$3" | jq -e '.hookSpecificOutput.hookEventName == "UserPromptSubmit" and (.hookSpecificOutput.additionalContext
+         | test("not enabled in this session: taskmaster, craft-layer, design-kit, code-architecture, approaches\\.") and test("/plugin turns them on") and test("/stack-scan:plugin-scout")
+         and test("after any Reading line") and (test("Open your reply") | not))' >/dev/null 2>&1
+    then ok "notice: $1"; else bad "notice: $1" "wanted the five named, got: [$3]"; fi
+  elif [ -z "$3" ]; then ok "notice: $1"; else bad "notice: $1" "wanted silence, got: $3"; fi
+}
+# Acme v1's first prompt, verbatim (2026-12-18): the five were installed, not enabled, and nothing said so.
+V1=$(cat <<'P'
+This is a fresh folder that will be the Website for acme.example our app that we work on at 
+app-repo folder, look at milestones to see what type of app it is. we also worked on logo design for it by /design 
+
+theme files for app are at metronic.
+
+We want to achieve couple of things.
+
+1. Create a unified design for both website and later on to the app itself when we finish
+2. System design / Design language
+
+
+So lets first talk about the website, keep in mind the app will be at domain app.acme.example so it is separate. we want the website to be built with SSR, and it will be hosted via Cloudflare workers so mainly static. with robots.txt, seo taken into account etc..
+
+Lets plan accordingly
+P
+)
+if jq -e '.hooks.UserPromptSubmit[]?.hooks[]? | select(.command | test("hooks/notice\\.sh")) | .timeout > 0' "$ROOT/plugins/all-plugins/hooks/hooks.json" >/dev/null 2>&1
+then ok "notice: hooks.json registers notice.sh on UserPromptSubmit"; else bad "notice: hooks.json registers notice.sh on UserPromptSubmit" "no entry"; fi
+for n in $(jq -r '.[]' <<<"$FIVE"); do
+  grep -qF "\"$n\"" "$NOTICE" 2>/dev/null && [ -f "$ROOT/plugins/$n/.claude-plugin/plugin.json" ] \
+    && ok "notice: names $n, a plugin of this marketplace" || bad "notice: names $n, a plugin of this marketplace" "missing in notice.sh or plugins/"
+done
+notice_settings '["all-plugins","stack-scan","plugin-updater"]' '[]'
+notice_case "v1's first prompt with only all-plugins, stack-scan and plugin-updater on" speaks "$(notice v1 "$V1")"
+if ls -d "$NT"/cc-all-plugins-notice-* >/dev/null 2>&1; then ok "notice: the once-per-session marker is on disk"; else bad "notice: the once-per-session marker is on disk" "none under $NT"; fi
+notice_case "a second build prompt in that session" silent "$(notice v1 "Build me a landing page for the clinic")"
+notice_case "noun first, then 'build it'" speaks "$(notice s2 "Single page landing for a Blender render studio, build it")"
+notice_case "want or need a new surface" speaks "$(notice s3 "We need a new website for the clinic")"
+notice_case "a bug fix naming the website" silent "$(notice s4 "The waitlist form on the website returns a 500 after submit, fix it")"
+notice_case "v1's 'Approve, build tokens': a making verb, no surface" silent "$(notice s5 "Approve, build tokens")"
+notice_case "v1's 'Port it to the site': a surface, no making verb" silent "$(notice s6 "Port it to the site")"
+notice_case "'the build' is a noun" silent "$(notice s7 "Fix the build for the website, CI is red")"
+notice_case "a how-to question" silent "$(notice s8 "How do I build a dashboard in React?")"
+notice_case "a slash command" silent "$(notice s9 "/craft-layer:craft build a landing page")"
+notice_case "CC_ALL_PLUGINS_NOTICE=off" silent "$(notice s10 "$V1" CC_ALL_PLUGINS_NOTICE=off)"
+notice_case "the cc_all_plugins_notice option set false" silent "$(notice s11 "$V1" CLAUDE_PLUGIN_OPTION_CC_ALL_PLUGINS_NOTICE=false)"
+notice_settings '["stack-scan","plugin-updater"]' '[]'
+notice_case "a list without all-plugins enabled is not this session's view" silent "$(notice s12 "$V1")"
+notice_settings '["all-plugins","stack-scan","plugin-updater"]' "$FIVE"
+notice_case "v1's first prompt with the five enabled at project scope" silent "$(notice s13 "$V1")"
 
 if command -v shellcheck >/dev/null 2>&1; then
   if sc=$(shellcheck "$SCRIPT" 2>&1); then ok "shellcheck clean"; else bad "shellcheck clean" "$sc"; fi

@@ -424,6 +424,58 @@ CC_CLARIFY_GATE / CC_REMIND unset: the /config options cc_clarify_gate / cc_remi
 
 Corrected on 2026-12-10 (0.68.21, H04): "hook input cannot distinguish main-session from subagent edits" is wrong. A subagent's payload carries `agent_id` (rationale/candor-subagent-context-probe-2026-10-01.md), and card-lint-observe reads it; this hook does not, which is what its header now says. The hook itself is unchanged.
 
+## plugins/taskmaster/hooks/intake.sh
+
+### Why it exists (2026-12-21, Acme review)
+
+Acme v1 (session 03143555, 2026-12-18) asked for "a unified design" and a "Design language" for a marketing site and ended "Lets plan accordingly". Opus wrote an infra-first plan, then asked four questions: framework, launch CTA, where the design system lives, languages. Four more followed on contact email, legal pages, waitlist storage and the About page. None of Opus's nine questions touched audience, look, references, the graphics medium, voice or what done means; the user volunteered each later, across ten corrections (`.cc-artifacts/acme-review-2026-12-21/understanding-findings.md`, gitignored). The coverage report beside it found `remind.sh`'s line says when to ask, never what, and the grill's ten dimensions are engineering-generic. The owner's decision, 2026-12-21: keep asking until every requirement is clear or explicitly assumed, taste and intent first, technical picks last.
+
+### Shape
+
+- **A hook of its own, not a new remind.sh message.** remind.sh is rendered from the shared `templates/reminder-hook.sh.tmpl`: one message per manifest and no noun test, and a template change reaches every reminder hook in the marketplace. intake.sh speaks beside remind on the same prompt, a pair blessed in lane.tsv: remind says when to ask, intake what.
+- **One script on two events**, so the prompt line and the question check share one test of what a build ask is.
+- **The prompt test.** A making verb (build, create, design, redesign, rebuild, revamp, restyle, reskin, overhaul, develop, craft, plan) reaching a surface noun within three words, with no comma, clause break or preposition between, and the noun not followed by a modifier word (app config, page object). "build the app" or "rebuild the frontend" alone reads as a compile. `make` and `improve` are left out: "make the dashboard faster" is not a redesign.
+- **The question check.** Keyword classes over each question's text, header and option labels; option descriptions are not read. Technical: a stack, hosting, storage, language, email, legal, CI or deploy word, or a launch mechanic (waitlist, sign-up), which is how v1's "Launch CTA" question (options "Waitlist / early access", "Open sign-up") counts as technical. An intent word anywhere in the batch silences the hook, even beside a technical word: "developers who rent VPS servers" is still an audience question.
+- **Send back once, then a note.** A PreToolUse note arrives after the questions are already shown, so it cannot fix the batch it is about (coordinator's design point, 2026-12-21). The deny is bounded before it is issued (`cc-intake-sent-<key>` under TMPDIR, the denied call's id in `<marker>.id`); a marker that cannot be written means no deny. The note answers only the re-ask of that call: the last other AskUserQuestion in the transcript must be the denied one. It fires once.
+- **First batch, read from the transcript.** The last AskUserQuestion call other than the current one (the host may already have written it; it is skipped by `tool_use_id`) and the human prompts after it; any of them a build ask arms the check. A prompt between that is not a build ask ("Start Phase 0") does not disarm it.
+- **Phase `shape`.** A session whose sentinel names a later phase stands down; the row yields to a running grill.
+
+### Measured
+
+- `scripts/__tests__/intake.test.sh`, 12 cases, v1's first prompt and first batch verbatim. Run before the hook existed (2026-12-21): 9 passed, 3 failed (the intake set, the send-back, the note). After: 12 passed. Five mutations, each restored after: no phase guard, the current call not skipped, intent not read, no first-batch check, no once-per-session marker; each turns a named case red.
+- Replay on v1's real transcript, cut at each of its four AskUserQuestion calls (JSONL lines 230, 1762, 4010, 7848 of 75 MB): the first is denied in 101 ms, the other three are silent (the second holds an About question in neither class).
+- The prompt test on 20 hand-written prompts: it fires on 9 build asks, v1's "lets design pages first at /design" among them, and stays quiet on a fix, an update, an add, a design doc, a schema, a migration plan, a page object, a bundle rebuild, a slash command and a hands-off question. "build the site, then deploy it" fires: a compile reading of a site is not recognised.
+
+### Limits
+
+- Keyword classes miss paraphrase both ways; a question with words from both classes counts as intent.
+- The prompt test reads the first 400 characters, verb before noun only: "the website to be built" is missed. v1's ask matched on "Create a unified design".
+- Once per session per kind: a second product ask later in the session gets nothing.
+- Not exercised on a live host: the harness feeds payloads to the script; no session has shown the deny on AskUserQuestion or the note's additionalContext reaching the model.
+
+### Review fixes, 2026-12-21
+
+- **A feature inside an existing app is not a product build.** "create a login page for the admin panel" and "build
+  the dashboard filters" read as surface asks, and the first all-technical batch after them was denied with an escape
+  line that named only a compile or a fix. Now a page, screen, dashboard or ui counts only after a rework verb
+  (redesign, rebuild, revamp, restyle, reskin, overhaul), after home, marketing, whole or entire, or with a fresh
+  signal anywhere in the head (from scratch, greenfield, a fresh, new or empty folder, repo or project). The site,
+  landing page, app, frontend, design system and the rest still count alone. Feature-part words (settings, filters,
+  header, form, section, panel …) joined the modifier list, so "the app settings screen" and "a website header" stay
+  silent. "new" before a page is not a signal: "a new settings page" is a feature. The escape line now reads "A
+  compile, a fix or a feature inside an existing app". On 20 hand-written prompts the three feature asks, "a new
+  settings page", "the onboarding screens" and "a website header" are silent; "build the home page", "build the
+  marketing pages", "redesign the dashboard", "build a dashboard from scratch" and the landing-test prompt speak.
+  Missed now: "build me a page for my bakery" outside a fresh folder.
+- **Tool results are dropped before jq.** `intake_scan` piped every user record, tool results included, through
+  `jq -R fromjson`; they never produced a prompt. A grep on `"type":"tool_result"` now drops them first: on a 60 MB
+  synthetic transcript of tool results the send-back took 274 ms before and 49-51 ms after (two runs each).
+- **Tests**: `intake.test.sh` 16 cases. Against the hook before these fixes: 11 pass, 5 fail (the escape line, both
+  feature prompts, the batch after "build the dashboard filters", and a jq shim that records its input seeing a
+  tool_result line).
+
+2026-12-22, review findings M3, M4, L7 and L11: `intake_surface_ask` became the shared `templates/blocks/build-ask.md` (`cc_build_ask`; its derivation names what changed: want/need, noun first, question-led sentences, "build the site" a compile unless in a fresh folder); `intake_head` uses its `cc_build_ask_head`, so IDE context no longer fills the 400 characters. The note after a send-back no longer answers a batch re-asked unchanged, which is the deny's own way out ("a compile, a fix or a feature … re-ask as is"): the deny stores a checksum of the batch's questions, headers and labels beside its id. `intake.test.sh` now says "build the admin dashboard", which only the page/screen/dashboard narrowing keeps silent ("build the dashboard filters" was silent on its stop word alone). Standing: gate (`intake.test.sh`, `build-ask.test.sh`).
+
 ## plugins/taskmaster/hooks/lint-on-write.sh
 
 Added 2026-12-07 (taskmaster 0.67.0), work package WP9 of the gitignored 12-06 plugin review
@@ -3080,6 +3132,10 @@ What waits belongs to a document, not to a load (H2, then N1). The first fix dro
 - **Limits.** One task in one small repository; the control passed at the ceiling, so the case can show a regression and never a gain. Runs were bimodal in both arms (4 of 20 stopped after round 1 to ask in plain text). Not measured: `/taskmaster:brainstorm`, a UI task, a large repository, and the sentence telling the main thread to gather reuse candidates, the visual surface and theme tokens in the scout's shapes, which was added after the run (the first two on review: the module map's Reuse column and brainstorm's staging read them). The judgment "more than a handful of reads" is agent-graded.
 - **Not chosen.** Removing the agent: boosted runs dispatch it per recon lens (`skills/ultra/references/dispatch-tiers.md`), and mid-round lookups brief it in the background.
 
+### Creative round (2026-12-21, taskmaster, unreleased)
+
+The ten dimensions are engineering-generic, and Acme v1 asked nine questions with none on audience, look, references, art medium, voice or done (`plugins/taskmaster/hooks/intake.sh` above). A task that builds or redesigns a site, landing page, app, dashboard, screens or design system now adds one creative round before any technical pick, the intake set the hook names. Agent-graded in the skill; the hook's one send-back is the gate. Not measured: v1 never loaded the grill, so what the sentence adds over the hook alone is unknown; no plain-model probe ran. Body after the edit: 15,982 of 16,000 bytes.
+
 ## plugins/taskmaster/skills/coverage-check/SKILL.md
 
 ### The matrix is built inline (2026-12-18)
@@ -3129,6 +3185,8 @@ Four names no local file confirmed, checked against the Claude Code docs (code.c
 ## plugins/taskmaster/lane.tsv
 
 Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. The grill shares `requirements-clarification` with the generated remind hook; the pair is blessed, not ordered, because the hook names the grill at prompt time and the grill runs after, never over it. /taskmaster:redteam yields to both spec-redteam and spec-adversary. The ultra skill row follows the ultra hook's for the reason plugin-craft-layer.md § plugins/craft-layer/lane.tsv gives.
+
+taskmaster:intake (2026-12-21) shares `requirements-clarification` in `shape` with remind, blessed because both speak on one prompt (remind says when to ask, intake what), and yields to the grill, whose creative round owns the questions once it runs.
 
 ## plugins/taskmaster/.chassis.json
 

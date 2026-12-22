@@ -1,6 +1,7 @@
 #!/bin/bash
 # UserPromptSubmit: on the session's first work-shaped prompt (not a harness frame or the Create PR button pressed alone) that no ScheduleWakeup or CronCreate call scheduled, hands the model the rules for judging the host's command listing. It picks no command; fails open.
 # Misses a symptom without a state verb; fires on a chat sentence carrying one, or a ?-ended one naming a making verb; waits out a ?-ended symptom with no making verb or request form. Off: CC_REMIND=off or CC_ROUTE=off; unset, /config.
+# Once more per session, on a prompt judging the look (a look word after a UI noun, a craft ask, `the site screams AI`), the same rules scoped to design and craft commands. Misses `it looks generic` or `it screams AI` with no UI noun; fires on `the API design is generic`.
 # Why, limits, history: rationale/derivations/plugin-skill-router.md § plugins/skill-router/hooks/route-prompt.sh
 MARKER_TTL_MIN=1440
 
@@ -149,7 +150,7 @@ cc_prompt_question() {
   ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
   scrub=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g')
   head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
-  printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit' && exit 0
+  printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit|\[skill-router\]' && exit 0
   # Without a Claude Code word a React hook, a Vite plugin or a DB trigger is work; ctx keeps what backticks quote, so a quoted hooks.json counts.
   about_machinery() {
     local hit
@@ -160,27 +161,43 @@ cc_prompt_question() {
     printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)'
   }
   about_machinery && exit 0
-  printf '%s' "$head" | grep -qF '[skill-router]' && exit 0
 
   # A question or a hands-off ask is not a work request; one asking for strong-tier work outside the hands-off clause, or a request form (`can you…?`), is.
   strong='build|create|make|add|implement|develop|write|rewrite|refactor|migrate|port|fix|debug|review|audit|design|redesign|restyle|theme|style|test|deploy|ship|optimi[sz]e|speed up|scaffold|set ?up|plan|spec|integrate|automate|investigate|500s?|regress(ed|ion)?|not working'
   cc_prompt_question "$scrub" "\b($strong)\b" && exit 0
-  # One grep, three tiers: validate.sh allows four prompt greps here, so a new tier is an alternation in it, never a fifth line.
+  # A look judgement or craft ask gets the rules once more, scoped to design and craft. A look word needs a UI noun before it (`the CI log is ugly` is silent);
+  # generic or templated needs a page-level noun or a look verb (`the Button component is generic` is code), and empty, plain or dated a look verb (`the page is empty` is a bug).
+  ui='sites?|website|homepage|landing|hero|design|ui|ux|layout|typography|visuals?|aesthetics?|branding|pages?|fonts?|typefaces?|styling|colou?rs?|palette|theme|header|footer|navbar|nav|sections?|cards?|buttons?|icons?|illustrations?|graphics|imagery|images|screens?|dashboard|front-?end|spacing|whitespace|logo'
+  page='sites?|website|homepage|landing|hero|design|ui|ux|layout|typography|visuals?|aesthetics?|branding'
+  j1='ugly|bland|boring|dull|cluttered|amateur(ish)?|soulless|lifeless|sterile|uninspir(ed|ing)|underwhelming|forgettable|meh|cookie-?cutter|not (quite |yet )?(there|right)'
+  j2='generic|templat(e|ed|ey|y)|stock'
+  pivot=
+  printf '%s' "$head" | grep -qiE "\b($ui)\b[^.!?;]{0,30}\b(looks?|looked|looking|feels?|felt|seems?)( +[a-z]+){0,2} +($j1|$j2|empty|plain|sparse|bare|flat|thin|basic|cheap|dated|off)\b|\b($ui)\b[^.!?;]{0,30}\b(is|are|was|were|less|too)( +[a-z]+){0,2} +($j1)\b|\b($page)\b[^.!?;]{0,30}\b(is|are|was|were|less|too)( +[a-z]+){0,2} +($j2)\b|\b(design|ui|visuals?|styling|layout)\b[^.!?;]{0,30}\bnot (quite |yet )?(there|right)\b|\b(custom|bespoke|more|better|nicer|richer|some|new|add|want|need|polish|improve|refine|change|swap|replace)( +[a-z-]+){0,2} +(graphics|illustrations?|animations?|motion|typography|typefaces?|fonts?|imagery|artwork|visuals|icons?|micro-?interactions?)\b|\bpolish(ed|ing)?( +up)?( +(the|this|our|my))? +($ui)\b|\b($ui)\b[^.!?;]{0,30}\b(screams?|looks?|feels?)( +like)?( +an?)? +(ai|template)\b" && pivot=1
+  # One grep, three tiers: validate.sh allows four prompt greps here (two refusals, the look test above, this), so a new tier is an alternation in it, never a fifth line.
   # A weak symptom (down, slow, broken…) or error/crash counts only after a state or weak-tier verb, or error opening a sentence: bare, they match `scroll down` and `that error message in the log`.
-  printf '%s' "$head" | grep -qiE "\b($strong|why is)\b|\b(is|are|was|were|been|went|going|get(s|ting)?|got|keeps?|kept|still|now|seems?|looks?|am|an|with|see(s|ing)?|saw|throw(s|ing|n)?|threw)\b[[:space:]]+([a-z]+[[:space:]]+)?\b(down|slow(er)?|broken|failing|fails|leak(s|ing)?|stuck|crash(es|ed|ing)?|errors?)\b|(^|[.!?;:][[:space:]]+)errors?\b" || exit 0
+  work=
+  printf '%s' "$head" | grep -qiE "\b($strong|why is)\b|\b(is|are|was|were|been|went|going|get(s|ting)?|got|keeps?|kept|still|now|seems?|looks?|am|an|with|see(s|ing)?|saw|throw(s|ing|n)?|threw)\b[[:space:]]+([a-z]+[[:space:]]+)?\b(down|slow(er)?|broken|failing|fails|leak(s|ing)?|stuck|crash(es|ed|ing)?|errors?)\b|(^|[.!?;:][[:space:]]+)errors?\b" && work=1
+  [ -n "$work$pivot" ] || exit 0
 
   # Raw session_id, not route.sh's context key: UserPromptSubmit never fires in a subagent, so no second context shares this marker.
   sid=$(printf '%s' "$input" | jq -r '.session_id // "nosession"' 2>/dev/null)
-  seen="${TMPDIR:-/tmp}/cc-route-catalog-$(printf '%s' "$sid" | cksum | cut -d' ' -f1)"
-  [ -e "$seen" ] && exit 0
+  key=$(printf '%s' "$sid" | cksum | cut -d' ' -f1)
+  seen="${TMPDIR:-/tmp}/cc-route-catalog-$key"
+  line='[skill-router] If the user named a tool and a listed command fits the ask better, ask once which to use. If none was named and one clearly fits, name it in one line after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
+  # The first work-shaped prompt keeps the general line; the look marker is its own, so a later look judgement still speaks after it.
+  if [ -z "$work" ] || [ -e "$seen" ]; then
+    seen="${TMPDIR:-/tmp}/cc-route-pivot-$key"
+    [ -n "$pivot" ] && [ ! -e "$seen" ] || exit 0
+    line='[skill-router] The user is judging the look or asking for visual craft. If they named a tool and a listed design or craft command fits better, ask once which to use. If none was named and one clearly fits, name it once, in one line, after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
+  fi
   # A /loop or ScheduleWakeup re-fire is answered like the slash command that set it; the payload does not mark it, so cc_prompt_scheduled reads the transcript, only once the check would otherwise speak.
   cc_prompt_scheduled "$prompt" "$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)" && exit 0
   # mkdir failed: anything at the path (fired, or a squatting file) suppresses; a vacant path means TMPDIR is unwritable, so deliver.
   if ! mkdir "$seen" 2>/dev/null; then
     [ -e "$seen" ] && exit 0
   fi
-  find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-route-catalog-*' -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
+  find "${TMPDIR:-/tmp}" -maxdepth 1 \( -name 'cc-route-catalog-*' -o -name 'cc-route-pivot-*' \) -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
 
-  printf '%s\n' '[skill-router] If the user named a tool and a listed command fits the ask better, ask once which to use. If none was named and one clearly fits, name it in one line after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
+  printf '%s\n' "$line"
 } 2>/dev/null
 exit 0

@@ -132,8 +132,8 @@ reduced-bundle fallbacks, per-tier AND cumulative motion budgets, accent contras
 licence and provenance gate, and full accessibility. Ultra-craft buys process depth and
 reach — never bytes on first paint, never a waived gate. A boosted run that clears a floor
 by breaking a ceiling has shipped a defect with more moving parts. What it cannot execute at
-all — commissioned illustration, photoreal 3D, bespoke type sculpture — is unchanged too;
-`ambition-tiers.md` owns that ceiling.
+all — commissioned illustration, bespoke type sculpture, photoreal 3D with no Blender — is
+unchanged too; `ambition-tiers.md` owns that ceiling.
 
 ## Cost, and when to refuse it
 

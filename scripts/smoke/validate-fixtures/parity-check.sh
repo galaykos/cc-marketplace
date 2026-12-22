@@ -160,7 +160,7 @@ printf '%s\n' "$out" | grep -qF 'FAIL: skill-router route-prompt.sh carries lite
   || { echo "FAIL: e2e route-prompt literal-token FAIL did not reach the build"; rc=1; }
 if [ "$rp_n" -ge 5 ]; then
   echo "FAIL: e2e route-prompt fifth-grep plant had nothing to add — the live $RP already matches the prompt $rp_n times (budget 4)"; rc=1
-elif printf '%s\n' "$out" | grep -qF 'FAIL: skill-router route-prompt.sh matches the prompt 5 times — at most 4 (three narrowing refusals + one work-shaped gate); a fifth is a routing table regrowing in shell'; then
+elif printf '%s\n' "$out" | grep -qF 'FAIL: skill-router route-prompt.sh matches the prompt 5 times — at most 4 (two narrowing refusals + the look test + the work gate); a fifth is a routing table regrowing in shell'; then
   echo "PASS: e2e route-prompt fifth-grep FAIL reaches the build"
 else
   echo "FAIL: e2e route-prompt fifth-grep FAIL did not reach the build"; rc=1

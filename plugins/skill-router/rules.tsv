@@ -73,12 +73,13 @@
 #      Laravel used the mysql driver for MariaDB for years. It misses the mariadb skill.
 #   2. A database running outside the compose file: the compose file is decisive-no and
 #      suppresses before `DB_CONNECTION` is ever read.
-# Of craft-layer's 14 skills exactly FOUR are routed (recount:
+# Of craft-layer's 9 skills exactly FOUR are routed (recount:
 # `awk -F'\t' '$4=="craft-layer"{print $3}' rules.tsv | sort -u`): information-design
 # (**/dashboard/** + **/admin/**, plus chart/grid and interaction-library imports),
 # threejs-best-practices (three / R3F / WebGPU imports), scroll-orchestration (Lenis,
 # ScrollTrigger) and motion-tiers (Rive, Lottie, Spline) — the last three by content row
-# near the end of this file. Until 2026-09-26 it was two, and R3F and Lenis routed to
+# near the end of this file. Hero markup is craft-layer's own render-nudge.sh hook, which
+# names Blender and the render-kit steps. Until 2026-09-26 it was two, and R3F and Lenis routed to
 # motion-best-practices, which mentions neither. The rest (creative-direction,
 # section-decisions, …) deliberately reach sessions via /craft-layer:craft and the
 # catalog channel, not per-file rules — their triggers are prompt-shaped, not

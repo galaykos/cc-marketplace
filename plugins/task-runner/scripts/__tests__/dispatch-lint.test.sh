@@ -50,5 +50,45 @@ check "bare 'fix the parser' fails all four" 1 "missing absolute path" <<'EOF'
 Fix the parser.
 EOF
 
+# v1's own phrasing (Acme, 2026-12-19) counts: the old regexes flagged both parts on every one of these prompts.
+FX="$(cd "$(dirname "$0")" && pwd)/fixtures"
+absent() { # absent <name> <fixture> <pattern>...: none of the patterns in the lint's output
+  local name="$1" fx="$2" out p; shift 2
+  out=$(bash "$LINT" "$FX/$fx" 2>&1)
+  for p in "$@"; do
+    if grep -q "$p" <<<"$out"; then echo "FAIL $name: output has '$p'"; echo "$out" | sed 's/^/    /'; fail=$((fail+1)); return; fi
+  done
+  pass=$((pass+1))
+}
+absent "'Write ONLY that file' locks scope, 'Report back in under 120 words' shapes the return" \
+  v1-exploded.txt "missing scope lock" "missing return shape"
+absent "'Do not write files' locks scope, 'the source URL after each fact' shapes the return" \
+  v1-research-heroku.txt "missing scope lock" "missing return shape"
+
+# An engineering dispatch on a design surface is not design work: --intent stays silent, so the hook's one deny is not spent on it.
+out=$(printf '%s\n' 'Write Playwright tests for the landing page hero animation' | bash "$LINT" --intent 2>&1); rc=$?
+if [[ $rc -eq 0 && -z "$out" ]]; then pass=$((pass+1)); else
+  echo "FAIL 'Write Playwright tests for the landing page hero animation' is not design work: exit $rc"; echo "$out" | sed 's/^/    /'; fail=$((fail+1)); fi
+
+# A fix on a design surface is engineering: the first sentence names it, so --intent stays silent and the hook's one deny is kept.
+out=$(printf '%s\n' 'Fix the hero animation jank on Safari. Make the change in /app/src/Hero.tsx only.' | bash "$LINT" --intent 2>&1); rc=$?
+if [[ $rc -eq 0 && -z "$out" ]]; then pass=$((pass+1)); else
+  echo "FAIL 'Fix the hero animation jank on Safari' is not design work: exit $rc"; echo "$out" | sed 's/^/    /'; fail=$((fail+1)); fi
+
+# The user's own turns include a prompt sent beside a pasted image (a list of blocks) and one typed in an IDE (context first):
+# a typeface named there is the user's, not an over-constraint; a transcript that never names it still draws the finding.
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+DESIGN='Design the hero for the Kiln landing page: the headline in Fraunces, the palette from the brand colours.'
+jq -cn '{type:"user", message:{role:"user", content:[{type:"image", source:{type:"base64", media_type:"image/png", data:"iVBORw0KGgo="}}, {type:"text", text:"Use Fraunces for the headline, like this screenshot."}]}}' > "$T/image.jsonl"
+jq -cn '{type:"user", message:{role:"user", content:"<ide_selection>The user selected the lines 1 to 2 from /app/src/Hero.tsx:\nexport const Hero = () => null;\n</ide_selection>\nUse Fraunces for the headline."}}' > "$T/ide.jsonl"
+jq -cn '{type:"user", message:{role:"user", content:"Make the landing page hero feel premium."}}' > "$T/none.jsonl"
+for x in image ide none; do
+  out=$(printf '%s\n' "$DESIGN" | bash "$LINT" --intent --transcript "$T/$x.jsonl" 2>&1)
+  if grep -q 'typeface Fraunces' <<<"$out"; then got=flagged; else got=clean; fi
+  want=clean; [ "$x" = none ] && want=flagged
+  if [ "$got" = "$want" ]; then pass=$((pass+1)); else
+    echo "FAIL Fraunces with the user's $x turn: $got, wanted $want"; echo "$out" | sed 's/^/    /'; fail=$((fail+1)); fi
+done
+
 echo "dispatch-lint tests: $pass passed, $fail failed"
 exit $((fail > 0))

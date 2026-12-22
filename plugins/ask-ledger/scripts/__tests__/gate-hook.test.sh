@@ -3,7 +3,7 @@
 # without an accounting line per ledgered name. Branches: no ledger → silent; every name
 # accounted → silent; one missing → a JSON block naming it; the four statuses all count; a
 # case-insensitive match; one block per name per ask; the off switch; fail-open; an accounted
-# name is not owed by later turns unless a later prompt names it again.
+# name is not owed by later turns unless a later prompt names it again; the Reading line (14).
 set -u
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 HOOK="$ROOT/plugins/ask-ledger/hooks/gate.sh"
@@ -35,9 +35,9 @@ run() { # $1 session, $2 final message → "<stderr> <reason> rc=N"
 }
 check(){ case "$2" in *"$3"*) echo "PASS: $1";; *) echo "FAIL: $1 — got: $2"; rc=1;; esac; }
 is(){ if [ "$2" = "$3" ]; then echo "PASS: $1"; else echo "FAIL: $1 — got: $2 want: $3"; rc=1; fi; }
-prompt() { # $1 session, $2 prompt → runs ledger.sh as the UserPromptSubmit before a Stop
+prompt() { # $1 session, $2 prompt → runs ledger.sh as the UserPromptSubmit before a Stop; the Reading line is off, section 14 tests it
   jq -n --arg s "$1" --arg pr "$2" '{hook_event_name:"UserPromptSubmit",session_id:$s,transcript_path:("/nowhere/"+$s+".jsonl"),cwd:"/tmp",prompt:$pr}' \
-    | env -u CC_ASK_LEDGER bash "$ROOT/plugins/ask-ledger/hooks/ledger.sh" >/dev/null 2>&1
+    | env -u CC_ASK_LEDGER CC_ASK_LEDGER_READING=off bash "$ROOT/plugins/ask-ledger/hooks/ledger.sh" >/dev/null 2>&1
 }
 
 check "1 no ledger: silent" "$(run s0 'done')" "rc=0"
@@ -133,4 +133,87 @@ run s13f 'no accounting' >/dev/null
 runbg s13f 'Still working.' '[{"id":"a1","type":"subagent","status":"running","description":"checkout"}]' >/dev/null
 prompt s13f 'now fix the Stripe checkout'
 check "13f a block whose retry waited on a subagent: a prompt naming it again gets a new block, not the drop" "$(run s13f 'none')" "what happened to Stripe, which"
+
+# --- 14 the Reading line (2026-12-21). Acme v1's first turn restated repo facts and planned infra first, never the
+#     ask; the user corrected that reading twice. Fixtures: v1's first prompt and its first turn's text, verbatim. ---
+V1_PROMPT=$'This is a fresh folder that will be the Website for acme.example our app that we work on at \napp-repo folder, look at milestones to see what type of app it is. we also worked on logo design for it by /design \n\ntheme files for app are at metronic.\n\nWe want to achieve couple of things.\n\n1. Create a unified design for both website and later on to the app itself when we finish\n2. System design / Design language\n\n\nSo lets first talk about the website, keep in mind the app will be at domain app.acme.example so it is separate. we want the website to be built with SSR, and it will be hosted via Cloudflare workers so mainly static. with robots.txt, seo taken into account etc..\n\nLets plan accordingly'
+IFS= read -r -d '' V1_REPLY <<'EOF'
+I've written the plan to [PLAN.md](PLAN.md), with your four answers in section 8. Nothing has been built or set up yet.
+
+**What I took from your repos**
+- **The product:** from the milestone branches (m1 to m10) and the brief, Acme turns a customer's own server into a managed Docker host. They connect the server and GitHub, and Acme detects the stack, deploys with zero downtime, and offers one-click rollback.
+- **The logo already tells the story:** your server is the dock and your apps are the containers. The colours are navy `#0D1B2A`, orange `#FF6A2B`, slate `#5B6B7D` and mist `#9FB0C3`.
+- **The app doesn't use the brand yet:** its Metronic theme still runs on the default grey palette, and the brand only appears in the logo files.
+
+**Things that shape the design system**
+- **Re-theming the app is cheap.** The app's ReUI components read a fixed set of colour variables (like `--primary` and `--background`). If our tokens fill in those same names, the app re-themes by swapping one CSS file, with no component changes.
+- **Brand orange can't be used for text.** It is only 2.9:1 against white in both directions, which fails accessibility. The rule is:
+  - Orange buttons get navy labels (6.1:1).
+  - Orange links and text use a darker orange.
+  - Bright orange is for fills and accents only.
+  - Red for errors and amber for warnings must stay clearly apart from the brand orange.
+- **Dark mode should be navy-based, not grey.** That is the most visible brand improvement for the app.
+- **Deployment status badges** (queued, building, live, failed, and so on), log viewers and terminal blocks get designed once. They show up as product shots on the website and for real in the app.
+
+**Website**
+- Astro pre-renders every page to static HTML, served from Cloudflare Workers.
+- The only dynamic route is the waitlist sign-up: it runs on the Worker, stores entries in Cloudflare D1, and uses Turnstile against spam.
+- SEO setup includes:
+  - `robots.txt` and an auto-generated sitemap
+  - canonical URLs and Open Graph tags on every page
+  - share images generated at build time
+  - structured data (JSON-LD) and RSS
+  - quality checks in CI: Lighthouse scores, broken links, a Playwright smoke test
+- Branch preview deploys are always marked noindex.
+- Beyond the core pages, the plan adds `/deploy/<framework>` and `/compare/<competitor>` pages for search traffic.
+
+**One fix needed in the app:** its `public/robots.txt` currently allows search engines to index everything on `app.acme.example`. It should block all crawling. I've put that in Phase 5.
+
+**Phases**
+- **0:** tokens and the design-language doc.
+- **1:** the site skeleton deploying to Workers, with the SEO setup.
+- **2:** core pages and the waitlist.
+- **3:** blog, changelog and the search-focused pages.
+- **4:** docs.
+- **5:** apply the tokens to the app.
+EOF
+V1_REPLY=${V1_REPLY%$'\n'}
+V1_NAMES='Website, Design, SSR, Cloudflare: pending → plan only, nothing built yet'
+ask() { # $1 session, $2 prompt, then env assignments → ledger.sh's context line; the transcript is $TMP/<session>.jsonl
+  local s="$1" p="$2"; shift 2
+  jq -cn --arg p "$p" '{type:"user",uuid:"u1",message:{role:"user",content:$p}}' >> "$TMP/$s.jsonl"
+  jq -n --arg s "$s" --arg t "$TMP/$s.jsonl" --arg pr "$p" '{hook_event_name:"UserPromptSubmit",session_id:$s,transcript_path:$t,cwd:"/tmp",permission_mode:"default",prompt:$pr}' \
+    | env -u CC_ASK_LEDGER "$@" bash "$ROOT/plugins/ask-ledger/hooks/ledger.sh" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // empty'
+}
+turn() { # $1 session, then the turn's assistant texts in order; the last is the reply the Stop reads → the gate's verdict
+  local s="$1" t; shift
+  for t in "$@"; do jq -cn --arg t "$t" '{type:"assistant",uuid:"a",message:{role:"assistant",content:[{type:"text",text:$t}]}}' >> "$TMP/$s.jsonl"; done
+  jq -n --arg s "$s" --arg tp "$TMP/$s.jsonl" --arg m "$t" --argjson bt "${BT:-[]}" '{hook_event_name:"Stop",session_id:$s,transcript_path:$tp,cwd:"/tmp",permission_mode:"default",stop_hook_active:false,last_assistant_message:$m,background_tasks:$bt}' \
+    | hook -u CC_ASK_LEDGER
+}
+FOUND='Found the product brief (self-hosted deploy panel); now locating the logo work.'
+PLAN='Brand, app stack and Metronic tokens reviewed; drafting the plan now.'
+READ='Reading: a marketing site for acme.example and one design language for site and app; audience and look are open, so I ask about them before planning SSR, hosting or SEO.'
+check "14a the session's first work-shaped prompt asks for a Reading line" "$(ask v1 "$V1_PROMPT")" 'open your first reply with `Reading: <the ask in one sentence'
+r=$(turn v1 "$FOUND" "$PLAN" "$V1_REPLY"$'\n'"$V1_NAMES")
+check "14b v1's first turn, names accounted but the ask never restated, is sent back for its Reading line" "$r" 'the first reply does not restate the ask in a Reading line. ask-ledger: your first reply to this request does not restate the ask.'
+check "14c the stop after that block passes and says it drops the line" "$(turn v1 "$V1_REPLY")" 'it will not ask again this session. rc=0'
+ask v1r "$V1_PROMPT" >/dev/null
+is "14d the same turn with a Reading line opening its plan announcement passes" "$(turn v1r "$FOUND" "$READ"$'\n'"$PLAN" "$V1_REPLY"$'\n'"$V1_NAMES")" "rc=0"
+is "14e a later work prompt in the same session owes no new line" "$(ask v1r 'Approve, build tokens')|$(turn v1r 'Phase 0 is done: the tokens package is built.')" "|rc=0"
+is "14f a chat question owes nothing" "$(ask q1 'Did you understand what the product does before reading the headline?')|$(turn q1 'Yes: a panel that turns your own VPS into a Docker host.')" "|rc=0"
+ask v1b "$V1_PROMPT" >/dev/null
+r=$(BT='[{"id":"a1","type":"subagent","status":"running","description":"read the app milestones"}]' turn v1b "Reading the app milestones in the background."$'\n'"$V1_NAMES")
+check "14g a first reply that only dispatched background agents still owes it" "$r" 'does not restate the ask in a Reading line'
+is "14h CC_ASK_LEDGER_READING=off asks for no line" "$(ask v1o "$V1_PROMPT" CC_ASK_LEDGER_READING=off | grep -c Reading)|$(turn v1o "$V1_REPLY"$'\n'"$V1_NAMES")" "0|rc=0"
+# 14i the Reading search reads only assistant lines: a long first turn's tool results never reach jq (a jq shim records its input).
+mkdir -p "$TMP/shim"; JQ=$(command -v jq)
+printf '#!/bin/bash\ncase " $* " in *" -rR "*) tee -a "%s" | "%s" "$@" ;; *) exec "%s" "$@" ;; esac\n' "$TMP/jq-in" "$JQ" "$JQ" > "$TMP/shim/jq"; chmod +x "$TMP/shim/jq"
+ask v1t "$V1_PROMPT" >/dev/null
+jq -cn --arg t "$READ" '{type:"assistant",uuid:"a",message:{role:"assistant",content:[{type:"text",text:$t}]}}' >> "$TMP/v1t.jsonl"
+jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_r",content:"src/pages/index.astro"}]}}' >> "$TMP/v1t.jsonl"
+r=$(PATH="$TMP/shim:$PATH" turn v1t "$V1_REPLY"$'\n'"$V1_NAMES")
+if [ "$r" = "rc=0" ] && [ -s "$TMP/jq-in" ] && ! grep -q tool_result "$TMP/jq-in"; then echo "PASS: 14i an earlier Reading line is found, and no tool_result line reaches jq"
+else echo "FAIL: 14i Reading search reads assistant lines only — got: $r; jq read $(grep -c tool_result "$TMP/jq-in" 2>/dev/null) tool_result lines"; rc=1; fi
+
 exit $rc

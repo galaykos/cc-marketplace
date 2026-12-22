@@ -1835,6 +1835,51 @@ Residual: presence-of-phrase, not quality-of-contract — a scope lock that
 locks the wrong scope passes. The delegation-contracts skill's reader judges that part.
 ```
 
+### 2026-12-21 — v1's phrasing, and the design checks (Acme review)
+
+The Acme v1 session (2026-12-18/19) made 14 Agent calls. Replayed through this script, all 14 failed, and
+some fails were false: "Write ONLY that file" and "Report back in under 120 words" matched neither the scope-lock
+nor the return-shape regex, and "Do not write files" / "Give the source URL after each fact" in the eight research
+prompts did not either. Widened: scope lock + `write only`, `only that file`, `do not write files`, `read-only`;
+return shape + `in under N words`, `N words max`, `after each fact`. On the 14: the three direction forks and
+the Lovable fork now miss only the closing data line (they missed three, or two); the research prompts miss the
+absolute path and the closing data line (they missed four).
+
+The intent checks come from the review's prompt rubric (`.cc-artifacts/acme-review-2026-12-21/understanding-findings.md`
+§3, S1 audience, S4 fixed vs open, S5 acceptance, S9 the user's words). The four creative prompts scored 4/9 on it,
+the ten fact-finding prompts 7/7 to 8/8. The four quoted none of the user's words; fixed the headline ("Ship to servers
+you own."), the typeface (Archivo), the medium (an isometric drawing) and the section order; carried a four-item ban
+list; and gave "Iterate until it looks finished and distinctive" as the only bar. The next user turns were "the font is
+ugly, some of it screams AI" and "the content should be more marketable, less technical".
+
+- **Which prompts are design work:** a making verb, two distinct design words (hero, headline, motion, typeface …)
+  and no read-only marker. On the 14 v1 prompts: the four creative ones classify, the other ten do not.
+- **The user's turns** come from the transcript: queue-operation enqueue records (six of v1's ten corrections were
+  typed mid-turn and live only there), string user turns, and AskUserQuestion answer values. Task notifications,
+  `[Subagent hand-back]` records, other sessions' messages and compaction summaries are not the user's; the Exploded
+  fork's own hand-back says "isometric technical drawing", which would otherwise have read as chosen. The user typed
+  "IBM Plex" at 07:09, so the Lovable prompt's Plex is not flagged; Archivo was never typed, so it is.
+- **Forks** skip the user's-words and audience checks (they inherit the conversation); the bar and over-constraint
+  checks still apply, since all four v1 creative prompts were forks.
+- **Thresholds:** a ban list at four items (v1's lists had four or five); a section list at five named sections, or
+  three plus two sequencing words. Big type names two sections and is not flagged for it; it is flagged for seven
+  fixed copy lines, Archivo, the ban list, the bar and the missing reference.
+- **Cost:** 162 ms on the real 75 MB v1 transcript for the Lovable prompt, 71 ms for a research prompt (one run each).
+
+Residuals, recorded: phrasing only (a made-up "the user said" passes); curly-quoted copy is not seen; a choice the user
+made by picking an option whose words they never typed (v1's "I think more in 4", which chose the isometric direction)
+reads as unchosen; the typeface list is a fixed list of common families.
+
+Review fix, 2026-12-21: "Write Playwright tests for the landing page hero animation" has a making verb and three
+design words, so it was design work and spent the session's one deny. A test, QA or refactor word (tests, e2e,
+Playwright, Cypress, Vitest, Jest, Pest, PHPUnit, QA, refactor, regression) in the prompt's first sentence now marks
+an engineering dispatch, which the design checks skip. Only the first sentence is read, so a design prompt whose
+done-when names a test is still held to them; one that opens on a test word is not. The six design and brief
+fixtures open on a draft, build or research line and still classify as before. `dispatch-lint.test.sh` has the
+Playwright prompt as a silent `--intent` case; against the script before: 8 pass, 1 fail.
+
+2026-12-22, review findings H2 and M6: the user's turns were read only from prompts stored as one string, and `human` dropped any opening with `<`, so a typeface typed beside a pasted screenshot (a list of blocks) or in an IDE (its context first) read as "never named" and spent the hook's one deny. The reader now takes the text blocks of a list prompt with no tool result and cuts leading IDE context first. A fix on a design surface opened outside `eng_re` ("Fix the hero animation jank on Safari. Make the change in … only." was held to the design checks); fix, bug, debug, jank, crash and perf words joined it. Standing: gate (`dispatch-lint.test.sh`: the Safari jank prompt, and Fraunces named beside an image, in an IDE, and never).
+
 ## plugins/task-runner/scripts/park-check.sh
 
 Added 2026-11-10 with task-execution § Hard cards and preamble clause 10, from
@@ -2798,3 +2843,53 @@ No harness was added for the prose: a test reading the new sentence passes with 
 ## plugins/task-runner/lane.tsv
 
 Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set.
+
+## plugins/task-runner/hooks/dispatch-check.sh
+
+Added 2026-12-21 from the Acme review (see § plugins/task-runner/scripts/dispatch-lint.sh, 2026-12-21). It runs
+`dispatch-lint.sh --intent` on the prompt of each Agent/Task call, `--fork` when `subagent_type` is `fork`, and
+`--transcript` with the payload's `transcript_path`.
+
+Why a deny, once: a PreToolUse `additionalContext` note arrives after the prompt has gone, so it cannot improve the
+dispatch it is about, and v1's three direction prompts went out in one parallel batch. The coordinator's design call
+(2026-12-21): the first failing dispatch in a session is denied with its gaps named, so the model rewrites and resends;
+the next gets one note; then silence. A deny costs one rewrite and cannot wedge a session: the resend of the same
+prompt is let through with the note. Both markers are directories under `$TMPDIR` keyed on the hashed session id,
+so a worker that dispatches shares its parent's deny; one that cannot be written means no deny and no note.
+
+Replay (`scripts/__tests__/dispatch-check.test.sh`, v1's own prompts and user turns): the Exploded, Sea chart, Big
+type and Lovable forks are each denied in a fresh session with their gaps named; the Heroku research prompt and a
+rewritten design prompt carrying the user's words, an audience, a reference and a done-when stay silent.
+
+Limits: the four contract parts stay CLI-only, because a research prompt with no files legitimately has no absolute
+path and the review scored those prompts highest; in a parallel batch only one sibling is held. Standing: gate on the
+phrasing for the first failing dispatch per session, advisory after it.
+
+Review fixes, 2026-12-21. The deny told the model to resend the prompt "with any sibling dispatched beside it", but
+in a parallel batch only the held call is stopped; its siblings already ran, so resending them duplicates work. It
+now says resend only this one, any sibling already started. It also gives an exit for a false hit: an engineering
+dispatch (tests, QA, a refactor) says so in one line and resends as is; the resend passes, since the deny is spent.
+`dispatch-check.test.sh` asserts both sentences and the old one's absence; against the hook before: 12 pass, 1 fail.
+The fixtures' product metaphor was made neutral the same day (the CTA "There's a slot waiting for your app.", dock
+symbols on the chart); each replay still names the same gaps.
+
+## plugins/task-runner/scripts/brief-lint.sh
+
+Added 2026-12-21. v1 wrote one brief for an outside tool, `design-explorations/home/v5-brief.md` for the Claude design
+canvas. The review scored it 4/9 (§3, E rubric): it inferred the audience ("Founders and small teams …", the third
+audience, never confirmed), named one reference in one line, fixed IBM Plex after the user had ticked type as wrong,
+gave no acceptance bar and never asked the tool to raise questions. The eight scored fields are the template's in
+`skills/delegation-contracts/references/external-brief.md`; v5-brief scores 2/8 (assets and deliverable present).
+
+Not `plugins/approaches/scripts/brief-lint.sh`: that one flags leaning phrasing ("I think", "the bug is") in a consult
+brief, so the consultant stays blind; this one checks that an outside tool gets the fields it cannot ask for. No check
+overlaps, so neither calls the other.
+
+## plugins/task-runner/hooks/brief-check.sh
+
+Added 2026-12-21. PostToolUse on Write/Edit/MultiEdit: a file whose name contains "brief" and ends `.md` or `.txt`
+is scored by `scripts/brief-lint.sh`; the first one in a session that misses a field gets one note. Advisory, not a
+deny: a written file can be revised after the note, unlike a sent prompt. Skipped: paths under `/skills/` (authoring
+a reference about briefs) and the consult, overseer and taskmaster brief paths under `.cc-artifacts/`, which have their
+own contracts and checks. A clean brief does not spend the session's note.
+

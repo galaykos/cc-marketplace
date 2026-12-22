@@ -218,7 +218,7 @@ FILES
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_shared_blocks
 pc_shared_blocks() {
   local root="${1:-plugins}" bdir="${2:-templates/blocks}" bad=0 f blk content fn name pair
-  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'phase-writer:cc_phase_(writer|newest|run)' 'run-live:cc_run_(live|scopes)' 'run-state:cc_run_(state|get)' 'card-file:cc_card_(file|depends)' milestone-heading:cc_milestone_awk human-prompt:cc_human_jq; do
+  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'phase-writer:cc_phase_(writer|newest|run)' 'run-live:cc_run_(live|scopes)' 'run-state:cc_run_(state|get)' 'card-file:cc_card_(file|depends)' milestone-heading:cc_milestone_awk 'build-ask:cc_build_ask[a-z_]*' human-prompt:cc_human_jq; do
     name=${pair%%:*}; fn=${pair#*:}
     [ -r "$bdir/$name.md" ] || continue
     blk=$(cat "$bdir/$name.md")
@@ -2062,7 +2062,7 @@ pc_route_prompt_literals() {
   return 1
 }
 
-# pc_route_prompt_greps <hook> — over 4 lines piping printf .%s. "$head" into grep (three refusals plus the work gate): prints the count, returns 1.
+# pc_route_prompt_greps <hook> — over 4 lines piping printf .%s. "$head" into grep (two refusals, the look test and the work gate): prints the count, returns 1.
 # Misses greps spelt another way and a widened alternation in an existing grep; counts lines, so two on one line count once.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_route_prompt_greps
 pc_route_prompt_greps() {

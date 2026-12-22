@@ -702,6 +702,17 @@ The button pressed alone, same day: silent. `cc_prompt_unbutton` passes a bare p
 
 Review R5, same day: the bare-press `case` masked the pipe. Without `cc_prompt_unbutton`, `scrub` opens with the button and that exit silences the prompt whatever is typed after it, so both silent cases passed with the pipe removed and mutation row `route-prompt-unbutton` survived (`gate-mutations.sh --only route-prompt-unbutton`: 0 of 1 killed). The case that kills it has to speak: "work typed after the Create PR button", the button and then "also fix the React hook that refetches twice", speaks with the pipe and is silent without it (1 of 1 killed); `route-prompt-bare-button` is still killed by the bare-press case. 60 pass, bash 3.2 too.
 
+### Design pivot re-arm (2026-12-21)
+
+- Why: a 26-hour session that built a marketing website started before the marketplace plugins were enabled (hooks arrived 2026-12-19 15:40, correction of 2026-12-21), and replaying its prompts through today's hook showed the gap: once the first-prompt marker is spent, three later prompts judging the look draw nothing: "You are rushing to deploy, the site looks empty and generic"; "in terms of design, not quite there I think, … we also want some custom graphics, and motion"; "the font is ugly, some of it screams AI". The craft pipeline was never invoked (acme review R3, `.cc-artifacts/acme-review-2026-12-21/REVIEW.md`, a gitignored working file; counts there are the reviewer's).
+- What: a prompt judging the look or asking for visual craft prints one more line per session, the same rules scoped to design and craft commands. It names no command. Its marker, `cc-route-pivot-<cksum of session_id>`, is separate from the catalog marker, swept by the same 1,440-minute TTL and claimed by the same `mkdir` (a squatting file suppresses, an unwritable TMPDIR delivers). While the catalog marker is free, a prompt passing both tests gets the general line and the pivot marker stays free, so a later look judgement still speaks. A look judgement before any work prompt gets the scoped line and leaves the catalog marker for the first work prompt. `CC_REMIND=off` and `CC_ROUTE=off` exit before either test, and so does a `?`-ended prompt with no strong verb or request form.
+- The test, one grep over the head: an unambiguous look word (ugly, bland, boring, dull, cluttered, amateurish, soulless, uninspired, meh, not quite there …) after a UI noun and a copula or look verb, within 30 characters of one sentence; generic, templated or stock after a page-level noun (site, landing, hero, design, ui, layout …) with a copula, or after any UI noun with a look verb; empty, plain, sparse, flat, thin, basic, cheap, dated or off only after a look verb; "not quite there" or "not right" within 30 characters of design, ui, visuals, styling or layout; a craft ask (custom, more, new, add, want, need, polish, change … then graphics, illustrations, animations, motion, typography, fonts, imagery, icons …); polish followed by a UI noun; screams, looks or feels (like) AI or a template after a UI noun. Review fix, 2026-12-21: that last branch had no UI noun and took "reads", so "it reads a template from disk and crashes" and "this looks like a template literal bug" spoke; both are silent cases in the harness now, red against the old branch.
+- Decided silent: "the CI log is ugly" (a look word counts only after a UI noun; a log is not the look); "the page is empty after login" (empty with a copula is a data bug, so it needs a look verb); "the Button component is generic now" (generic with a copula needs a page-level noun: on a component it means reusable).
+- Misses: a judgement with no UI noun in the head's 400 characters ("it looks generic", "it screams AI"); "the page reads like a template"; a `?`-ended look question with no request form ("does the font look ugly?"); phrasing outside the word lists ("the hero has no personality"). Fires on: a non-visual design or a non-web font ("the API design is generic", "change the font size in the terminal"), "the docker images look dated". A false fire costs one line once per session, and the line tells the model to say nothing about commands when none fits.
+- Grep budget: `pc_route_prompt_greps` allows four greps over the head. The own-output refusal (`[skill-router]`) became an alternation in the frame-word refusal; both exit 0, so their order does not matter, and it now matches in any case. The four are two refusals, the look test and the work gate. validate.sh's FAIL text and `pc_route_prompt_greps`' header still describe them as three refusals and one work gate.
+- Header fix, review round 2 (2026-12-21): line 4 listed `screams AI` as a trigger, but that branch needs a UI noun first (the review fix above), so "it screams AI" is silent. It now reads `the site screams AI` and names `it screams AI` beside `it looks generic` among the misses. Behaviour and the four-grep budget are unchanged; no test reads a header.
+- Proof: `scripts/smoke/prompt-route-tests.sh`. Each of the three prompts speaks the scoped line once after a first work prompt, and the next one in the same session stays silent; "fix the failing test in waitlist.ts" and "the CI log is ugly" stay silent; a pivot before any work prompt leaves the general line for the first one. 98 pass. The same harness against HEAD's hook (a `git archive` mirror): 94 pass, 4 fail, the three pivots and the before-work case. The two silent controls pass on both, since the old hook spoke at most once per session. `route-prompt-pins.test.sh`: 60 pass. Latency, 60 runs per arm under other workers' load: 16 to 56 ms per run for the old hook and the new, no difference above the noise.
+
 ## plugins/skill-router/hooks/summary.sh
 
 Editor's note (2026-11-21, 0.34.1): the SessionEnd print of unflushed `pending_low` entries ("Low-confidence signals seen this session — consider: …") is removed, with its header clause. route.sh has written no `pending_low` since 0.34.0 (`route.test.sh` case 18 asserts it), so the block could not fire; `route.test.sh` case 18b asserts the hook prints nothing. The three `pending_low*` ledger fields stay, empty, because `scripts/turn-cost.sh --skills` still reads them from older rows. The header text below describes the hook before that change.
@@ -1192,6 +1203,97 @@ Above `ctx=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // em
 The parent's transcript in both events (measured, CLI 2.1.299), hashed as route.sh hashes its context key.
 ```
 
+## plugins/skill-router/hooks/skills-used.sh
+
+### Why it exists
+
+The person asked for a line like "skills used: xxx" after each reply (2026-12-22). They are
+measuring whether this marketplace's skills get loaded at all: a review had found skills listed
+for a whole build and never loaded. So the line must say what loaded in THIS reply, and only
+what loaded. A Stop hook was chosen over a mod because a mod draws only in the terminal, and
+session-hud (the mod that shows usage) cannot run beside Code Mode, which hooks every tool call.
+
+### What counts as a load
+
+- A `Skill` tool_use whose tool_result is not `is_error: true`. Failures are real: the
+  transcripts of 2026-12-20 hold `Unknown skill: design` and a `disable-model-invocation` refusal.
+- A `Read` tool_use of a path ending `/SKILL.md` that did not fail. Code Mode records
+  `tools.Skill`, `tools.Read` and `file(p).text()` as virtual tool_use entries
+  (`isVirtual: true`, id `repl_…`) in the same transcript, so one reader serves both modes.
+- Path to name: `…/plugins/cache/<marketplace>/<plugin>/<version>/skills/<skill>/SKILL.md` →
+  `<plugin>:<skill>`; `…/.claude/skills/<name>/SKILL.md` (project or user skill) → `<name>`;
+  `…/plugins/<plugin>/skills/<skill>/SKILL.md` (a checkout, or the marketplaces clone) →
+  `<plugin>:<skill>`; any other `…/skills/<name>/SKILL.md` → `<name>`. A `--plugin-dir` plugin
+  outside a `plugins/` directory therefore shows its bare skill name.
+- Not counted: a SKILL.md read through Bash (`cat`, `sed`) or Grep, since a command naming the
+  file does not prove it was read; a skill started by a slash command the person typed, which is
+  recorded as `<command-name>` text, not a tool call (commands and skills share that form, so the
+  line cannot tell them apart); a `references/` file.
+
+### The span: since the previous stop
+
+The span opens after the later of the last `system`/`stop_hook_summary` entry and the last
+real prompt. A real prompt is a `user` entry that is not `isMeta` (skill bodies, "Stop hook
+feedback:", peer hand-backs), not `isCompactSummary`, not `isSidechain`, and carries no
+`tool_result`. Queued messages and task notifications are `attachment` entries, so they open
+nothing. The host writes the stop summary after the Stop hooks finish (it holds their
+durations), so the current stop's summary is not yet on disk while this hook reads.
+
+Why the stop summary and not only the prompt: a turn another Stop hook sends back stops twice,
+and a turn a task notification starts has no new prompt. Keyed on the prompt alone, both would
+print loads a line already reported. Keyed on the stop, each load is reported once, by the first
+stop after it. A sent-back turn can therefore show two lines: the first stop's, and the second
+stop's when something loaded after the send-back. A turn the person interrupted (Esc) has no
+stop, so the next prompt opens the span and the interrupted turn's loads are never listed.
+
+Speed: grep keeps only stop-summary and user lines that are neither a tool_result nor meta
+before jq parses any, and jq reads the last 1,000 of those (the 45 MB transcript below held 25). Then grep keeps only the span's lines naming `Skill`,
+`SKILL.md` or `is_error`. Measured 2026-12-22: 94 ms on a 45 MB, 10,529-line live coordinator
+transcript, under 20 ms on 14-17 MB ones; the harness's 30,000-line case stays under its bound.
+
+### Subagents: shown apart
+
+Choice: subagent loads are listed after the main thread's, as `(+ subagents: …)`, not dropped.
+The measurement this serves is about builds, and builds run in workers: task-runner and
+general-purpose agents are told to Read SKILL.md paths (subagent-skills.sh hands them over).
+Dropping their loads would print nothing for exactly the run the review found wanting.
+Keeping them apart says which thread loaded what.
+
+Since 2.1.x each subagent writes `<transcript minus .jsonl>/subagents/agent-<id>.jsonl`, every
+entry `isSidechain: true`. The hook picks files changed within the span (`find -mmin`, from
+the span's start stamp plus two minutes) and keeps entries stamped at or after the span's start.
+So a background agent still running at this stop has its later loads listed by the next stop. An
+`isSidechain` entry inside the main file (the older layout) counts as a subagent's too. When the
+main thread loaded nothing but a subagent did, the line reads `skills used: none (+ subagents: …)`.
+
+### Output channel
+
+`{"systemMessage": "…"}` on stdout, exit 0, no `decision`. Live check 2026-12-22, CLI 2.1.355,
+`claude -p --plugin-dir plugins/skill-router --setting-sources project` in a scratch repo with
+one project skill, three turns. (1) A Skill call: the hook returned
+`{"systemMessage":"skills used: hello-probe"}` and the host wrote a `hook_system_message`
+attachment, `hookEvent: "Stop"`, with that text, the attachment the CLI shows the person.
+(2) A Read of that SKILL.md gave the same line. (3) A turn with no tool printed nothing.
+The desktop app was not checked: that it shows a Stop systemMessage is inferred from the
+host's hooks contract, not seen.
+
+### Off switches
+
+`CC_SKILLS_USED=off`, or the `cc_skills_used` /config option, which the variable overrides.
+`CC_SKILLS_USED=always` also prints `skills used: none` when nothing loaded, since a silent
+line cannot be told from a broken hook. `CC_REMIND=off` does not mute it. That switch mutes
+reminders, guidance added to the model's context, and this line reaches only the person and
+changes nothing the model does. No house rule says otherwise: `CC_REMIND` is read per hook, and
+the report-only hooks (summary.sh's ledger, all-plugins' hint) do not read it either.
+
+### Limits
+
+- "Used" means loaded, not followed. No transcript shows whether the model obeyed the body.
+- One skill named two ways (`grill` through Skill, `taskmaster:grill` from a path) is listed twice.
+- A transcript torn mid-line skips that line; a missing transcript or jq prints nothing.
+- No stop summary or real prompt among the last 1,000 candidate lines (none in a transcript
+  that has neither): the hook reads the whole file and can list an earlier turn's loads.
+
 ## plugins/skill-router/hooks/plugins-dir.sh
 
 Editor's note (2026-10-04, card 03): route-prompt.sh no longer sources this file or builds a catalog; its callers are route.sh, prime.sh and subagent-skills.sh.
@@ -1379,6 +1481,14 @@ outside git, so a stray value would make a fixture look like part of this repo.
 
 The 2026-12-02 landing-page run never loaded `ui-ux:motion-best-practices`: its CSS held only `transition:` declarations (one broken after the colon) and its script `sg.animate(` with the array on the next line. Both shapes are cases. Against the 0.35.2 rules every positive case but `@keyframes` fails; that one already routed and is kept as a guard. A prompt saying "animate" about a chart has no case: `route-prompt.sh` reads no rules, so one could not fail. The review of PR #380 dropped `duration-N` (a `transition-colors duration-200` hover drew the skill) and tightened the declaration branch against four shapes that declare no CSS, cases d1 to d4.
 
+### Case 30 and the hero row, 2026-12-21
+
+rules.tsv has no section here; its rows' history sits with the case that proves them, as case 28's does. Four fresh Opus 5.5 `claude -p` sessions with the branch plugins loaded built "a single-page landing, marketable, with motion design" and made 0 Skill calls, drawing no art beyond CSS/SVG, even after asset-sourcing's description named landing pages and hero art (transcripts `~/.claude/projects/-tmp-landing-test-run-{1..4}/`). Prompt-shaped routing is model judgment here by design, so the new row keys on what the build writes: a content row matching an id, class or className value holding the word `hero`, routed to craft-layer's asset-sourcing, whose "Render it" lane renders hero art with headless Blender. It is the fifth craft-layer skill with a row.
+
+The marker had to be one `@path` ERE. marker_ok returns on the first decisive alternative and `@base`/`@path` are always decisive, so "a markup extension" and "not under dist/, build/, .next/, .astro/" cannot be two alternatives ANDed; the ERE spells a path segment that is none of those four, then a .html/.astro/.jsx/.tsx/.vue/.svelte basename. Proof: `route.test.sh` case 30, 304 pass. Without the row (a mirror of `plugins/` with only that row removed) 301 pass, 3 fail: the three positives (index.html, a .tsx, an .astro). With no marker, the .css whose comment quotes the markup and dist/index.html fail; with only the directory half the .css fails; with only the extension half dist/index.html fails. Misses: a `<Hero>` component, Astro's `class:list`, Svelte's `class:hero`, a value after a `${…}` in a JSX template literal, .blade.php and .erb templates, and build directories outside the four unless git ignores them. Whether the model then loads the skill and renders is `recorded`, not measured.
+
+Removed the same day. Two more fresh sessions with the row loaded got the line after their index.html Write and did not load the skill (`~/.claude/projects/-tmp-landing-test-run-{5,6}/`). A "load this skill" line names no fact the model lacks, so craft-layer's own `hooks/render-nudge.sh` replaced it: the same hero ERE, plus a check that the file holds no art and that find-blender.sh finds Blender, and a message naming the Blender path and the commands (plugin-craft-layer.md § plugins/craft-layer/hooks/render-nudge.sh). The row, case 30 and the rules.tsv comment mention went, so the count is back to four; two nudges on one write would be noise.
+
 ## plugins/skill-router/scripts/__tests__/compact-capsule.test.sh
 
 ### Header
@@ -1434,3 +1544,19 @@ outside git, so a stray value would make a fixture look like part of this repo.
 --- fixture repos -------------------------------------------------------------------
 --- drivers ---------------------------------------------------------------------------
 ```
+
+## plugins/skill-router/scripts/__tests__/skills-used.test.sh
+
+Runs hooks/skills-used.sh on transcripts built line by line in the shape 2.1.353 writes:
+Code Mode's virtual Skill and Read calls (`isVirtual`, `repl_…` ids), a model-issued call
+with a text block first, tool_results with `is_error`, `stop_hook_summary`, meta skill bodies,
+"Stop hook feedback:", a peer hand-back, a `queued_command` attachment, a compaction summary,
+an `isSidechain` entry and a `subagents/agent-<id>.jsonl` file. Shapes were read off this
+repo's live transcripts on 2026-12-22. Cases: two Skill calls in order; path mapping for cache,
+checkout, marketplaces-clone and project paths plus a bare built-in; one skill loaded three ways
+listed once; a previous turn's load silent after a stop and after an interrupt; subagent loads
+apart, one stamped before the span left out; failed calls left out; a sent-back stop; mid-turn
+entries opening no span; both off switches, `CC_REMIND=off` still printing, `always`; fail-open
+on a missing transcript, no `transcript_path`, a torn line and no jq; 30,000 earlier lines
+inside the timeout. Red before the hook existed: 27 of 28 checks failed (case 12's timing passed
+on an empty run).

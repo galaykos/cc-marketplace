@@ -11,4 +11,6 @@
 all-plugins:install	command	ship	marketplace-wide-install	invoked as /all-plugins:install	-
 all-plugins:uninstall	command	ship	marketplace-wide-uninstall	invoked as /all-plugins:uninstall	-
 # The hint yields to install, the command it points at; phase any because a bare install is wrong at every point.
+# The notice yields to plugin-scout, the skill it points at; phase any because its trigger is the first product-build prompt, whatever the session's phase.
+all-plugins:notice	hook	any	marketplace-plugin-suggestion	UserPromptSubmit, the session's first prompt whose first 400 characters ask to build or redesign a website, landing page, marketing site, app, dashboard or design system, while claude plugin list --json run in the project shows all-plugins enabled and any of taskmaster, craft-layer, design-kit, code-architecture or approaches not; one additionalContext line, CC_ALL_PLUGINS_NOTICE=off hides it	stack-scan:plugin-scout
 all-plugins:hint	hook	any	marketplace-wide-install	SessionStart startup while the merged enabledPlugins of the user, project and local settings enable all-plugins@<m> and no other <name>@<m>; one systemMessage line, CC_ALL_PLUGINS_HINT=off hides it	all-plugins:install

@@ -151,9 +151,15 @@ the answer at once while it is open.
   1 / Item 2". *Standing: gate for lorem, agent-graded for the rest.*
 - **The first screen carries the direction.** A landing page's hero, a tool's first
   row: open with the most characteristic thing, not a generic stat strip.
-- **Default tells** read as generated: an all-caps eyebrow over every heading, numbered
-  01/02/03 markers on content that is not a sequence, a gradient wash as decoration, an
-  arrow glued to every link. Use each only when the content asks for it.
+- **Execution decides, not chrome.** An all-caps eyebrow, 01/02/03 markers, a gradient
+  wash, arrow links, three icon cards: none is a defect by its presence. Each reads as
+  generated only when the execution around it is generic: default type, stock icons, no
+  art. *Standing: agent-graded.*
+- **A direction earns its pick with production value**, not by avoiding chrome: hero art at
+  render or photo fidelity (craft-layer's asset-sourcing "Render it" lane when installed),
+  display type with stated size, weight and tracking, real brand marks for a named stack.
+  *Standing: agent-graded; small n — 3 blind pairs rated plain and avoid-list heroes the
+  same, and the rater's favourite build has caps eyebrows, icon cards and arrow links.*
 - **Copy that explains the layout is a layout defect.** Cut taglines, helper text and
   secondary labels; an artboard that needs one to make sense fixes its hierarchy or
   grouping instead. An input's label, a field's required format, error text and units

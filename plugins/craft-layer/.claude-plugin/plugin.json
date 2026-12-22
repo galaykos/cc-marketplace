@@ -1,6 +1,6 @@
 {
   "name": "craft-layer",
-  "version": "0.64.1",
+  "version": "0.65.0",
   "description": "Create unique, animated, informative web apps (CRM, SaaS, landing pages) across React, Tailwind, Vue, Next, Nuxt and Laravel. /craft-layer:craft runs the studio pipeline: creative direction, design research, licence-gated assets, theming and components via ui-ux, tiered motion (Framer, anime.js, Three.js/R3F, Lottie/Rive) with reduced-motion fallbacks. /craft-layer:motion installs a zero-dependency motion kit you own (reveal, counter, marquee, magnetic, tilt, split text, spring; React and Vue adapters) and audits durations into tokens. /craft-layer:sections guides sections, /craft-layer:audit reviews a shipped tree, ultra-craft adds research and a red-team. Requires ui-ux and ui-libraries.",
   "author": {
     "name": "Ivan-WG",
@@ -22,6 +22,18 @@
       "type": "boolean",
       "title": "ultra-craft boost (CRAFT_BOOST)",
       "description": "The ultra-craft prompt boost that raises model and effort: on or off. The environment variable CRAFT_BOOST overrides this.",
+      "default": true
+    },
+    "cc_render_nudge": {
+      "type": "boolean",
+      "title": "Render-the-hero nudge (CC_RENDER_NUDGE)",
+      "description": "In a session that asked to build or redesign a site, landing page, app or design system (or ran /craft-layer:craft), when a page hero is written with no rendered art and Blender is installed, name the render-kit steps once per session: on or off. The environment variable CC_RENDER_NUDGE overrides this.",
+      "default": true
+    },
+    "cc_look_first": {
+      "type": "boolean",
+      "title": "Look before plumbing (CC_LOOK_FIRST)",
+      "description": "In a site build session, send back once the first deploy, CI, schema or form-endpoint write made before any screenshot of the pages was viewed: on or off. The environment variable CC_LOOK_FIRST overrides this.",
       "default": true
     }
   }

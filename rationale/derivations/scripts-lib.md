@@ -2668,8 +2668,8 @@ Counts lines matching `printf .%s. "\$head" | grep` — a grep over the scrubbed
 over 4, prints the count and returns 1. A zero count and a missing or unreadable file
 return 0. validate.sh err()s it as `… matches the prompt <n> times — at most 4 …`.
 
-CATCHES a fifth prompt-matching line: the budget is three narrowing refusals plus the one
-work-shaped gate, so a fifth is a routing rule regrowing in shell.
+CATCHES a fifth prompt-matching line: the budget is two narrowing refusals, the look test and the
+work-shaped gate (the look test joined 2026-12-21), so a fifth is a routing rule regrowing in shell.
 
 WHAT IT DOES NOT CATCH: a grep spelled any other way (`grep … <<<"$head"`, `echo "$head" |`,
 a `case "$head"` arm, `[[ $head =~ … ]]`, a copy of `$head` under another name), and a

@@ -1,6 +1,6 @@
 {
   "name": "task-runner",
-  "version": "0.71.0",
+  "version": "0.72.0",
   "description": "Disciplined task execution: one task at a time, scope locked to the task, bounded verify-fix inner loop per task, no drift, no unbounded outer loop. Completion means every check passed with evidence — held at Stop by candor's gate (clause 4) when candor is installed; without it a run can end by narration. Ships the task-executor agent — the shared worker for 'apply the fixes' when no domain worker is named — a PostToolUse scope-lock tripwire, parallel-planning (/task-runner:plan), and the subagent discipline (the orchestration plugin was merged in on 2026-09-14): delegation contracts, verification panels, scripts/dispatch-lint.sh, and the ultra-assess boost hook.",
   "author": {
     "name": "Ivan-WG",
@@ -17,6 +17,18 @@
       "type": "boolean",
       "title": "Boost hooks (CC_BOOST)",
       "description": "Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. The environment variable CC_BOOST overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "default": true
+    },
+    "cc_brief_lint": {
+      "type": "boolean",
+      "title": "Brief check for outside tools (CC_BRIEF_LINT)",
+      "description": "Score a written file named *brief*.md or *brief*.txt against the brief template for outside tools and note its missing fields, once per session: on or off. The environment variable CC_BRIEF_LINT overrides this.",
+      "default": true
+    },
+    "cc_dispatch_lint": {
+      "type": "boolean",
+      "title": "Design dispatch check (CC_DISPATCH_LINT)",
+      "description": "Check a design, visual or copy subagent prompt for the user's words, the audience, a reference, a checkable done-when and over-constraint; the first failing one in a session is sent back once, the next gets a note: on or off. The environment variable CC_DISPATCH_LINT overrides this.",
       "default": true
     },
     "cc_drift": {

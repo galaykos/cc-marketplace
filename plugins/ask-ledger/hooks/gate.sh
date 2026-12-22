@@ -1,6 +1,6 @@
 #!/bin/bash
-# gate.sh — Stop: sends the turn back (JSON block on stdout) when a name ledger.sh ledgered has no line in the final reply naming it with `as named`, `substituted`, `omitted` or `pending` (unfinished: it leaves the ledger too); once per name per ask: the next stop still lacking that name drops it and passes, telling the person in one systemMessage line; accounted names leave the ledger. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger). Fails open.
-# Misses: whether "as named" is true (the model's word, agent-graded), and a later turn quietly undoing an accounted name it does not name again. Silent with no ledger, no final message, or while the payload's background_tasks lists a subagent, a teammate or a running shell naming a check (owed names wait for a later stop); a check named otherwise is missed.
+# gate.sh — Stop: sends the turn back (JSON block on stdout) when a name ledger.sh ledgered has no line in the final reply naming it with `as named`, `substituted`, `omitted` or `pending` (unfinished: it leaves the ledger too), or when no reply since the session's first work-shaped prompt has a `Reading:` line; once per name per ask and once per session for Reading: the next stop still lacking it drops it and passes, telling the person in one systemMessage line; accounted names leave the ledger. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger); Reading alone: CC_ASK_LEDGER_READING=off, read by ledger.sh. Fails open.
+# Misses: whether "as named" or the Reading sentence is true (the model's word, agent-graded), whether Reading comes before the questions, and a later turn quietly undoing an accounted name it does not name again. Silent with no ledger, no final message, or, for names only, while the payload's background_tasks lists a subagent, a teammate or a running shell naming a check (owed names wait for a later stop); a check named otherwise is missed.
 # Why, limits, history: rationale/derivations/plugin-ask-ledger.md § plugins/ask-ledger/hooks/gate.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -30,6 +30,30 @@ cc_option() {
   return 0
 }
 
+verdict() { # prints the stop's JSON from $missing, $again, $rmiss and $rdrop: a block, a line for the person, or nothing
+  local dropped="" reason="" lead sm
+  [ -z "$again" ] || dropped="ask-ledger: after one block the reply still does not say what happened to $again; it will not ask again, so treat those as unverified."
+  [ -z "$rdrop" ] || dropped="$dropped${dropped:+
+}$rdrop"
+  if [ -z "$missing" ] && [ -z "$rmiss" ]; then [ -z "$dropped" ] || jq -cn --arg m "$dropped" '{systemMessage:$m}'; return 0; fi
+  [ -z "$rmiss" ] || reason='ask-ledger: your first reply to this request does not restate the ask. Put this line before any question or work, then stop again:
+  `Reading: <the ask in one sentence, naming what you inferred and what you will not do yet>`
+'
+  if [ -n "$missing" ]; then
+    # The verdict leads the retry: it is the last thing the user reads, and name lines alone made users re-ask.
+    lead="Restate the answer's one-line verdict first"
+    [ -z "$rmiss" ] || lead="After the Reading line, restate the answer's one-line verdict"
+    reason="$reason$(printf 'ask-ledger: your final reply does not say what happened to %s, which the request named. %s, then one line per name, then stop again:\n  `<name>: as named` | `<name>: substituted → what, why` | `<name>: omitted → why` | `<name>: pending → what remains`\n  A substitution you never raised is "substituted", not "as named".' "$missing" "$lead")
+"
+  fi
+  reason="${reason}ask-ledger: CC_ASK_LEDGER=off turns this check off."
+  [ -z "$rmiss" ] || reason="$reason Setting cc_ask_ledger_reading to false in /config drops only the Reading line."
+  sm="ask-ledger sent the turn back: the reply does not say what happened to $missing."
+  [ -z "$rmiss" ] || sm="ask-ledger sent the turn back: the first reply does not restate the ask in a Reading line${missing:+, nor say what happened to $missing}."
+  jq -cn --arg r "$reason" --arg m "$sm${dropped:+
+$dropped}" '{decision:"block",reason:$r,systemMessage:$m}'
+}
+
 {
   command -v jq >/dev/null 2>&1 || exit 0
   [ "$(cc_option CC_ASK_LEDGER on)" = "off" ] && exit 0
@@ -38,7 +62,11 @@ cc_option() {
   [ -n "$ctx" ] || exit 0
   key=$(printf '%s' "$ctx" | cksum | cut -d' ' -f1)
   dir="${TMPDIR:-/tmp}/cc-ask-ledger-$key"
-  [ -s "$dir/entries" ] || exit 0
+  rstate=""; roff=0
+  [ -f "$dir/reading" ] && read -r rstate roff _ < "$dir/reading"
+  case "$rstate" in owed | asked) ;; *) rstate="" ;; esac
+  case "$roff" in '' | *[!0-9]*) roff=0 ;; esac
+  [ -s "$dir/entries" ] || [ -n "$rstate" ] || exit 0
 
   tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
   final=$(printf '%s' "$input" | jq -r '.last_assistant_message // empty' 2>/dev/null)
@@ -49,7 +77,23 @@ cc_option() {
   fi
   [ -n "$final" ] || exit 0
 
-  missing=""; owed=""
+  # The Reading line counts in any reply since ledger.sh marked the prompt: written first, it sits above the turn's last message.
+  rmiss=""; rdrop=""
+  if [ -n "$rstate" ]; then
+    rre='^[[:space:]>*_#-]*reading[*_]*[[:space:]]*:[*_]*[[:space:]]*[^[:space:]*_]'
+    if printf '%s\n' "$final" | grep -qiE "$rre" || { [ -f "$tp" ] && tail -n +"$((roff + 1))" "$tp" | LC_ALL=C grep -E '"type": ?"assistant"' \
+      | jq -rR 'fromjson? | select(.type=="assistant") | .message.content | if type=="string" then . else ([.[]? | select(.type=="text") | .text] | join("\n")) end' \
+      | grep -qiE "$rre"; }; then
+      printf 'done\n' > "$dir/reading"
+    elif [ "$rstate" = asked ]; then
+      printf 'done\n' > "$dir/reading"
+      rdrop="ask-ledger: after one block the first reply still has no Reading line; it will not ask again this session."
+    else
+      printf 'asked %s\n' "$roff" > "$dir/reading" && rmiss=1
+    fi
+  fi
+
+  missing=""; owed=""; again=""
   while IFS= read -r name; do
     [ -n "$name" ] || continue
     esc=$(printf '%s' "$name" | sed 's/[][\.*^$/|+?(){}]/\\&/g')
@@ -59,12 +103,13 @@ cc_option() {
 "
   done < "$dir/entries"
   printf '%s' "$owed" > "$dir/entries"
+  [ -n "$missing" ] || [ -z "$rmiss$rdrop" ] || { rm -f "$dir/asked"; verdict; exit 0; }
   [ -n "$missing" ] || { rm -f "$dir/asked"; exit 0; }
   # A running background agent hands back and wakes this session, so this reply is interim. So is a running shell that names a check (a worker
   # that ended its turn leaves only its suite's shell listed); a shell that names none may be a server that never ends.
   waiting=$(printf '%s' "$input" | jq -r '[.background_tasks? // [] | .[]? | select(.type == "subagent" or .type == "teammate"
     or (.type == "shell" and .status == "running" and (((.command // "") + " " + (.description // "")) | test("\\b(tests?|testing|suite|phpunit|pest|jest|vitest|pytest|playwright|dusk|phpstan|psalm|eslint|tsc|lint|behavioral-gate|mutation|infection|checks?)\\b"; "i"))))] | length' 2>/dev/null)
-  case "$waiting" in '' | 0 | *[!0-9]*) ;; *) exit 0 ;; esac
+  case "$waiting" in '' | 0 | *[!0-9]*) ;; *) missing=""; verdict; exit 0 ;; esac
 
   # One block per name per ask: a name the last block asked about leaves the ledger, so a word no reply can account for never loops the turn.
   missing=""; again=""; ask=""
@@ -74,18 +119,9 @@ cc_option() {
     else missing="${missing}${missing:+, }$name"; ask="${ask}${name}
 "; fi
   done < "$dir/entries"
-  # A failed write would let the next stop ask about the same names again, so it withholds this block.
-  printf '%s' "$ask" > "$dir/asked" || exit 0
-  printf '%s' "$ask" > "$dir/entries"
-  dropped=""
-  [ -z "$again" ] || dropped="ask-ledger: after one block the reply still does not say what happened to $again; it will not ask again, so treat those as unverified."
-  [ -n "$missing" ] || { [ -z "$dropped" ] || jq -cn --arg m "$dropped" '{systemMessage:$m}'; exit 0; }
-  # The verdict leads the retry: it is the last thing the user reads, and name lines alone made users re-ask.
-  reason=$(printf 'ask-ledger: your final reply does not say what happened to %s, which the request named. Restate the answer'"'"'s one-line verdict first, then one line per name, then stop again:\n  `<name>: as named` | `<name>: substituted → what, why` | `<name>: omitted → why` | `<name>: pending → what remains`\n  A substitution you never raised is "substituted", not "as named".\n' "$missing"
-    printf 'ask-ledger: CC_ASK_LEDGER=off turns this check off.\n')
-  jq -cn --arg r "$reason" --arg m "ask-ledger sent the turn back: the reply does not say what happened to $missing.${dropped:+
-$dropped}" \
-    '{decision:"block",reason:$r,systemMessage:$m}'
+  # A failed write would let the next stop ask about the same names again, so it withholds their block.
+  if printf '%s' "$ask" > "$dir/asked"; then printf '%s' "$ask" > "$dir/entries"; else missing=""; again=""; fi
+  verdict
   exit 0
 } 2>/dev/null
 exit 0

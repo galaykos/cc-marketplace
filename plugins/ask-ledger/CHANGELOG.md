@@ -2,6 +2,10 @@
 
 All notable changes to the `ask-ledger` plugin.
 
+## 0.5.0 — 2026-12-21
+
+- **Reading line.** Your first reply to a session's first work request restates the ask in one line, `Reading: <the ask in one sentence, naming what you inferred and what you will not do yet>`, so a silent reinterpretation becomes visible before work starts. A line anywhere in that turn counts; missing, the turn is sent back once and the next stop lets it go with one line saying so. Questions and slash commands owe nothing. Off alone: `CC_ASK_LEDGER_READING=off` or the `cc_ask_ledger_reading` option. Standing: gate on the line existing, agent-graded on whether it is true.
+
 ## 0.4.14 — 2026-12-19
 
 - **A name you ask about again is asked about again.** After a block whose retry stopped while a subagent ran, or was cut off, a later prompt naming the same thing had its miss dropped with the give-up line instead of sent back. A prompt that names a name again now re-arms its one block. Standing: gate — `gate-hook.test.sh` 13f; 6e now asks the same name again, so the reset after a clean stop is tested too.

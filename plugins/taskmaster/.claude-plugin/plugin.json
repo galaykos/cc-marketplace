@@ -1,6 +1,6 @@
 {
   "name": "taskmaster",
-  "version": "0.68.28",
+  "version": "0.69.0",
   "description": "Idea-to-execution clarification: brainstorm fuzzy ideas into approved designs, grill requirements until zero ambiguity, deliberate the implementation approach (via the approaches plugin when installed: an inline slate of 2-3, or its blind four-persona panel for rework of existing code; inline 2-3 approaches otherwise), decide visual choices with mockups, validate whole experiences with an interactive clickable demo, then emit milestone-grouped single-prompt task cards. Outputs live under .cc-artifacts/taskmaster/ (no collision with a project's own docs/).",
   "author": {
     "name": "Ivan-WG",
@@ -28,6 +28,12 @@
       "title": "Clarify gate (CC_CLARIFY_GATE)",
       "description": "Refuse the first code write after a work-shaped prompt, once per session: block or off. The environment variable CC_CLARIFY_GATE overrides this.",
       "default": "off"
+    },
+    "cc_intake": {
+      "type": "boolean",
+      "title": "Intake questions (CC_INTAKE)",
+      "description": "On a prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard only when redesigned or rebuilt, the home or marketing page, a whole one, or in a fresh folder or from scratch), name the taste-and-intent questions to ask first, and send back once a first question batch that asks only technical picks: on or off. The environment variable CC_INTAKE overrides this.",
+      "default": true
     },
     "cc_preview_guard": {
       "type": "boolean",

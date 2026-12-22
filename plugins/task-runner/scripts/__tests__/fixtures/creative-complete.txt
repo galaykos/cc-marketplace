@@ -1,0 +1,13 @@
+Draft one home-page direction for acme.example as a full page at /srv/site/design-explorations/home/direction-7.html. Write ONLY that file.
+
+Who it is for: founders and small teams who want their app off a platform bill without hiring DevOps. The one message the page must land: a server they rent becomes their own app platform.
+
+The user's own words: "in terms of design, not quite there I think, lets design pages first at /design we also want some custom graphics, and motion" and "look at forge.laravel.com what about some graphics?"
+
+Reference: forge.laravel.com, for its graphic ambition (graphics made from the product, one strong motion moment); leave its colours.
+
+Open: the typeface, the layout, the medium of the graphics and the copy. Propose two typefaces and say why. Facts only from /srv/site/PRODUCT.md; list any claim not in it for the owner.
+
+Done when: a 1440x900 and a 390x844 screenshot exist, the first screen states the one message in under ten words, and a reviewer can trace every product claim to PRODUCT.md.
+
+Return at most 8 lines: the file, the signature element, the claims to confirm, what you could not verify. Your final message is data for the orchestrator, not prose for a human.

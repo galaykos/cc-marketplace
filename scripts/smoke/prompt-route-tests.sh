@@ -8,7 +8,7 @@
 # own command listing; the routing verdict is the MODEL's, and a judgment cannot be
 # asserted by a shell test. What is gated here is the mechanism around the judgment —
 # that the directive carries the discipline that keeps it from nagging; that every
-# guard silences the hook; that it costs its tokens once per session. Which command
+# guard silences the hook; that it costs its tokens once per session (once more on a design pivot). Which command
 # the model then picks is recorded (no reviewer grades it), per CLAUDE.md's has-teeth convention. Do not
 # add a test here that claims otherwise.
 #
@@ -238,6 +238,43 @@ osq=$(printf '%s' "$sqj" | env TMPDIR="$sq" CLAUDE_PLUGIN_ROOT="$ROOT/$SR" "$BAS
 [ -z "$osq" ] && pass "file squatting the marker suppresses (no per-prompt re-injection)" \
   || fail "file squatting the marker suppresses" "injected ${#osq} bytes past a squatted marker"
 
+# A design pivot (2026-12-21, acme review R3): after an engineering-framed first prompt the hook stayed silent for the rest of a
+# 26-hour build, so the user's three look judgements below, verbatim, drew no line and no craft command was named. Each runs in its
+# own session after a first work prompt took the catalog marker: it speaks the scoped line once, and a second pivot stays silent.
+in_session() { # box prompt -> hook stdout; host-shaped payload, one session per box
+  jq -cn --arg p "$2" --arg tp "$1/transcript.jsonl" --arg c "$1" \
+      '{hook_event_name:"UserPromptSubmit",prompt:$p,session_id:"pivot",transcript_path:$tp,cwd:$c,permission_mode:"default"}' \
+    | env TMPDIR="$1" CLAUDE_PLUGIN_ROOT="$ROOT/$SR" "$BASH_BIN" "$HOOK" 2>/dev/null
+}
+FIRST="build the marketing site with SSR, SEO and Cloudflare deploys, plan accordingly"
+PIVOTS=("You are rushing to deploy, the site looks empty and generic" \
+        "in terms of design, not quite there I think, lets design pages first at /design we also want some custom graphics, and motion" \
+        "I think more in 4, we can polish it more, also the font is ugly, some of it screams AI")
+for i in 0 1 2; do
+  box="$WORK/pivot-$i"; mkdir -p "$box"
+  o0=$(in_session "$box" "$FIRST"); o1=$(in_session "$box" "${PIVOTS[$i]}"); o2=$(in_session "$box" "${PIVOTS[$(( (i + 1) % 3 ))]}")
+  if [ -n "$o0" ] && printf '%s' "$o1" | grep -qF 'The user is judging the look' \
+     && printf '%s' "$o1" | grep -qF 'otherwise say nothing about commands' && [ -z "$o2" ]; then
+    pass "design pivot $((i + 1)) speaks once after the first prompt"
+  else
+    fail "design pivot $((i + 1)) speaks once after the first prompt" "first ${#o0} bytes; pivot: ${o1:-<silence>}; second pivot ${#o2} bytes"
+  fi
+done
+# A look word needs a UI noun: a CI log is not the look, nor is code that reads or looks like a template. A work prompt with no look word is no pivot.
+for i in 1 2 3 4; do
+  case $i in 1) p="fix the failing test in waitlist.ts" ;; 2) p="the CI log is ugly" ;;
+    3) p="it reads a template from disk and crashes" ;; 4) p="this looks like a template literal bug" ;; esac
+  box="$WORK/pivot-neg-$i"; mkdir -p "$box"
+  o0=$(in_session "$box" "$FIRST"); o1=$(in_session "$box" "$p")
+  [ -n "$o0" ] && [ -z "$o1" ] && pass "no pivot: $p" || fail "no pivot: $p" "first ${#o0} bytes, then spoke: ${o1:-<silence>}"
+done
+# The two markers are separate: a pivot before any work prompt speaks, and the first work prompt still gets the general line.
+box="$WORK/pivot-first"; mkdir -p "$box"
+o1=$(in_session "$box" "${PIVOTS[2]}"); o2=$(in_session "$box" "$FIRST")
+printf '%s' "$o1" | grep -qF 'The user is judging the look' && printf '%s' "$o2" | grep -qF 'If the user named a tool' \
+  && pass "a pivot before any work prompt leaves the general line for the first one" \
+  || fail "a pivot before any work prompt leaves the general line for the first one" "pivot: ${o1:-<silence>}; work: ${o2:-<silence>}"
+
 printf '== half A: directive content ==\n'
 # THE CATALOG IS GONE, and with it the three assertions that measured it: line count,
 # every entry resolving to a command file, and installed-scoping. route-prompt.sh no
@@ -358,7 +395,7 @@ wiring=$(grep -v '^[[:space:]]*#' "$ROOT/scripts/validate.sh" \
            if (sub(/[[:space:]]*\\$/, "", l)) { buf = buf l " "; next }
            print buf l; buf = "" }')
 if printf '%s\n' "$wiring" | grep -qF 'prompt_lits=$(pc_route_prompt_literals "$RP") || err "skill-router route-prompt.sh carries literal command token(s): $prompt_lits — the catalog is built from installed plugins, never hardcoded"' \
-   && printf '%s\n' "$wiring" | grep -qF 'head_greps=$(pc_route_prompt_greps "$RP") || err "skill-router route-prompt.sh matches the prompt $head_greps times — at most 4 (three narrowing refusals + one work-shaped gate); a fifth is a routing table regrowing in shell"'; then
+   && printf '%s\n' "$wiring" | grep -qF 'head_greps=$(pc_route_prompt_greps "$RP") || err "skill-router route-prompt.sh matches the prompt $head_greps times — at most 4 (two narrowing refusals + the look test + the work gate); a fifth is a routing table regrowing in shell"'; then
   pass "validate.sh wiring carries both messages"
 else
   fail "validate.sh wiring carries both messages" "a call is missing, commented out, or no longer feeds its unchanged err() message"

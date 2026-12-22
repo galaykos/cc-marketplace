@@ -1,6 +1,6 @@
 #!/bin/bash
-# ledger.sh — UserPromptSubmit: on a work-shaped prompt, ledgers the names it introduces (quoted 1-3 word terms, mid-clause proper nouns with A+B+C split, digit-letter tokens, a rename's hyphenated target) that the repo's tracked tree lacks, deduped, 12 at most, for gate.sh; a name it names again is owed again, its earlier block forgotten; says what the gate will ask. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger). Fails open.
-# Skips all-caps file names (CLAUDE.md), capital-digit labels (M0), hex fragments (77eb), names after `or`, a filler word after a digit token (3D etc), Markdown headings (## Overview), the first word of a quoted (>) line. Misses: lowercase features, names in code spans or pastes, a name the ask adds to one the repo has, S3-style names; ledgers passing mentions; no repo filter outside git, for untracked-only names, or past 24 greps.
+# ledger.sh — UserPromptSubmit: on a work-shaped prompt, ledgers the names it introduces (quoted 1-3 word terms, mid-clause proper nouns with A+B+C split, digit-letter tokens, a rename's hyphenated target) that the repo's tracked tree lacks, deduped, 12 at most, for gate.sh; a name it names again is owed again, its earlier block forgotten; on the session's first work-shaped prompt also owes gate.sh a `Reading:` line from the first reply; says what the gate will ask. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger); the Reading line alone: CC_ASK_LEDGER_READING=off (cc_ask_ledger_reading). Fails open.
+# Skips all-caps file names (CLAUDE.md), capital-digit labels (M0), hex fragments (77eb), names after `or`, a filler word after a digit token (3D etc), Markdown headings (## Overview), the first word of a quoted (>) line. Misses: lowercase features, names in code spans or pastes, a name the ask adds to one the repo has, S3-style names; ledgers passing mentions; no repo filter outside git, for untracked-only names, or past 24 greps; a later task in the same session owes no Reading line.
 # Why, limits, history: rationale/derivations/plugin-ask-ledger.md § plugins/ask-ledger/hooks/ledger.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -155,6 +155,20 @@ cc_prompt_question() {
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-ask-ledger-*' -type d -mmin +1440 -exec rm -rf {} + 2>/dev/null
   mkdir -p "$dir" 2>/dev/null || exit 0
 
+  # The transcript's line count marks where the first reply starts, so gate.sh can find a Reading line written before the turn's last message.
+  rmsg=""
+  if [ "$(cc_option CC_ASK_LEDGER_READING on)" != "off" ] && [ ! -e "$dir/reading" ]; then
+    tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+    n=0; [ -f "$tp" ] && n=$(wc -l < "$tp" | tr -cd '0-9')
+    printf 'owed %s\n' "${n:-0}" > "$dir/reading" \
+      && rmsg="ask-ledger: open your first reply with \`Reading: <the ask in one sentence, naming what you inferred and what you will not do yet>\`, before any question or work."
+  fi
+  finish() { # $1: the names line, if any
+    local m="$rmsg${rmsg:+${1:+ }}${1:-}"
+    [ -z "$m" ] || jq -cn --arg m "$m" '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$m}}' 2>/dev/null
+    exit 0
+  }
+
   # A quoted span over three words is a phrase; an in-word apostrophe is masked so it opens no quote (rock'n'roll's second still does).
   ap=$(printf '\001')
   # What follows an `or` up to the next clause mark is an offered alternative; an all-caps word with an extension (CLAUDE.md) is a file the ask points at.
@@ -192,7 +206,7 @@ cc_prompt_question() {
   printf '%s\n' "$found" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -vE '^$' | grep -vE "$stop" | grep -vE "$glued" \
     | awk '{ k=tolower($0); if (!(k in s)) { s[k]=1; print } }' \
     | awk '{ a[NR]=$0 } END { for (i=1;i<=NR;i++){ keep=1; for (j=1;j<=NR;j++) if (i!=j && length(a[j])>length(a[i]) && index(tolower(a[j]), tolower(a[i]))) keep=0; if (keep) print a[i] } }' > "$dir/new" 2>/dev/null
-  [ -s "$dir/new" ] || exit 0
+  [ -s "$dir/new" ] || finish
 
   # Drop what the repo has. 24 greps at most (twice the 12-name cap), inside a 5-second hook; later candidates pass unfiltered.
   root=""
@@ -217,7 +231,7 @@ cc_prompt_question() {
 "
     done < "$dir/new"
     printf '%s' "$kept" > "$dir/new" 2>/dev/null
-    [ -s "$dir/new" ] || exit 0
+    [ -s "$dir/new" ] || finish
   fi
 
   # A name this prompt names again is owed again: the block gate.sh already spent on it no longer counts.
@@ -227,11 +241,10 @@ cc_prompt_question() {
   fi
   touch "$dir/entries"
   added=$(awk -v ef="$dir/entries" 'FILENAME==ef { seen[tolower($0)]=1; n++; next } !(tolower($0) in seen) && n+c<12 { c++; print }' "$dir/entries" "$dir/new")
-  [ -n "$added" ] || exit 0
+  [ -n "$added" ] || finish
   printf '%s\n' "$added" >> "$dir/entries"
   total=$(awk 'NF' "$dir/entries" | head -12 | paste -sd ',' - | sed 's/,/, /g')
 
-  jq -cn --arg m "ask-ledger: the request names $total. Your final reply gives each one line — \`<name>: as named\` | \`<name>: substituted → what, why\` | \`<name>: omitted → why\` | \`<name>: pending → what remains\`; ask about a substitution before the first edit." \
-    '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$m}}' 2>/dev/null
+  finish "ask-ledger: the request names $total. Your final reply gives each one line — \`<name>: as named\` | \`<name>: substituted → what, why\` | \`<name>: omitted → why\` | \`<name>: pending → what remains\`; ask about a substitution before the first edit."
 } 2>/dev/null
 exit 0

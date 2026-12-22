@@ -2,6 +2,11 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.72.0 — 2026-12-21
+
+- **Design dispatches are checked before they go out.** `hooks/dispatch-check.sh` reads each Agent prompt that asks for design, visual or copy work for the user's own words, the audience, a reference or quality bar and a done-when a reviewer can check, and flags over-constraint: fixed copy, a typeface or medium the user never named, a ban list of four or more, a dictated section list. The first failing dispatch in a session is sent back once with its gaps, the next gets a note, then nothing. Standing: gate on the first, advisory after. Off: `CC_DISPATCH_LINT=off`.
+- **Briefs for outside tools.** `delegation-contracts` gains `references/external-brief.md` (audience the user confirmed, the one message, references, assets, constraints in the user's words, acceptance bar, deliverable, ask-me-first); `scripts/brief-lint.sh` scores a brief out of 8 and `hooks/brief-check.sh` notes the missing fields when a `*brief*.md` or `*brief*.txt` is written. Standing: gate where run, advisory from the hook. Off: `CC_BRIEF_LINT=off`.
+
 ## 0.71.0 — 2026-12-20
 
 - **The task board is back, and shows the whole program.** `/task-board` opens a pane beside the chat with overseer's milestones, the run's cards and, on top, what waits on you: parked milestones and cards parked `needs-user`. A number writes the start of your answer into the prompt box, `r` the command that goes on; neither sends. The pane opens once by itself when a run starts. 0.59.0 removed the earlier board because Code Mode refused to start beside it; Claude Code 2.1.327 lifted that, and this board hooks no tool call. The status line, the review and check columns and the pin option did not come back. Off switch: `CC_TASK_BOARD=off`. Standing: gate — `tests/board.test.ts`. Not run inside Code Mode.

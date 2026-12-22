@@ -33,7 +33,7 @@ LISTINGS = {
 }
 
 NATIVE_FILES = {
-    "craft-layer": ["references/motion-kit.md"],
+    "craft-layer": ["references/motion-kit.md", "references/render-kit.md"],
     "ultra-deep-research": ["scripts/distinct_sources.py"],
     "overseer": ["scripts/roadmap.py", "references/roadmap.md"],
     "taskmaster": ["references/cards.md"],
@@ -90,7 +90,8 @@ SCRIPTS = {
 
 RESOURCES = {
     "approaches": ["skills/pattern-selection/references/catalog.md"],
-    "craft-layer": ["template/craft-gates/*", "template/motion-kit/*", "template/motion-kit/*/*"],
+    "craft-layer": ["template/craft-gates/*", "template/motion-kit/*", "template/motion-kit/*/*",
+                    "template/render-kit/*", "template/render-kit/examples/*"],
     "database": ["skills/mariadb-best-practices/references/galera.md"],
     "design-kit": ["scripts/*", "vendor/*/*", "skills/*/assets/*", "skills/slides/references/*",
                    "skills/artifact/references/*", "skills/design/references/primitives.md",

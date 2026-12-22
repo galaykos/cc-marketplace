@@ -1,13 +1,13 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "902d886797432708e83eee1b6669668a762e6b299b2f090c25469719b7666f7a",
-    "reason": "A lane noun and derivation notes for the Claude task board. Not shipped to Codex."
+    "digest": "3f128bba4ecd2b9deb9d59610c517392302a5e985ac9147d0d0273a545293809",
+    "reason": "build-ask block fix and rationale note; repo-internal, no Codex package effect."
   },
   "all-plugins": {
     "decision": "claude-only",
-    "digest": "af7d2909e457072b263ccbe817a7cd43bc1f186dd823653cd3d1199bd5fd3d60",
-    "reason": "Description figure for Claude Code's listing budget; Codex has its own installer."
+    "digest": "0b0bb89112c524a780893beb570e6d335d341f2d18003a2554a05e256b767aa7",
+    "reason": "re-pasted build-ask block in a Claude hook; HOST_ONLY plugin."
   },
   "api-design": {
     "decision": "claude-only",
@@ -21,8 +21,8 @@
   },
   "ask-ledger": {
     "decision": "claude-only",
-    "digest": "c86b0446597f5440b127f6313f81e2991b367ba3ca41818291e42193f86bfaa7",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "813b1ec783f6c7dec4e5e88628f601b5067b9bf9df79e68d84940b8c713ead9a",
+    "reason": "Stop gate filter and lane text; ask-ledger ships nothing to Codex."
   },
   "brain": {
     "decision": "adapted",
@@ -36,8 +36,8 @@
   },
   "code-architecture": {
     "decision": "claude-only",
-    "digest": "6715698c2a541ddd1f26d6bf5590431b0bf6aa8336b507e59f5203466e91ada6",
-    "reason": "/code-architecture:work passes --diagnose for a risky bug; a Claude command route."
+    "digest": "edd098524db5bf66d8971eb96e39a1aa158d63357b0a9ffd73e510bbc4030582",
+    "reason": "Hero-first line lives in skills/coding-entry, which GUIDES does not ship and plan-change does not carry; Claude routing only."
   },
   "code-review": {
     "decision": "claude-only",
@@ -50,9 +50,9 @@
     "reason": "Version constant in destructive-guard.sh, copied by the existing mapping; the settings-lint message is Claude-only."
   },
   "craft-layer": {
-    "decision": "adapted",
-    "digest": "64cdcf9a57a55b2fe42af7cee0bd5f0e8f88b081b508208f0fa2831eb7f26512",
-    "reason": "direct-interface gains the motion kit, its installer, the token audit and a short reference (missing since 0.64.0)."
+    "decision": "claude-only",
+    "digest": "3a178d5c80268c470a041df5bb392afcf6f4127098920ea40921165e71574788",
+    "reason": "re-pasted build-ask block in Claude hooks; no shipped file changed."
   },
   "database": {
     "decision": "claude-only",
@@ -66,8 +66,8 @@
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "d0f6971e91b0da7d96c27d71251d0c49127f3d0196e055d6ebe9354167c61b0f",
-    "reason": "Plugin description says 2-6 artboards."
+    "digest": "b60c4532fc4649b0372ca5c055e4052a163d3100c1d4b78c15adf31cc4793c48",
+    "reason": "Test fixture wording only (product name neutralised); no shipped file changed."
   },
   "devops": {
     "decision": "claude-only",
@@ -121,8 +121,8 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "16c7110b57d182d432e61d9b413bf182ee259f15569121a4810e08c40377b541",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "a47eff31b27c4ef72a2e6009c401312c6c9337683071b116d37fc78af030becb",
+    "reason": "README off-switch paragraph for the skills-used line; HOST_ONLY plugin."
   },
   "stack-scan": {
     "decision": "claude-only",
@@ -131,13 +131,13 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "140f7b602cf3707732b2bc9464b883fd9b46dc84cbe0d434fd8e81b8cff18239",
-    "reason": "The /task-board pane is a Claude hooks module; Codex has no place to draw it. The task-execution wording is not copied."
+    "digest": "c65009adabb0190d1023a27c05afaa7944a16cd22d155400fbf0713134bd1f0d",
+    "reason": "dispatch-lint reads list-shaped prompts and has an engineering exit; not in the Codex selection."
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "7f14af3b1baa34094afaf2c869433f276745da389f64478172cd8cef5930aab6",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "a83ba90c095d70dfc51764277acaadeef6f4a702c932600de6a14720d5265b80",
+    "reason": "re-pasted build-ask block and its test in the Claude intake hook; no shipped file changed."
   },
   "testing": {
     "decision": "shared",

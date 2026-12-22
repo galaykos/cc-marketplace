@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.7.1; earlier versions have no entries rather than invented ones.
 
+## 0.9.0 — 2026-12-21
+
+- **Says when the design and planning plugins are off.** The first prompt that asks to build or redesign a website, landing page, app, dashboard or design system names any of taskmaster, craft-layer, design-kit, code-architecture and approaches that are not enabled for this project (read from `claude plugin list --json`), and how to turn them on. Once per session; silent when they are on and for other prompts. Off: `CC_ALL_PLUGINS_NOTICE=off` or the `cc_all_plugins_notice` option. Standing: gate for the hook's verdicts, recorded for Claude passing the line on.
+
 ## 0.8.2 — 2026-12-20
 
 - The plugin description says the full listing is about 6x the default budget at 200k, the figure `scripts/context-budget.sh` prints now (6.29x); it said ~7.6x, measured when the game plugins were in the marketplace. Standing: recorded.
