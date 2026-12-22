@@ -1,12 +1,12 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "8083eb1d0b5416d9751b81c6f83f24daf210c1042ff31f10ddd5815402603a1d",
-    "reason": "CLAUDE.md, project skills, path rules, validator pin and price rows, worker template and a rationale note; repo-internal, build output unchanged."
+    "digest": "c00779ab1f5bef57fb0953ab60ceab4466efd02d43e8da0b96859deefb5b19bf",
+    "reason": "build-ask template block, pasted only into Claude hooks, and its rationale note."
   },
   "all-plugins": {
     "decision": "claude-only",
-    "digest": "0b0bb89112c524a780893beb570e6d335d341f2d18003a2554a05e256b767aa7",
+    "digest": "110eb59daa1347a8babeecb6f1bb1ad9cab50beecf101ac3f929cc4a719148ac",
     "reason": "re-pasted build-ask block in a Claude hook; HOST_ONLY plugin."
   },
   "api-design": {
@@ -50,9 +50,9 @@
     "reason": "GUARD_VERSION moves to 0.13.2 with the plugin; no rule changed. The reference note is Claude-only."
   },
   "craft-layer": {
-    "decision": "shared",
-    "digest": "64d77509ee75d61149124e65fe85c7f57ea70887dfdabd029d8da72d1f610df0",
-    "reason": "physics-motion.md wording reaches the port through GUIDES; the audit, craft and motion command changes are Claude-only."
+    "decision": "claude-only",
+    "digest": "50e2c0191614c06954d9591887837e7297182dd73cae403480c777d18d4ba235",
+    "reason": "build-ask block in two Claude hooks; the port has no look-first or render reminder."
   },
   "database": {
     "decision": "shared",
@@ -136,8 +136,8 @@
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "8a54db132577e3f21aa19761b573c3967788678d8c48aa37f34175b05031ac27",
-    "reason": "Claude commands, agents and references; plan-cards has its own prompt and output is identical."
+    "digest": "590b3debe2370de80040d344e5beb2196b06c17d6a19a7b7b1d5f725614b627a",
+    "reason": "build-ask block in a Claude hook and its test; plan-cards has no prompt hook."
   },
   "testing": {
     "decision": "shared",
