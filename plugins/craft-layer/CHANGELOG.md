@@ -7,6 +7,10 @@ build that previously passed. Earlier versions have no entries rather than
 invented ones — a backfilled history in the file whose job is history is worse
 than an honest starting point.
 
+## 0.65.2 — 2026-12-22
+
+- **The look-first and render reminders start on the right prompts.** The check for "asks to build or redesign a site or app" misread seven kinds of prompt. It now catches "Build a Next.js landing page", "Create a clean, modern landing page" and "make a website for…", and ignores a negated ask ("Don't redesign the page"), a design for something that is no product surface ("a design for the retry queue"), "the app migrations", "the new design breaks the app" and "Build the iOS app". On 120 prompts written by an independent agent it raised no false alarm and missed 20 of 45 asks (22 before). Standing: gate — taskmaster's `scripts/__tests__/build-ask.test.sh`.
+
 ## 0.65.1 — 2026-12-22
 
 - **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.

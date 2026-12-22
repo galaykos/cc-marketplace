@@ -175,6 +175,9 @@ silent "a feature page in an existing app, 'create a settings page', is silent" 
 silent "a feature in an existing app, 'build the admin dashboard', is silent" "$(prompt s10 'build the admin dashboard')"
 tx_user s11 'build the admin dashboard'; tx_ask s11 toolu_08 "$V1_BATCH"
 silent "the first all-technical batch after 'build the admin dashboard' is not sent back" "$(ask s11 toolu_08 "$V1_BATCH")"
+tx_user s16 "make a website for my cousin's bakery, 3 pages, warm colors"; tx_ask s16 toolu_12 "$V1_BATCH"
+printf '%s' "$(ask s16 toolu_12 "$V1_BATCH")" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 \
+  && ok "the first all-technical batch after 'make a website' is sent back" || bad "the batch after 'make a website' is sent back"
 silent "a CI failure naming the site, 'the CI fails to build the site, fix it', is silent" "$(prompt s13 'the CI fails to build the site, fix it')"
 out=$(prompt s14 'This is a fresh folder. Build the site from scratch.')
 [ -n "$out" ] && ok "'build the site' in a fresh folder is a product build, not a compile" || bad "'build the site' from scratch speaks (got nothing)"
