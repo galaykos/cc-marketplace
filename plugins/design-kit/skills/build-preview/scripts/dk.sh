@@ -8,6 +8,8 @@
 #   dk system [target] [--out DIR]          extract → copy kit into previews → serve → URL
 #   dk check                                one line: design-system current, moved, or missing
 #   dk check <page> [--widths 390,768,1280] [--themes light,dark] the page headless at each width and theme: findings, one escaped JSON line each
+#   dk check --site <url> [--pages P,Q] [--max-pages 30] [--widths 1440,768,390] [--out DIR]   every same-origin page a crawl
+#                                           finds, at each width: failures, one contact sheet per page (site-check.py)
 #   dk drift [PATHS|--staged|--diff REF] [--ci] | --print-hook   literal colours + named
 #                                           Tailwind palette utilities reaching no token
 #   dk snapshot [--routes R] [--device desktop|mobile|both] [--base-url U] [--out DIR]
@@ -103,7 +105,7 @@ DS=".cc-artifacts/design-kit/design-system"
 WS="$DK/workshop.json"; USAGE="$DK/usage.jsonl"; DEC="$DK/decisions.jsonl"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 # help exits before ensure_ignored, so `dk --help` writes nothing
-case "$verb" in -h|--help|"") sed -n '2,61p' "$0"; exit 0 ;; esac
+case "$verb" in -h|--help|"") sed -n '2,63p' "$0"; exit 0 ;; esac
 
 # drift --print-hook writes nothing either: it prints the PostToolUse snippet for the user to paste, and installs nothing.
 if [ "$verb" = drift ] && [ "${1:-}" = "--print-hook" ]; then
@@ -267,6 +269,13 @@ case "$verb" in
     echo "url=$(address previews/kit.html)"; log ok "$out/tokens.json" ;;
 
   check)
+    site=""; for a in "$@"; do [ "$site" = next ] && site="$a"; [ "$a" = --site ] && site=next; case "$a" in --site=*) site="${a#--site=}" ;; esac; done
+    if [ -n "$site" ]; then
+      # site-check.py owns its exits: 0 clean, 1 failures, 2 not fully measured (no browser, the site did not answer, bad arguments, a redirect to another host, a run stopped partway).
+      set +e; python3 "$here/site-check.py" "$@"; rc=$?; set -e
+      case "$rc" in 0|1) log ok "$site" ;; 2) log skip "$site" ;; *) log fail "$site" ;; esac
+      exit "$rc"
+    fi
     if [ $# -gt 0 ]; then
       # render-check.py owns its exits: 0 no finding, 1 findings, 2 bad arguments, 4 not checked (no browser, no server, the browser failed).
       set +e; python3 "$here/render-check.py" --docroot "$DK" "$@"; rc=$?; set -e
@@ -886,5 +895,5 @@ print("server: " + (m.picks.shown(u, m.picks.URL) if u else "not running"))
 PY
     log ok ;;
 
-  *) echo "dk: unknown verb $verb" >&2; sed -n '7,31p' "$0" >&2; exit 2 ;;
+  *) echo "dk: unknown verb $verb" >&2; sed -n '7,33p' "$0" >&2; exit 2 ;;
 esac

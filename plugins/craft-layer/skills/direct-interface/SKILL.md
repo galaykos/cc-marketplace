@@ -13,7 +13,9 @@ imagery treatment grounded in the product. Use actual content and the project's 
 
 For a reference, describe the visual mechanism that creates the effect. An authorized saved page can
 be inspected with `python3 "$S/scripts/technique-fingerprint.py" --file page.html`. Treat signatures
-as clues. Record source, license and permitted use for assets.
+as clues. Record source, license and permitted use for assets. Before drawing product or object art
+for a marketing hero, feature or tile by hand, read `references/render-kit.md`: Blender scene
+scripts render layered WebP shots from the brand's accent and logo.
 
 Give each motion a job. Reserve expensive 3D or scroll scenes for a moment where they explain
 something. Define the static first frame, cancellation and focus behavior, reduced-motion path and a
@@ -41,5 +43,6 @@ Read only the relevant topic. Verify version-sensitive guidance against the inst
 - [page transitions](references/page-transitions.md)
 - [physics motion](references/physics-motion.md)
 - [product packages](references/product-packages.md)
+- [render kit](references/render-kit.md)
 - [threejs best practices](references/threejs-best-practices.md)
 - [tier budgets](references/tier-budgets.md)

@@ -213,7 +213,7 @@ html.isolate .dk-frame{border:0;border-radius:0;box-shadow:none;overflow:hidden}
       } catch (e) {}
     }, 500);
   }
-  function say(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(say.t); say.t = setTimeout(function () { toast.classList.remove('show'); }, 1800); }
+  function say(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(say.t); say.t = setTimeout(function () { toast.classList.remove('show'); }, Math.max(1800, msg.length * 50)); }
 
   /* ---------- isolate mode for export: #board=N ---------- */
   function isolate() {
@@ -316,7 +316,9 @@ html.isolate .dk-frame{border:0;border-radius:0;box-shadow:none;overflow:hidden}
     if (btn) btn.addEventListener('click', function () {
       state.picked = state.picked === i + 1 ? null : i + 1; save();
       boards.forEach(function (x, j) { x.classList.toggle('picked', state.picked === j + 1); });
-      say(state.picked ? 'Picked ' + (b.getAttribute('data-title') || ('artboard ' + (i + 1))) : 'Pick cleared');
+      var name = b.getAttribute('data-title') || ('artboard ' + (i + 1));
+      if (state.picked && !/^https?:$/.test(location.protocol)) copy('Picked ' + name + ' and copied it as a prompt: paste it into the session. A board opened as a file sends no pick.');
+      else say(state.picked ? 'Picked ' + name : 'Pick cleared');
     });
   });
   function words(k, v) {
@@ -342,9 +344,9 @@ html.isolate .dk-frame{border:0;border-radius:0;box-shadow:none;overflow:hidden}
     if (lines.length === 1) lines.push('No adjustments or text edits were made.');
     return lines.join('\n');
   }
-  function copy() {
+  function copy(said) {
     var text = prompt();
-    function done() { say('Copied — paste it into the session'); }
+    function done() { say(said || 'Copied — paste it into the session'); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
     else { fallback(text); done(); }
   }

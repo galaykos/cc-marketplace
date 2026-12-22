@@ -7,7 +7,11 @@ For local commands, set `S` to the absolute directory containing this SKILL.md a
 from the project root. Follow the project’s runtime and permissions. If tools or files
 are unavailable, work from supplied evidence and say which checks remain unrun.
 
-Resolve facts from the repo first. Ask together about consequential unresolved decisions.
+Resolve facts from the repo first. Ask together about consequential unresolved decisions, and keep
+asking until each is clear or explicitly assumed. For a site, landing page, app or design system ask taste
+and intent first: audience, the one message, references liked and disliked, art medium and tools, voice,
+what done means, and look before plumbing. Ask technical picks last. Open your first reply with one
+sentence restating the request and naming what you inferred.
 Distinguish decisions the user made from reversible assumptions. For visual choices show materially
 different approaches with the same content and compare a complete path including an error or empty
 state. Use a local preview only when supported.
