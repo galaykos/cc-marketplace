@@ -1,0 +1,559 @@
+#!/usr/bin/env python3
+"""build-ccm.py [--out DIR] [--tests]: builds the four ccm-* plugins and their own marketplace (name: ccm) from plugins/, by default into dist/ccm.
+Skills, commands and agents land at each new plugin's root; every old plugin's hooks and scripts keep their layout under parts/<old name>/.
+Fails on a leftover old name, a path or ccm-x:name that resolves to nothing, or a rewrite whose anchor is gone. Misses: an old name in plain prose.
+"""
+import argparse, json, os, posixpath, re, shutil, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "plugins"
+MARKET, OLD_MARKET = "ccm", "cc-plugins-marketplace"
+# An install is pinned to its version, so each commit gets a new one; digits and dots only, as skill-router tells a version folder by that.
+VERSION = "0.1." + (subprocess.run(["git", "rev-list", "--count", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip() or "0")
+
+GROUPS = {
+    "ccm-work": ("taskmaster task-runner overseer approaches code-architecture git-workflow debugging testing brain hindsight "
+                 "ultra-deep-research").split(),
+    "ccm-code": "code-review security resilience api-design database devops laravel web-dev stack-scan".split(),
+    "ccm-design": "ui-ux ui-libraries craft-layer design-kit".split(),
+    "ccm-guard": "secret-scanning candor ask-ledger skill-router session-hud plugin-updater".split(),
+}
+ABOUT = {
+    "ccm-work": "Plan, run and finish work: clarify a task, write a spec and task cards, run them with checks, debug, test, research, and finish "
+                "the branch. Also runs whole products milestone by milestone.",
+    "ccm-code": "Code review and stack rules: reviews any diff, and carries the security, resilience, API, database, DevOps, Laravel, React, "
+                "Next.js and React Native rules a review or an edit needs, plus installed-version and dependency checks.",
+    "ccm-design": "Design and build interfaces: themes, components, accessibility, component libraries, crafted landing pages with motion and "
+                  "rendered art, and local design boards, decks, films and artifacts.",
+    "ccm-guard": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, "
+                 "shows a status display and keeps plugins updated.",
+}
+KEYWORDS = {"ccm-work": ["planning", "process", "pipeline"], "ccm-code": ["review", "quality", "backend", "frontend"],
+            "ccm-design": ["ui-ux", "frontend"], "ccm-guard": ["security", "hooks", "tooling"]}
+NEW_OF = {old: new for new, olds in GROUPS.items() for old in olds}
+
+# (old plugin, command) -> new command name, where two commands would share one.
+RENAMED = {
+    ("security", "review"): "security-audit", ("api-design", "review"): "api-review", ("devops", "review"): "devops-review",
+    ("resilience", "review"): "resilience-review", ("task-runner", "plan"): "dry-run", ("craft-layer", "audit"): "craft-audit",
+    ("craft-layer", "motion"): "motion-kit",
+}
+# (old plugin, skill) -> (host skill, when to read it). The skill becomes references/<skill>/guide.md of its host.
+FOLDED = {
+    ("approaches", "build-vs-buy"): ("approach-deliberation", "A generic capability: auth, queues, search, CSV, payments, validation"),
+    ("approaches", "pattern-selection"): ("approach-deliberation", "Weighing or naming a design pattern"),
+    ("approaches", "rollout-planning"): ("approach-deliberation", "Shipping a user-facing or data-touching change in stages"),
+    ("code-architecture", "solid-principles"): ("low-cognitive-load", "A SOLID audit of classes, interfaces or module boundaries"),
+    ("code-architecture", "yagni-check"): ("low-cognitive-load", "Code or a design that looks premature or over-engineered"),
+    ("code-architecture", "domain-modeling"): ("system-design", "Bounded contexts, aggregates, entities, domain events"),
+    ("git-workflow", "review-exchange"): ("branch-completion", "Acting on review comments, or asking for a review"),
+    ("git-workflow", "worktree-isolation"): ("branch-completion", "Work that needs its own worktree"),
+    ("testing", "tdd"): ("testing-best-practices", "Test-first work: red, green, refactor"),
+    ("resilience", "event-driven"): ("resilience-design", "Brokers, queues, outbox, sagas, dead letters"),
+    ("resilience", "observability-design"): ("resilience-design", "Logs, metrics, traces, health checks, alerts"),
+    ("security", "data-privacy"): ("security-review", "Personal data, consent, retention, GDPR or CCPA"),
+    ("database", "mariadb-best-practices"): ("sql-best-practices", "The engine is MariaDB"),
+    ("ui-libraries", "aceternity-best-practices"): ("component-libraries", "Aceternity UI, Magic UI or React Bits"),
+    ("ui-libraries", "astryx-best-practices"): ("component-libraries", "Astryx (@astryxdesign/*)"),
+    ("ui-libraries", "mui-best-practices"): ("component-libraries", "Material UI (@mui/*)"),
+    ("ui-libraries", "primereact-best-practices"): ("component-libraries", "PrimeReact, or a v10 to v11 migration"),
+}
+# Entries the new set leaves out, and where a mention of one goes instead (None: the line that names it is patched below).
+DROPPED = {
+    ("approaches", "pattern"): "approach-deliberation", ("approaches", "rollout"): "approach-deliberation",
+    ("code-architecture", "solid"): "low-cognitive-load", ("code-architecture", "yagni"): "low-cognitive-load",
+    ("code-architecture", "system-architect"): "system-design",
+    ("resilience", "performance-engineer"): "ccm-work:task-executor", ("resilience", "observability-engineer"): "ccm-work:task-executor",
+    ("stack-scan", "suggest"): "vercel-skills-scout", ("stack-scan", "plugin-scout"): "installed-versions",
+}
+DROPPED_FILES = {("stack-scan", "scripts/pick.sh"), ("stack-scan", "scripts/sync-plan.sh")}
+DESCRIPTIONS = {  # host skill -> (old text, new text); "" appends
+    "approach-deliberation": ("", " Also build vs buy, design patterns, rollout plans."),
+    "low-cognitive-load": ("", " Also SOLID and YAGNI audits."),
+    "system-design": ("the domain model is domain-modeling.", "also domain modeling: bounded contexts, aggregates, domain events."),
+    "branch-completion": ("", " Also worktrees and review comments."),
+    "testing-best-practices": ("", " Also test-first work (TDD)."),
+    "resilience-design": ("", " Also message queues and events, logging, metrics and tracing."),
+    "security-review": ("", " Also personal data, GDPR and CCPA."),
+    "sql-best-practices": ("SQL on any engine, statement or schema", "SQL or a schema on any engine, MariaDB included (it has its own guide here)"),
+    "component-libraries": (None, "Use when building or reviewing UI on a React, Vue or Svelte component library. MUI, PrimeReact, Astryx and "
+        "Aceternity UI, Magic UI or React Bits have their own guides here. Also Base UI, Radix, Reka UI, React Aria, Ark, Headless UI, Bits UI, "
+        "Mantine, Chakra, Ant Design, HeroUI, PrimeVue, Vuetify, Element Plus, and official design systems (GOV.UK, USWDS, Polaris, Carbon, "
+        "Atlassian). Read the installed version first."),
+}
+SKIP_TOP = {".claude-plugin", ".chassis.json", "CHANGELOG.md", "README.md", "ROADMAP.md", "evals", "tests", "tsconfig.json", "__pycache__"}
+TEXT = {".md", ".sh", ".py", ".mjs", ".js", ".ts", ".tsx", ".json", ".tsv", ".html", ".css", ".txt", ".yml", ".yaml", ".jsonl", ""}
+
+
+def fail(msg):
+    sys.exit("build-ccm: " + msg)
+
+
+def replace_required(text, old, new, where):
+    if old not in text:
+        fail(f"{where}: anchor is gone: {old[:90]!r}")
+    return text.replace(old, new)
+
+
+def inventory():
+    """(old plugin, name) -> kinds, for every skill, command, agent and lane hook."""
+    names = {}
+    for old in NEW_OF:
+        for kind, pattern in (("skill", "skills/*/SKILL.md"), ("command", "commands/*.md"), ("agent", "agents/*.md")):
+            for f in sorted((SRC / old).glob(pattern)):
+                names.setdefault((old, f.parent.name if kind == "skill" else f.stem), set()).add(kind)
+        lane = SRC / old / "lane.tsv"
+        for line in lane.read_text().splitlines() if lane.exists() else []:
+            cols = line.split("\t")
+            if len(cols) > 1 and cols[1] == "hook" and cols[0].startswith(old + ":"):
+                names.setdefault((old, cols[0].split(":", 1)[1]), set()).add("hook")
+    return names
+
+
+NAMES = inventory()
+
+
+def new_token(old, name, prose=False, slash=False):
+    new, key = NEW_OF[old], (old, name)
+    if key in DROPPED and not (key in FOLDED):
+        to = DROPPED[key]
+        return to if ":" in to else f"{new}:{to}"
+    if key in FOLDED and "command" not in NAMES[key]:
+        host = FOLDED[key][0]
+        return f"{new}:{host}" + (f" ({name} guide)" if prose else "")
+    if key in RENAMED and (slash or NAMES[key] == {"command"}):
+        return f"{new}:{RENAMED[key]}"
+    return f"{new}:{name}"
+
+
+TOKEN = re.compile(r"(?<![\w.@-])(/?)(" + "|".join(sorted(NEW_OF, key=len, reverse=True)) + r"):([a-z][a-z0-9-]*)(?![\w-])")
+ALT = "|".join(sorted(NEW_OF, key=len, reverse=True))
+
+# "the X plugin", "when X is installed": what Claude checks before it uses another plugin. Card roles such as `security` stay.
+PLUGIN_WORD = re.compile(rf"(?<![\w/.:@-])(`?)({ALT})(`?)(?=\s+plugins?\b|\s+(?:is|are)(?: not)? (?:installed|enabled|absent)|,? when installed|\s+installed\b)")
+
+
+def map_rel(old, rel):
+    """New path inside the new plugin for a file or directory of an old one; None when it is left out."""
+    parts = rel.split("/")
+    if parts[0] == "skills" and len(parts) > 1:
+        key, rest = (old, parts[1]), parts[2:]
+        if key in FOLDED:
+            rest = ["guide.md"] if rest == ["SKILL.md"] else rest
+            return "/".join(["skills", FOLDED[key][0], "references", parts[1], *rest])
+        return None if key in DROPPED else rel
+    if parts[0] in ("commands", "agents") and len(parts) == 2:
+        key = (old, parts[1][:-3])
+        if key in DROPPED:
+            return None
+        return f"commands/{RENAMED[key]}.md" if parts[0] == "commands" and key in RENAMED else rel
+    if parts[0] in ("skills", "commands", "agents"):
+        return rel
+    if parts[0] == "tests" and len(parts) == 2:  # claude plugin test reads the plugin's own tests/
+        return f"tests/{old}-{parts[1]}"
+    return f"parts/{old}/{rel}" if rel not in ("", ".") else f"parts/{old}"
+
+
+def rewrite_relative(old, rel, new_rel, text):
+    """A ../ path that resolves in the old plugin points at the same file in the new one."""
+    base, new_base = posixpath.dirname(rel), posixpath.dirname(new_rel)
+
+    def sub(m):
+        raw = m.group(0).rstrip(".,;:")
+        tail = m.group(0)[len(raw):]
+        target = posixpath.normpath(posixpath.join(base, raw))
+        if target.startswith("..") or not any((SRC / old / (target + ext)).exists() for ext in ("", ".ts", ".tsx")):
+            return m.group(0)
+        mapped = map_rel(old, target)
+        if mapped is None:
+            return m.group(0)
+        out = posixpath.relpath(mapped, new_base) + ("/" if raw.endswith("/") else "")
+        return out + tail
+    return re.sub(r"(?<![\w$}./])(?:\.\./)+[\w@][\w.@/-]*", sub, text)
+
+
+def rewrite_root(old, text, script):
+    r"""The plugin-root variable is the new plugin's root in prose, and parts/<old> in a hook (hooks.json sets it so)."""
+    var = "$" + "{CLAUDE_PLUGIN_ROOT}"
+    if script:
+        text = text.replace("/../skills/", "/../../../skills/").replace('"..", "skills"', '"..", "..", "..", "skills"')
+        return re.sub(re.escape(var) + r"/(skills|commands|agents)/", lambda m: f"{var}/../../{m.group(1)}/", text)
+
+    def sub(m):
+        path = m.group(1)
+        if path.startswith("../.."):
+            return m.group(0)
+        if path.startswith("../"):
+            sibling, _, rest = path[3:].partition("/")
+            if sibling not in NEW_OF:
+                return m.group(0)
+            base = var if NEW_OF[sibling] == NEW_OF[old] else f"{var}/../{NEW_OF[sibling]}"
+            clean = rest.rstrip("/.,;:")
+            mapped = map_rel(sibling, clean) if clean else f"parts/{sibling}"
+            return f"{base}/{mapped or 'parts/' + sibling + '/' + clean}{rest[len(clean):]}"
+        clean = path.rstrip("/.,;:")
+        if (SRC / old / clean).exists():
+            mapped = map_rel(old, clean)
+            return f"{var}/{mapped}{path[len(clean):]}" if mapped else m.group(0)
+        return m.group(0) if path.split("/")[0] in ("skills", "commands", "agents") else f"{var}/parts/{old}/{path}"
+    return re.sub(re.escape(var) + r"/([\w./<>@*-]*)", sub, text)
+
+
+def rewrite(old, rel, new_rel, text):
+    script = Path(rel).suffix in (".sh", ".py", ".mjs", ".js", ".ts", ".tsx")
+    prose = Path(rel).suffix == ".md"
+    text = rewrite_relative(old, rel, new_rel, text)
+    text = rewrite_root(old, text, script and new_rel.startswith("parts/"))
+    if Path(rel).suffix in (".ts", ".tsx"):
+        text = text.replace("$" + "{$.plugin.root}/", "$" + "{$.plugin.root}/parts/" + old + "/")
+
+    def token(m):
+        slash, plugin, name = m.groups()
+        return m.group(0) if (plugin, name) not in NAMES else slash + new_token(plugin, name, prose, bool(slash))
+    text = TOKEN.sub(token, text)
+    text = re.sub(rf"(?<![\w-])({ALT})@{OLD_MARKET}", lambda m: f"{NEW_OF[m.group(1)]}@{MARKET}", text)
+    text = text.replace("@" + OLD_MARKET, "@" + MARKET)
+    if "__tests__" in rel:
+        text = re.sub(rf"(?<![\w/.-])({ALT})@", lambda m: NEW_OF[m.group(1)] + "@", text)
+        text = re.sub(rf"(?<=/)({ALT})(?=/(?:\d|\*|\$v|skills/|agents/))", lambda m: NEW_OF[m.group(1)], text) if "/cache" in text else text
+    text = re.sub(rf'startswith\("({ALT})@"\)', lambda m: f'startswith("{NEW_OF[m.group(1)]}@")', text)
+    if prose:
+        text = PLUGIN_WORD.sub(lambda m: m.group(1) + NEW_OF[m.group(2)] + m.group(3), text)
+    if (old, rel) == ("overseer", "skills/overseer/references/capability-map.md"):
+        text = re.sub(rf"`({ALT})`", lambda m: f"`{NEW_OF[m.group(1)]}`", text)
+    text = text.replace("*/*/skills/<name>/SKILL.md" + "`", "*/*/skills/<name>/SKILL.md` (else `*/*/skills/*/references/<name>/guide.md`)")
+    for old_text, new_text in PATCHES.get((old, rel), []):
+        text = replace_required(text, old_text, new_text, f"{old}/{rel}")
+    for old_text, new_text in SHARED_PATCHES:
+        text = text.replace(old_text, new_text)
+    return text
+
+
+ROOT_VAR = "$" + "{CLAUDE_PLUGIN_ROOT}"
+# The copy of task-runner's run-state.sh another plugin finds through the registry sits under parts/.
+SHARED_PATCHES = [
+    ('  if [ -f "$1/../task-runner/$f" ]; then\n    at="$1/../task-runner/$f"\n',
+     '  if [ -f "$1/../task-runner/$f" ]; then\n    at="$1/../task-runner/$f"\n'
+     '  elif [ -f "$1/../../../ccm-work/parts/task-runner/$f" ]; then\n    at="$1/../../../ccm-work/parts/task-runner/$f"\n'),
+    ('[ -n "$p" ] && [ -f "$p/$f" ] && { at="$p/$f"; break; }', '[ -n "$p" ] && [ -f "$p/parts/task-runner/$f" ] && { at="$p/parts/task-runner/$f"; break; }'),
+]
+PATCHES = {
+    ("task-runner", "scripts/review-skip.sh"): [("enabled code-review ||", "enabled ccm-code ||"), ("enabled ui-ux ||", "enabled ccm-design ||")],
+    ("taskmaster", "hooks/remind.sh"): [("  cc_sibling_state() {\n", '  cc_sibling_state() {\n    [ -d "${CLAUDE_PLUGIN_ROOT:-/nonexistent}/../$1" ] && { echo yes; return 0; }\n')],
+    ("plugin-updater", "scripts/plugin_updates.py"): [('PLUGIN = "plugin-updater"', 'PLUGIN = "ccm-guard"')],
+    ("code-architecture", "skills/drift-review/SKILL.md"): [
+        ('`bash "<installPath>/scripts/run-state.sh" status --closed`, `<installPath>` from task-runner\'s row for\n'
+         "  this project in `claude plugin list --json`, or, with no such row, no such script there, or one that\n  refuses `--closed` (task-runner before 0.69.2), the same two fields of",
+         '`bash "' + ROOT_VAR + '/parts/task-runner/scripts/run-state.sh" status --closed`, or, when it prints neither, the same two fields of')],
+    ("debugging", "skills/systematic-debugging/SKILL.md"): [
+        ("The ccm-work plugin, when installed, makes this mechanical. Its script is not\nunder this plugin's root: take the `installPath` of the `testing@…` entry in\n"
+         "`claude plugin list --json` (this project's entry, else the user-scope one), else the newest\n"
+         "`${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/*/testing/*/` that has the script, and run\n`bash \"<installPath>/scripts/red-proof.sh\"",
+         "A script makes this mechanical. Run\n`bash \"" + ROOT_VAR + "/parts/testing/scripts/red-proof.sh\"")],
+    ("ui-ux", "skills/shadcn-theming/SKILL.md"): [
+        ("in a source checkout, else the\n   `installPath` of its row in `claude plugin list --json`)", "in a source checkout, else `parts/taskmaster`\n   under the `installPath` of ccm-work's row in `claude plugin list --json`)")],
+    ("ui-ux", "commands/audit.md"): [
+        ("4. **Finish lint, when craft-layer ships it.** Find craft-layer's root:\n   `" + ROOT_VAR + "/parts/craft-layer` in a source checkout; else the `installPath`\n"
+         "   of the enabled `craft-layer@…` row in `claude plugin list --json` (this project's\n   `projectPath`, else user scope); else this marketplace's own copy,\n"
+         "   `" + ROOT_VAR + "/../../craft-layer/<version>/`, the highest `<version>` with the\n   file by `sort -V` on that name alone. Only then\n"
+         "   `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/*/craft-layer/<version>/`, the same\n   `sort -V` on `<version>`, saying it may be another marketplace's copy.\n",
+         "4. **Finish lint.** craft-layer's root is `" + ROOT_VAR + "/parts/craft-layer`.\n")],
+    ("task-runner", "skills/task-execution/references/ui-walk.md"): [
+        ("~/.claude/plugins/cache/*/design-kit/<version>/", "~/.claude/plugins/cache/*/ccm-design/<version>/parts/design-kit/")],
+    ("task-runner", "skills/delegation-contracts/references/role-floors.md"): [
+        ("2. `" + ROOT_VAR + "/skills/delegation-contracts/references/role-floors.md`\n", "2. `" + ROOT_VAR + "/../ccm-work/skills/delegation-contracts/references/role-floors.md`\n"),
+        ("'*/task-runner/*/skills/", "'*/ccm-work/*/skills/")],
+    ("overseer", "skills/overseer/references/capability-map.md"): [
+        (", skill `plugin-scout`", ""), ("Preferred (cc-plugins-marketplace)", "Preferred (ccm)"),
+        (" (or `/ccm-code:vercel-skills-scout\n  --full` when ccm-code is installed)", "")],
+    ("code-review", "hooks/review-debt.sh"): [("*reviewer|security:*|code-review:*)", "*reviewer|ccm-code:security-engineer|ccm-code:analyzer-expert)")],
+    ("task-runner", "skills/task-execution/references/reviewer-routing.md"): [("`code-review.code-reviewer`", "`ccm-code.code-reviewer`")],
+    ("candor", "hooks/activate.sh"): [('skill="$root/skills/', 'skill="$root/../../skills/')],
+    ("candor", "hooks/mode.sh"): [('skill="$root/skills/', 'skill="$root/../../skills/')],
+    ("candor", "scripts/level.sh"): [('/../.." && pwd -P)', '/../../../.." && pwd -P)'), ('= candor ] &&', '= ccm-guard ] &&'), ('host_id="candor@', 'host_id="ccm-guard@')],
+    ("taskmaster", "scripts/skills-stamp-lint.sh"): [
+        ('|| return 1\n  if [ "$' + '{r##*/}" = taskmaster ]; then', '|| return 1\n  r=$' + '{r%/parts/*}\n  if [ "$' + '{r##*/}" = ccm-work ]; then')],
+    ("taskmaster", "scripts/preview.sh"): [('serve="$(cd "$(dirname "$0")/.." && pwd)/skills/', 'serve="$(cd "$(dirname "$0")/../../.." && pwd)/skills/')],
+    ("taskmaster", "scripts/preview-check.sh"): [('(assets / "skills"', '(assets.parents[1] / "skills"')],
+    ("taskmaster", "hooks/lint-on-write.sh"): [("$plugin/skills/", "$plugin/../../skills/")],
+    ("task-runner", "hooks/brief-check.sh"): [("($root/skills/", "($root/../../skills/")],
+    ("task-runner", "scripts/register-run.sh"): [('.n == "candor"', '.n == "ccm-guard"'), ('.n == "task-runner"', '.n == "ccm-work"'),
+        ('"$here/../../candor/hooks/gate.sh"', '"$here/../../../../ccm-guard/parts/candor/hooks/gate.sh"'), ("on candor@inline", "on ccm-guard@inline")],
+    ("craft-layer", "hooks/look-first.sh"): [("$plugin/skills/", "$plugin/../../skills/")],
+    ("craft-layer", "hooks/render-nudge.sh"): [("$plugin/skills/", "$plugin/../../skills/")],
+    ("craft-layer", "template/craft-gates/divergence.mjs"): [
+        ("const root = process.env.CLAUDE_PLUGIN_ROOT", "const root = (process.env.CLAUDE_PLUGIN_ROOT ?? '').replace(/\\/parts\\/[^/]+\\/?$/, '')")],
+    ("skill-router", "hooks/plugins-dir.sh"): [
+        ('  self=$(basename "$CLAUDE_PLUGIN_ROOT" 2>/dev/null) || return 0', '  local top=$' + '{CLAUDE_PLUGIN_ROOT%/parts/*}\n  self=$(basename "$top" 2>/dev/null) || return 0'),
+        ('$(dirname "$CLAUDE_PLUGIN_ROOT" 2>/dev/null)', '$(dirname "$top" 2>/dev/null)')],
+    ("session-hud", "hooks/hud.tsx"): [("plugins/session-hud-root", "plugins/ccm-guard-hud-root"),
+        ("held?.trim() !== $.plugin.root", "held?.trim() !== " + "`$" + "{$.plugin.root}/parts/session-hud`"), ("$" + "{$.plugin.root}\\n", "$" + "{$.plugin.root}/parts/session-hud\\n"),
+        ("import { hudView } from './hud-view'\n", "import { hudView } from './hud-view'\nimport { promptPatterns } from '../../secret-scanning/hooks/redact'\n"),
+        ("  on('session.start', async ($, e, next) => {\n", "  on('session.start', async ($, e, next) => {\n    await promptPatterns($, options).catch(() => null)\n\n")],
+    ("secret-scanning", "hooks/redact.ts"): [  # one session.start handler per plugin: the HUD's calls the prompt guard's
+        ("async function promptPatterns(", "export async function promptPatterns("),
+        ("  // prompt-coach finds this hook in its session.start trace to tell whether a prompt is masked before its judge reads it.\n"
+         "  on('session.start', async ($, e, next) => {\n    await promptPatterns($, options)\n\n    return next(e)\n  }).catch(($, e, next) => next(e))\n\n", "")],
+    ("task-runner", "hooks/board.ts"): [("plugin: 'task-runner'", "plugin: 'ccm-work'")],
+    ("task-runner", "types/index.d.ts"): [("'task-runner': {", "'ccm-work': {")],
+    ("session-hud", "settings.json"): [("plugins/session-hud-root", "plugins/ccm-guard-hud-root")],
+    ("overseer", "scripts/program.sh"): [("/$plugin/[^/ ]+/skills/$skill/", "/$plugin/([^/ ]+/)?skills/$skill/"), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
+        ("/(laravel|web-dev)/[^/ ]+/skills/[A-Za-z0-9_-]+/", "/ccm-code/([^/ ]+/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/"),
+        ('skill-path.sh" task-runner delegation', 'skill-path.sh" ccm-work delegation')],
+}
+
+
+def router_columns(text):
+    """rules.tsv and the primed-skill rows name the skill and its plugin in separate columns."""
+    out = []
+    for line in text.split("\n"):
+        cols = line.split("\t")
+        if not line.startswith("#") and len(cols) >= 5 and cols[3] in NEW_OF:
+            cols[2] = FOLDED.get((cols[3], cols[2]), (cols[2],))[0]
+            cols[3] = NEW_OF[cols[3]]
+            line = "\t".join(cols)
+        out.append(line)
+    return "\n".join(out)
+
+
+def primed(text):
+    return re.sub(rf"\badd ([a-z0-9-]+) ({ALT})\b", lambda m: f"add {FOLDED.get((m.group(2), m.group(1)), (m.group(1),))[0]} {NEW_OF[m.group(2)]}", text)
+
+
+def capability_map(text):
+    def names(m):
+        return ",".join(dict.fromkeys(NEW_OF.get(n, n) for n in m.group(2).split(",")))
+    return re.sub(r"(?m)^((?:MAP=')?[a-z]+\|)([a-z,-]+)(?=\|)", lambda m: m.group(1) + names(m), text)
+
+
+def files_of(old, tests):
+    for f in sorted((SRC / old).rglob("*")):
+        rel = f.relative_to(SRC / old).as_posix()
+        top = rel.split("/")[0]
+        if not f.is_file() or "__pycache__" in rel or "/.claude" in rel or "/evals/" in rel:
+            continue
+        if "__tests__" in rel or top == "tests":
+            if not tests:
+                continue
+        elif top in SKIP_TOP or (old, rel) in DROPPED_FILES:
+            continue
+        if rel != "hooks/hooks.json":
+            yield f, rel
+
+
+def set_description(text, old_part, new_part, where):
+    m = re.search(r"(?m)^description: (.*)$", text) or fail(f"{where}: no one-line description")
+    value = m.group(1)
+    if old_part is None:
+        value = new_part
+    elif old_part == "":
+        value += new_part
+    else:
+        value = replace_required(value, old_part, new_part, where)
+    return text[:m.start(1)] + value + text[m.end(1):]
+
+
+def build_plugin(new, olds, out, tests):
+    plugin = out / new
+    hooks, options, modules, guides = {}, {}, [], {}
+    for old in olds:
+        for f, rel in files_of(old, tests):
+            new_rel = "settings.json" if (old, rel) == ("session-hud", "settings.json") else map_rel(old, rel)
+            if new_rel is None:
+                continue
+            to = plugin / new_rel
+            if to.exists():
+                fail(f"{new}/{new_rel} is written twice (second: {old}/{rel})")
+            to.parent.mkdir(parents=True, exist_ok=True)
+            if f.suffix not in TEXT or "/vendor/" in "/" + rel or rel.endswith(".min.js"):
+                shutil.copyfile(f, to)
+            else:
+                text = rewrite(old, rel, new_rel, f.read_text())
+                if (old, rel) == ("skill-router", "rules.tsv"):
+                    text = router_columns(text)
+                if (old, rel) in {("skill-router", "hooks/prime.sh"), ("skill-router", "hooks/subagent-skills.sh")}:
+                    text = primed(text)
+                if (old, rel) == ("overseer", "scripts/capability-scan.sh"):
+                    text = capability_map(text)
+                if new_rel.endswith("/guide.md"):
+                    text = re.sub(r"\A---\n.*?\n---\n+", "", text, count=1, flags=re.S)
+                    skill = rel.split("/")[1]
+                    guides.setdefault(FOLDED[(old, skill)][0], []).append((FOLDED[(old, skill)][1], skill))
+                to.write_text(text)
+            shutil.copymode(f, to)
+        manifest = json.loads((SRC / old / ".claude-plugin/plugin.json").read_text())
+        for key, value in manifest.get("userConfig", {}).items():
+            options.setdefault(key, json.loads(rewrite(old, "plugin.json", "plugin.json", json.dumps(value, ensure_ascii=False))))
+        part_hooks(old, hooks, modules)
+    for host, rows in guides.items():
+        path = plugin / f"skills/{host}/SKILL.md"
+        text = path.read_text().rstrip("\n")
+        old_part, new_part = DESCRIPTIONS[host]
+        text = set_description(text, old_part, new_part, host)
+        table = "".join(f"| {when} | `references/{skill}/guide.md` |\n" for when, skill in rows)
+        path.write_text(f"{text}\n\n## Guides in this skill\n\nRead the one that fits before you work on it.\n\n| When | Guide |\n|---|---|\n{table}")
+    config = {"hooks": hooks}
+    if modules:
+        config = {"modules": ["./mods.ts"], "hooks": hooks}
+        calls = "\n".join(f"  {name}(on, options)" for name, _ in modules)
+        imports = "\n".join(f"import {{ register as {name} }} from '{path}'" for name, path in modules)
+        put(plugin / "hooks/mods.ts", f"import type {{ On, PluginOptions }} from 'claude-code'\n\n{imports}\n\n"
+            f"export function register(on: On, options: PluginOptions) {{\n{calls}\n}}\n")
+    put(plugin / "hooks/hooks.json", config)
+    manifest = {"name": new, "version": VERSION, "description": ABOUT[new], "author": {"name": "Ivan-WG", "email": "public@galayko.com"},
+                "keywords": KEYWORDS[new]}
+    if "task-runner" in olds:
+        manifest["types"] = "./parts/task-runner/types/index.d.ts"
+    if options:
+        manifest["userConfig"] = dict(sorted(options.items()))
+    put(plugin / ".claude-plugin/plugin.json", manifest)
+    put(plugin / "README.md", readme(new, olds, plugin, hooks))
+
+
+def old_view(old, plugin):
+    """For --tests only: the folder names the old harnesses read, as links inside parts/<old>, and plugins/<old> beside the new plugins."""
+    part = plugin / "parts" / old
+    for kind, pattern in (("skills", "skills/*"), ("commands", "commands/*.md"), ("agents", "agents/*.md")):
+        for f in sorted((SRC / old).glob(pattern)):
+            rel = f.relative_to(SRC / old).as_posix()
+            mapped = map_rel(old, rel)
+            if mapped:
+                (part / kind).mkdir(parents=True, exist_ok=True)
+                (part / rel).symlink_to(plugin / mapped)
+    if (SRC / old / "hooks/hooks.json").exists():
+        put(part / "hooks/hooks.json", rewrite(old, "hooks/hooks.json", "hooks/hooks.json", (SRC / old / "hooks/hooks.json").read_text()))
+    (plugin.parent / "plugins").mkdir(exist_ok=True)
+    (plugin.parent / "plugins" / old).symlink_to(part)
+    for name, to in (("plugins", plugin.parent / "plugins"), ("templates", ROOT / "templates"), ("scripts", ROOT / "scripts")):
+        if not (plugin / name).exists():
+            (plugin / name).symlink_to(to)
+
+
+def part_hooks(old, hooks, modules):
+    source = SRC / old / "hooks/hooks.json"
+    if not source.exists():
+        return
+    config = json.loads(source.read_text())
+    for path in config.get("modules", []):
+        modules.append(("".join(w.capitalize() for w in old.split("-")).replace(old[0].upper(), old[0], 1), f"../parts/{old}/hooks/{path[2:].rsplit('.', 1)[0]}"))
+    var = "$" + "{CLAUDE_PLUGIN_ROOT}"
+    for event, groups in config.get("hooks", {}).items():
+        for group in groups:
+            group = json.loads(json.dumps(group))
+            if "matcher" in group:
+                group["matcher"] = re.sub(rf"\b({ALT}):", lambda m: NEW_OF[m.group(1)] + ":", group["matcher"])
+            for hook in group["hooks"]:
+                if "command" not in hook or var not in hook["command"]:
+                    fail(f"{old}: a hook with no {var} command")
+                hook["command"] = f'CLAUDE_PLUGIN_ROOT="{var}/parts/{old}" ' + hook["command"].replace(var, f"{var}/parts/{old}")
+            hooks.setdefault(event, []).append(group)
+
+
+def put(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content if isinstance(content, str) else json.dumps(content, indent=2, ensure_ascii=False) + "\n")
+
+
+def described(path):
+    m = re.search(r"(?m)^description: *(.*)$", path.read_text())
+    first = re.split(r"(?<=[a-z)])\. |; | — ", m.group(1).strip("\"'") if m else "")[0]
+    return first.replace("|", "\\|").rstrip(".")
+
+
+def readme(new, olds, plugin, hooks):
+    lines = [f"# {new}", "", ABOUT[new], "", "Built by `scripts/build-ccm.py` from: " + ", ".join(olds) + ". Edit those plugins, not this folder.", ""]
+    for title, pattern, form in (("Commands", "commands/*.md", "/{}:{}"), ("Skills", "skills/*/SKILL.md", "{}:{}"), ("Agents", "agents/*.md", "{}:{}")):
+        rows = sorted(plugin.glob(pattern))
+        if rows:
+            lines += [f"## {title}", "", "| Name | What it does |", "|---|---|"]
+            lines += [f"| `{form.format(new, f.parent.name if title == 'Skills' else f.stem)}` | {described(f)} |" for f in rows] + [""]
+    count = sum(len(g["hooks"]) for groups in hooks.values() for g in groups)
+    return "\n".join(lines + ["## Hooks", "", f"{count} hooks on {len(hooks)} events, in `hooks/hooks.json`. Each can be turned off under `/config` "
+                              "or with the environment variable its option names.", ""])
+
+
+# A usage comment ui-ux copied from craft-layer; the path was already wrong there.
+STALE_COMMENTS = {("ccm-design", "parts/ui-ux/scripts/contrast.mjs")}
+
+
+def lint(out):
+    bad, var = [], "$" + "{CLAUDE_PLUGIN_ROOT}"
+    known = {}
+    for new in GROUPS:
+        p = out / new
+        known[new] = ({f.parent.name for f in p.glob("skills/*/SKILL.md")} | {f.stem for f in p.glob("commands/*.md")} | {f.stem for f in p.glob("agents/*.md")})
+        for old in GROUPS[new]:
+            known[new] |= {n for (o, n), kinds in NAMES.items() if o == old and "hook" in kinds}
+    for new in GROUPS:
+        for f in sorted((out / new).rglob("*")):
+            rel = f.relative_to(out / new).as_posix()
+            if not f.is_file() or f.suffix not in TEXT or "/vendor/" in rel or "__tests__" in rel:
+                continue
+            text = f.read_text()
+            for m in TOKEN.finditer(text):
+                if (m.group(2), m.group(3)) in NAMES:
+                    bad.append(f"{new}/{rel}: old name {m.group(0)}")
+            for m in re.finditer(r"(?<![\w-])(ccm-(?:work|code|design|guard)):([a-z][a-z0-9-]*)", text):
+                if m.group(2) not in known[m.group(1)]:
+                    bad.append(f"{new}/{rel}: {m.group(0)} resolves to nothing")
+            for m in re.finditer(re.escape(var) + r"/([\w./-]+)", text):
+                path = m.group(1).rstrip("/.,;:")
+                if text[m.end():m.end() + 1] in "<*{" and text[m.end():m.end() + 1]:
+                    continue
+                base = out / new / ("/".join(rel.split("/")[:2]) if rel.startswith("parts/") and f.suffix != ".md" else "")
+                if not path.startswith("../..") and not (base / path).exists() and (new, rel) not in STALE_COMMENTS:
+                    bad.append(f"{new}/{rel}: {var}/{path} is missing")
+        for f in (out / new).glob("skills/*/SKILL.md"):
+            text = f.read_text()
+            body = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S)
+            head = text[:len(text) - len(body)]
+            size = sum(len(x) for x in re.findall(r"(?m)^(?:description|when_to_use): *(.*)$", head))
+            if len(body.encode()) > 16000 or size > 500:
+                bad.append(f"{new}: {f.parent.name} body {len(body.encode())} B, description {size} characters (limits 16000, 500)")
+        both = {f.stem for f in (out / new).glob("commands/*.md")} & {f.parent.name for f in (out / new).glob("skills/*/SKILL.md")}
+        bad += [f"{new}: {n} is both a command and a skill" for n in sorted(both)]
+        config = json.loads((out / new / "hooks/hooks.json").read_text())
+        for groups in config["hooks"].values():
+            for hook in (h for g in groups for h in g["hooks"]):
+                script = re.findall(re.escape(var) + r'/([^"]+\.sh)', hook["command"])[-1]
+                if not os.access(out / new / script, os.X_OK):
+                    bad.append(f"{new}: hook script {script} is missing or not executable")
+    return bad
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", type=Path, default=ROOT / "dist/ccm")
+    ap.add_argument("--tests", action="store_true", help="carry the old plugins' harnesses along, rewritten the same way")
+    args = ap.parse_args()
+    out = args.out.resolve()
+    if out.exists() and any(out.iterdir()) and not (out / ".claude-plugin/marketplace.json").exists():
+        fail(f"{out} holds something else; pass an empty --out")
+    missing = sorted(p.name for p in SRC.iterdir() if (p / ".claude-plugin/plugin.json").exists() and p.name not in NEW_OF and p.name != "all-plugins")
+    if missing:
+        fail("no group for: " + ", ".join(missing))
+    if out.exists():
+        shutil.rmtree(out)
+    for new, olds in GROUPS.items():
+        build_plugin(new, olds, out, args.tests)
+    put(out / ".claude-plugin/marketplace.json", {
+        "name": MARKET, "owner": {"name": "Ivan-WG", "email": "public@galayko.com"},
+        "metadata": {"description": "The cc-plugins-marketplace plugins as four: work, code, design and guard.", "version": VERSION},
+        "plugins": [{"name": n, "source": f"./{n}", "description": ABOUT[n]} for n in GROUPS]})
+    bad = lint(out)
+    if args.tests:
+        for new, olds in GROUPS.items():
+            for old in olds:
+                old_view(old, out / new)
+        (out / "templates").symlink_to(ROOT / "templates")
+        (out / "scripts").symlink_to(ROOT / "scripts")
+    for line in bad:
+        print(line, file=sys.stderr)
+    if bad:
+        sys.exit(f"build-ccm: {len(bad)} problems")
+    print(f"built {', '.join(GROUPS)} in {out}")
+
+
+if __name__ == "__main__":
+    main()

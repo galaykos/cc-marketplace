@@ -133,6 +133,41 @@ Without `--yes` it asks once: the signal-backed and core rows as options, and on
 the remainder. Installed plugins are marked and never re-offered. The scout is read-only
 until you pick — no package manager runs, no lockfile changes.
 
+### Trial: the same plugins as four
+
+`python3 scripts/build-ccm.py` builds four plugins from the ones here into `dist/ccm`, as a marketplace of its own named
+`ccm`. The old plugins stay the source: edit them and build again.
+
+| Plugin | Built from |
+|---|---|
+| `ccm-work` | taskmaster, task-runner, overseer, approaches, code-architecture, git-workflow, debugging, testing, brain, hindsight, ultra-deep-research |
+| `ccm-code` | code-review, security, resilience, api-design, database, devops, laravel, web-dev, stack-scan |
+| `ccm-design` | ui-ux, ui-libraries, craft-layer, design-kit |
+| `ccm-guard` | secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater |
+
+Install them in a folder where the old ones are not enabled. With both sets on, every hook runs twice. A linked git
+worktree works, because local installs do not follow into it:
+
+```bash
+git worktree add ../my-app-ccm && cd ../my-app-ccm
+claude plugin marketplace add /path/to/cc-marketplace/dist/ccm --scope local
+for p in work code design guard; do claude plugin install ccm-$p@ccm --scope local; done
+```
+
+What differs from the old set:
+
+- **Names.** The part after the colon stays, except where two commands would clash: the security, API, DevOps and
+  resilience reviews are `security-audit`, `api-review`, `devops-review` and `resilience-review`; task-runner's plan is
+  `dry-run`; craft-layer's audit and motion are `craft-audit` and `motion-kit`.
+- **17 skills are guides inside a neighbouring skill**, with their full text: they no longer cost a line in every session.
+- **Left out:** all-plugins, the plugin suggester, four commands that only opened one of those guides, and three agents
+  (system-architect, performance-engineer, observability-engineer); their work goes to a skill or to task-executor.
+- **Always-loaded text**, by `claude plugin details` on 2026-12-22: about 9,800 tokens against 11,600.
+
+To compare the two on real work, run the same task in both folders, then
+`bash scripts/turn-cost.sh --workflow --project <folder>` for each: it counts questions, subagents, Stop-check blocks and
+test runs.
+
 ### Companions: install these together
 
 No plugin here pulls another in. Since 2026-09-26 none may declare `dependencies`: an

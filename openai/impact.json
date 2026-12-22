@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "adapted",
-    "digest": "e3ea693f65094462b1c25eeb632c9b2d44e7068ddf5464b87857e68d7365ebd2",
-    "reason": "command-guard removed from the port too: listing, check, skill, build step and tests; the rest is Claude docs, gates and rationale."
+    "digest": "65e99a7dee8bad0dc2ec12d54201fbe89ba5300c41525f33024fcfa608a1ad0f",
+    "reason": "command-guard removed from the port too; the ccm trial build, its CI step and docs are Claude-only."
   },
   "all-plugins": {
     "decision": "claude-only",
