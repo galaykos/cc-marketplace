@@ -88,9 +88,10 @@ governing a PR or commit ("create the PR"), or a branch, push, merge, tag or rel
 the prompt also names a PR, a commit or `git`, or a joined name sits beside the noun ("add
 fix-login branch"); nor on verbs inside a `<pasted_content>` paste or on a subagent
 hand-back. "fix the failing PR", "add tags to the blog" and "add PRs to the dashboard" (a
-ship noun before to, into, onto or with is a feature object) still fire. Before the first code edit,
-run one batched clarifying round to zero ambiguity or state in one line why
-the task is trivial. It holds `arcRank` 25 in the shared reminder-rank election
+ship noun before to, into, onto or with is a feature object) still fire. It says
+that a small, clear ask is done with no questions, that a vague one gets its open questions
+in one batch before the first code edit, and that a large one goes to the pipeline, which asks
+them; the model judges which it is (recorded). It holds `arcRank` 25 in the shared reminder-rank election
 (at most one reminder per eligible hook, never a guarantee of one per prompt; this one adds a
 line when overseer is installed and one when the prompt names an auth surface) — no plugin is privileged there, so it earns its place by arc position:
 clarification is `shape`, ahead of build-vs-buy (`decide`, 30) and the API docs

@@ -1466,6 +1466,8 @@ the line (scripts/smoke/hook-guard-tests.sh, the tm_auth cases); whether the mod
 runs the round is agent-graded.
 ```
 
+2026-12-22: taskmaster's message no longer offers a skip. It pushed for questions, or a reason to have none, on every prompt with a making verb; the Opus 5.6 prompting guide lists unneeded check-ins among the behaviours to reduce, and the owner chose to limit it to vague or large asks. The message now says which ask gets questions, and the auth line says to treat an auth prompt as a large one. A hook cannot tell a vague prompt from a clear one, so it still speaks on the same prompts and the model decides (recorded; `plugins/taskmaster/evals/clarify-before-first-edit` has no run with the new text).
+
 ### Moved 2026-10-28
 
 Header, between the `generated from` line and the pointer; kept as one line naming what the hook does and misses:

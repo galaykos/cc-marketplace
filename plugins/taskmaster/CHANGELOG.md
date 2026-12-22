@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.69.3 — 2026-12-22
+
+- **The reminder no longer asks for questions on every build or fix prompt.** It said to ask open questions or explain why the task is too trivial to; it now says a small, clear ask needs none, a vague one gets them in one batch before the first edit, and a large one goes to `/taskmaster:task`, which asks them. A prompt that names an auth surface still counts as large. The model judges which it is. Standing: gate for the text (`scripts/smoke/hook-guard-tests.sh`), recorded for what the model does with it.
+- **Publishing an HTML page no longer asks, unless it comes from the mockups folder.** In a project with a mockups folder every publish of any `.html` file asked, and elsewhere the first one of a session did. Now only a page under `.cc-artifacts/taskmaster/mockups` (or an older `taskmaster-docs/mockups`) asks, every time. Lost with it: a mockup saved anywhere else, `theme.html` or `current.html` included, publishes with no ask. Standing: gate — `scripts/smoke/preview-guard-tests.sh`.
+
 ## 0.69.2 — 2026-12-22
 
 - **The intake questions start on the right prompts.** The check for "asks to build or redesign a site or app" misread seven kinds of prompt. It now catches "Build a Next.js landing page", "Create a clean, modern landing page" and "make a website for…", and ignores a negated ask ("Don't redesign the page"), a design for something that is no product surface ("a design for the retry queue"), "the app migrations", "the new design breaks the app" and "Build the iOS app". On 120 prompts written by an independent agent it raised no false alarm and missed 20 of 45 asks (22 before). Standing: gate — taskmaster's `scripts/__tests__/build-ask.test.sh`.

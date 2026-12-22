@@ -566,7 +566,7 @@ table in `README.md`.
 | candor | Adds five working moves before the first edit of a session and of each subagent. | `CC_PREAMBLE=off` |
 | ask-ledger | Sends the turn back once when the final message does not account for each new thing the prompt named: as named, substituted, omitted or pending. | `CC_ASK_LEDGER=off` |
 | ui-ux | Sends the turn back once when a UI file changed and was not checked in a browser. Only warns when no browser tool is set up. | `CC_UI_CHECK=warn` or `off` |
-| ui-ux, taskmaster | Asks before a mockup is published to claude.ai instead of served on your machine, every time, and before the first other HTML page of a session. | `CC_PREVIEW_GUARD=off` |
+| ui-ux, taskmaster | Asks before a page from the mockups folder is published to claude.ai instead of served on your machine, every time. | `CC_PREVIEW_GUARD=off` |
 | ui-ux | Names the default indigo, violet or purple accent when a UI write uses it. | `CC_PALETTE=off` |
 | testing | Refuses a skip or only marker added to a test with no reason on its line, and a rewrite that empties a test file. A same-line reason passes. | `CC_PROTECT_TESTS=off` |
 | testing | Names test blocks that may not earn their place: no assertions, near-copies, reaching into private members. | `CC_TEST_SHAPE=off` |
@@ -578,7 +578,7 @@ table in `README.md`.
 | database | Notes a written migration or script that drops, truncates or mass-deletes data, or takes a risky lock. | `CC_DB_GUARD=off` |
 | security | Warns after a write adds a known-dangerous line, such as `eval`, shell-string exec, an empty `$guarded`, `{!! $var !!}`, `v-html` or a secret behind a `VITE_` prefix. | `CC_SECURITY_SCAN=off` |
 | debugging | Notes a commit that adds a `[DEBUG-` probe line. Names `/debugging:debug` when a prompt reads like a stuck loop, or fix commits pile up on one file. | `CC_PROBE_GUARD=off`; `CC_REMIND=off` |
-| taskmaster | On a work-shaped prompt, asks for one clarifying round before the first edit, or one line on why the task is trivial. An opt-in gate blocks the first code write until then. | `CC_REMIND=off`; the gate is on only with `CC_CLARIFY_GATE=block` |
+| taskmaster | On a work-shaped prompt, says that a small, clear ask needs no questions and a vague one gets them in one batch before the first edit. An opt-in gate blocks the first code write once. | `CC_REMIND=off`; the gate is on only with `CC_CLARIFY_GATE=block` |
 | taskmaster | Checks each card, index and spec as it is saved, and sends a broken one back to be fixed. | `CC_TASKMASTER_LINT=off` |
 | task-runner | Asks one question when a narrow ask turned into a wide change. Notes when a session's subagent dispatches pass 20, then at each doubling. | `CC_DRIFT=off`; `CC_SPAWN_CAP=<number>` or `off` |
 | skill-router | Tells Claude to load the matching best-practice skill after a matching file is edited. Claude can still pass it over. | The plugin's own "Reminder hooks" option under `/config`; `CC_REMIND=off` mutes every plugin's |

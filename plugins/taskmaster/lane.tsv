@@ -11,7 +11,7 @@ taskmaster:remind	hook	shape	requirements-clarification	prompt head carries a ma
 taskmaster:ultra	hook	any	ultra-task-boost-directive	prompt head matches ultra-?(task|goal) with no negation and no active-banner echo	-
 # generated:end
 taskmaster:clarify-gate	hook	any	pre-edit-clarification-gate	off by default; when armed, the first Write/Edit/MultiEdit of a session after taskmaster:remind saw a work-shaped prompt, once per session (no ledger is read)	taskmaster:grill
-taskmaster:preview-guard	hook	any	mockup-preview-consent	an Artifact call publishes an .html file: every time for a preview basename or a path under .cc-artifacts/taskmaster/mockups (an older project's taskmaster-docs/mockups), once per session for any other .html (the path is read, never the content or the server)	taskmaster:visual-decisions
+taskmaster:preview-guard	hook	any	mockup-preview-consent	an Artifact call publishes an .html file under .cc-artifacts/taskmaster/mockups (an older project's taskmaster-docs/mockups), every time (the path is read, never the content or the server)	taskmaster:visual-decisions
 taskmaster:shape-guard	hook	shape	brainstorm-shape-write-guard	a Write/Edit/MultiEdit targets a project file outside .cc-artifacts/, .claude/ and an older project's taskmaster-docs/ while a taskmaster:brainstorm shape sentinel is live for this session	-
 taskmaster:task	command	shape	task-to-spec-pipeline	invoked as /taskmaster:task [ultra|goal|goal-lean] [task]: grill, visual decisions, spec, red-team and cards, no implementation code	-
 taskmaster:taskmaster	command	shape	task-to-spec-pipeline	invoked as /taskmaster:taskmaster, the alias of /taskmaster:task	taskmaster:task

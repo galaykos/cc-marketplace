@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "4fcccd4dc05cd0718f8b8cb0d379dfa40fb751d38d8a90e9878a5ebd59051f74",
-    "reason": "build-ask template block, pasted only into Claude hooks, and its rationale note."
+    "digest": "93d50e70967443ec418e0d150667e710361b407cb03f7d931db28e035d69672b",
+    "reason": "reminder hook template line, practice.md rows, smoke tests and rationale notes; Claude hooks only."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -11,8 +11,8 @@
   },
   "api-design": {
     "decision": "claude-only",
-    "digest": "d6749817001f3cd08cc861988700150209c11da88db38ea73e172fd0ecb3796a",
-    "reason": "Finding format of a Claude command and one sentence case fix in a skill the build does not copy."
+    "digest": "e840a67663db384d669957dfbf22623f870a8c4e0284038736a2b0c5705ec92b",
+    "reason": "the folder of the local preview page in the api-design skill; design-contract output is unchanged."
   },
   "approaches": {
     "decision": "claude-only",
@@ -36,8 +36,8 @@
   },
   "code-architecture": {
     "decision": "claude-only",
-    "digest": "efe293b67d599bc20deed62b1a621f0da199ec37a6019dc7a3288e7802b71ba1",
-    "reason": "Agent effort pins and three skills GUIDES does not ship."
+    "digest": "d0239867d85fc3d95c557139ad0a839b32ce8afa09a4840915f8ff1dc27dbb8f",
+    "reason": "the /work quick lane, coding-entry and plan-before-code, which the port does not ship; the one edited section of low-cognitive-load is dropped by the build."
   },
   "code-review": {
     "decision": "claude-only",
@@ -121,8 +121,8 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "a47eff31b27c4ef72a2e6009c401312c6c9337683071b116d37fc78af030becb",
-    "reason": "README off-switch paragraph for the skills-used line; HOST_ONLY plugin."
+    "digest": "0357d6a6c690ea945f25c733811bd8301b9b28fca1acb7af8dd091c538fb1941",
+    "reason": "a comment in rules.tsv; HOST_ONLY plugin."
   },
   "stack-scan": {
     "decision": "shared",
@@ -136,8 +136,8 @@
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "fcdb1d999ed89f0019de80a8eb7e873a3136c06daf387388b141e1e2ec99a77a",
-    "reason": "build-ask block in a Claude hook and its tests; plan-cards has no prompt hook."
+    "digest": "f955c1f91d4b0a4a1420e5fd5c4396c4fc13781736b261641d708283bd9c102a",
+    "reason": "reminder text and the Artifact publish hook; plan-cards has neither."
   },
   "testing": {
     "decision": "shared",
@@ -150,9 +150,9 @@
     "reason": "MUI Grid is flexbox, plus wording in the Aceternity and ReUI guides; ships through GUIDES."
   },
   "ui-ux": {
-    "decision": "shared",
-    "digest": "05269aef0a06acf3584155aa7c51e27bb9de98037616a498b958e3b3d637cf6d",
-    "reason": "shadcn-theming wording ships through GUIDES; the build, reuse and agent changes are Claude-only."
+    "decision": "claude-only",
+    "digest": "c8047b8476f4c0e08b3bd6d64a265d71f8323b279948971e3e41b67d47233be3",
+    "reason": "the Artifact publish hook, its test and its lane row; Codex has no Artifact tool."
   },
   "ultra-deep-research": {
     "decision": "claude-only",

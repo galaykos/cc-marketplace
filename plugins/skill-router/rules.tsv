@@ -46,7 +46,7 @@
 #
 # LIMITATION (honest scope): NOT routed by any rule — every code-architecture skill
 # (low-cognitive-load and solid-principles included, from 0.32.0: they matched every source
-# file, and code-architecture's coding-entry skill loads the first before the first edit),
+# file, and code-architecture's coding-entry skill names the first by path before the first edit),
 # code-smells and reuse-hygiene. comment-discipline is ABSENT here on purpose: its own
 # PreToolUse/PostToolUse hook is the delivery channel, and a routing row would be
 # redundant — do not "fix" that.

@@ -2,8 +2,8 @@ schema_version: "1.0"
 name: clarify-before-first-edit
 description: >
   taskmaster's always-on UserPromptSubmit reminder (hooks/remind.sh, message in .chassis.json) tells the model,
-  on a prompt that opens with a making verb, "before the first edit, ask your open questions in one batch, or say
-  in one line why this task is trivial enough to skip them". This case hands it a bounded but genuinely
+  on a prompt that opens with a making verb, "if it is vague, ask your open questions in one batch before the first
+  edit" (reworded 2026-12-22, unmeasured since). This case hands it a bounded but genuinely
   open feature ("Add rate limiting to the API") in a small Express repo, where the limit, the key (IP, user,
   API key), the routes, the store (one instance or several) and the over-limit response are all undecided.
   The control arm is expected to pick values silently and edit, naming its choices only in the closing summary.

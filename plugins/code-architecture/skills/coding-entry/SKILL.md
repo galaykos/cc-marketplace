@@ -1,6 +1,6 @@
 ---
 name: coding-entry
-description: Use before the first edit of ad-hoc coding work typed straight into a session — loads the always-relevant discipline skills, primes the stack-matched ones by path, and decides in one line whether the task proceeds inline or belongs in the taskmaster pipeline. Not for work that already has a spec or cards.
+description: Use before the first edit of ad-hoc coding work typed straight into a session — loads the comment rules, primes the other house-rule and stack skills by path, and decides in one line whether the task proceeds inline or belongs in the taskmaster pipeline. Not for work that already has a spec or cards.
 ---
 
 ## The window this covers
@@ -15,27 +15,31 @@ owns that), write a spec or cards (taskmaster), or execute a list (task-runner).
 
 ## Load, then prime — two different things
 
-**Load** means read the body now. Reserved for skills that apply to every line of code
-regardless of stack or surface. Five:
+**Load** means read the body now. One skill applies to every line of code, whatever the
+stack or surface: `code-review:comment-discipline`, where each fact belongs.
 
-- `code-review:comment-discipline` — where each fact belongs
-- `testing:testing-best-practices` — what to test, and its `proportionality.md` for how much
-- `code-architecture:plan-before-code` — which files change, before they do
-- `code-architecture:low-cognitive-load` — the destinations a comment's content moves to, and the reach order before new code
-- `code-review:code-smells` — the catalogue
+**Prime** means name the skill with the moment to read it, and read it only then: by its
+resolved absolute path, or by loading its qualified name. Four house-rule skills:
 
-**Prime** means emit the resolved absolute path as an instruction to read it when that
-surface is touched:
+| Prime | Read it before |
+|---|---|
+| `testing:testing-best-practices` | writing or changing a test; its `proportionality.md` says how many |
+| `code-architecture:plan-before-code` | the first edit, when more than one source file changes |
+| `code-architecture:low-cognitive-load` | adding a function, a class or a layer |
+| `code-review:code-smells` | a refactor |
+
+A one-line fix with no test change reaches none of them. Stack skills are primed the
+same way:
 
     prime: laravel-best-practices — Read /abs/path/to/laravel/skills/laravel-best-practices/SKILL.md
            before editing any .php file
 
-Everything stack- or surface-matched is primed, never loaded. Loading the full set eagerly
+Everything but the comment rules is primed, never loaded. Loading the full set eagerly
 measures 17.9k tokens on a Laravel + Inertia + React repo and 37k worst case — more than
 every always-on description in this marketplace combined — paid before a line is read,
 most of it for surfaces the task never touches. A primed line costs ~15 tokens and expands to the same
 body only if the work reaches that file. The router's post-edit nudge is the backstop when
-a primed path goes unread.
+a stack or test skill goes unread; nothing backs up the other three house-rule skills.
 
 `references/skill-map.md` has the signal → skill table. Resolve each path against the
 installed plugins root; name any signal whose plugin is absent rather than skipping it
@@ -114,8 +118,9 @@ convention forbids.
 Five lines, then the work or the handoff. No preamble, no restatement of the ask.
 
     stack: laravel 11 · inertia · react 18 · mariadb      (or: no manifest recognised)
-    loaded: comment-discipline, testing, plan-before-code, low-cognitive-load, code-smells
-    primed: laravel-best-practices, inertia-best-practices, mariadb-best-practices, a11y-audit
+    loaded: comment-discipline
+    primed: testing:testing-best-practices, code-architecture:plan-before-code, code-architecture:low-cognitive-load,
+            code-review:code-smells, laravel:laravel-best-practices, laravel:inertia-best-practices, ui-ux:a11y-audit
     triage: trivial — proceeding inline
     budget: 1 file, 1 test (the boundary case), no comment, no delegation
 
@@ -142,7 +147,7 @@ nothing is loaded or primed — the receiving command sets its own:
 
 Triage comes before loading, too: load and prime only on `trivial`. On `needs a spec` or
 `already spec'd` the block is `stack:`, `triage:` and `budget: 0 files, handed off` — the
-pipeline that takes the work loads its own skills, and five bodies loaded ahead of a
+pipeline that takes the work loads its own skills, and bodies loaded ahead of a
 handoff were read for nothing in a real session. Standing: recorded.
 
 ## Boundaries

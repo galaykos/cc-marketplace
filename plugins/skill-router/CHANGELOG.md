@@ -2,6 +2,10 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.36.1 — 2026-12-22
+
+- A comment in `rules.tsv` says that code-architecture's `coding-entry` names `low-cognitive-load` by path; it no longer loads it. No routing change. Standing: recorded.
+
 ## 0.36.0 — 2026-12-21
 
 - **A "skills used" line after each reply.** A Stop hook shows one line naming the skills the reply loaded (Skill calls and SKILL.md reads, as plugin:skill), with subagents' loads after it as "(+ subagents: …)", so you can see whether the marketplace's skills were actually used. Silent when none loaded; `CC_SKILLS_USED=always` also prints "none". Off: `CC_SKILLS_USED=off` or the `cc_skills_used` option. Standing: recorded (it reports loads and enforces nothing).

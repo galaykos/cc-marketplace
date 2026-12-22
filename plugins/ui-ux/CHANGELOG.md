@@ -4,6 +4,10 @@ Consumer-facing changes only. Newest first. Started at 0.18.0, the release that
 added this plugin's first PostToolUse hook; earlier versions have no entries
 rather than invented ones.
 
+## 0.36.3 — 2026-12-22
+
+- **Publishing an HTML page no longer asks, unless it comes from the mockups folder.** In a project with a mockups folder every publish of any `.html` file asked, and elsewhere the first one of a session did. Now only a page under `.cc-artifacts/taskmaster/mockups` (or an older `taskmaster-docs/mockups`) asks, every time. Lost with it: a mockup saved anywhere else, `theme.html` or `current.html` included, publishes with no ask. Standing: gate — `scripts/smoke/preview-guard-tests.sh`.
+
 ## 0.36.2 — 2026-12-22
 
 - **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.

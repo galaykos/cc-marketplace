@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.4; earlier versions have no entries rather than invented ones.
 
+## 0.13.3 — 2026-12-22
+
+- The contract preview page is written to `.cc-artifacts/taskmaster/mockups/api.html`. The skill named the file and not the folder, and the publish guard of taskmaster and ui-ux now asks only about pages in that folder. Standing: recorded.
+
 ## 0.13.2 — 2026-12-22
 
 - `/api-design:review` findings carry a severity and a CONFIRMED or PLAUSIBLE label. Standing: agent-graded.

@@ -114,8 +114,8 @@ command -v jq >/dev/null 2>&1 || exit 0
 {{#if routeNeeds}}      [ "$(cc_sibling_state '{{routeNeeds}}')" = no ] && msg='{{messageSolo}}'
 {{/if}}      printf '%s (%s).\n' "$msg" '{{command}}'
 {{#if routeAlso}}      [ "$(cc_sibling_state '{{routeAlso}}')" = yes ] && printf '%s\n' '{{routeAlsoText}}'
-{{/if}}{{#if armsClarifyGate}}      # An auth change is never trivial: the skip is withheld on the prompt-shape block's auth words (needs promptShape).
-      cc_prompt_auth_ask "$head" && printf '%s\n' 'The prompt names an auth surface: the trivial skip does not apply.'
+{{/if}}{{#if armsClarifyGate}}      # An auth change is never a small ask: the prompt-shape block's auth words say so (needs promptShape).
+      cc_prompt_auth_ask "$head" && printf '%s\n' 'The prompt names an auth surface: treat it as a large ask, however small it looks.'
 {{/if}}    fi
     sweep_stale_markers
   fi
