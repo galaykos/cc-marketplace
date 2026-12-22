@@ -1,12 +1,12 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "c00779ab1f5bef57fb0953ab60ceab4466efd02d43e8da0b96859deefb5b19bf",
+    "digest": "4fcccd4dc05cd0718f8b8cb0d379dfa40fb751d38d8a90e9878a5ebd59051f74",
     "reason": "build-ask template block, pasted only into Claude hooks, and its rationale note."
   },
   "all-plugins": {
     "decision": "claude-only",
-    "digest": "110eb59daa1347a8babeecb6f1bb1ad9cab50beecf101ac3f929cc4a719148ac",
+    "digest": "b9d9c07b3e352f2d88124a7bb202079ffb2bd90a2144d35d9156ebbada541137",
     "reason": "re-pasted build-ask block in a Claude hook; HOST_ONLY plugin."
   },
   "api-design": {
@@ -51,7 +51,7 @@
   },
   "craft-layer": {
     "decision": "claude-only",
-    "digest": "50e2c0191614c06954d9591887837e7297182dd73cae403480c777d18d4ba235",
+    "digest": "999acfe82da36ded534b873e9fca3235845df81e392e737a893f21d3d7a8ca54",
     "reason": "build-ask block in two Claude hooks; the port has no look-first or render reminder."
   },
   "database": {
@@ -136,8 +136,8 @@
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "590b3debe2370de80040d344e5beb2196b06c17d6a19a7b7b1d5f725614b627a",
-    "reason": "build-ask block in a Claude hook and its test; plan-cards has no prompt hook."
+    "digest": "fcdb1d999ed89f0019de80a8eb7e873a3136c06daf387388b141e1e2ec99a77a",
+    "reason": "build-ask block in a Claude hook and its tests; plan-cards has no prompt hook."
   },
   "testing": {
     "decision": "shared",

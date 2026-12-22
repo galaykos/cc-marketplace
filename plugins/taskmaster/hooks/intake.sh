@@ -1,6 +1,6 @@
 #!/bin/bash
 # intake.sh — UserPromptSubmit: a prompt head asking to build or redesign a product surface (cc_build_ask: a site, landing page, app or design system; a page, screen or dashboard only when redesigned or rebuilt, the home or marketing one, a whole one, or in a fresh folder or from scratch) gets the taste-and-intent intake set, once per session. PreToolUse AskUserQuestion: the first batch after such a prompt (read from the transcript) whose every question is a technical pick and none asks about intent is denied once, naming what is missing; its re-ask, if still all technical, passes with a note, or with none when re-asked as is (the deny's way out for a compile, a fix or a feature). Off: CC_INTAKE=off (/config cc_intake) or CC_REMIND=off. Fails open.
-# Misses: a surface ask cc_build_ask misses (its block names them: past 400 characters, in the passive, after make/improve, question-led); questions whose words are paraphrased past the keyword classes (question, header and option labels; descriptions unread). Standing: gate for the one send-back; recorded for the prompt line and the note.
+# Misses: a surface ask cc_build_ask misses (its block names them: past 400 bytes, in the passive, after improve or write, question-led); questions whose words are paraphrased past the keyword classes (question, header and option labels; descriptions unread). Standing: gate for the one send-back; recorded for the prompt line and the note.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/intake.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -225,13 +225,14 @@ cc_phase_guard() { # $1 = this artifact's id, e.g. taskmaster:remind. 0 = procee
 # cc_build_ask <text>: status 0 when <text>, one prompt, asks to build or redesign a product surface. Its cc_build_ask_head is read lowercased,
 #   a sentence opening with a question word (how, what, is, do, should…) skipped. An ask: a making verb (build create design redesign re-design
 #   rebuild revamp restyle reskin overhaul develop craft plan; want or need before a, an or new; make generate scaffold implement before those,
-#   me or us) reaches a surface noun within four words, no clause break or preposition between, the noun no modifier (app config). A comma after a
-#   listed or hyphenated adjective (a clean, modern site) passes and adds two words. A page, screen, dashboard or ui counts only after a rework
-#   verb, home, marketing, whole or entire, or a fresh-folder signal. With no fresh-folder signal a design for or of something counts only when
-#   that is a surface, and "build the app" or "build the site", platform words between or not (the iOS app), is a compile. A verb near a negation
-#   (don't redesign it), or after an article, an owner or a surface noun (the new design breaks the app), is read as no ask.
+#   me, us or landing) reaches a surface noun within four words, no clause break or preposition between, the noun no modifier (app config). A comma
+#   after a listed or hyphenated adjective or "a new" (a clean, modern site) passes and adds two words, unless a surface noun follows it. A page,
+#   screen, dashboard or ui counts only after a rework verb, home, marketing, whole or entire, or a fresh-folder signal. With no fresh-folder
+#   signal a design for or of something counts only when that is a surface, and "build the app" or "rebuild the site", platform words between or
+#   not (the iOS app), is a compile. A verb near a negation (don't redesign it), or one that is also a noun after an article, an owner or a surface
+#   noun (the new design breaks the app), is read as no ask.
 #   Or noun first: a site, landing, homepage, app, storefront or portfolio, then within ten words of that sentence build, create, design,
-#   redesign, restyle or craft it, one, this or that, no engineering noun (bug, migration, config…) between; a page, screen or dashboard with
+#   redesign, restyle or craft it, one, this or that, no engineering noun (bug, migration, config…) between; a page, screen, dashboard or ui with
 #   redesign or restyle; "build it" after app, site or website with no fresh-folder signal is a compile. A prompt whose first verb is fix, debug
 #   or repair is no ask without a fresh or rework signal.
 # cc_build_ask_head: filter; each \003-ended record of stdin (all of it when there is none) as one line: <ide_…> and <system-reminder> spans,
@@ -299,12 +300,12 @@ cc_build_ask_lines() {
       n = split("home marketing whole entire", a, " "); for (i = 1; i <= n; i++) whole[a[i]] = 1
       n = split(", | for of to in on with from into by at via about that which who when where if because so then but or and than as", a, " "); for (i = 1; i <= n; i++) brk[a[i]] = 1
       n = split("bug crash error issue test spec config configuration server endpoint api route build log schema model migration service class object doc document review pattern decision note file performance architecture token store state deploy deployment pipeline container bundle package repo repository folder directory layer module middleware permission setting filter header footer nav navbar menu sidebar modal form button widget component section card table chart panel tab field feature queue cache worker job webhook hook script scraper crawler backend gateway backup report icon query integration contact load zone uptime password id rollout map", a, " "); for (i = 1; i <= n; i++) stop[a[i]] = 1
-      n = split("app apps webapp frontend front-end application site sites website websites", a, " "); for (i = 1; i <= n; i++) compiled[a[i]] = 1
-      n = split("website websites site sites landing homepage homepages webapp app apps application storefront portfolio", a, " "); for (i = 1; i <= n; i++) lead[a[i]] = 1
+      n = split("app apps webapp web-app frontend front-end application site sites website websites", a, " "); for (i = 1; i <= n; i++) compiled[a[i]] = 1
+      n = split("website websites site sites landing landing-page landing-pages homepage homepages webapp web-app app apps application storefront portfolio", a, " "); for (i = 1; i <= n; i++) lead[a[i]] = 1
       n = split("build create design redesign re-design restyle craft", a, " "); for (i = 1; i <= n; i++) doit[a[i]] = 1
       n = split("it one this that", a, " "); for (i = 1; i <= n; i++) obj[a[i]] = 1
       n = split("fix debug repair", a, " "); for (i = 1; i <= n; i++) mend[a[i]] = 1
-      n = split("build rebuild design redesign re-design revamp overhaul craft plan restyle", a, " "); for (i = 1; i <= n; i++) dual[a[i]] = 1
+      n = split("build rebuild design redesign re-design revamp overhaul craft plan restyle reskin", a, " "); for (i = 1; i <= n; i++) dual[a[i]] = 1
       n = split("the a an this that our my your its their his her new last latest previous recent current old", a, " "); for (i = 1; i <= n; i++) mark[a[i]] = 1
       n = split("the a an our my your their me us new it one this", a, " "); for (i = 1; i <= n; i++) opens[a[i]] = 1
       n = split("ios android macos mac windows linux web mobile desktop native electron tauri expo react react-native next.js nextjs vue nuxt svelte angular vite astro laravel flutter docker production prod staging release debug dev", a, " "); for (i = 1; i <= n; i++) plat[a[i]] = 1
@@ -359,9 +360,10 @@ cc_build_ask_seen() {
     | cc_build_ask_head | cc_build_ask_lines
 }
 
-intake_verbs='\b(build|create|design|redesign|re-design|rebuild|revamp|restyle|reskin|overhaul|develop|craft|plan|wants?|needs?)\b'
+# Every verb cc_build_ask knows: intake_armed drops a prompt that holds none of them.
+intake_verbs='\b(build|create|design|redesign|re-design|rebuild|revamp|restyle|reskin|overhaul|develop|craft|plan|make|generate|scaffold|implement|wants?|needs?)\b'
 
-# intake_head <prompt>: cc_build_ask_head of the prompt outside a paste (400 characters, no IDE context, fence or backtick span); status 1 for a slash command,
+# intake_head <prompt>: cc_build_ask_head of the prompt outside a paste (400 bytes, no IDE context, fence or backtick span); status 1 for a slash command,
 # a harness frame, or a coordinator relay with nothing after it (relays arrive clarified: only what follows the last one is judged).
 intake_head() {
   local p="${1:-}"
