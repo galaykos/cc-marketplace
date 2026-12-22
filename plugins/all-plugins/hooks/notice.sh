@@ -37,13 +37,15 @@ cc_option() {
 #   comma, clause break or preposition between, the noun no modifier (app config); a page, screen, dashboard or ui counts only after a rework
 #   verb, home, marketing, whole or entire, or a fresh-folder signal; "build the app" or "build the site" with no fresh-folder signal is a compile.
 #   Or noun first: a site, landing, homepage, app, storefront or portfolio, then within ten words of that sentence build, create, design,
-#   redesign, restyle or craft it, one, this or that.
+#   redesign, restyle or craft it, one, this or that, no engineering noun (bug, migration, config…) between; "build it" after app, site or
+#   website with no fresh-folder signal is a compile. A prompt whose first verb is fix, debug or repair is no ask without a fresh or rework signal.
 # cc_build_ask_head: filter; each \003-ended record of stdin (all of it when there is none) as one line: <ide_…> and <system-reminder> spans,
 #   fenced code and backtick spans cut, blank runs one space, the first 400 characters; a record still opening with < (a harness frame) prints nothing.
 # cc_build_ask_lines: filter; status 0 when a line of stdin is an ask by cc_build_ask's test, or is \004 (a caller's marker).
 # cc_build_ask_seen <transcript> [<command>]: status 0 when a typed prompt in <transcript> (type user, not isMeta or a compaction summary, no
 #   tool_result) is an ask, or ran slash command <command>. Needs jq.
-# Misses: an ask in the passive, after make or improve, past 400 characters or 5+ words from its noun; a question-led ask ("should we build a site?").
+# Misses: an ask in the passive, after make or improve, past 400 characters or 5+ words from its noun; a question-led ask ("should we build a site?");
+#   "a website for my bakery, build it" with no fresh-folder signal; a fix-led prompt that also asks for a new surface.
 cc_build_ask() {
   printf '%s' "${1:-}" | cc_build_ask_head | cc_build_ask_lines
 }
@@ -73,19 +75,29 @@ cc_build_ask_lines() {
       n = split("website websites site sites landing homepage homepages webapp app apps application storefront portfolio", a, " "); for (i = 1; i <= n; i++) lead[a[i]] = 1
       n = split("build create design redesign re-design restyle craft", a, " "); for (i = 1; i <= n; i++) doit[a[i]] = 1
       n = split("it one this that", a, " "); for (i = 1; i <= n; i++) obj[a[i]] = 1
+      n = split("fix debug repair", a, " "); for (i = 1; i <= n; i++) mend[a[i]] = 1
     }
     $0 == "\004" { found = 1; exit }
     {
       line = tolower($0)
       fresh = (line ~ /from scratch|greenfield|(fresh|new|empty) (folder|repo|repository|project|directory)/)
-      ns = split(line, sen, /[.!?;]+/)
+      ns = split(line, sen, /[.!?;]+/); fv = ""
       for (k = 1; k <= ns; k++) {
-        if (sen[k] ~ /^[^a-z]*(how|what|why|where|when|which|who|whether|is|are|does|do|did|should|shall)([^a-z]|$)/) continue
+        asked[k] = (sen[k] !~ /^[^a-z]*(how|what|why|where|when|which|who|whether|is|are|does|do|did|should|shall)([^a-z]|$)/)
+        m = split(sen[k], v, /[^a-z-]+/)
+        for (i = 1; i <= m && asked[k] && fv == ""; i++) if ((v[i] in mend) || ((v[i] in verb) && (v[i] !~ /^(want|need)s?$/ || v[i + 1] ~ /^(a|an|new)$/))) fv = v[i]
+      }
+      if ((fv in mend) && !fresh && line !~ /(^|[^a-z-])(redesign|re-design|rebuild|revamp|restyle|reskin|overhaul)/) next
+      for (k = 1; k <= ns; k++) {
+        if (!asked[k]) continue
         x = sen[k]; gsub(/[,:()<>{}"]+|\[|\]/, " | ", x)
         n = split(x, w, /[ \t]+/)
         for (i = 1; i <= n; i++) {
           if ((w[i] in lead) && !(w[i + 1] in stop))
-            for (j = i + 1; j < n && j <= i + 10; j++) if ((w[j] in doit) && (w[j + 1] in obj)) { found = 1; exit }
+            for (j = i + 1; j < n && j <= i + 10; j++) {
+              if ((w[j] in doit) && (w[j + 1] in obj) && (fresh || w[j] != "build" || !(w[i] in compiled))) { found = 1; exit }
+              if (w[j] in stop) break
+            }
           if (!(w[i] in verb)) continue
           if (w[i] ~ /^(want|need)s?$/ && !(w[i + 1] == "a" || w[i + 1] == "an" || w[i + 1] == "new")) continue
           q = fresh || (w[i] in rework)

@@ -1,13 +1,13 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "eedee95bc815a368f58544611936466fc1709e8c279787055695411395fb61ad",
-    "reason": "build-ask shared block and its parity check, regenerated README off-switch table, rationale notes; no Codex package effect."
+    "digest": "3f128bba4ecd2b9deb9d59610c517392302a5e985ac9147d0d0273a545293809",
+    "reason": "build-ask block fix and rationale note; repo-internal, no Codex package effect."
   },
   "all-plugins": {
     "decision": "claude-only",
-    "digest": "22cece23c488d3364e2a2fc3bcb3eda16e7323216bd48af78535c4ea87770a7c",
-    "reason": "notice hook now uses the shared build-ask block; HOST_ONLY plugin."
+    "digest": "0b0bb89112c524a780893beb570e6d335d341f2d18003a2554a05e256b767aa7",
+    "reason": "re-pasted build-ask block in a Claude hook; HOST_ONLY plugin."
   },
   "api-design": {
     "decision": "claude-only",
@@ -51,8 +51,8 @@
   },
   "craft-layer": {
     "decision": "claude-only",
-    "digest": "3b09d498df0e984f7cb8ab881bd2de72700880cf5096489d79ba90d3c0a99ce6",
-    "reason": "render-nudge and look-first hook fixes; no shipped craft-layer file changed."
+    "digest": "3a178d5c80268c470a041df5bb392afcf6f4127098920ea40921165e71574788",
+    "reason": "re-pasted build-ask block in Claude hooks; no shipped file changed."
   },
   "database": {
     "decision": "claude-only",
@@ -121,8 +121,8 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "7bb957edc5f0b355ee2de03c2a40acaba667c6446c26caeab390b635470df162",
-    "reason": "skills-used Stop hook reports the Claude host's skill loads; HOST_ONLY plugin."
+    "digest": "a47eff31b27c4ef72a2e6009c401312c6c9337683071b116d37fc78af030becb",
+    "reason": "README off-switch paragraph for the skills-used line; HOST_ONLY plugin."
   },
   "stack-scan": {
     "decision": "claude-only",
@@ -136,8 +136,8 @@
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "8b351cb80b0f4ac29d5b690dae624b1189587633abb8e80676e7635db19c0509",
-    "reason": "intake hook narrowing and shared build-ask block are Claude-hook only; the plan-cards question order ported earlier is unchanged."
+    "digest": "a83ba90c095d70dfc51764277acaadeef6f4a702c932600de6a14720d5265b80",
+    "reason": "re-pasted build-ask block and its test in the Claude intake hook; no shipped file changed."
   },
   "testing": {
     "decision": "shared",
