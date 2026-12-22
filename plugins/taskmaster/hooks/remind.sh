@@ -322,12 +322,12 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '25' ]; then
-      msg='taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline with /code-architecture:work, a larger one in the full pipeline'
-      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline, a larger one in the full pipeline'
+      msg='taskmaster: a small, clear ask needs no questions: do it inline with /code-architecture:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
+      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='taskmaster: a small, clear ask needs no questions: do it inline. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
       printf '%s (%s).\n' "$msg" '/taskmaster:task'
       [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: /overseer:start.'
-      # An auth change is never trivial: the skip is withheld on the prompt-shape block's auth words (needs promptShape).
-      cc_prompt_auth_ask "$head" && printf '%s\n' 'The prompt names an auth surface: the trivial skip does not apply.'
+      # An auth change is never a small ask: the prompt-shape block's auth words say so (needs promptShape).
+      cc_prompt_auth_ask "$head" && printf '%s\n' 'The prompt names an auth surface: treat it as a large ask, however small it looks.'
     fi
     sweep_stale_markers
   fi

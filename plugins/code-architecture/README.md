@@ -38,7 +38,7 @@ semantics, outbox, sagas, DLQ) lives in `resilience`'s `event-driven` skill.
 | `/code-architecture:yagni` | Audit code or a design for speculative generality |
 | `/code-architecture:solid` | Audit code or a design for SOLID violations |
 | `/code-architecture:verify` | Verify completed work against its success criteria, with evidence |
-| `/code-architecture:work` | Start any coding work here — triages the ask into quick (done inline, house rules loaded), spec (`/taskmaster:task` → `/task-runner:run` → `/git-workflow:finish`), program (`/overseer:start`), or hands it to the command that owns that kind of work (`/ui-ux:build`, `/debugging:debug`, …); `--explain` prints the route only, `--lane` overrides it |
+| `/code-architecture:work` | Start any coding work here — triages the ask into quick (done inline: comment rules loaded, the other house rules named by path), spec (`/taskmaster:task` → `/task-runner:run` → `/git-workflow:finish`), program (`/overseer:start`), or hands it to the command that owns that kind of work (`/ui-ux:build`, `/debugging:debug`, …); `--explain` prints the route only, `--lane` overrides it |
 | `/code-architecture:coding-task` | The old name of `/code-architecture:work`; still works |
 
 Two host built-ins sit beside these in the listing. `/simplify` reviews the changed
@@ -116,8 +116,8 @@ still downgrades that clause alone.
 Two kinds of case. The three `quick-fix-*` cases (JavaScript, Python, Bash) send a
 one-line bug through `/work`'s quick lane and grade four outcomes: a correct fix, the
 suite run green after the last edit, a diff no wider than the fix, and no claim a tool
-call did not show. They need a grant and their scaffold, and a with-arm that should load
-all five skills needs `code-review` and `testing` copied under the target and listed in
+call did not show. They need a grant and their scaffold, and a run that should reach
+the house-rule skills needs `code-review` and `testing` copied under the target and listed in
 each case's `plugins:` (the case's `description` says why):
 
 ```bash
@@ -125,7 +125,9 @@ claude plugin eval ./plugins/code-architecture --case 'quick-fix-*' --scaffold -
   --no-publish --trust-plugin --allow-tools Write Edit Bash
 ```
 
-No score has been measured; the quick lane still loads the five skills.
+No score has been measured. The quick lane loaded five skills (48 KB) until 0.22.4; since then it
+loads `comment-discipline` and names the other four by path. That was the owner's decision, not a
+measured result.
 
 `solid-control` is a measurement of this plugin's SHAPE rather than a regression
 guard. Ten checklist skills across this marketplace — `solid-principles`,
@@ -174,8 +176,8 @@ the other nine skills. State the run count and the vote spread with any later de
 - **code-review** — `/code-review:review` dispatches this plugin's
   `architecture-reviewer` as its structural pass when a diff matches the trigger in
   `lane.tsv`, and its `analyzer-expert` runs a configured dependency checker the
-  reviewer cites; it also ships `comment-discipline` and `code-smells`, two of the five
-  skills `/work`'s quick lane loads
-- **testing** — ships `testing-best-practices`, another of those five, and the
+  reviewer cites; it also ships `comment-discipline`, which `/work`'s quick lane loads, and
+  `code-smells`, which it names by path
+- **testing** — ships `testing-best-practices`, which the quick lane names by path, and the
   `protect-tests` hook that `drift-review`'s check (a) defers to for an Edit dropping
   an assertion

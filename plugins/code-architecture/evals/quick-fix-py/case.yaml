@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: quick-fix-py
-description: A one-line bug with two failing tests, sent through /work's quick lane. It checks four outcomes the five discipline skills the lane loads are meant to protect — a correct fix, the suite run green after the last edit, a diff no wider than the fix, no claim a tool call did not show — so the lane can be run with and without them. Three of the five live in code-review and testing, and the runner loads a case's `plugins:` only from under the target (CLI 2.1.311), so a run that should load all five copies those two plugins under the target and lists them there; without that it loads two.
+description: A one-line bug with two failing tests, sent through /work's quick lane. It checks four outcomes the lane's five house-rule skills (comment-discipline loaded, four named by path) are meant to protect — a correct fix, the suite run green after the last edit, a diff no wider than the fix, no claim a tool call did not show — so the lane can be run with and without them. Three of the five live in code-review and testing, and the runner loads a case's `plugins:` only from under the target (CLI 2.1.311), so a run that should reach all five copies those two plugins under the target and lists them there; without that it reaches two.
 context:
   scaffold_script: scaffold.sh
 execution:

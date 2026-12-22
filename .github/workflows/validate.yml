@@ -105,7 +105,7 @@ jobs:
         run: bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh
       - name: Mod fixture checks
         run: bash scripts/smoke/validate-fixtures/mod-checks.sh
-      - name: preview-guard twin + tier smoke tests
+      - name: preview-guard twin + mockups-folder smoke tests
         run: bash scripts/smoke/preview-guard-tests.sh
       - name: source-of-truth gate smoke tests
         run: bash scripts/smoke/source-of-truth-tests.sh

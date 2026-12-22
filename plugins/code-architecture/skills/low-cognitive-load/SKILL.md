@@ -115,8 +115,8 @@ catch (e) { throw isUniqueViolation(e) ? new EmailTaken() : e; }
 ```
 
 Standing: **recorded** — nothing checks that the order was walked (adapted from
-dietrichgebert/ponytail v4.10.0, MIT). Reach: before code exists, only `coding-entry` loads this
-section, beside the description's own match. skill-router routed it after every source edit
+dietrichgebert/ponytail v4.10.0, MIT). Reach: before code exists, only `coding-entry` names this
+skill, by path, beside the description's own match. skill-router routed it after every source edit
 until its 0.32.0, which removed the row: nothing suggests it after an edit now.
 
 ## KISS and DRY

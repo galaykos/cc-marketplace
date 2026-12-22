@@ -225,22 +225,22 @@ if [ -f "$TMR" ]; then
   assert_speaks "taskmaster [typed prompt beside a wakeup]"   "$TMR" "$(tx 'fix the nightly import')"
   assert_speaks "taskmaster [subagent prompt is not a timer]" "$TMR" "$(tx 'add a CSV export to the orders page')"
   assert_speaks "taskmaster [a heading the user typed]"       "$TMR" "$(pj $'# Autonomous loop detection\n\nbuild a cycle detector for the job graph')"
-  # V-20, the auth half: the trivial skip is withheld when the prompt names an auth surface (cc_prompt_auth_ask, the block's
-  # word-anchored prompt list). Neighbours that keep the skip: `author`, and a register verb that is not registration.
+  # V-20, the auth half: the small-ask path is withheld when the prompt names an auth surface (cc_prompt_auth_ask, the block's
+  # word-anchored prompt list). Neighbours that keep it: `author`, and a register verb that is not registration.
   tm_auth() { # desc  withheld|offered  prompt
     local out; out="$(pj "$3" | "$BASH_BIN" "$TMR" 2>/dev/null)"
     [ -n "$out" ] || { fail "$1" "wanted a reminder, got silence"; return; }
-    if printf '%s' "$out" | grep -qF 'the trivial skip does not apply'; then
-      [ "$2" = withheld ] && pass "$1" || fail "$1" "the skip was withheld: $out"
+    if printf '%s' "$out" | grep -qF 'treat it as a large ask'; then
+      [ "$2" = withheld ] && pass "$1" || fail "$1" "the small-ask path was withheld: $out"
     else
-      [ "$2" = offered ] && pass "$1" || fail "$1" "the skip was still offered: $out"
+      [ "$2" = offered ] && pass "$1" || fail "$1" "the small-ask path was still offered: $out"
     fi
   }
   tm_auth "taskmaster [auth surface: registration]"   withheld "turn off public registration for now; we will add users from an artisan command"
   tm_auth "taskmaster [auth surface: login]"          withheld "fix the login redirect after a password reset"
   tm_auth "taskmaster [neighbour: author]"            offered  "add an author bio card to the post page"
   tm_auth "taskmaster [neighbour: register a listener]" offered "add the event listener and register it in the service provider"
-  # Tier 2 review: the path words withheld the skip on every near miss below. Bare session, token and guard left the prompt
+  # Tier 2 review: the path words withheld it on every near miss below. Bare session, token and guard left the prompt
   # list; account, invite and a camelCase name joined it.
   tm_auth "taskmaster [near miss: design tokens]"     offered "update the design tokens for the dark theme"
   tm_auth "taskmaster [near miss: session retro]"     offered "write up the session retro for yesterday's incident"
@@ -314,7 +314,7 @@ if [ ! -d "$ROOT/plugins/code-architecture" ]; then printf 'SKIP  %s\n' "plugins
 elif pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [names both routes]"; then
   pin_run on taskmaster remind.sh "refactor the service"
   case "$pin_out" in
-    *'do a small change inline with /code-architecture:work, a larger one in the full pipeline (/taskmaster:task).'*)
+    *'needs no questions: do it inline with /code-architecture:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them (/taskmaster:task).'*)
       pass "plugins/taskmaster/hooks/remind.sh [names both routes]" ;;
     *) fail "plugins/taskmaster/hooks/remind.sh [names both routes]" "got: $pin_out" ;;
   esac
@@ -430,7 +430,7 @@ pin_case "plugins/taskmaster/hooks/remind.sh [a create-pr-command tag mid-prompt
 # Text typed after the button is the person's own ask, judged alone.
 pin_run on taskmaster remind.sh "$CPR
 also fix the login guard"
-case "$pin_out" in *'the trivial skip does not apply'*) pass "plugins/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" ;;
+case "$pin_out" in *'treat it as a large ask'*) pass "plugins/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" ;;
   *) fail "plugins/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" "got: ${pin_out:-<silence>}" ;; esac
 pin_case "plugins/approaches/hooks/remind.sh [Create PR button]" silent on approaches remind.sh "$CPR"
 pin_case "plugins/approaches/hooks/remind.sh [Create PR button + typed work]" speaks on approaches remind.sh "$CPR

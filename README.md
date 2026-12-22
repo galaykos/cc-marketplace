@@ -221,7 +221,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_PLUGIN_UPDATER_HINT` | plugin-updater | on | With background updates off, show a startup line counting outdated plugin installs: on or off |
 | `CC_PLUGIN_UPDATER_INTERVAL` | plugin-updater | 24 | Minimum hours from a folder's last completed run to its next background run; 0 runs at every session sta … |
 | `CC_PREAMBLE` | candor | on | Inject the five working moves before the first edit of a session and of each subagent: on or off |
-| `CC_PREVIEW_GUARD` | taskmaster, ui-ux | on | Ask before an HTML page is published as a remote artifact instead of served locally: on or off |
+| `CC_PREVIEW_GUARD` | taskmaster, ui-ux | on | Ask before a page from the mockups folder is published as a remote artifact instead of served locally: o … |
 | `CC_PROBE_GUARD` | debugging | on | Note a git commit whose staged lines add a [DEBUG- probe tag: on or off |
 | `CC_PROTECT_TESTS` | testing | on | Refuse an edit that adds a skip or only marker to a test, or empties a test file: on or off |
 | `CC_REMIND` | api-design, approaches, code-review, debugging, design-kit, secret-scanning, security, skill-router, task-runner, taskmaster, testing, ui-ux, craft-layer (env only) | on | Reminder hooks that add guidance to the session: on or off |

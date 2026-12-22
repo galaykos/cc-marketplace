@@ -1,6 +1,6 @@
 #!/bin/bash
-# preview-guard.sh — PreToolUse on Artifact: asks before an .html/.htm artifact is published remotely, every time for a mockup (a preview basename, a path under .cc-artifacts/taskmaster/mockups or an older project's taskmaster-docs/mockups, or such a docroot at or above cwd), once per session for any other. Off: CC_PREVIEW_GUARD=off (unset: /config option cc_preview_guard). Fails open: no jq, no ask; always exits 0.
-# Misses: a session's later plain-.html publishes after its first ask, a denied one's retry included. Asks anyway: every plain .html with no session_id; a mockup twice with ui-ux and taskmaster both installed (a plain page once: one shared marker).
+# preview-guard.sh — PreToolUse on Artifact: asks, every time, before an .html/.htm page from a mockups folder (.cc-artifacts/taskmaster/mockups, or an older project's taskmaster-docs/mockups) is published remotely. Off: CC_PREVIEW_GUARD=off (unset: /config option cc_preview_guard). Fails open: no jq, no ask; always exits 0.
+# Misses: a mockup saved anywhere else, whatever its name: it publishes with no ask. Asks twice with ui-ux and taskmaster both installed.
 # Why, limits, history: rationale/derivations/plugin-ui-ux.md § plugins/ui-ux/hooks/preview-guard.sh
 
 # TWIN: plugins/taskmaster/hooks/preview-guard.sh is an identical copy save this line.
@@ -32,8 +32,6 @@ cc_option() {
   return 0
 }
 
-MARKER_TTL_MIN=1440
-
 [ "$(cc_option CC_PREVIEW_GUARD on)" = "off" ] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 {
@@ -45,75 +43,35 @@ command -v jq >/dev/null 2>&1 || exit 0
     *) exit 0 ;;
   esac
 
-  # Prefer the payload .cwd (the session's working directory, which follows cd); $PWD, this script's own, is only the fallback.
-  cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
-  [ -n "$cwd" ] || cwd="$PWD"
-
-  docroot=""
-  d="$cwd"
-  while [ -n "$d" ] && [ "$d" != "/" ]; do
-    if [ -d "$d/.cc-artifacts/taskmaster/mockups" ]; then docroot="$d/.cc-artifacts/taskmaster/mockups"; break; fi
-    # Plugins before 2026-11-14 kept mockups in taskmaster-docs/mockups; it still marks a mockup docroot.
-    if [ -d "$d/taskmaster-docs/mockups" ]; then docroot="$d/taskmaster-docs/mockups"; break; fi
-    d=$(dirname "$d")
-  done
-
-  base=${path##*/}
-  strong=""
-  case "$base" in
-    current.html | theme.html | walkthrough.html | diagram.html | api.html | modules.html | compose.html) strong=basename ;;
-  esac
+  # A relative path is read from the payload's .cwd (the session's working directory, which follows cd), else from $PWD.
   case "$path" in
-    */.cc-artifacts/taskmaster/mockups/* | */taskmaster-docs/mockups/*) strong=path ;;
+    /*) ;;
+    *) cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null); path="${cwd:-$PWD}/$path" ;;
   esac
-  [ -n "$strong" ] || { [ -n "$docroot" ] && strong=docroot; }
-
-  if [ -z "$strong" ]; then
-    sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
-    if [ -n "$sid" ]; then
-      marker="${TMPDIR:-/tmp}/cc-preview-weak-$(printf '%s' "$sid" | cksum | cut -d' ' -f1)"
-      if mkdir "$marker" 2>/dev/null; then
-        find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-preview-weak-*' -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
-      elif [ -d "$marker" ]; then
-        exit 0
-      fi
-    fi
-  fi
+  # Resolves . and .. in the folder; one that does not exist stays as written.
+  dir=$(CDPATH= cd -- "${path%/*}/" 2>/dev/null && pwd) && path="$dir/${path##*/}"
+  case "$path" in
+    */.cc-artifacts/taskmaster/mockups/* | */taskmaster-docs/mockups/*) ;;
+    *) exit 0 ;;
+  esac
 
   # Digits only: jq keeps the JSON valid, but a crafted PREVIEW_PORT would still read as prose in the guard's own voice.
   port="${PREVIEW_PORT:-8123}"
   case "$port" in '' | *[!0-9]*) port=8123 ;; esac
 
-  if [ -n "$strong" ]; then
-    jq -cn --arg p "$port" '{
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "ask",
-        permissionDecisionReason:
-          ("This looks like a mockup or theme preview. Those belong on the local "
-           + "preview server at http://localhost:" + $p + "/ — it carries the viewport "
-           + "presets, the version picker, and push-reload that a published page does "
-           + "not, and it keeps unreleased design work off a remote host. Publish only "
-           + "if the point is sharing with someone who cannot reach this machine. "
-           + "Turn this guard off with the /config option cc_preview_guard, or CC_PREVIEW_GUARD=off "
-           + "in the environment Claude Code starts with; an export inside a Bash call never reaches a hook.")
-      }
-    }'
-  else
-    jq -cn --arg p "$port" '{
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "ask",
-        permissionDecisionReason:
-          ("Keep this on localhost, not a remote host. Render it on the preview server "
-           + "at http://localhost:" + $p + "/ (or open a local file) — that is the "
-           + "convention here: the server carries the viewport presets, the version "
-           + "picker, and push-reload a published page loses, and keeps the work off an "
-           + "external host. Publish remotely ONLY if someone who cannot reach this "
-           + "machine must open it. " + "Turn this guard off with the /config option cc_preview_guard, or CC_PREVIEW_GUARD=off "
-           + "in the environment Claude Code starts with; an export inside a Bash call never reaches a hook.")
-      }
-    }'
-  fi
+  jq -cn --arg p "$port" '{
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "ask",
+      permissionDecisionReason:
+        ("This looks like a mockup or theme preview. Those belong on the local "
+         + "preview server at http://localhost:" + $p + "/ — it carries the viewport "
+         + "presets, the version picker, and push-reload that a published page does "
+         + "not, and it keeps unreleased design work off a remote host. Publish only "
+         + "if the point is sharing with someone who cannot reach this machine. "
+         + "Turn this guard off with the /config option cc_preview_guard, or CC_PREVIEW_GUARD=off "
+         + "in the environment Claude Code starts with; an export inside a Bash call never reaches a hook.")
+    }
+  }'
 } 2>/dev/null
 exit 0

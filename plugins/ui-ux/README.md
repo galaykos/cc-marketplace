@@ -94,8 +94,8 @@ that looks great as a swatch can fail hard as a button.
   same pass and leave `/ui-ux:audit` for a full audit.
 - **Hooks**, and they are not the same tier:
   - `preview-guard` (PreToolUse on `Artifact`) — **gate, with a human in it.** It
-    returns `permissionDecision: "ask"`, which stops the tool call until you answer:
-    every time for a strongly visual artifact, once per session for a weak signal.
+    returns `permissionDecision: "ask"`, which stops the tool call until you answer,
+    every time a page from the mockups folder is about to be published. A page saved anywhere else is not asked about.
     It never decides for you, but calling it advisory was wrong — an ask blocks.
   - `ui-check` (Stop) — **sends the turn back once.** When a UI file in the project
     (`.tsx` `.jsx` `.vue` `.blade.php` `.svelte` `.astro` `.html` `.erb` `.twig` `.css`

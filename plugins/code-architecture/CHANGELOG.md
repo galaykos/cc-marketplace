@@ -2,6 +2,11 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.22.4 — 2026-12-22
+
+- **A small task loads one skill up front, not five.** `/work`'s quick lane read five skill bodies (48 KB) before every small change. It now loads `comment-discipline` and names the other four by path, each with its moment: tests before writing one, `plan-before-code` when more than one file changes, `low-cognitive-load` before a new function or layer, `code-smells` before a refactor. The effect on results is unmeasured; the `quick-fix-*` evals are there to measure it. Standing: recorded.
+- `plan-before-code` says which folder its current-and-target page goes in: `.cc-artifacts/taskmaster/mockups/`. Standing: recorded.
+
 ## 0.22.3 — 2026-12-22
 
 - **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.

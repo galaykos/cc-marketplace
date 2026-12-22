@@ -19,7 +19,7 @@ and show which and the steps ahead before anything runs.
 
    | triage result | lane | steps |
    |---|---|---|
-   | `trivial` | quick | 1. load the house rules, prime stack skills · 2. make the change here · 3. verify before calling it done (`work-verification`): run the check, show its output |
+   | `trivial` | quick | 1. load the comment rules, prime the other house-rule and stack skills · 2. make the change here · 3. verify before calling it done (`work-verification`): run the check, show its output |
    | `needs a spec` | spec | 1. `/taskmaster:task <ask>` · 2. `/task-runner:run` · 3. `/git-workflow:finish` |
    | `needs a spec` for a bug, error or failing test (the risk clause fired) | spec | 1. `/debugging:debug --diagnose <ask>` — reproduce, find the root cause, change nothing · 2. `/taskmaster:task` with the diagnosis · 3. `/task-runner:run` · 4. `/git-workflow:finish` |
    | `already spec'd` | spec | 1. `/task-runner:run` · 2. `/git-workflow:finish` |
@@ -58,8 +58,8 @@ and show which and the steps ahead before anything runs.
 4. Act on the lane.
    - **quick:** take versions from `stack-scan`'s `installed-versions` skill
      when that plugin is installed, else from the manifests; say which.
-     <!-- The one line a with/without eval may change: keep it until the quick lane is measured passing as often without the five skills. -->
-     Load the five always-relevant skills named in `coding-entry`, and prime the stack-matched ones per `coding-entry/references/skill-map.md`.
+     Load `comment-discipline`, prime the four house-rule skills in `coding-entry` § Load, then prime, and prime the
+     stack-matched ones per `coding-entry/references/skill-map.md`.
      Name every signal whose plugin is not installed. Then write the phase file with
      taskmaster's writer, never by hand —
      `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" write build --owner code-architecture:work --session "${CLAUDE_SESSION_ID}"`.

@@ -126,6 +126,10 @@ still read as prose in the guard's own authoritative voice.
 ```
 Editor's note (2026-10-04): false as moved — the payload cwd follows the model's cd.
 
+### 2026-12-22: only the mockups folder
+
+The tiers above are gone. The Opus 5.6 audit (finding s1, 4) ran the guard twice in one session on an unrelated `report.html` in a project with a mockups folder: it asked both times, because a docroot at or above the cwd promoted every page to the strong tier. An unattended run has nobody to answer. The owner chose to ask only for pages under a mockups folder. So the docroot walk, the reserved basenames and the once-per-session weak tier went, with the marker and its sweep (`preview-guard-pins.test.sh` pinned only that sweep and was deleted). What the weak tier was for is lost: a run that never loads the preview skills, and so saves a mockup somewhere else, publishes it with no ask. A relative path is now joined to the payload's cwd, since the folder is all that counts. Standing: gate, `scripts/smoke/preview-guard-tests.sh` (three of its silent cases fail on the previous hook, run 2026-12-22).
+
 ## plugins/ui-ux/hooks/palette-default.sh
 
 ### Header: the shebang

@@ -70,5 +70,5 @@ A signal whose plugin is not installed primes nothing and is **named in the outp
 "nothing applies here", which is the opposite of true. Same reasoning as
 `task-execution/references/routing.md`'s degraded-worker line.
 
-A repo with no recognisable manifest primes nothing — the five always-loaded skills are
-all it gets — and the command says so rather than guessing from directory names.
+A repo with no recognisable manifest primes no stack skill — the comment rules and the four
+primed house-rule skills are all it gets — and the command says so rather than guessing from directory names.

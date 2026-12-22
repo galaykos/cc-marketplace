@@ -449,7 +449,7 @@ EOF
     cc_prompt_question "$head" "$intake_verbs" && exit 0
     cc_build_ask "$head" || exit 0
     mkdir "$dir/cc-intake-told-$key" 2>/dev/null || exit 0
-    printf '%s\n' 'taskmaster intake: this prompt asks to build or redesign a product surface, so the trivial skip does not apply. Before any plan, ask in rounds until each of these is clear or stated as an assumption, taste and intent first: the audience and buyer; the one message the first screen must land; 2-3 reference sites liked and one disliked, with what to take from each; the art medium (3D renders, product screenshots, photography, illustration) and which tools for it are on this machine (check, e.g. Blender); the voice; what "done" and "marketable" mean here; look first or plumbing first. Technical picks (stack, hosting, storage, languages) come last; read the repo for what it can answer instead of asking.'
+    printf '%s\n' 'taskmaster intake: this prompt asks to build or redesign a product surface, so it is not a small ask. Before any plan, ask in rounds until each of these is clear or stated as an assumption, taste and intent first: the audience and buyer; the one message the first screen must land; 2-3 reference sites liked and one disliked, with what to take from each; the art medium (3D renders, product screenshots, photography, illustration) and which tools for it are on this machine (check, e.g. Blender); the voice; what "done" and "marketable" mean here; look first or plumbing first. Technical picks (stack, hosting, storage, languages) come last; read the repo for what it can answer instead of asking.'
     ;;
   PreToolUse)
     [ "$(printf '%s' "$input" | jq -r '.tool_name // empty')" = AskUserQuestion ] || exit 0
