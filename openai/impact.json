@@ -106,8 +106,8 @@
   },
   "secret-scanning": {
     "decision": "claude-only",
-    "digest": "72f2eb083c2f1a4e244763dc7384f3c5eb9bec9f8a6738d7b4e23dd02891ef03",
-    "reason": "Sentence case in a Claude command."
+    "digest": "092ee3f6351c0a8972af73a8fa08a5501030206af8459aa3cd7a8ea2b8a64348",
+    "reason": "Speed of the Claude prompt mod (redact-core.ts), which the build does not copy, and sentence case in a Claude command."
   },
   "security": {
     "decision": "shared",
