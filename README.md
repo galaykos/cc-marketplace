@@ -154,6 +154,9 @@ claude plugin marketplace add /path/to/cc-marketplace/dist/ccm --scope local
 for p in work code design guard; do claude plugin install ccm-$p@ccm --scope local; done
 ```
 
+Without a checkout of this repository, add the published build instead: `claude plugin marketplace add galaykos/cc-marketplace@ccm --scope local`.
+The `ccm` branch holds only built files and is pushed by hand, so it can be older than `master`.
+
 What differs from the old set:
 
 - **Names.** The part after the colon stays, except where two commands would clash: the security, API, DevOps and
