@@ -1,13 +1,13 @@
 # CC Marketplace for Codex and ChatGPT
 
-This edition has **28 installable plugins**. Each has a single action-oriented skill.
-The local Codex build also includes **15 optional hook definitions in 11 plugins**.
+This edition has **27 installable plugins**. Each has a single action-oriented skill.
+The local Codex build also includes **14 optional hook definitions in 10 plugins**.
 The ChatGPT build contains one hook-free ZIP per plugin.
 
 For day-to-day coding, start with `code-review`, `testing` and the plugin for your stack.
 Add `taskmaster` and `task-runner` for work that needs a durable plan. Install
-`command-guard` and `secret-scanning` locally if you want to review their automatic checks.
-With every plugin enabled, a single shell command can invoke 11 checks before execution
+`secret-scanning` locally if you want to review its automatic checks.
+With every plugin enabled, a single shell command can invoke 10 checks before execution
 and two afterward. Select the checks you need, especially in command-heavy sessions.
 
 ## Build and use
@@ -155,7 +155,7 @@ Choose a named selection or the full catalog. User scope applies across projects
 
 ```sh
 python3 openai/install.py code-review testing laravel --scope user
-# Or install all 28
+# Or install all 27
 python3 openai/install.py --all --scope user
 ```
 
@@ -207,7 +207,7 @@ the unrun checks identified. Use local Codex for filesystem guards, local previe
 and checks against a working tree. No server, account connection or public submission
 is part of the build.
 
-## Review of all 32 plugins
+## Review of all 31 plugins
 
 The baseline is `master` at `c1ec1812`. The inventory covers 110 skills, 52 commands,
 29 agent definitions and 29 hook manifests. Four plugins also have TypeScript modules.
@@ -230,13 +230,12 @@ A portable workflow can still lose an automatic trigger.
 | [ui-libraries](../plugins/ui-libraries/README.md) | [`integrate-components`](skills/integrate-components/SKILL.md) | Library selection and version migrations. A local shell hook checks selected package commands, including the Astryx CLI name. |
 | [web-dev](../plugins/web-dev/README.md) | [`check-framework`](skills/check-framework/SKILL.md) | Next.js, Vite, React Native and locale parity. Local Expo prebuild checks protect selected native changes. Device validation remains separate. |
 
-### Adapted to the host · 12
+### Adapted to the host · 11
 
 | Original plugin | OpenAI skill | What carries over and where it stops |
 |---|---|---|
 | [brain](../plugins/brain/README.md) | [`map-project`](skills/map-project/SKILL.md) | Build and refresh the area map. A local SessionStart hook reads up to 30 lines and 2 KiB from the project index. ChatGPT needs the map supplied. |
 | [code-review](../plugins/code-review/README.md) | [`review-diff`](skills/review-diff/SKILL.md) | Diff-first review, analyzer detection, debt and quote checks. The original reviewer fan-out, comment hooks and debt reminders are absent. |
-| [command-guard](../plugins/command-guard/README.md) | [`check-command`](skills/check-command/SKILL.md) | Local command classifier and pre-tool hook. No Claude settings guard or automatic MCP-wide protection. See the approval behavior below. |
 | [craft-layer](../plugins/craft-layer/README.md) | [`direct-interface`](skills/direct-interface/SKILL.md) | Composition, motion, version-aware graphics references, technique inspection and test templates. The motion kit (ten primitives to copy, React and Vue adapters, a demo page) and the motion token audit. The render kit for layered product-shot art from Blender scene scripts. The project supplies the browser and design dependencies. |
 | [design-kit](../plugins/design-kit/README.md) | [`build-preview`](skills/build-preview/SKILL.md) | Local boards, decks, artifacts, systems, codebase previews, motion and film tools. A whole-site check across three widths. Explicit build, export and decision steps replace automatic bundling and pick reminders. |
 | [devops](../plugins/devops/README.md) | [`audit-deployment`](skills/audit-deployment/SKILL.md) | Workflow and plan auditors plus a local pre-tool workflow check. Partial patch context can hide a cross-line problem. |
@@ -278,9 +277,7 @@ live interface. Use host status controls where available. There is no placeholde
   them. Codex skips untrusted hooks. Codex also does not support the Claude
   `PreToolUse` decision `ask`. The adapter turns it into a denial with the reason,
   so a risky action can be blocked without an approval dialog. The adapter never
-  grants approval. If using command-guard, its optional user allow file is
-  `$CODEX_HOME/destructive-guard-allow` (default `~/.codex/destructive-guard-allow`).
-  A project can tighten checks through `.codex/command-guard-strict`. See
+  grants approval. See
   [Codex hook behavior](https://learn.chatgpt.com/docs/hooks).
 - **Coverage.** Bash and apply_patch events pass to selected checks. Patch additions
   and removals are separated per file. Workflow edits use context lines to reconstruct

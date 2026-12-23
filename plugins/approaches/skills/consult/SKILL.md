@@ -114,8 +114,8 @@ brief. What a consult keeps: the brief is blind and facts-only, so the consultan
 sees the session's hypothesis — the advisor is consulted from inside the session's own
 conversation; the consultant reads the repo itself, read-only, and checks every claim; and
 the passive nudge fires on irreversible-command tokens in the user's prompt, which `/advisor`
-does not watch (not on a command the model composes; command-guard's `destructive-guard.sh`
-is the point that sees those).
+does not watch (not on a command the model composes; permission rules and auto mode
+see those).
 Admission, stated plainly: if a blind brief does not beat an anchored advisor on the same
 stuck moment, the consult agent duplicates `/advisor` and only the nudge earns its place.
 No control-arm run has measured that — **recorded**, not shown.

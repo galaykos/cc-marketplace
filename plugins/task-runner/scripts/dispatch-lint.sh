@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # dispatch-lint.sh [--intent] [--fork] [--transcript <jsonl>] [file] (stdin when none) — one drafted subagent prompt: the four string-checkable contract parts (absolute path, scope lock, return shape, closing data line); then, for a design, visual or copy prompt, intent (the user's words, who it is for, a reference, a done-when a reviewer can check; --fork skips the first two) and over-constraint (fixed copy, a typeface or medium the user's turns never name, a ban list of 4+, a fixed section list). --intent: the design checks only. Exit 0 clean, 1 each finding printed.
-# Misses: quality, only phrasing — a scope lock on the wrong scope, a made-up "the user said", a reference the user never gave all pass; design work is a word heuristic (a making verb, two design words, no test, QA or refactor word in the first sentence), so a UI-heavy engineering prompt that opens otherwise is held to it, a design prompt opening on a test word is not, nor one in other words; curly-quoted copy is not seen.
+# Misses: quality, only phrasing — a scope lock on the wrong scope, a made-up "the user said", a reference the user never gave all pass; a .md or .txt file the user attached or named counts as their words, whoever wrote it (five files, 64 KiB each); design work is a word heuristic (a making verb, two design words, no test, QA or refactor word in the first sentence), so a UI-heavy engineering prompt that opens otherwise is held to it, a design prompt opening on a test word is not, nor one in other words; curly-quoted copy is not seen.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/dispatch-lint.sh
 set -u
 
@@ -50,17 +50,23 @@ task=$(printf '%s\n' "$input" | awk 'NF { print; exit }' | sed -E 's/([.!?])[[:s
 words=$(printf '%s\n' "$input" | grep -oiE "$design_re" | tr '[:upper:]' '[:lower:]' | sort -u | grep -c .)
 { has "$make_re" && ! has "$readonly_re" && ! printf '%s\n' "$task" | grep -qiE "$eng_re" && [ "$words" -ge 2 ]; } || exit "$fail"
 
-# The user's own turns: typed prompts (queued mid-turn ones too; a string, or the text blocks beside a pasted image) and AskUserQuestion answers,
-# leading IDE context cut; hand-backs, notifications and summaries are not theirs.
+# The user's own turns: typed prompts (queued mid-turn ones too; a string, or the text blocks beside a pasted image), text files they attached with @
+# or named and AskUserQuestion answers with the picked option's description, leading IDE context cut; hand-backs, notifications and summaries are not theirs.
 utext="" seen=0
 if [ -n "$transcript" ] && [ -r "$transcript" ] && command -v jq >/dev/null 2>&1; then
   seen=1
-  utext=$( { grep -F -e '"queue-operation"' -e '"role":"user","content":"' -e 'questions have been answered' -e 'User has answered' -- "$transcript"
+  utext=$( { grep -F -e '"queue-operation"' -e '"role":"user","content":"' -e 'questions have been answered' -e 'User has answered' -e '"answers":{' -e '"attachment":{"type":"file"' -- "$transcript"
       grep -F '"role":"user","content":[' -- "$transcript" | grep -vF '"tool_result"'; } 2>/dev/null \
     | jq -Rr 'fromjson? |
         def ide: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
         def human: strings | ide | select(test("^\\s*(<|\\[Subagent hand-back\\]|Another Claude session sent|This session is being continued)") | not);
         if .type == "queue-operation" then (select(.operation == "enqueue") | .content | human)
+        elif .type == "attachment" then
+          (.attachment | objects | select(.type == "file" and ((.filename // "") | test("\\.(md|mdx|markdown|txt)$"; "i")))
+           | .content | objects | .file | objects | .content | strings | .[0:65536])
+        elif .type == "user" and ((.toolUseResult | type) == "object") and ((.toolUseResult.answers | type) == "object") then
+          (.toolUseResult as $r | $r.answers | to_entries[] | .key as $q | (.value | tostring) as $a
+           | $a, ($r.questions[]? | select(.question == $q) | .options[]? | select(.label as $l | $a == $l or ($a | split(", ") | index($l))) | .description // empty))
         elif .type == "user" and ((.isMeta // false) | not) then
           (.message.content
            | if type == "string" then human
@@ -71,6 +77,14 @@ if [ -n "$transcript" ] && [ -r "$transcript" ] && command -v jq >/dev/null 2>&1
                    | [scan("\"=\"([^\"]*)\"") | .[0]] | join("\n"))
              end)
         else empty end' 2>/dev/null)
+  named=0
+  while IFS= read -r f; do
+    case "$f" in /*) ;; *) f="${CLAUDE_PROJECT_DIR:-$PWD}/$f" ;; esac
+    [ -f "$f" ] && [ -r "$f" ] || continue
+    utext="$utext
+$(head -c 65536 "$f")"
+    named=$((named + 1)); [ "$named" -lt 5 ] || break
+  done < <(printf '%s\n' "$utext" | grep -oE '[A-Za-z0-9_@./-]+\.(md|mdx|markdown|txt)' | sort -u)
 fi
 said() { [ -n "$utext" ] && printf '%s\n' "$utext" | grep -qiF -- "$1"; }
 clean() { printf '%s' "$1" | sed -E 's/^[[:space:]]+//; s/[[:space:].!?,;:]+$//'; }

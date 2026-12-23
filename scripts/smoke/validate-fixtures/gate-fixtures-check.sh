@@ -179,7 +179,7 @@ for want in "hook-timeout qfix:UserPromptSubmit:remind.sh" "hook-shebang qfix:re
 done
 
 # ---- interpreter-led hook commands: `bash "${CLAUDE_PLUGIN_ROOT}/hooks/x.sh"` --------------
-# 2026-10-15: command-guard 0.9.0 starts destructive-guard through the bash on PATH, so a host
+# 2026-10-15: a hook may start its script through the bash on PATH, so a host
 # with no /bin/bash still runs it, and every hooks.json reader but pc_state_root matched only a
 # command opening on ${CLAUDE_PLUGIN_ROOT}: they went silent on that hook. The same fixture led
 # by `bash` or `sh` must draw the quoted form's findings, except from pc_hook_shebang, which

@@ -1665,6 +1665,19 @@ export const c = 3;
     || fail "effects: the first call in a repo is silent and leaves the marker" "out=[$o] marker=$(ls "$d/.cc-artifacts/comment-discipline" 2>&1)"
   o=$(pyrun "$d" ec2 'print(1)')
   [ -z "$o" ] && pass "effects: a python run that wrote nothing is silent" || fail "effects: a python run that wrote nothing is silent" "got: $o"
+  # A plugin's own template copied in was not written here; the same file from anywhere else, or changed on the way, was.
+  kit="$WORK/kit-plugin"; mkdir -p "$kit/.claude-plugin" "$kit/template" "$WORK/kit-loose"; printf '{}\n' > "$kit/.claude-plugin/plugin.json"
+  printf '%s\n' "$JS_NOISE" | tee "$kit/template/kit.js" > "$WORK/kit-loose/kit.js"; printf 'export const b = 2;\n' > "$kit/template/b.js"
+  cprun() { local c="$3"; (cd "$1" && "$BASH_BIN" -c "$c"); run "$(bash_payload PostToolUse "$1" "$2" "$c" | one)" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
+  d=$(effrepo kit1); o=$(cprun "$d" ek1 "cp $kit/template/{kit.js,b.js} src/")
+  [ -z "$o" ] && [ -f "$d/src/kit.js" ] && pass "effects: a plugin template copied in is silent" || fail "effects: a plugin template copied in is silent" "got: $o"
+  d=$(effrepo kit2); o=$(cprun "$d" ek2 "cp $WORK/kit-loose/kit.js src/")
+  case "$o" in *"$SUFFIX kit.js.") pass "effects: the same file copied from outside a plugin draws the warning" ;; *) fail "effects: the same file copied from outside a plugin draws the warning" "got: $o" ;; esac
+  d=$(effrepo kit4); mkdir -p "$d/.claude-plugin"; printf '{}\n' > "$d/.claude-plugin/plugin.json"; o=$(pyrun "$d" ek4 "open('$d/src/new.js', 'w').write('''$JS_NOISE
+''')")
+  case "$o" in *"$SUFFIX new.js.") pass "effects: in a plugin's own repository a written file is not its own source" ;; *) fail "effects: in a plugin's own repository a written file is not its own source" "got: $o" ;; esac
+  d=$(effrepo kit3); o=$(cprun "$d" ek3 "cp $kit/template/kit.js src/ && echo 'export const c = 3;' | python3 -c 'import sys; open(\"src/kit.js\", \"a\").write(sys.stdin.read())'")
+  case "$o" in *"$SUFFIX kit.js.") pass "effects: a plugin template changed after the copy draws the warning" ;; *) fail "effects: a plugin template changed after the copy draws the warning" "got: $o" ;; esac
 
   d=$(effrepo e); printf '%s\n' "$JS_NOISE" > "$d/src/edited.js"
   run "$(envelope Edit "$d/src/edited.js" "$JS_NOISE" new_string | jq -c --arg c "$d" '.hook_event_name = "PostToolUse" | .cwd = $c | .session_id = "ee1"' | one)" >/dev/null

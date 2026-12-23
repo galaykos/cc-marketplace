@@ -51,10 +51,8 @@ bash scripts/plan-audit.sh --tf-dir infra --base origin/main plan.json
 ```
 
 **Running headless / in CI.** Neither the audit script nor this guard asks anything —
-the guard's only verdict is `deny`, so a headless run is unaffected by it. The plugins
-that return `ask` are `command-guard` and `database`, and with no interactive prompt an
-`ask` is auto-denied; see **Running headless / in CI** in `command-guard`'s README for
-the automation profile. Standing: **recorded**.
+the guard's only verdict is `deny`, so a headless run is unaffected by it. A plugin
+that returns `ask` is different: with no interactive prompt an `ask` is auto-denied. Standing: **recorded**.
 
 ## Install
 

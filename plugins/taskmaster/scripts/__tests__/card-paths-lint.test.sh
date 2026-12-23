@@ -36,6 +36,12 @@ case_ "neighbour: a verify target this card creates is fine" 0 "" \
 card 11 'vendor/bin/pest tests/Feature/Sibling.php' '<file path="tests/Feature/Sibling.php" mode="create"/>' >/dev/null
 case_ "neighbour: a verify target a sibling card creates is fine" 0 "" \
   "$(card 12 'vendor/bin/pest tests/Feature/Sibling.php' '<file path="app/Models/Report.php" line="3" mode="edit">x</file>')"
+case_ "words a grep loop looks for are not paths it runs" 0 "" \
+  "$(card 13 'for w in "data/list.sqlite" "npm test"; do grep -qF "$w" app/Models/Report.php || exit 1; done')"
+case_ "files a grep loop reads are paths" 2 "verify-target-missing: app/Gone.php" \
+  "$(card 15 'for f in "app/Gone.php" "app/Models/Report.php"; do grep -q "strict_types" "$f" || exit 1; done')"
+case_ "a loop that runs its words still names paths" 2 "verify-target-missing: tests/Feature/Gone.php" \
+  "$(card 14 'for t in "tests/Feature/Gone.php" "tests/Feature/ReportTest.php"; do vendor/bin/pest "$t"; done')"
 printf '<?php\nfinal class Money { public static function sum(array $a) {} }\n' > "$R/app/Models/Money.php"
 case_ "a <reuse> path and symbol that exist pass" 0 "" \
   "$(card 14 'vendor/bin/pest tests/Feature/ReportTest.php' '<reuse path="app/Models/Money.php" symbol="Money::sum">totals round here</reuse>')"

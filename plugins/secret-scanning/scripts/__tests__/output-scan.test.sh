@@ -67,6 +67,13 @@ fires  "an MCP text block holding JSON is read past its escaped quotes" "an assi
        "$(jq -cn --arg t "$(printf '{"api_%s": "%s"}' key "$LONGVAL")" '[{type:"text", text:$t}]')"
 silent "base64 media bytes are left out" PostToolUse Read \
        "$(jq -cn --arg b "${AWS}AAAA" '{type:"image", file:{base64:$b, type:"image/png"}}')"
+PIC=$(printf 'iVBORw0KGgo%.0s' $(seq 30))
+silent "a picture in a script's result is left out" PostToolUse Poll \
+       "$(jq -cn --arg b "$PIC/$AWS/AAAA" '{content:"done", media:[[{type:"image", source:{type:"base64", media_type:"image/png", data:$b}}]]}')"
+silent "an MCP picture is left out" PostToolUse mcp__x__shot \
+       "$(jq -cn --arg b "$PIC/$AWS/AAAA" '[{type:"image", data:$b, mimeType:"image/png"}]')"
+fires  "a key in the data of an image record is no picture" "a GitHub token" PostToolUse mcp__x__get "$(jq -cn --arg g "$GH" '{type:"image", data:{token:$g}}')" "$GH"
+fires  "nor is a short key string there" "a GitHub token" PostToolUse mcp__x__get "$(jq -cn --arg g "$GH" '[{type:"image", data:$g}]')" "$GH"
 fires  "a failed call's error is scanned, under its own event" "a GitHub token" PostToolUseFailure Bash "$(jq -cn --arg e "fatal: auth $GH" '$e')" "$GH"
 
 # The 2026-11-16 false positive: an echoed `secret-…: <path>` line read as an assigned secret.

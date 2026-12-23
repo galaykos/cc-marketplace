@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the reservation and delete lines skills/drift-review/SKILL.md gives the independent path, from that file, in scratch repos: the reservation works at the root from any
 #   subdirectory and fails outside one, prints an absolute .patch path of its own per run (two at one HEAD differ), writes the .gitignore once, sweeps its diff-* files a day old or older,
-#   keeps younger ones, other names and symlinks; the delete takes that one file; command-guard asks about neither. Misses whether a session runs them (recorded), odd clocks.
+#   keeps younger ones, other names and symlinks; the delete takes that one file. Misses whether a session runs them (recorded), odd clocks.
 # Why, limits, history: rationale/derivations/plugin-code-architecture.md § plugins/code-architecture/scripts/__tests__/drift-review-cleanup.test.sh
 set -u
 skill="$(cd "$(dirname "$0")/../.." && pwd)/skills/drift-review/SKILL.md"
@@ -78,23 +78,6 @@ printf 'x\n' > "$T/elsewhere/diff-8888888.patch"; aged 72 "$T/elsewhere/diff-888
 ln -s "$T/elsewhere" "$l/.cc-artifacts/code-architecture/rv"
 reserve_in "$l" >/dev/null
 [ -f "$T/elsewhere/diff-8888888.patch" ] && ok "an rv/ that is a symlink is not swept through" || bad "an rv/ that is a symlink is not swept through" "the file it points into was removed"
-
-dg="$(cd "$(dirname "$0")/../../.." && pwd)/command-guard/hooks/destructive-guard.sh"
-if [ -f "$dg" ] && command -v jq >/dev/null 2>&1; then
-  gd=$(repo "$T/guarded")
-  guard() { jq -cn --arg c "$1" --arg d "$gd" '{session_id:"dr",transcript_path:"/nowhere/dr.jsonl",cwd:$d,tool_name:"Bash",tool_input:{command:$c}}' \
-    | env -u CLAUDE_DESTRUCTIVE_GUARD -u CLAUDE_PLUGIN_OPTION_CLAUDE_DESTRUCTIVE_GUARD bash "$dg" 2>/dev/null; }
-  out=$(guard "$(printf '%s\n' "$reserve" | sed 's/-exec rm -f -- {} +/-delete/')")
-  case "$out" in *permissionDecision*) ok "control: the guard asks about the same reservation written with -delete" ;;
-    *) bad "control: the guard asks about the same reservation written with -delete" "${out:-<silent>}" ;; esac
-  for c in "$reserve" "${del/"$ph"/$gd/.cc-artifacts/code-architecture/rv/diff-abc1234.Q1w2E3.patch}"; do
-    out=$(guard "$c")
-    case "$out" in *permissionDecision*) bad "command-guard's destructive-guard lets [$c] run unasked" "$out" ;;
-      *) ok "command-guard's destructive-guard lets [$c] run unasked" ;; esac
-  done
-else
-  echo "skip: command-guard's destructive-guard.sh or jq is absent, so the guard cases did not run"
-fi
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -7,6 +7,12 @@ build that previously passed. Earlier versions have no entries rather than
 invented ones — a backfilled history in the file whose job is history is worse
 than an honest starting point.
 
+## 0.65.3 — 2026-12-23
+
+- **The audit really looks at dark mode.** On a page that follows the system setting, the dark checks and dark screenshots ran on the light page and passed. The suite now switches both the system setting and the `.dark` class, and skips a page that paints the same colours in both as `not measured`. Standing: gate where the suite runs (`craft-gates.test.sh`).
+- **The audit keeps the screenshots you were shown.** It emptied the whole `shots/` folder; it now removes only its own files. Standing: gate, same harness.
+- `motion-tiers` points at the install steps instead of a command only the user can type. Standing: recorded.
+
 ## 0.65.2 — 2026-12-22
 
 - **The look-first and render reminders start on the right prompts.** The check for "asks to build or redesign a site or app" misread seven kinds of prompt. It now catches "Build a Next.js landing page", "Create a clean, modern landing page" and "make a website for…", and ignores a negated ask ("Don't redesign the page"), a design for something that is no product surface ("a design for the retry queue"), "the app migrations", "the new design breaks the app" and "Build the iOS app". On 120 prompts written by an independent agent it raised no false alarm and missed 20 of 45 asks (22 before). Standing: gate — taskmaster's `scripts/__tests__/build-ask.test.sh`.

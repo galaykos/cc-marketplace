@@ -338,8 +338,7 @@ export for that shell, a settings.json `env` entry or a `/config` option until y
 it. Almost every guard that can refuse a
 tool call fails open on an error, so silence is what a clean install and
 a broken one both look like — `/skill-doctor` and the three read-only checks above are
-how you tell those apart. Two fail closed: command-guard, when its script cannot start or
-times out (Claude Code 2.1.295 or newer), and secret-scanning, when its pattern file is
+how you tell those apart. One fails closed: secret-scanning, when its pattern file is
 missing or malformed.'
     printf '\n%s\n' '<!-- end:offswitch-table -->'
   } > "$block"

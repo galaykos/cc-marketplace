@@ -109,17 +109,6 @@ def copy_resources(name, src, skill, tracked):
             shutil.copyfile(src / "hooks" / file, skill / "scripts" / file)
         path = skill / "scripts/scan-range.sh"
         put(path, replace_required(path.read_text(), "hooks/patterns", "scripts/patterns"))
-    if name == "command-guard":
-        text = (src / "hooks/destructive-guard.sh").read_text()
-        # Match a path-qualified launcher in both the hook and the skill's --check mode.
-        for rule in ("terraform destroy", "(terraform|tofu) apply"):
-            text = replace_required(text, "\t " + rule, "\t[ /]" + rule)
-        # Never import approvals from another host. Only the user's Codex home can relax a verdict.
-        text = replace_required(text, 'for f in "${CLAUDE_PROJECT_DIR:-$PWD}/.claude/$ALLOW_BASENAME" '
-                                '"$HOME/.claude/$ALLOW_BASENAME"; do',
-                                'for f in "${CODEX_HOME:-$HOME/.codex}/$ALLOW_BASENAME"; do')
-        put(skill / "scripts/destructive-guard.sh",
-            text.replace(".claude/", ".codex/").replace("CLAUDE_DESTRUCTIVE_GUARD", "CC_DESTRUCTIVE_GUARD"))
 
     for topic in GUIDES.get(name, "").split():
         path = f"{topic}.md" if "/" in topic else f"{topic}/SKILL.md"
@@ -172,24 +161,23 @@ def add_hooks(plugin, skill, name, src):
     if name in CHECKS:
         for event, matcher, script in CHECKS[name]:
             file = skill / "scripts" / script
-            if script != "destructive-guard.sh":
-                body = (src / "hooks" / script).read_text()
-                if script in ("write-scan.sh", "scan.sh"):
-                    body = with_write_baseline(body, name)
-                if script == "package-command-guard.sh":
-                    body = replace_required(body, 'tool="${w[$i]}"', 'tool="${w[$i]##*/}"')
-                if script == "expo-prebuild-guard.sh":
-                    body = replace_required(body, 'case "${w[$i]}" in npx', 'case "${w[$i]##*/}" in npx')
-                if script == "workflow-guard.sh":
-                    # Use contextual edits only for reconstruction. Inspect just additions for new findings.
-                    body = replace_required(body, ".edits // [{old_string", ".patch_hunks // .edits // [{old_string")
-                if script == "no-ai-trailer.sh":
-                    body = replace_required(body, "(claude|anthropic)", "(claude|anthropic|codex|openai|chatgpt)")
-                    body = replace_required(body, "claude code|🤖", "(claude code|codex|chatgpt)|🤖")
-                    body = body.replace("CLAUDE_AI_TRAILER", "CC_AI_TRAILER")
-                    body = body.replace('remove the "Co-Authored-By: Claude …" trailer and any "Generated with Claude Code" line',
-                                        "remove generated attribution lines")
-                put(file, body)
+            body = (src / "hooks" / script).read_text()
+            if script in ("write-scan.sh", "scan.sh"):
+                body = with_write_baseline(body, name)
+            if script == "package-command-guard.sh":
+                body = replace_required(body, 'tool="${w[$i]}"', 'tool="${w[$i]##*/}"')
+            if script == "expo-prebuild-guard.sh":
+                body = replace_required(body, 'case "${w[$i]}" in npx', 'case "${w[$i]##*/}" in npx')
+            if script == "workflow-guard.sh":
+                # Use contextual edits only for reconstruction. Inspect just additions for new findings.
+                body = replace_required(body, ".edits // [{old_string", ".patch_hunks // .edits // [{old_string")
+            if script == "no-ai-trailer.sh":
+                body = replace_required(body, "(claude|anthropic)", "(claude|anthropic|codex|openai|chatgpt)")
+                body = replace_required(body, "claude code|🤖", "(claude code|codex|chatgpt)|🤖")
+                body = body.replace("CLAUDE_AI_TRAILER", "CC_AI_TRAILER")
+                body = body.replace('remove the "Co-Authored-By: Claude …" trailer and any "Generated with Claude Code" line',
+                                    "remove generated attribution lines")
+            put(file, body)
             args = "bridge.py " + file.relative_to(plugin).as_posix()
             hooks.setdefault(event, []).append({"matcher": f"^({matcher})$", "hooks": [command(args, 15)]})
     if hooks:

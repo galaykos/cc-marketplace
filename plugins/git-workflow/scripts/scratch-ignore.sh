@@ -16,7 +16,7 @@
 # exactly the one the next command creates, and an ignore rule for an absent
 # path costs nothing. Its first line, .cc-artifacts/, covers everything plugins
 # write since 2026-11-14; the other patterns are what older versions wrote, plus current sub-rows naming a cleaned folder.
-# `state` rows (the destructive-guard allow-list, and the brain/, design-system/
+# `state` rows (the brain/, design-system/
 # and research/ dirs older versions wrote) are printed as "left to you" and never
 # written: a team may want them tracked, or own a directory of that name.
 # `plugin-data` rows are the legacy in-repo paths of hook state now kept under

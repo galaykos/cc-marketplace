@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.15.2 — 2026-12-23
+
+- **The fix-chain note ignores documents and counts one file.** Two "fix" commits on a README drew it, and its number was every fix commit of the session. It now names the code file most of them touch, with that file's own count. Standing: gate (`fix-chain.test.sh`).
+
 ## 0.15.1 — 2026-12-22
 
 - **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.

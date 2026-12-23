@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.0; earlier versions have no entries rather than invented ones.
 
+## 0.13.3 — 2026-12-22
+
+- expo-prebuild-guard no longer yields to command-guard, which was removed. <!-- removed-ok -->
+
 ## 0.13.2 — 2026-12-22
 
 - **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.

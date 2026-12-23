@@ -8,7 +8,7 @@ description: Use during a boosted (ultra/goal) task-runner run only, when it pro
 The ultra/goal boost red-teams the *input* — the spec and the task cards — hard, then
 ships the *output* code unexamined. A card that verified green locally can still carry a
 subtle defect the per-card verify never exercised. This skill closes that gap: it points
-an independent adversarial panel at the produced diff, the same way `task-runner:ultra-assess`
+an independent adversarial panel at the produced diff, the same way the ultra-assess boost
 red-teams its own findings before returning them.
 
 ## What this skill composes — do not reimplement

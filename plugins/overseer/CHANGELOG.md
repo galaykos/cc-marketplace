@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.2 — 2026-12-22
+
+- The capability map and scan no longer list command-guard, which was removed; the guard row names auto mode and permission deny rules. <!-- removed-ok -->
+
 ## 0.17.1 — 2026-12-22
 
 - **Resume keeps evidence recorded at the branch tip** instead of repeating the whole acceptance walk. `program.sh accept` already refuses evidence from another commit. Standing: gate for the refusal; keeping it is agent-graded.

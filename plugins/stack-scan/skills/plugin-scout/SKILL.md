@@ -161,7 +161,7 @@ own default is `user`. `hooks/install-guard.sh` asks before a `claude plugin ins
    finishes (a failure does not abort the rest); one summary line: installed n, failed m,
    skipped k (already installed). Then print `Run /reload-plugins to load these in this
    session (or restart Claude Code) — nothing installed this run is active until you do`,
-   naming the hooks a core install adds (secret-scanning, command-guard, candor's Stop gate). With
+   naming the hooks a core install adds (secret-scanning, candor's Stop gate). With
    `--persist`, verify the installed set is reflected in the project's settings — Flags.
 
 ## Flags

@@ -2,6 +2,11 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.72.2 — 2026-12-23
+
+- **The dispatch check reads a prompt given as a file.** With `@PROMPT.md`, or a TASK.md it names, the check did not see the user's words and refused a dispatch over copy and a medium the user had asked for. It also reads the answer picked in a dialog that a script opened. Standing: gate (`dispatch-lint.test.sh`).
+- Skill texts no longer write the ultra-assess boost like a skill name. Standing: recorded.
+
 ## 0.72.1 — 2026-12-22
 
 - **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.

@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.69.4 — 2026-12-23
+
+- **Words a `grep` loop looks for are not commands or paths.** A card whose verify line searches a README for `"npm test"` or `"data/list.sqlite"` failed both card checks. Standing: gate (`verify-teeth-lint.test.sh`, `card-paths-lint.test.sh`).
+
 ## 0.69.3 — 2026-12-22
 
 - **The reminder no longer asks for questions on every build or fix prompt.** It said to ask open questions or explain why the task is too trivial to; it now says a small, clear ask needs none, a vague one gets them in one batch before the first edit, and a large one goes to `/taskmaster:task`, which asks them. A prompt that names an auth surface still counts as large. The model judges which it is. Standing: gate for the text (`scripts/smoke/hook-guard-tests.sh`), recorded for what the model does with it.

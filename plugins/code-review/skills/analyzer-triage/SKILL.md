@@ -198,8 +198,4 @@ findings as suggestions. Saying so is the point: the order is enforced by the
 reader, not by the build. That includes the CI-green skip in step 4: no script checks
 that an agent confirmed the run before skipping its own.
 
-The never-regenerate rule in step 5 is agent-graded here too. Where the command-guard plugin is
-installed, its `config-guard.sh` is a **gate for a note, not for the write**: it adds a
-`systemMessage` the user sees on an edit to an existing baseline file or a Bash command that
-writes baseline entries, and the write runs. Which files and flags it reads is in command-guard's
-README, not restated here.
+The never-regenerate rule in step 5 is agent-graded here too.

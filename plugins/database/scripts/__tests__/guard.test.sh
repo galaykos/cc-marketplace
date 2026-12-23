@@ -251,7 +251,7 @@ check "SQL in a taskmaster spec dir"  allow /p/.cc-artifacts/taskmaster/specs/se
 check "SQL in an older taskmaster-docs" allow /p/taskmaster-docs/specs/seed.sql 'DROP TABLE users;'
 
 # --- 0.10.2: Bash writes. A statement written to a file asks like a Write; one fed to
-#     a command that writes no file is command-guard's and stays silent here.
+#     a command that writes no file is not a write and stays silent here.
 check_bash "bash: heredoc DROP TABLE into a .sql file asks" note \
   "$(printf '%s\n' "cat > db/migrate.sql <<'SQL'" 'DROP TABLE users;' 'SQL')"
 check_bash "bash: echo appending an unqualified DELETE asks" note \

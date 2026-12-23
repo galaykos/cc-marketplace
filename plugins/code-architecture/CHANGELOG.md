@@ -2,6 +2,10 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.22.5 — 2026-12-22
+
+- The drift-review cleanup test no longer feeds its lines to command-guard, which was removed. <!-- removed-ok -->
+
 ## 0.22.4 — 2026-12-22
 
 - **A small task loads one skill up front, not five.** `/work`'s quick lane read five skill bodies (48 KB) before every small change. It now loads `comment-discipline` and names the other four by path, each with its moment: tests before writing one, `plan-before-code` when more than one file changes, `low-cognitive-load` before a new function or layer, `code-smells` before a refactor. The effect on results is unmeasured; the `quick-fix-*` evals are there to measure it. Standing: recorded.

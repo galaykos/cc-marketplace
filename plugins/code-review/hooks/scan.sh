@@ -1000,7 +1000,7 @@ cc_bash_write_effects() {
   [ -n "$ctx" ] || return 1
   dir=$(cc_plugin_state "$root" comment-discipline)
   marker="$dir/blocked-$ctx-$key"
-  # Two tries, not one: a sibling hook's deny (protect-tests, secret-scanning, command-guard) can block the write a try was spent on.
+  # Two tries, not one: a sibling hook's deny (protect-tests, secret-scanning) can block the write a try was spent on.
   DENY_CAP=2
   # A noclobber file per try (O_CREAT|O_EXCL): a counter races, and uutils mkdir(1) is not exclusive. -e: an old .dN dir or zero-byte marker counts as a try.
   tries=0
@@ -1207,7 +1207,7 @@ EOF_C
         exit 0
       fi
     done <<EOF_E
-$(cd_effect_files "$effects" "$tgts" "$cwd" "$hascd")
+$(cd_effect_files "$effects" "$tgts" "$cwd" "$hascd" "$cmd" "$root")
 EOF_E
     [ -n "$ew" ] && { msg="CC_REMIND=off silences this."; emit ""; }
   else

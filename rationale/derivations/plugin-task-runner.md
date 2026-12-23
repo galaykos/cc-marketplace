@@ -1816,6 +1816,8 @@ Review round (PR #384): a row opening with two ids or a range written with blank
 
 ## plugins/task-runner/scripts/dispatch-lint.sh
 
+- 2026-12-23: a run started with `@PROMPT.md` had a dispatch refused for "fixed copy" and "medium blender" that TASK.md asked for. The transcript holds the attached file as an `attachment` line, and a dialog opened by a script as `toolUseResult.answers` on an entry with empty content; neither was read. An option's description counts only when that option was picked.
+
 ### Header
 
 ```text

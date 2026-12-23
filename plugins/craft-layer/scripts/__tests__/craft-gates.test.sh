@@ -953,6 +953,25 @@ else
     ' "$run/report.json"
   }
 
+  # Dark mode by the system setting, by the class, and by neither; shots shown earlier outlive the suite's own prune.
+  body='<body><main><h1>Theme</h1><p>text</p></main></body>'
+  printf '<!doctype html><title>t</title><style>body{background:#fff;color:#000}@media (prefers-color-scheme: dark){body{background:#000;color:#fff}}</style>%s' "$body" > "$WS/theme-system.html"
+  printf '<!doctype html><title>t</title><style>body{background:#fff;color:#000;transition:all .2s}.dark body{background:#000;color:#fff}</style>%s' "$body" > "$WS/theme-class.html"
+  printf '<!doctype html><title>t</title><style>body{background:#fff;color:#000}</style>%s' "$body" > "$WS/theme-one.html"
+  for pair in theme-system:passed theme-class:passed theme-one:skipped; do
+    fx=${pair%%:*} want=${pair#*:} run="$WS/shots-${pair%%:*}"; shots="$run/.cc-artifacts/craft-layer/shots"
+    mkdir -p "$shots/first-screen"; : > "$shots/first-screen/shown.png"; : > "$shots/999-dark-top.png"
+    url=$(node -p 'require("url").pathToFileURL(process.argv[1]).href' "$WS/$fx.html")
+    ( cd "$run" && BASE_URL="$url" CRAFT_BROWSER_CHANNEL="$channel" NODE_PATH="$shim" PLAYWRIGHT_JSON_OUTPUT_NAME="$run/report.json" \
+        node "$PW/playwright/cli.js" test --config "$GATES/playwright.config.ts" --grep 'capture desktop' --reporter=json >/dev/null 2>"$run/stderr" )
+    got=$(jq -r '[.. | objects | select(.title? | strings | startswith("capture desktop")) | {t: .title, s: .tests[0].results[-1].status}] | map(select(.t | endswith("(dark)")))[0].s' "$run/report.json" 2>/dev/null)
+    [ "$got" = "$want" ] && ok || bad "dark capture on $fx is $want" "got ${got:-nothing} $(tail -2 "$run/stderr")"
+    if [ "$want" = passed ]; then
+      [ -s "$shots/1280-dark-top.png" ] && ! cmp -s "$shots/1280-light-top.png" "$shots/1280-dark-top.png" && ok || bad "the dark shot of $fx is dark" "same picture as the light one, or none"
+    fi
+    [ -e "$shots/first-screen/shown.png" ] && [ ! -e "$shots/999-dark-top.png" ] && ok || bad "only the suite's own old shots are pruned ($fx)" "$(find "$shots" -name '*.png' | tr '\n' ' ')"
+  done
+
   for pair in \
     "fixture-motion-js.html:css=passed js=failed canvas=passed smooth=failed video=passed" \
     "fixture-motion-canvas.html:css=passed js=passed canvas=failed smooth=passed video=passed" \

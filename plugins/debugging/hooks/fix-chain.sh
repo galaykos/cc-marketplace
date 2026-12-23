@@ -1,6 +1,6 @@
 #!/bin/bash
-# fix-chain.sh — UserPromptSubmit: one advisory line when this session has made two or more fix commits (subject fix/fixes/fixed/hotfix/bugfix, or a merged *fix* branch) that touch a common file; again at four. Fails open; CC_REMIND=off silences it.
-# Misses: fixes not committed, fix commits with another subject, a chain across sessions, and another session committing in the same repo during this one (counted as ours).
+# fix-chain.sh — UserPromptSubmit: one advisory line when this session has made two or more fix commits (subject fix/fixes/fixed/hotfix/bugfix, or a merged *fix* branch) that touch a common code file; again at four on that file. Fails open; CC_REMIND=off silences it.
+# Misses: fixes not committed, a chain in documents only, fix commits with another subject, a chain across sessions, and another session committing in the same repo during this one (counted as ours).
 # Why, limits, history: rationale/derivations/plugin-debugging.md § plugins/debugging/hooks/fix-chain.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -47,10 +47,10 @@ cc_option() {
   case "$start" in '' | *[!0-9]*) exit 0 ;; esac
   fixes=$(git -C "$cwd" log --since="@$start" --format='%H%x09%s' 2>/dev/null \
     | grep -iE $'\t((hot|bug)?fix(es|ed)?\\b|Merge pull request .* from [^ ]*fix)' | cut -f1)
-  n=$(printf '%s\n' "$fixes" | grep -c .)
-  [ "$n" -ge 2 ] || exit 0
-  shared=$(for c in $fixes; do git -C "$cwd" show --format= --name-only "$c" 2>/dev/null | sort -u; done | sort | uniq -d | head -n 1)
-  [ -n "$shared" ] || exit 0
+  # The code file most of them touch, with its own count: commits that share only a README chase no bug.
+  read -r n shared < <(for c in $fixes; do git -C "$cwd" show --format= --name-only "$c" 2>/dev/null | sort -u; done \
+    | grep -viE '\.(md|mdx|markdown|txt|rst)$' | sort | uniq -c | sort -k1,1nr -k2 | head -n 1)
+  [ -n "$shared" ] && [ "$n" -ge 2 ] || exit 0
   level=2; [ "$n" -ge 4 ] && level=4
   mkdir "$dir/fired-$level" 2>/dev/null || exit 0
   printf 'debugging: %s fix commits this session touch %s, and each fix exposed the next failure: the diagnosis is likely wrong, not the fix. Reproduce the original symptom and test one hypothesis before another fix (/debugging:debug).\n' "$n" "$shared"

@@ -97,8 +97,7 @@ porcelain carries each commit's subject, which the history pass reads) to
 `.cc-artifacts/code-review/rv/diff-<short HEAD>.patch` at the repository root, with a `.gitignore` holding `*` in
 `.cc-artifacts/code-review/` so the patch never lists itself as untracked. First remove this
 command's own files there that are 14 days old or older, so patches and saved structural passes
-do not pile up (a sweep of nothing is silent and exits 0; `-exec rm -f`, not `-delete`, which
-command-guard reads as an unrecoverable delete and asks about):
+do not pile up (a sweep of nothing is silent and exits 0):
 
 ```bash
 (top=$(git rev-parse --show-toplevel) && cd "$top" && { [ ! -d .cc-artifacts/code-review/rv ] || find .cc-artifacts/code-review/rv -maxdepth 1 -type f \( -name 'diff-*.patch' -o -name 'arch-*.md' \) -mmin +20160 -exec rm -f -- {} +; })

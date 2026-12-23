@@ -1,7 +1,7 @@
 # cc-plugins-marketplace
 
-**Codex and ChatGPT** · [Install and update the 28 OpenAI plugins](openai/README.md#build-and-use)
-· [Compare all 32 original plugins](openai/README.md#review-of-all-32-plugins)
+**Codex and ChatGPT** · [Install and update the 27 OpenAI plugins](openai/README.md#build-and-use)
+· [Compare all 31 original plugins](openai/README.md#review-of-all-31-plugins)
 · [Maintain the Codex port](openai/README.md#review-changes-from-claude-code)
 
 For a local Codex chat in ChatGPT Desktop, use [the all-plugins skill](openai/README.md#codex-in-chatgpt-desktop)
@@ -10,7 +10,7 @@ The launcher checks the [GitHub marketplace](https://github.com/galaykos/cc-mark
 Use `$all-plugins --uninstall --scope local` for removal. [ChatGPT web](openai/README.md#chatgpt)
 uses its own plugin directory. The rest of this page covers Claude Code.
 
-A Claude Code plugin marketplace: **32 leaf plugins** covering stacks, review,
+A Claude Code plugin marketplace: **31 leaf plugins** covering stacks, review,
 architecture, design, and the whole idea-to-shipped workflow. Every one installs on its
 own — there are no bundles (the four suites were retired 2026-09-26; see
 [Companions](#companions-install-these-together)).
@@ -119,7 +119,7 @@ What the scout prints, in order:
    marketplace has nothing for it (Terraform, i18n, Django), it says so and routes you
    onward instead of padding the list.
 2. **Any-project core** — code-review, debugging, testing, git-workflow,
-   code-architecture, secret-scanning, command-guard: useful whatever the stack. Five of
+   code-architecture, secret-scanning: useful whatever the stack. Most of
    those ship write-time hooks; a `--yes` run names them because you saw no picker.
 3. **Universal remainder** — every other plugin, numbered, with 3-5 lifted into
    `worth a look here` with a one-line reason. Never auto-installed.
@@ -132,6 +132,44 @@ What the scout prints, in order:
 Without `--yes` it asks once: the signal-backed and core rows as options, and one door to
 the remainder. Installed plugins are marked and never re-offered. The scout is read-only
 until you pick — no package manager runs, no lockfile changes.
+
+### Trial: the same plugins as four
+
+`python3 scripts/build-ccm.py` builds four plugins from the ones here into `dist/ccm`, as a marketplace of its own named
+`ccm`. The old plugins stay the source: edit them and build again.
+
+| Plugin | Built from |
+|---|---|
+| `ccm-work` | taskmaster, task-runner, overseer, approaches, code-architecture, git-workflow, debugging, testing, brain, hindsight, ultra-deep-research |
+| `ccm-code` | code-review, security, resilience, api-design, database, devops, laravel, web-dev, stack-scan |
+| `ccm-design` | ui-ux, ui-libraries, craft-layer, design-kit |
+| `ccm-guard` | secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater |
+
+Install them in a folder where the old ones are not enabled. With both sets on, every hook runs twice. A linked git
+worktree works, because local installs do not follow into it:
+
+```bash
+git worktree add ../my-app-ccm && cd ../my-app-ccm
+claude plugin marketplace add /path/to/cc-marketplace/dist/ccm --scope local
+for p in work code design guard; do claude plugin install ccm-$p@ccm --scope local; done
+```
+
+Without a checkout of this repository, add the published build instead: `claude plugin marketplace add galaykos/cc-marketplace@ccm --scope local`.
+The `ccm` branch holds only built files and is pushed by hand, so it can be older than `master`.
+
+What differs from the old set:
+
+- **Names.** The part after the colon stays, except where two commands would clash: the security, API, DevOps and
+  resilience reviews are `security-audit`, `api-review`, `devops-review` and `resilience-review`; task-runner's plan is
+  `dry-run`; craft-layer's audit and motion are `craft-audit` and `motion-kit`.
+- **17 skills are guides inside a neighbouring skill**, with their full text: they no longer cost a line in every session.
+- **Left out:** all-plugins, the plugin suggester, four commands that only opened one of those guides, and three agents
+  (system-architect, performance-engineer, observability-engineer); their work goes to a skill or to task-executor.
+- **Always-loaded text**, by `claude plugin details` on 2026-12-22: about 9,800 tokens against 11,600.
+
+To compare the two on real work, run the same task in both folders, then
+`bash scripts/turn-cost.sh --workflow --project <folder>` for each: it counts questions, subagents, Stop-check blocks and
+test runs.
 
 ### Companions: install these together
 
@@ -195,7 +233,6 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_CLARIFY_GATE` | taskmaster | off | Refuse the first code write after a work-shaped prompt, once per session: block or off |
 | `CC_COMMENT_GUARD` | code-review | on | Refuse a write whose comments restate the code or pass the density ceiling: on or off |
 | `CC_COMPACT_STEER` | skill-router | on | When a phase sentinel, task-runner run or taskmaster ledger is on disk, tell the compaction summarizer t … |
-| `CC_CONFIG_GUARD` | command-guard | on | Ask before a write to the agent's own settings, hooks or strictness file, and note one to manifests or l … |
 | `CC_CONVENTIONS` | code-review | on | Name the convention configs and the CI command enforcing them at the first code write: on or off |
 | `CC_COVERAGE_GATE` | candor | — | CC_COVERAGE_GATE=off\|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prom … |
 | `CC_DB_GUARD` | database | on | Note a write that drops, truncates or mass-deletes data or takes a risky lock: on or off |
@@ -247,7 +284,6 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_VERSION_PINS` | stack-scan | on | Prepend the installed npm or composer version to a skill whose Last verified stamp names that package: o … |
 | `CC_WORKFLOW_GUARD` | devops | on | Refuse a GitHub workflow write that hands secrets or a write token to untrusted code: on or off |
 | `CLAUDE_AI_TRAILER` | git-workflow | — | CLAUDE_AI_TRAILER=allow in the hook's environment (a settings env block, or the shell Claude Code starts … |
-| `CLAUDE_DESTRUCTIVE_GUARD` | command-guard | deny | Destructive-command guard: deny (hard stops plus asks), ask (prompt instead), deny-only or off |
 | `CRAFT_BOOST` | craft-layer | on | The ultra-craft prompt boost that raises model and effort: on or off |
 | `ORCHESTRATION_BOOST` | task-runner | on | The ultra-assess prompt boost that raises model and effort: on or off |
 | `TASKMASTER_BOOST` | taskmaster | on | The ultra-task and ultra-goal prompt boosts that raise model and effort: on or off |
@@ -268,8 +304,7 @@ export for that shell, a settings.json `env` entry or a `/config` option until y
 it. Almost every guard that can refuse a
 tool call fails open on an error, so silence is what a clean install and
 a broken one both look like — `/skill-doctor` and the three read-only checks above are
-how you tell those apart. Two fail closed: command-guard, when its script cannot start or
-times out (Claude Code 2.1.295 or newer), and secret-scanning, when its pattern file is
+how you tell those apart. One fails closed: secret-scanning, when its pattern file is
 missing or malformed.
 
 <!-- end:offswitch-table -->
@@ -391,7 +426,7 @@ the version the model happens to remember.
 
 | Plugin | What it carries | Reach for it when |
 |--------|-----------------|-------------------|
-| **[database](plugins/database)** | the engine-agnostic `sql` skill and the `mariadb` dialect skill (the fan-in detects the engine first), a `database-engineer` worker that applies schema/migration/index/pool work, and a **PreToolUse guard** that notes, without stopping the write, when a Write/Edit or a Bash heredoc written to a file puts a `DROP` / `TRUNCATE` / unqualified `DELETE`-`UPDATE` into a migration or script (the same statement typed at the shell is `command-guard`'s, which does block or ask) | Any SQL, migration, or schema work — and a seatbelt on destructive statements |
+| **[database](plugins/database)** | the engine-agnostic `sql` skill and the `mariadb` dialect skill (the fan-in detects the engine first), a `database-engineer` worker that applies schema/migration/index/pool work, and a **PreToolUse guard** that notes, without stopping the write, when a Write/Edit or a Bash heredoc written to a file puts a `DROP` / `TRUNCATE` / unqualified `DELETE`-`UPDATE` into a migration or script (the same statement typed at the shell is your permission rules' and auto mode's to stop) | Any SQL, migration, or schema work — and a seatbelt on destructive statements |
 
 **Using them.** On SQL or a migration `/code-review:review` detects the engine first,
 runs the engine-agnostic pass over statements and the shape that persists them, and
@@ -503,19 +538,48 @@ to retype findings as instructions.
 |--------|-----------------|-------------------|
 | **[security](plugins/security)** | OWASP-aligned review (injection, XSS, CSRF, authz vs authn, mass assignment, uploads, secrets, dependency audit) mapped to PHP/Laravel and JS/Vue, plus design-phase threat modeling, a GDPR/CCPA data-privacy lens, an API-auth lens, and a `security-engineer` worker | Auth, user input, uploads, personal data — or before the code exists, at design |
 | **[secret-scanning](plugins/secret-scanning)** | a **PreToolUse hook that blocks** a Write/Edit, or a Bash heredoc or `echo` into a file, introducing a high-confidence secret before it reaches disk; a second one that blocks a commit or push carrying one; a question before a prompt that holds one is sent; warnings on secrets in tool output and on invisible characters; plus an on-demand sweep | Always. It costs nothing until it fires |
-| **[command-guard](plugins/command-guard)** | a **PreToolUse classifier** on every Bash and MCP shell/SQL command: denies irreversible loss (`migrate:fresh`, `DROP DATABASE`, `rm -rf /`, `docker compose down -v`, `terraform destroy`), asks on scoped-but-destructive ones. Reads through quotes, wrappers, heredocs. A second hook asks before the agent edits its own settings or hooks | Any agent with shell access, especially an autonomous run |
 
 **Using them.**
 
 ```bash
 /security:review [path|diff]      # exploitability-first triage
 /secret-scanning:scan [path]      # sweep an existing tree or diff
-/command-guard:check "<command>"  # classify a command without running it
 ```
 
-The two hook-based plugins are the ones you install and forget. `command-guard`
-also ships a user-owned allow-file that its guard blocks the agent from writing
-directly — so an attempt to grant itself an exception is denied where you can see it.
+### Block destructive commands in your settings
+
+No plugin here judges shell commands. Claude Code's
+[auto mode](https://code.claude.com/docs/en/permission-modes#eliminate-prompts-with-auto-mode) already blocks
+most destructive ones: `rm -rf` of files that existed before the session, `git reset --hard`, dropped or
+truncated tables, `terraform destroy`. For commands that must never run in any mode, add
+[deny rules](https://code.claude.com/docs/en/permissions#manage-permissions) yourself, in
+`~/.claude/settings.json` for every project or `.claude/settings.json` for one. Merge them into the
+`permissions.deny` list you already have:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Bash(*artisan migrate:fresh*)",
+      "Bash(*artisan db:wipe*)",
+      "Bash(*docker compose *down* -v*)",
+      "Bash(*docker compose *down* --volumes*)",
+      "Bash(*docker-compose *down* -v*)",
+      "Bash(*docker-compose *down* --volumes*)",
+      "Bash(*terraform destroy*)",
+      "Bash(*terraform * destroy*)",
+      "Bash(*gh repo delete*)"
+    ]
+  }
+}
+```
+
+- A deny rule wins over auto mode and over your own request in chat. To run such a command, type it
+  yourself with `!` in front.
+- The rule reads the command's text. The leading `*` also catches `docker exec app php artisan migrate:fresh`
+  and `bash -c '…'`; it misses a command inside a script or Makefile, and it blocks a search for the same text.
+- Checked on Claude Code 2.1.356 and 2.1.357 (2026-12-22 and 23): the risky spellings were denied, `terraform -chdir=infra destroy`
+  and `docker-compose -f a.yml down --volumes` among them, while `artisan migrate`, `docker-compose down` and `terraform plan` ran. Add lines for your own stack, such as `Bash(*prisma migrate reset*)`.
 
 ---
 
@@ -660,7 +724,7 @@ plugin — the authoring doctrine has one user, this repository.)
 | have phpstan / tsc / eslint configured and want their real output triaged | `code-review`: its `analyzer-expert` agent runs them and reports what the analyzer cannot see, not a checklist |
 | keep getting half-finished work | `candor` (Stop gate) + `code-architecture` + `task-runner` |
 | keep re-litigating decisions | `approaches` |
-| give an agent shell access | `command-guard` + `secret-scanning` |
+| give an agent shell access | `secret-scanning`, plus the [deny rules](#block-destructive-commands-in-your-settings) in your settings |
 | want the whole pipeline | `taskmaster` + `task-runner` + `approaches` + `code-architecture` + `testing` + `debugging` |
 | want everything and accept the listing cost | `all-plugins`, then `/all-plugins:install` (every leaf at the scope it asks for once, or `--scope`; re-run it after a marketplace update to pick up new plugins; add `--budget` to raise `skillListingBudgetFraction` for that scope so the listing is sent whole; its README carries the arithmetic and the one n=50 measurement that found the overflow changes nothing detectable) |
 
@@ -695,9 +759,7 @@ advertisement:
   grep -lE 'decision[": ]+block' plugins/*/hooks/*.sh           # Stop-tier blocks
   ```
 
-  Three things the recount itself cannot tell you, so they are written down once:
-  `command-guard`'s `destructive-guard.sh` builds its verdict dynamically (`jq -cn --arg d "$decision"`) and matches
-  none of the three greps while being the broadest blocker here; an `ask` stops the
+  Two things the recount itself cannot tell you, so they are written down once: an `ask` stops the
   tool call just as hard as a `deny` — mis-tiering one as advisory is the mistake
   `ui-ux`'s README made until 2026-09-14; and the greps read only `hooks/*.sh`, so a mod
   (`.ts`) hook that denies, such as secret-scanning's `hooks/redact.ts`, is not counted.

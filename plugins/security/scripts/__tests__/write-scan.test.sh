@@ -72,6 +72,11 @@ warnsf "php shell_exec"     /tmp/a.php 'shell_exec("ls " . $dir);'              
 warnsf "php exec var"       /tmp/a.php 'exec($cmd, $out);'                                "shell-string-exec"
 warnsf "os.system"          /tmp/a.py  'os.system("rm " + path)'                          "shell-string-exec"
 warnsf "subprocess shell"   /tmp/a.py  'subprocess.run(cmd, shell=True)'                  "shell-string-exec"
+silentf "execSync constant"  /tmp/a.mjs "execSync('npx next build', { stdio: 'pipe' })"
+silentf "os.system constant" /tmp/a.py  'os.system("clear")'
+warnsf "constant beside a built one" /tmp/a.mjs 'execSync("ls"); execSync("git " + args)'     "shell-string-exec"
+warnsf "constant start, template"    /tmp/a.mjs 'execSync(`git ${ref}`)'                      "shell-string-exec"
+warnsf "php interpolated"            /tmp/a.php 'system("ls $dir");'                          "shell-string-exec"
 silentf "execFile array"    /tmp/a.js  'execFile("git", ["status"])'
 silentf "subprocess list"   /tmp/a.py  'subprocess.run(["ls", path])'
 warnsf "pickle.load"        /tmp/a.py  'data = pickle.load(f)'                            "unsafe-deserialization"

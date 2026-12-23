@@ -197,7 +197,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    element exists, carries the right text and computes the right colour. It cannot see text running off
    its viewBox, two annotations landing on each other, or a fixed rail covering the column beneath —
    the defects a reader meets first and a query never meets at all. The suite writes two PNGs per
-   breakpoint (390, 768, 1280, light and dark) into `<project>/.cc-artifacts/craft-layer/shots/`. READ each and
+   breakpoint (390, 768, 1280, light and dark; a dark one skipped as `not measured` means both modes painted the same) into `<project>/.cc-artifacts/craft-layer/shots/`. READ each and
    describe what is visible, hunting: text CLIPPED at a container or viewBox edge, OVERLAPPING labels,
    truncation ellipses, fixed elements covering content, any element whose rendered position differs
    from where the markup implies. Inject the shot paths into step 6 so the reviewer opens them too.

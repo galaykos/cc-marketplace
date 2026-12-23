@@ -108,14 +108,12 @@ It also reads too much: anything changed since the hook's previous call in the s
 IDE save, a parallel agent) counts as this run's write — never tell the agent to revert it.
 
 Deletion is not a write guard's business, and no guard here stops a plain `rm` of a hook or
-config: command-guard's `destructive-guard.sh` judges a recursive `rm` by its target, an `rm`
-naming a `.env`, and a command naming its own allow-file.
+config. Permission rules and auto mode judge deletions.
 
 ## Harness traps
 
-- Write harness edits with the Edit tool, not a Bash heredoc: the installed
-  destructive-guard reads heredoc text, so a heredoc that plants a dangerous-looking
-  fixture can be blocked before the harness exists.
+- Write harness edits with the Edit tool, not a Bash heredoc: an installed guard or deny rule
+  reads heredoc text, so one that plants a dangerous-looking fixture can be blocked.
 - Prove four things, each with its own label: a heredoc write fires; a `sed -i` or
   `>>` write fires; a non-write command (`ls -la && git status`) is silent; a guarded
   name appearing only INSIDE a heredoc body is silent.

@@ -4,6 +4,10 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
+## 0.21.14 — 2026-12-22
+
+- The scout no longer suggests command-guard, which was removed. The any-project core has nine rows, and `--yes` names two hooks that can stop work. <!-- removed-ok -->
+
 ## 0.21.13 — 2026-12-22
 
 - The skill-listing budget is given for a 1M window first (30,000 characters), the default for current models, and 6,000 for a 200k one. Standing: recorded.

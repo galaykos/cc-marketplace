@@ -3,6 +3,10 @@
 All notable changes to the approaches plugin. Started at 0.7.0; earlier versions
 have no entries rather than invented ones.
 
+## 0.14.11 — 2026-12-22
+
+- consult: the note on what watches a composed command names permission rules and auto mode, since command-guard was removed. <!-- removed-ok -->
+
 ## 0.14.10 — 2026-12-22
 
 - `/advisor` is named as deprecated: it turns off starting in January 2027. Standing: recorded.

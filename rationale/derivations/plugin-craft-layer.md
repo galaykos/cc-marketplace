@@ -1478,6 +1478,8 @@ needs no browser: the spec's `FRAME_BUDGET_MS` must equal the p95 figure in `tie
 
 ## plugins/craft-layer/template/craft-gates/gates.spec.ts
 
+- 2026-12-23: `setTheme()` toggled only `.dark`, so on a `prefers-color-scheme` page every dark test graded the light page and passed. It now also calls `emulateMedia`. `showTheme()` compares computed colours of the first 400 elements, waits up to a second for a transition, and skips when nothing changed; a page whose dark theme changes only images or shadows is skipped too. `rmSync(SHOTS_DIR)` deleted `shots/first-screen/`, which `/craft-layer:craft` had shown the user.
+
 ### 0.60.1, 2026-11-11 — what a review observed, and what changed
 
 The file's long inline comments are not moved here yet; this section holds dated notes only.

@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# ccm-build-tests.sh — builds the four ccm-* plugins, runs the host's strict validator on each, installs them into a scratch profile, then drives the installed copies: every hook starts, and each lookup from one plugin into another lands.
+# Misses: whether a skill triggers, anything that needs a model, and a behaviour the old plugins' own harnesses hold (scripts/build-ccm.py --tests carries those along for a hand run).
+set -u
+cd "$(dirname "$0")/../.." || exit 2
+unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA CLAUDE_CODE_SESSION_ID
+for tool in claude jq git python3; do command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: $tool not on PATH"; exit 1; }; done
+
+T=$(mktemp -d) || exit 2
+trap 'rm -rf "${T:?}"' EXIT
+pass=0; fail=0
+ok() { pass=$((pass + 1)); }
+bad() { fail=$((fail + 1)); printf 'FAIL %s: %s\n' "$1" "$(printf '%s' "$2" | head -c 500)"; }
+
+out=$(python3 scripts/build-ccm.py --out "$T/ccm" 2>&1) || { echo "FAIL build: $out"; exit 1; }
+# --out replaces an earlier build and nothing else: another marketplace, or a checkout of the published one, is refused untouched.
+for name in other-market ccm; do
+  keep="$T/keep-$name"; mkdir -p "$keep/.claude-plugin"; printf '{"name":"%s"}\n' "$name" > "$keep/.claude-plugin/marketplace.json"; : > "$keep/mine"
+  [ "$name" = ccm ] && git init -q "$keep"
+  python3 scripts/build-ccm.py --out "$keep" >/dev/null 2>&1 && bad "refuses --out at $name" "it built there"; [ -e "$keep/mine" ] && ok || bad "keeps the files at $name" "deleted"
+done
+python3 scripts/build-ccm.py --out "$T/ccm" >/dev/null 2>&1 && ok || bad "an earlier build is replaced" "refused"
+for p in "$T/ccm" "$T"/ccm/ccm-*; do
+  out=$(claude plugin validate --strict "$p" 2>&1 </dev/null) && ok || bad "validate ${p##*/}" "$(printf '%s' "$out" | grep -A3 'Found .* error')"
+done
+
+export HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude"
+P="$T/proj"; mkdir -p "$CLAUDE_CONFIG_DIR" "$P/app/Http/Controllers"; cd "$P" || exit 2
+git init -q . && git config user.email t@example.org && git config user.name t
+printf '{"require":{"laravel/framework":"^12.0"}}\n' > composer.json
+git add -A && git commit -qm init
+claude plugin marketplace add "$T/ccm" --scope local >/dev/null 2>&1 </dev/null || bad "marketplace add" "failed"
+for n in work code design guard; do claude plugin install "ccm-$n@ccm" --scope local >/dev/null 2>&1 </dev/null || bad "install ccm-$n" "failed"; done
+at() { claude plugin list --json </dev/null | jq -r --arg i "ccm-$1@ccm" '.[] | select(.id == $i and .enabled) | .installPath'; }
+work=$(at work) code=$(at code) design=$(at design) guard=$(at guard)
+[ -d "$work" ] && [ -d "$code" ] && [ -d "$design" ] && [ -d "$guard" ] && ok || { bad "installed copies" "$work|$code|$design|$guard"; exit 1; }
+
+# run <root> <event> <script> <payload>: the registered command, as the host runs it.
+run() {
+  local cmd
+  cmd=$(jq -r --arg e "$2" --arg s "/$3\"" 'first(.hooks[$e][].hooks[] | select(.command | contains($s)) | .command)' "$1/hooks/hooks.json")
+  printf '%s' "$4" | CLAUDE_PLUGIN_ROOT="$1" CLAUDE_PLUGIN_DATA="$T/data" CLAUDE_PROJECT_DIR="$P" bash -c "$cmd" 2>&1
+}
+pay() { jq -cn --arg d "$P" --arg e "$1" --argjson x "$2" '{session_id:"s1",transcript_path:($d+"/t.jsonl"),cwd:$d,hook_event_name:$e} + $x'; }
+
+for root in "$work" "$code" "$design" "$guard"; do
+  while IFS=$'\t' read -r event cmd; do
+    x='{"tool_name":"Write","tool_input":{"file_path":"'"$P"'/a.txt","content":"x"},"prompt":"hello","source":"startup"}'
+    err=$(pay "$event" "$x" | CLAUDE_PLUGIN_ROOT="$root" CLAUDE_PLUGIN_DATA="$T/data" CLAUDE_PROJECT_DIR="$P" CC_PLUGIN_UPDATER_AUTO=off bash -c "$cmd" 2>&1 >/dev/null)
+    rc=$?
+    if [ "$rc" -eq 0 ] && ! printf '%s' "$err" | grep -qE 'No such file|command not found|cannot open'; then ok; else bad "${root%/*} $event starts" "rc=$rc $cmd $err"; fi
+  done < <(jq -r '.hooks | to_entries[] | .key as $e | .value[].hooks[] | [$e, .command] | @tsv' "$root/hooks/hooks.json" | sed 's/\\\\/\\/g')
+done
+
+f="$P/app/Http/Controllers/UserController.php"; printf '<?php\nclass UserController {}\n' > "$f"
+out=$(run "$guard" PostToolUse skill-router/hooks/route.sh "$(pay PostToolUse '{"tool_name":"Edit","tool_input":{"file_path":"'"$f"'","old_string":"a","new_string":"b"},"tool_response":{"success":true}}')")
+path=$(printf '%s' "$out" | grep -oE '/[^ )"]*laravel-best-practices/SKILL\.md' | head -1)
+case "$out" in *'ccm-code:laravel-best-practices'*) [ -f "$path" ] && ok || bad "router names a real path" "$out" ;; *) bad "router reaches ccm-code" "$out" ;; esac
+
+out=$(run "$guard" SubagentStart skill-router/hooks/subagent-skills.sh "$(pay SubagentStart '{"agent_type":"ccm-code:backend-engineer","agent_id":"a1"}')")
+path=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.additionalContext // empty' | grep -oE '^/.*SKILL\.md$' | head -1)
+[ -n "$path" ] && [ -f "$path" ] && ok || bad "a worker gets real skill paths" "$out"
+
+out=$(cd "$P" && bash "$work/parts/overseer/scripts/skill-path.sh" ccm-code laravel-best-practices 2>&1)
+[ -f "$out" ] && ok || bad "skill-path.sh finds a ccm-code skill" "$out"
+
+out=$(cd "$P" && bash "$work/parts/overseer/scripts/capability-scan.sh" --root "$P" 2>&1)
+printf '%s\n' "$out" | grep -qE $'^build\tccm-work,ccm-code,ccm-design\t-' && ok || bad "capability-scan sees all four" "$out"
+
+bash "$work/parts/task-runner/scripts/register-run.sh" --slug demo --session s1 >"$T/reg" 2>&1 </dev/null || true
+if grep -q '^registered' "$T/reg"; then
+  grep -q 'candor is not enabled' "$T/reg" && bad "register-run sees ccm-guard" "$(cat "$T/reg")" || ok
+  out=$(run "$guard" SessionStart skill-router/hooks/compact-capsule.sh "$(pay SessionStart '{"source":"compact"}')")
+  case "$out" in *'registered task-runner run'*) ok ;; *) bad "the compaction note finds the run" "$out" ;; esac
+  mkdir -p .cc-artifacts/task-runner/rv
+  out=$(bash "$work/parts/task-runner/scripts/review-skip.sh" --card 05 --exempt no-reviewer-installed 2>&1 </dev/null); rc=$?
+  [ "$rc" -eq 4 ] && ok || bad "review-skip refuses while ccm-code can review" "rc=$rc $out"
+else
+  bad "register-run" "$(cat "$T/reg")"
+fi
+
+out=$(cd "$P" && bash "$work/parts/taskmaster/scripts/skills-stamp-lint.sh" --line ccm-code:laravel-best-practices --files app/x.php 2>&1 </dev/null)
+case "$out" in *unreachable-skill*) bad "a card's ccm-code stamp is reachable" "$out" ;; *) ok ;; esac
+out=$(cd "$P" && bash "$work/parts/taskmaster/scripts/skills-stamp-lint.sh" --line ccm-code:no-such-skill --files app/x.php 2>&1 </dev/null)
+case "$out" in *unreachable-skill*) ok ;; *) bad "control: an unknown stamp is named" "$out" ;; esac
+
+mkdir -p .cc-artifacts/overseer; printf '{}\n' > .cc-artifacts/overseer/program.json
+out=$(run "$work" PreToolUse overseer/hooks/model-gate.sh "$(pay PreToolUse '{"tool_name":"Agent","tool_input":{"prompt":"MODEL: opus\nx","subagent_type":"ccm-code:code-reviewer"}}')")
+case "$out" in *'could not be read'*) bad "model-gate reads a ccm-code agent" "$out" ;; *) ok ;; esac
+
+out=$(bash "$guard/parts/candor/scripts/level.sh" --sources 2>&1 </dev/null)
+case "$out" in *'ccm-guard@ccm'* | *'none saved'*) ok ;; *) bad "level.sh knows its plugin id" "$out" ;; esac
+
+for s in "$design/skills/design/assets/board-shell.html" "$design/skills/slides/assets/deck-shell.html" "$work/skills/visual-decisions/assets/serve.py"; do [ -f "$s" ] && ok || bad "page template" "$s is missing"; done
+printf '# Demo\n\n## One\n\n- a\n' > "$P/outline.md"
+out=$(cd "$P" && python3 "$design/parts/design-kit/scripts/deck-build.py" outline.md 2>&1) && ok || bad "a deck builds" "$out"
+mkdir -p "$P/mock"; printf '<p>x</p>\n' > "$P/mock/current.html"
+out=$(cd "$P" && bash "$work/parts/taskmaster/scripts/preview.sh" --docroot "$P/mock" --port 0 2>&1 </dev/null); case "$out" in *'serve.py not found'*) bad "the mockup server is found" "$out" ;; *) ok ;; esac
+(cd "$P" && bash "$work/parts/taskmaster/scripts/preview.sh" --docroot "$P/mock" --stop >/dev/null 2>&1 </dev/null)
+
+printf '\n%s passed, %s failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]
