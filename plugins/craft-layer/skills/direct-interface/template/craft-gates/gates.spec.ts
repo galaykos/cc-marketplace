@@ -68,7 +68,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 
 const URL = process.env.BASE_URL ?? 'http://localhost:5173'
 
@@ -132,9 +132,32 @@ test('identity: BASE_URL serves the build under test', async ({ page }) => {
   test.skip(!EXPECT_TITLE, 'not measured: CRAFT_EXPECT_TITLE unset — see the note in the output')
 })
 
-/** How the project switches theme. Override if it is not a `.dark` class. */
-const setTheme = (page: Page, dark: boolean) =>
-  page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark)
+/** Both switches a page may use: the `.dark` class and the system setting. Override for any other. */
+const setTheme = async (page: Page, dark: boolean) => {
+  await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' })
+  await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark)
+}
+
+const ONE_THEME = 'not measured: the page paints the same colours in light and dark, so it has one theme or a switch setTheme() does not know'
+
+/** Show the page in one mode. A page that paints the same colours in both was never seen in the
+    dark, so its dark test is skipped as `not measured` instead of passing on the light page. */
+async function showTheme(page: Page, mode: 'light' | 'dark') {
+  const painted = () => page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll('body, body *')].slice(0, 400).map((el) => {
+      const c = getComputedStyle(el)
+      return `${c.backgroundColor} ${c.color} ${c.backgroundImage}`
+    }).join('|'))
+  await setTheme(page, false)
+  if (mode === 'light') return
+  const light = await painted()
+  await setTheme(page, true)
+  for (let i = 0; i < 20; i++) {   // a colour transition starts from the light value
+    if ((await painted()) !== light) return
+    await page.waitForTimeout(50)
+  }
+  test.skip(true, ONE_THEME)   // skip: a page with one theme has no dark mode to test
+}
 
 const overflow = (page: Page) =>
   page.evaluate(() => ({
@@ -154,7 +177,7 @@ const overflow = (page: Page) =>
 for (const mode of ['light', 'dark'] as const) {
   test(`axe: no WCAG 2.2 A/AA violations (${mode})`, async ({ page }) => {
     await page.goto(URL)
-    await setTheme(page, mode === 'dark')
+    await showTheme(page, mode)
 
     /* `color-contrast` is disabled DELIBERATELY and NARROWLY: axe-core cannot
        parse oklch()/lab() computed values and reports false positives on every
@@ -253,9 +276,12 @@ test.describe('capture: the shipped design, at the widths people read it', () =>
 
   test.beforeAll(() => {
     /* Prune first. Stale shots are worse than no shots — they read as this
-       run's evidence, and nothing in the image says which run made it. */
-    rmSync(SHOTS_DIR, { recursive: true, force: true })
+       run's evidence, and nothing in the image says which run made it. Only this
+       suite's own names go: the build keeps the shots it showed the user here too. */
     mkdirSync(SHOTS_DIR, { recursive: true })
+    for (const f of readdirSync(SHOTS_DIR)) {
+      if (/^\d+-(light|dark)-(full|top)\.png$/.test(f)) rmSync(`${SHOTS_DIR}/${f}`, { force: true })
+    }
   })
 
   for (const [label, width, height] of BREAKPOINTS) {
@@ -268,7 +294,7 @@ test.describe('capture: the shipped design, at the widths people read it', () =>
            answer to CRAFT_EXPECT_TITLE rather than write shots nobody can
            later tell apart from this build's. */
         await assertIdentity(page)
-        await setTheme(page, mode === 'dark')
+        await showTheme(page, mode)
         await settle(page)
         const stem = `${SHOTS_DIR}/${width}-${mode}`
         // The whole composition: rhythm, section shapes, what the scroll reveals.

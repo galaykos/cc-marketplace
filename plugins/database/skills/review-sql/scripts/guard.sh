@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Write/Edit/MultiEdit and Bash heredoc/echo writes: notes to the user and the model (a systemMessage; never asks or denies) when a change adds DROP, TRUNCATE, a DELETE/UPDATE with no WHERE, a migration-DSL drop, an empty-filter deleteMany/remove or .drop(), or a lock hazard (CREATE INDEX without CONCURRENTLY, a rewriting ALTER, a DynamoDB Scan off a script path).
-# Misses: a Write re-sending destructive lines this context was told about in the last two hours (a write rejected after the note still spends it), a rollback method (down/downgrade) dropping a table the migration creates (any other drop there is noted), SQL keywords outside a .sql file, a migrations dir, a listed raw-query call or SQL-client line (a statement built in a variable, a call or client off the list such as jdbcTemplate.update( or mycli, a Ruby heredoc after execute(...)), a bare or empty-filter deleteMany in a test or seed file (`__tests__/`, `.test.`, `.spec.`, `seeds/`, `seeders/`, `seed` in the file name), renames, doc surfaces (.md .mdx .markdown .txt .rst, .cc-artifacts/taskmaster/ and the older taskmaster-docs/), a drop off its list (`drop_table 'users'`, a runtime-built name), lowercase `truncate x`, SQL run by a client with no file written (command-guard's), scratch targets, a CREATE INDEX where config names SQLite, MySQL or MariaDB (Galera's TOI stall too), a filter built across lines (a WHERE on the next line is still noted). On Bash: interpreter writes (python open(), php file_put_contents), cp/mv/install, `sed -i`/`perl -i` text, `{ …; } > f` groups, a path in a variable, a relative target after an in-command `cd`, a doc surface listed first in a multi-target `tee`, a here-string, printf format substitution, a quoted string or `\` continuation spanning lines, a second heredoc on one line. CC_DB_GUARD=off, else /config cc_db_guard; fails open.
+# Misses: a Write re-sending destructive lines this context was told about in the last two hours (a write rejected after the note still spends it), a rollback method (down/downgrade) dropping a table the migration creates (any other drop there is noted), SQL keywords outside a .sql file, a migrations dir, a listed raw-query call or SQL-client line (a statement built in a variable, a call or client off the list such as jdbcTemplate.update( or mycli, a Ruby heredoc after execute(...)), a bare or empty-filter deleteMany in a test or seed file (`__tests__/`, `.test.`, `.spec.`, `seeds/`, `seeders/`, `seed` in the file name), renames, doc surfaces (.md .mdx .markdown .txt .rst, .cc-artifacts/taskmaster/ and the older taskmaster-docs/), a drop off its list (`drop_table 'users'`, a runtime-built name), lowercase `truncate x`, SQL run by a client with no file written, scratch targets, a CREATE INDEX where config names SQLite, MySQL or MariaDB (Galera's TOI stall too), a filter built across lines (a WHERE on the next line is still noted). On Bash: interpreter writes (python open(), php file_put_contents), cp/mv/install, `sed -i`/`perl -i` text, `{ …; } > f` groups, a path in a variable, a relative target after an in-command `cd`, a doc surface listed first in a multi-target `tee`, a here-string, printf format substitution, a quoted string or `\` continuation spanning lines, a second heredoc on one line. CC_DB_GUARD=off, else /config cc_db_guard; fails open.
 # Why, limits, history: rationale/derivations/plugin-database.md § plugins/database/hooks/guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -519,7 +519,7 @@ cc_scope_skip() {
     [ -n "$cmd" ] || exit 0
     # A non-write Bash call is the common case: exit before any chunk is read.
     [ -n "$(cc_bash_write_targets "$cmd")" ] || exit 0
-    # A chunk fed to a SQL client, even one whose output is logged (`psql <<SQL > run.log`), executes it: command-guard's lane, never asked twice.
+    # A chunk fed to a SQL client, even one whose output is logged (`psql <<SQL > run.log`), executes it: no file is written, so not this guard's.
     sqlcli='(^|[|;&(])[[:space:]]*(sudo[[:space:]]+)?(psql|mysql|mariadb|sqlite3|sqlcmd|clickhouse-client)([[:space:]]|$)'
     cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
     n=0; keep=0; sep=$(printf '\036')
@@ -600,7 +600,7 @@ EOF_C
     fi
   fi
 
-  # A note since 0.13.0: writing a file runs no SQL, and an ask stalled unattended runs; command-guard judges the run.
+  # A note since 0.13.0: writing a file runs no SQL, and an ask stalled unattended runs; permission rules and auto mode judge the run.
   jq -cn --arg r "$reason" \
     '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
   exit 0
