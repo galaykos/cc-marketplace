@@ -1,0 +1,15 @@
+# lane declaration — who owns which territory, at which phase, and who outranks them.
+# artifact	kind	phase	owns	definite_trigger	yields_to
+# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
+# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
+# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
+ccm-code:devops-reviewer	agent	review	pipeline-and-deploy-config-review	diff touches CI config, a Dockerfile, a Kubernetes manifest, or deploy config	-
+ccm-code:devops-review	command	review	infra-config-review	the scope is CI, Kubernetes, deploy, Dockerfile, or compose config and nothing else; a mixed scope hands up to the fan-in	ccm-code:code-reviewer
+ccm-code:init	command	build	local-dev-environment-generation	the user asks for a docker-compose dev environment, or a repo with services and no compose file	-
+ccm-code:docker-best-practices	skill	build	dockerfile-and-compose-idioms	an edit to Dockerfile* or a compose file	-
+ccm-code:compose-init	skill	build	compose-generation-procedure	dispatched by /ccm-code:init	-
+# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
+ccm-code:devops-engineer	agent	build	pipeline-and-infra-implementation	work targets CI config, a Dockerfile, a Kubernetes manifest, deploy config, or secrets wiring	ccm-work:task-executor
+# generated:end
+ccm-code:workflow-guard	hook	any	ci-workflow-write-block	a Write/Edit, or a Bash heredoc/echo whose pipeline writes the file, under .github/workflows/ or a .github/actions/*/action.yml weakens the pipeline in one of the two shapes the guard recognises	ccm-code:devops-reviewer
+ccm-code:devops-practices	skill	build	cicd-and-deploy-idioms	an edit to CI config, a Kubernetes manifest, or deploy/secret config	-

@@ -1,0 +1,33 @@
+{
+  "name": "ccm",
+  "owner": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "metadata": {
+    "description": "The cc-plugins-marketplace plugins as four: work, code, design and guard.",
+    "version": "0.1.2156"
+  },
+  "plugins": [
+    {
+      "name": "ccm-work",
+      "source": "./ccm-work",
+      "description": "Plan, run and finish work: clarify a task, write a spec and task cards, run them with checks, debug, test, research, and finish the branch. Also runs whole products milestone by milestone."
+    },
+    {
+      "name": "ccm-code",
+      "source": "./ccm-code",
+      "description": "Code review and stack rules: reviews any diff, and carries the security, resilience, API, database, DevOps, Laravel, React, Next.js and React Native rules a review or an edit needs, plus installed-version and dependency checks."
+    },
+    {
+      "name": "ccm-design",
+      "source": "./ccm-design",
+      "description": "Design and build interfaces: themes, components, accessibility, component libraries, crafted landing pages with motion and rendered art, and local design boards, decks, films and artifacts."
+    },
+    {
+      "name": "ccm-guard",
+      "source": "./ccm-guard",
+      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and keeps plugins updated."
+    }
+  ]
+}

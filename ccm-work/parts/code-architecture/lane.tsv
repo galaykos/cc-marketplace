@@ -1,0 +1,22 @@
+# lane declaration — who owns which territory, at which phase, and who outranks them.
+# artifact	kind	phase	owns	definite_trigger	yields_to
+# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
+# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
+# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
+ccm-work:architecture-reviewer	agent	review	code-structure-review	diff adds or moves a module (a package, namespace, layer or directory of its own; a new file inside an existing one, such as src/utils/slugify.ts, or a test file is not one by itself — otherwise every file a feature adds in ES or Python would match), an interface (or a protocol or abstract type), or a public unit boundary (a new export from a package's public entry such as index.ts or __init__.py, or a changed public boundary), or a design doc / service topology was drafted or changed	-
+ccm-work:system-design	agent	shape	system-topology-design	work spans more than one service, store, or async boundary	ccm-work:plan
+ccm-work:plan	command	plan	file-level-implementation-plan	invoked as /ccm-work:plan with a task or spec	ccm-work:plan-before-code
+ccm-work:plan-before-code	skill	plan	file-level-implementation-plan	non-trivial code is about to be written and the change shape is already settled: which files change, what each new unit owns, the interfaces, where code lives	ccm-work:approach-deliberation
+ccm-work:verify	command	verify	work-verification-evidence	invoked as /ccm-work:verify with success criteria or a task	ccm-work:work-verification
+ccm-work:work-verification	skill	verify	work-verification-evidence	work is about to be called done: success criteria stated up front, the verification run, evidence shown, never an assertion without output	ccm-guard:gate
+ccm-work:coding-entry	skill	understand	work-route-triage	ad-hoc coding work typed straight into a session is about to get its first edit and has no spec or cards: inline or the taskmaster pipeline, said in one line	-
+ccm-work:work	command	understand	work-route-triage	invoked as /ccm-work:work [ask] [--explain] [--lane quick|spec|program]	ccm-work:coding-entry
+ccm-work:coding-task	command	understand	work-route-triage	invoked as /ccm-work:coding-task, the old name of /ccm-work:work	ccm-work:work,ccm-work:coding-entry
+ccm-work:system-design	skill	shape	system-topology-design	service boundaries, data ownership, scaling, caching, sync vs async integration or a single point of failure is being decided	ccm-work:system-design
+ccm-work:system-design	skill	shape	domain-model-design	a business domain is being modeled: bounded contexts, ubiquitous language, entities vs value objects, aggregates, domain events	-
+ccm-work:low-cognitive-load	skill	build	readability-discipline	code is being written or reviewed for readability: duplication vs a new abstraction, unit size, live variables, nesting depth, names	-
+ccm-work:low-cognitive-load	skill	review	solid-principle-audit	classes, interfaces, inheritance or module boundaries are being designed or reviewed and a SOLID verdict is wanted	ccm-work:architecture-reviewer
+ccm-work:low-cognitive-load	command	review	solid-principle-audit	invoked as /ccm-work:low-cognitive-load [file, module or design]; no argument audits the uncommitted diff	ccm-work:low-cognitive-load
+ccm-work:low-cognitive-load	skill	review	speculative-generality-audit	code or a design looks premature: a single-implementation interface, config nobody sets, a parameter kept for later	ccm-work:architecture-reviewer
+ccm-work:low-cognitive-load	command	review	speculative-generality-audit	invoked as /ccm-work:low-cognitive-load [file, module or design]; no argument audits the uncommitted diff	ccm-work:low-cognitive-load
+ccm-work:drift-review	skill	verify	scope-drift-review	work under a declared task is about to be called done: the whole diff read against what was asked, for substitutes, weakened tests, skipped criteria and stubs	-

@@ -1,0 +1,14 @@
+# lane declaration — who owns which territory, at which phase, and who outranks them.
+# artifact	kind	phase	owns	definite_trigger	yields_to
+# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
+# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
+# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
+ccm-code:check	command	build	third-party-api-doc-verification	invoked as /ccm-code:check	ccm-code:api-docs-first
+ccm-code:drift	command	verify	own-docs-drift-scan	invoked as /ccm-code:drift, by hand; no task-runner or git-workflow step calls it	-
+ccm-code:api-docs-first	skill	build	third-party-api-doc-verification	about to write code that calls an external API, SDK, or library	-
+# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
+ccm-code:remind	hook	build	third-party-api-doc-reminder	prompt head carries an integration noun (library|sdk|integrate|webhook|oauth|graphql|external/third-party/public/vendor api|api client/key/token/docs/reference) AND a making or calling verb	-
+# generated:end
+ccm-code:api-review	command	review	api-surface-review	routes, controllers, API resources or an OpenAPI/GraphQL/proto spec changed and the contract needs reviewing	ccm-code:review
+ccm-code:api-design	skill	review	api-surface-review	a REST route, controller, API resource or OpenAPI spec is being designed or reviewed against the contract rubric	ccm-code:api-review
+ccm-code:scaffold	command	build	spec-first-api-scaffolding	invoked as /ccm-code:scaffold with an approved OpenAPI spec, or the design a /ccm-code:api-review approved: routes, FormRequests, API Resources and controller actions for Laravel, their equivalent elsewhere	ccm-code:api-design

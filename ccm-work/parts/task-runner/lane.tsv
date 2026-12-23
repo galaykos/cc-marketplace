@@ -1,0 +1,24 @@
+# lane declaration — who owns which territory, at which phase, and who outranks them.
+# artifact	kind	phase	owns	definite_trigger	yields_to
+# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
+# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
+# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
+ccm-work:task-executor	agent	build	decided-fix-list-application	a fix list or card list exists whose changes are already decided, plus a scope lock	ccm-code:database-engineer,ccm-code:devops-engineer,ccm-code:backend-engineer,ccm-work:task-executor,ccm-work:task-executor,ccm-code:security-engineer,ccm-work:test-engineer,ccm-design:a11y-engineer,ccm-design:ui-ux-engineer,ccm-code:web-developer
+ccm-work:delegation-contracts	skill	any	subagent-dispatch-contract	spawning a subagent, writing an agent prompt, planning a fan-out, or reading a subagent report back	-
+ccm-work:verification-panels	skill	verify	agent-output-trust-decision	deciding whether agent findings can be trusted, judging competing solutions, or discovery may have stopped too early	-
+ccm-work:drift	hook	any	ad-hoc-breadth-question	PostToolUse with no live run (active-run.json, its index or a scope file written in the last 24 h, this session's or none, this branch, a card open), >=12 distinct files edited since the last human prompt (not counting files created under a directory it created), no breadth marker in it, and half of them unnamed	-
+ccm-work:dry-run	command	plan	task-list-parallelization-plan	invoked as /ccm-work:dry-run with a task list or card index	ccm-work:parallel-planning
+ccm-work:parallel-planning	skill	plan	task-list-parallelization-plan	a task list of three-plus tasks is about to be executed, or "subagents or inline?" is asked: dependency levels, disjoint-file groups, agent count, inline-vs-delegate verdict	-
+ccm-work:behavioral-gate	skill	verify	produced-artifact-execution	a run is completing, or a --tracks merged branch reaches its final gate: the produced artifact is actually run — the suite through a real runner plus a smoke of each shell entrypoint, not a re-lint	-
+# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
+ccm-work:ultra-assess	hook	any	ultra-assess-boost-directive	prompt head matches ultra-?assess(ment)? with no negation and no active-banner echo	-
+# generated:end
+ccm-work:announce	hook	any	registered-run-announcement	SessionStart with source startup, resume or clear while .cc-artifacts/task-runner/active-run.json (or an older run's .claude/task-runner/ one) exists in the session project	ccm-guard:compact-capsule
+ccm-work:rv-consent	hook	any	reviewer-verdict-consent	a Write/Edit/Bash under a registered task-runner run records a reviewer skip or a declared reduction; a note (systemMessage), never a decision	ccm-work:task-execution
+ccm-work:spawn-cap	hook	any	subagent-spawn-cap	an Agent/Task dispatch crosses the session's soft cap (20, then every doubling; inside a registered run max(cap, 3 per indexed card)); a notice (systemMessage), never a decision	ccm-work:parallel-planning
+ccm-work:dispatch-check	hook	any	subagent-dispatch-contract	PreToolUse on Agent/Task whose prompt asks for design, visual or copy work and lacks the user's words, the audience, a reference or a checkable done-when, or over-constrains it: the first such dispatch in a session is denied once with its gaps, the next gets a note, then silence	ccm-work:delegation-contracts
+ccm-work:task-execution	skill	build	task-list-execution-loop	a list of defined tasks (taskmaster cards, a plan's sequence) is being executed: one task at a time, scope locked, a bounded verify-fix loop, a halt with evidence	-
+ccm-work:run	command	build	task-list-execution-loop	invoked as /ccm-work:run [index, tasks dir or list] [--tracks[=N]] [--crew] [--per-card] [--sweep]	ccm-work:task-execution
+ccm-work:track-orchestration	skill	build	parallel-track-orchestration	/ccm-work:run is invoked with --tracks[=N]: independent milestones as worktree-per-milestone tracks in dependency waves, merged by one writer	-
+ccm-work:code-redteam	skill	verify	shipped-code-redteam	a boosted (ultra or goal) task-runner run produced code and its diff must be red-teamed before it is trusted	-
+task-runner:board	mod	any	run-and-program-board	session.start, a main-agent turn.complete, /task-board and a 5 s timer on CLI 2.1.291+: the pane re-reads run-state.sh, the card index, program.json and decisions.md, and opens unasked once per run registered for this session; a display, never a decision	-

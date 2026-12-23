@@ -1,0 +1,118 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Artifact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/ui-ux\" \"${CLAUDE_PLUGIN_ROOT}/parts/ui-ux/hooks/preview-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/ui-libraries\" \"${CLAUDE_PLUGIN_ROOT}/parts/ui-libraries/hooks/package-command-guard.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/craft-layer\" \"${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/hooks/look-first.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/ui-ux\" \"${CLAUDE_PLUGIN_ROOT}/parts/ui-ux/hooks/palette-default.sh\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/ui-ux\" \"${CLAUDE_PLUGIN_ROOT}/parts/ui-ux/hooks/contract-check.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/craft-layer\" \"${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/hooks/render-nudge.sh\"",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/design-kit\" \"${CLAUDE_PLUGIN_ROOT}/parts/design-kit/hooks/auto-bundle.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/ui-ux\" \"${CLAUDE_PLUGIN_ROOT}/parts/ui-ux/hooks/ui-check.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/design-kit\" \"${CLAUDE_PLUGIN_ROOT}/parts/design-kit/hooks/version-cut.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/craft-layer\" \"${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/hooks/ultra-craft.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/design-kit\" \"${CLAUDE_PLUGIN_ROOT}/parts/design-kit/hooks/unread-pick.sh\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/design-kit\" \"${CLAUDE_PLUGIN_ROOT}/parts/design-kit/hooks/restore-notice.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

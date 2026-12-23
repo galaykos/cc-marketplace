@@ -1,0 +1,12 @@
+# lane declaration — who owns which territory, at which phase, and who outranks them.
+# artifact	kind	phase	owns	definite_trigger	yields_to
+# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
+# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
+# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
+ccm-work:start	command	understand	program-charter-and-roadmap	invoked as /ccm-work:start with a product goal	-
+ccm-work:resume	command	any	program-resume	invoked as /ccm-work:resume while .cc-artifacts/overseer/program.json (before 2026-11-14 .claude/overseer/) has a milestone neither done nor parked	-
+ccm-work:status	command	any	program-board	invoked as /ccm-work:status	-
+ccm-work:overseer	skill	any	program-level-delivery-ownership	a program is open under .cc-artifacts/overseer/ or /ccm-work:start was just invoked; owns the milestone loop, never a phase inside it	ccm-work:ultra,ccm-guard:gate
+ccm-work:announce	hook	any	open-program-announcement	SessionStart while .cc-artifacts/overseer/program.json (else, with no such dir, .claude/overseer/program.json) exists with a milestone neither done nor parked	-
+ccm-work:track-read	hook	any	read-ledger-for-evidence	PostToolUse Read while .cc-artifacts/overseer/program.json exists in the session project	-
+ccm-work:model-gate	hook	any	subagent-model-floor	PreToolUse Agent or Task while .cc-artifacts/overseer/program.json exists in the session project and the prompt has a line-start MODEL: line the call will not run (the model passed, else the agent type's frontmatter default); denies	-

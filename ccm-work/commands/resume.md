@@ -1,0 +1,27 @@
+---
+description: Resume the open overseer program in this session from its persisted state
+argument-hint: [milestone-id]
+disable-model-invocation: true
+---
+
+First run `"${CLAUDE_PLUGIN_ROOT}/parts/overseer/scripts/program.sh" resume` and show its output to the user
+as printed, before anything else: five lines (program, now, next, last decision, open items).
+When it prints the one line saying there is no program, stop there and point to
+`/ccm-work:start` (do not invent one).
+
+Then invoke the `overseer` skill from this plugin and continue the program recorded under
+`.cc-artifacts/overseer/` (a program from before 2026-11-14: `.claude/overseer/`, which
+`program.sh` copies over on its first call). Read it with `"${CLAUDE_PLUGIN_ROOT}/parts/overseer/scripts/program.sh" status`.
+
+1. Reconcile state with git per the skill's `references/state.md` § Resume — does each milestone's
+   branch exist, is it merged, is a task-runner index still open for it. The board's
+   `model:` tier binds every dispatch this session writes; it is not re-chosen on resume.
+2. Pick the milestone: `$ARGUMENTS` when it names an id, else
+   `"${CLAUDE_PLUGIN_ROOT}/parts/overseer/scripts/program.sh" next`.
+3. When the board shows `0/0 done` (a program with no milestones), the roadmap step never
+   ran: hand over to `/ccm-work:start`, which re-opens Discover → Clarify → Charter.
+4. Re-enter the **Deliver** loop at that milestone's recorded status: `queued` → branch and
+   brief, `briefed` → execute, `building` → continue or re-run execution, `accepting` → finish
+   acceptance, keeping the evidence that still holds at the branch tip (`references/state.md`
+   § Resume, item 5), `parked` → surface the reason and ask whether to retry (hands-off or
+   headless: leave it parked and take `program.sh next`).

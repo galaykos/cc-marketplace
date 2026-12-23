@@ -1,0 +1,190 @@
+{
+  "name": "ccm-guard",
+  "version": "0.1.2156",
+  "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and keeps plugins updated.",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "keywords": [
+    "security",
+    "hooks",
+    "tooling"
+  ],
+  "userConfig": {
+    "cc_ask_ledger": {
+      "type": "boolean",
+      "title": "Ask ledger and its Stop gate (CC_ASK_LEDGER)",
+      "description": "Ledger what a prompt names and have the Stop gate ask for an accounting line for each: on or off. The environment variable CC_ASK_LEDGER overrides this.",
+      "default": true
+    },
+    "cc_ask_ledger_reading": {
+      "type": "boolean",
+      "title": "Reading line on the first reply (CC_ASK_LEDGER_READING)",
+      "description": "Have the session's first reply to a work request open with one line restating the ask, what was inferred and what waits, and send it back once when the line is missing: on or off. The environment variable CC_ASK_LEDGER_READING overrides this.",
+      "default": true
+    },
+    "cc_avert": {
+      "type": "string",
+      "title": "Hedge guard mode (CC_AVERT)",
+      "description": "A write or dispatch that carries a hedge the user never raised: notify (a note to you and the model), on (ask first) or off. The environment variable CC_AVERT overrides this.",
+      "default": "notify"
+    },
+    "cc_candor_gate": {
+      "type": "string",
+      "title": "Candor Stop gate mode (CC_CANDOR_GATE)",
+      "description": "The whole candor Stop gate: block, warn (print, never block) or off. The environment variable CC_CANDOR_GATE overrides this.",
+      "default": "block"
+    },
+    "cc_compact_steer": {
+      "type": "boolean",
+      "title": "Steer compaction to keep pipeline state (CC_COMPACT_STEER)",
+      "description": "When a phase sentinel, task-runner run or taskmaster ledger is on disk, tell the compaction summarizer to keep the phase, run, card in progress, scope lock and done list: on or off. The environment variable CC_COMPACT_STEER overrides this.",
+      "default": true
+    },
+    "cc_evidence_gate": {
+      "type": "string",
+      "title": "Completion-claim clause mode (CC_EVIDENCE_GATE)",
+      "description": "Stop-gate clause for a completion claim with nothing run since the last edit: block, warn or off. The environment variable CC_EVIDENCE_GATE overrides this.",
+      "default": "block"
+    },
+    "cc_hud_hint": {
+      "type": "boolean",
+      "title": "Usage on the hint line (CC_HUD_HINT)",
+      "description": "Add the HUD segments to the dim hint line under the prompt: on or off. The environment variable CC_HUD_HINT overrides this.",
+      "default": false
+    },
+    "cc_hud_pin": {
+      "type": "boolean",
+      "title": "Pin the HUD pane (CC_HUD_PIN)",
+      "description": "Reopen the /hud pane after you close it by hand; under 144 terminal columns it waits until the terminal widens or you run /hud: on or off. The environment variable CC_HUD_PIN overrides this.",
+      "default": false
+    },
+    "cc_hud_segments": {
+      "type": "string",
+      "title": "HUD segments (CC_HUD_SEGMENTS)",
+      "description": "Which segments the hint and status lines show, comma-separated, in order: context, limits, cost, time, git. Unknown names are ignored. The environment variable CC_HUD_SEGMENTS overrides this.",
+      "default": "context,limits,cost,time,git"
+    },
+    "cc_hud_status": {
+      "type": "boolean",
+      "title": "Usage status line (CC_HUD_STATUS)",
+      "description": "Also pin the HUD segments as a status line under the prompt, which the engine prefixes with a warning mark: on or off. The environment variable CC_HUD_STATUS overrides this.",
+      "default": false
+    },
+    "cc_hud_subagents": {
+      "type": "boolean",
+      "title": "Subagent rows (CC_HUD_SUBAGENTS)",
+      "description": "Draw each subagent row as its type, model, effort, context use and age instead of the default row: on or off. The environment variable CC_HUD_SUBAGENTS overrides this.",
+      "default": true
+    },
+    "cc_hud_turn": {
+      "type": "boolean",
+      "title": "Per-turn usage (CC_HUD_TURN)",
+      "description": "Add a turn's output tokens, cost and context growth to the line that closes it: on or off. The environment variable CC_HUD_TURN overrides this.",
+      "default": false
+    },
+    "cc_lockfile_gate": {
+      "type": "boolean",
+      "title": "Lockfile clause (CC_LOCKFILE_GATE)",
+      "description": "Stop-gate clause for a dependency manifest changed with its lockfile untouched: on or off. The environment variable CC_LOCKFILE_GATE overrides this.",
+      "default": true
+    },
+    "cc_plugin_updater_auto": {
+      "type": "boolean",
+      "title": "Update in the background (CC_PLUGIN_UPDATER_AUTO)",
+      "description": "At session start, when the folder's last completed run is older than the interval, run the updater detached for that folder and user scope and report it at the next session start: on or off. Off leaves only a startup line counting outdated installs. The environment variable CC_PLUGIN_UPDATER_AUTO overrides this.",
+      "default": true
+    },
+    "cc_plugin_updater_hint": {
+      "type": "boolean",
+      "title": "Outdated-installs line (CC_PLUGIN_UPDATER_HINT)",
+      "description": "With background updates off, show a startup line counting outdated plugin installs: on or off. The environment variable CC_PLUGIN_UPDATER_HINT overrides this.",
+      "default": true
+    },
+    "cc_plugin_updater_interval": {
+      "type": "number",
+      "title": "Hours between background runs (CC_PLUGIN_UPDATER_INTERVAL)",
+      "description": "Minimum hours from a folder's last completed run to its next background run; 0 runs at every session start. The environment variable CC_PLUGIN_UPDATER_INTERVAL overrides this.",
+      "default": 24
+    },
+    "cc_preamble": {
+      "type": "boolean",
+      "title": "Working-moves preamble (CC_PREAMBLE)",
+      "description": "Inject the five working moves before the first edit of a session and of each subagent: on or off. The environment variable CC_PREAMBLE overrides this.",
+      "default": true
+    },
+    "cc_remind": {
+      "type": "boolean",
+      "title": "Reminder hooks (CC_REMIND)",
+      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "default": true
+    },
+    "cc_route": {
+      "type": "boolean",
+      "title": "Prompt tool-fit check (CC_ROUTE)",
+      "description": "Hand the model command-picking rules: on or off. The environment variable CC_ROUTE overrides this.",
+      "default": true
+    },
+    "cc_secret_commit_scan": {
+      "type": "boolean",
+      "title": "Commit and push secret scan (CC_SECRET_COMMIT_SCAN)",
+      "description": "Refuse a git commit or push whose added lines hold a high-confidence secret: on or off. The environment variable CC_SECRET_COMMIT_SCAN overrides this.",
+      "default": true
+    },
+    "cc_secret_output_scan": {
+      "type": "boolean",
+      "title": "Tool-output secret flag (CC_SECRET_OUTPUT_SCAN)",
+      "description": "Name, by its label and never its value, a secret found in a tool's output, after the call: on or off. The environment variable CC_SECRET_OUTPUT_SCAN overrides this.",
+      "default": true
+    },
+    "cc_secret_prompt": {
+      "type": "boolean",
+      "title": "Prompt-box secret guard (CC_SECRET_PROMPT)",
+      "description": "Mark a secret typed or pasted into the prompt box and ask before sending it (mask, send as typed, or cancel); keep out an @-mentioned file holding one, mask one in an attached file, and refuse a write of the [REDACTED:…] marker: on or off. The environment variable CC_SECRET_PROMPT overrides this.",
+      "default": true
+    },
+    "cc_secret_scan": {
+      "type": "boolean",
+      "title": "Secret guard (CC_SECRET_SCAN)",
+      "description": "Refuse a file write, or a shell heredoc or echo into a file, that carries a high-confidence secret: on or off. The environment variable CC_SECRET_SCAN overrides this.",
+      "default": true
+    },
+    "cc_skills_used": {
+      "type": "boolean",
+      "title": "Skills-used line after each reply (CC_SKILLS_USED)",
+      "description": "After each reply, show one line naming the skills it loaded, with subagents' loads apart: on or off. The environment variable CC_SKILLS_USED overrides this; CC_SKILLS_USED=always also shows the line when none loaded.",
+      "default": true
+    },
+    "cc_subagent_skills": {
+      "type": "boolean",
+      "title": "Subagent skill paths (CC_SUBAGENT_SKILLS)",
+      "description": "Hand a plugin subagent the paths of the best-practice skills its frontmatter declares, and a general-purpose or claude subagent whose task names repo files the paths of this repo's stack skills: on or off. The environment variable CC_SUBAGENT_SKILLS overrides this.",
+      "default": true
+    },
+    "cc_surfaced_log": {
+      "type": "boolean",
+      "title": "Surfaced-signal ledger (CC_SURFACED_LOG)",
+      "description": "Append the session's surfaced routing signals to a machine-local ledger at session end: on or off. The environment variable CC_SURFACED_LOG overrides this.",
+      "default": true
+    },
+    "cc_terse": {
+      "type": "string",
+      "title": "Terse reply level (CC_TERSE)",
+      "description": "Terse reply level: off, lite, full, ultra, wenyan-lite, wenyan-full, wenyan-ultra, or a reader name: newcomer, expert or on-call. The environment variable CC_TERSE overrides this. A level other than off set with /ccm-guard:level also overrides this; /ccm-guard:level off clears only that level.",
+      "default": "off"
+    },
+    "cc_unicode_scan": {
+      "type": "boolean",
+      "title": "Invisible-character scan (CC_UNICODE_SCAN)",
+      "description": "Warn when written or read text carries zero-width or bidirectional-override characters: on or off. The environment variable CC_UNICODE_SCAN overrides this.",
+      "default": true
+    },
+    "task_runner_stop_gate": {
+      "type": "string",
+      "title": "Run-completion clause mode (TASK_RUNNER_STOP_GATE)",
+      "description": "Stop-gate clause for a task-runner run stopping without its recorded gate pass: block, warn or off. The environment variable TASK_RUNNER_STOP_GATE overrides this.",
+      "default": "block"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# lane declaration — who owns which territory, at which phase, and who outranks them.
+# artifact	kind	phase	owns	definite_trigger	yields_to
+# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
+# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
+# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
+ccm-design:craft-reviewer	agent	review	motion-and-asset-gate-audit	a craft run reaches its audit step with a persisted craft contract and a shipped tree	ccm-design:audit,ccm-code:resilience-review
+ccm-design:creative-director	agent	shape	creative-concept-divergence	dispatched by the creative-direction skill before any token is generated	-
+ccm-design:threejs-best-practices	skill	build	threejs-idioms	an import of three, three/webgpu, or @react-three/*	-
+# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
+ccm-design:ultra-craft	hook	any	ultra-craft-boost-directive	prompt head matches ultra-?craft with no negation and no active-banner echo	-
+# generated:end
+ccm-design:craft-audit	command	review	motion-and-asset-gate-audit	a built creative surface needs its motion tiers, asset budgets and reduced-motion handling audited	ccm-design:craft-reviewer
+ccm-design:craft	command	build	crafted-app-orchestration	invoked as /ccm-design:craft [idea], ultra-craft its boost: concept, research, theme, sections, build and audit chained through the command or skill that owns each	-
+ccm-design:creative-direction	skill	shape	creative-concept-divergence	a craft build (landing page, SaaS, CRM, app) starts with no concept: the work-type archetype, a divergent concept from the creative-director agent, a content-depth budget	ccm-design:creative-director
+ccm-design:design-research	skill	shape	reference-design-mining	a UI build or restyle starts from reference designs that must become buildable direction: patterns and token direction for /ccm-design:theme and /ccm-design:build	-
+ccm-design:research	command	shape	reference-design-mining	invoked as /ccm-design:research [product or reference], or as step 1 of /ccm-design:craft	ccm-design:design-research
+ccm-design:section-decisions	skill	decide	section-by-section-decision	a craft page is to be decided section by section with the user, the picks recorded in the section ledger the build and audit read	-
+ccm-design:sections	command	decide	section-by-section-decision	invoked as /ccm-design:sections [page or scope], or as the guided step of /ccm-design:craft	ccm-design:section-decisions
+ccm-design:asset-sourcing	skill	build	visual-asset-sourcing	a surface needs an icon system, SVG, 3D model, illustration, imagery, font or background video: build, source or commission, format, bundle cost, licence	-
+ccm-design:information-design	skill	build	data-dense-surface-design	a dashboard, table, list view or KPI tile on a CRM, SaaS or admin surface is being designed or reviewed	-
+ccm-design:motion-tiers	skill	build	motion-tier-choice	how to animate a web-app surface is being picked (CSS, Motion, anime.js, Three.js/R3F, Spline, Lottie/Rive, sprites), or a motion review flags a missing budget, reduced-motion path or bundle fallback	ccm-design:motion-best-practices
+ccm-design:motion-kit	command	build	motion-primitive-kit	invoked as /ccm-design:motion-kit list | add <primitive...> | tokens [path]	ccm-design:motion-tiers
+ccm-design:scroll-orchestration	skill	build	scroll-linked-motion	smooth scroll, a scroll-linked reveal, scrub, pin or parallax is being added (Lenis with GSAP ScrollTrigger, or CSS scroll-driven animation), or a review flags scroll jitter	-
+ccm-design:look-first	hook	any	infra-before-look-sendback	PreToolUse Write/Edit/MultiEdit, or a Bash write, whose target is deploy or backend plumbing (wrangler.*, cloudflare.config.*, _headers, netlify.toml, vercel.json, .github/workflows/, *.sql, migrations/, an api/ or waitlist route, root functions/ or worker/) in a site project, in a session whose typed prompt asks to build or redesign a site, landing page, app or design system (cc_build_ask) or ran /ccm-design:craft, before the session or its subagents viewed any image; denies that one main-thread call with the hero-first steps and a way out for work that is not a site build, once per session, then silent; a subagent's call passes; CC_LOOK_FIRST=off	-
+ccm-design:ultra-craft	skill	any	ultra-craft-boost-rules	a craft run is boosted: ultra-craft or ultracraft in the prompt, or a bare ultra as the first token of /ccm-design:craft's own arguments	-

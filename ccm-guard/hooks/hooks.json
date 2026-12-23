@@ -1,0 +1,282 @@
+{
+  "modules": [
+    "./mods.ts"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|.*apply_patch|.*create_new_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning\" \"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning/hooks/scan.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning\" \"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning/hooks/commit-scan.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task|Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/avert.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^(Agent|Task)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/subagent-skills.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/plugin-updater\" bash \"${CLAUDE_PLUGIN_ROOT}/parts/plugin-updater/hooks/accept-guard.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|.*apply_patch|.*create_new_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning\" \"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning/hooks/scan.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Read|Bash|.*apply_patch|.*create_new_file|.*read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning\" \"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning/hooks/unicode-scan.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning\" \"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning/hooks/output-scan.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|.*create_new_file|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/route.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning\" \"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning/hooks/scan.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning\" \"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning/hooks/unicode-scan.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning\" \"${CLAUDE_PLUGIN_ROOT}/parts/secret-scanning/hooks/output-scan.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/route.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/activate.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/prime.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/compact-capsule.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/plugin-updater\" \"${CLAUDE_PLUGIN_ROOT}/parts/plugin-updater/hooks/session-start.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/mode.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/preamble.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/ask-ledger\" \"${CLAUDE_PLUGIN_ROOT}/parts/ask-ledger/hooks/ledger.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/route-prompt.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/gate.sh\"",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/ask-ledger\" \"${CLAUDE_PLUGIN_ROOT}/parts/ask-ledger/hooks/gate.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/skills-used.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/preamble.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^[a-z0-9-]+:|^(general-purpose|claude)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/subagent-skills.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/gate.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/skill-router\" \"${CLAUDE_PLUGIN_ROOT}/parts/skill-router/hooks/summary.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

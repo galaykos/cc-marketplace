@@ -1,0 +1,131 @@
+{
+  "name": "ccm-work",
+  "version": "0.1.2156",
+  "description": "Plan, run and finish work: clarify a task, write a spec and task cards, run them with checks, debug, test, research, and finish the branch. Also runs whole products milestone by milestone.",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "keywords": [
+    "planning",
+    "process",
+    "pipeline"
+  ],
+  "types": "./parts/task-runner/types/index.d.ts",
+  "userConfig": {
+    "cc_boost": {
+      "type": "boolean",
+      "title": "Boost hooks (CC_BOOST)",
+      "description": "Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. The environment variable CC_BOOST overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "default": true
+    },
+    "cc_brief_lint": {
+      "type": "boolean",
+      "title": "Brief check for outside tools (CC_BRIEF_LINT)",
+      "description": "Score a written file named *brief*.md or *brief*.txt against the brief template for outside tools and note its missing fields, once per session: on or off. The environment variable CC_BRIEF_LINT overrides this.",
+      "default": true
+    },
+    "cc_cardlint": {
+      "type": "boolean",
+      "title": "Unlinted card-set notice (CC_CARDLINT)",
+      "description": "Say when a card set reaches execution without its author-time linters having run: on or off. The environment variable CC_CARDLINT overrides this.",
+      "default": true
+    },
+    "cc_clarify_gate": {
+      "type": "string",
+      "title": "Clarify gate (CC_CLARIFY_GATE)",
+      "description": "Refuse the first code write after a work-shaped prompt, once per session: block or off. The environment variable CC_CLARIFY_GATE overrides this.",
+      "default": "off"
+    },
+    "cc_dispatch_lint": {
+      "type": "boolean",
+      "title": "Design dispatch check (CC_DISPATCH_LINT)",
+      "description": "Check a design, visual or copy subagent prompt for the user's words, the audience, a reference, a checkable done-when and over-constraint; the first failing one in a session is sent back once, the next gets a note: on or off. The environment variable CC_DISPATCH_LINT overrides this.",
+      "default": true
+    },
+    "cc_drift": {
+      "type": "boolean",
+      "title": "Ad-hoc drift nudge (CC_DRIFT)",
+      "description": "Nudge when a turn touches files well beyond the request, outside a task-runner run: on or off. The environment variable CC_DRIFT overrides this.",
+      "default": true
+    },
+    "cc_intake": {
+      "type": "boolean",
+      "title": "Intake questions (CC_INTAKE)",
+      "description": "On a prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard only when redesigned or rebuilt, the home or marketing page, a whole one, or in a fresh folder or from scratch), name the taste-and-intent questions to ask first, and send back once a first question batch that asks only technical picks: on or off. The environment variable CC_INTAKE overrides this.",
+      "default": true
+    },
+    "cc_merge_checks": {
+      "type": "boolean",
+      "title": "PR merge CI check (CC_MERGE_CHECKS)",
+      "description": "Ask before gh pr merge while the pull request's checks are pending or failing: on or off. The environment variable CC_MERGE_CHECKS overrides this.",
+      "default": true
+    },
+    "cc_preview_guard": {
+      "type": "boolean",
+      "title": "Preview guard (CC_PREVIEW_GUARD)",
+      "description": "Ask before a page from the mockups folder is published as a remote artifact instead of served locally: on or off. The environment variable CC_PREVIEW_GUARD overrides this.",
+      "default": true
+    },
+    "cc_probe_guard": {
+      "type": "boolean",
+      "title": "Debug-probe commit check (CC_PROBE_GUARD)",
+      "description": "Note a git commit whose staged lines add a [DEBUG- probe tag: on or off. The environment variable CC_PROBE_GUARD overrides this.",
+      "default": true
+    },
+    "cc_protect_tests": {
+      "type": "boolean",
+      "title": "Fake-green guard (CC_PROTECT_TESTS)",
+      "description": "Refuse an edit that adds a skip or only marker to a test, or empties a test file: on or off. The environment variable CC_PROTECT_TESTS overrides this.",
+      "default": true
+    },
+    "cc_remind": {
+      "type": "boolean",
+      "title": "Reminder hooks (CC_REMIND)",
+      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "default": true
+    },
+    "cc_skill_log": {
+      "type": "boolean",
+      "title": "Skill-use log (CC_SKILL_LOG)",
+      "description": "Log each skill invocation to a machine-local ledger under ~/.claude/hindsight: on or off. The environment variable CC_SKILL_LOG overrides this.",
+      "default": true
+    },
+    "cc_spawn_cap": {
+      "type": "string",
+      "title": "Subagent spawn cap (CC_SPAWN_CAP)",
+      "description": "Notify once a session's subagent dispatches pass this count, then at every doubling: a number or off. Inside a registered run the first notice comes at this count or 3 per card in the run's index, whichever is higher. The environment variable CC_SPAWN_CAP overrides this.",
+      "default": "20"
+    },
+    "cc_task_board": {
+      "type": "boolean",
+      "title": "Task board pane (CC_TASK_BOARD)",
+      "description": "The /task-board pane with milestones, cards and what waits on you, opened by itself when a run starts: on or off. The environment variable CC_TASK_BOARD overrides this.",
+      "default": true
+    },
+    "cc_taskmaster_lint": {
+      "type": "boolean",
+      "title": "Lints on write (CC_TASKMASTER_LINT)",
+      "description": "Lint each card, index and spec written with Write or Edit, returning a FAIL as feedback: on or off. The environment variable CC_TASKMASTER_LINT overrides this.",
+      "default": true
+    },
+    "cc_test_shape": {
+      "type": "boolean",
+      "title": "Test-shape check (CC_TEST_SHAPE)",
+      "description": "Name the blocks in a written test file that do not earn their place: on or off. The environment variable CC_TEST_SHAPE overrides this.",
+      "default": true
+    },
+    "orchestration_boost": {
+      "type": "boolean",
+      "title": "ultra-assess boost (ORCHESTRATION_BOOST)",
+      "description": "The ultra-assess prompt boost that raises model and effort: on or off. The environment variable ORCHESTRATION_BOOST overrides this.",
+      "default": true
+    },
+    "taskmaster_boost": {
+      "type": "boolean",
+      "title": "ultra-task and ultra-goal boost (TASKMASTER_BOOST)",
+      "description": "The ultra-task and ultra-goal prompt boosts that raise model and effort: on or off. The environment variable TASKMASTER_BOOST overrides this.",
+      "default": true
+    }
+  }
+}

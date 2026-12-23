@@ -1,0 +1,23 @@
+# milestone kinds → the skills a milestone of that kind must have pinned in at least one gated
+# dispatch before `program.sh accept` closes it. Read by program.sh (`milestone add --kind`,
+# `dispatch check --milestone`, `accept`). Groups are space-separated; alternatives inside a
+# group use `|`; a group is satisfied when ANY alternative is pinned by an existing path.
+# Tokens: `<plugin>:<skill>` = a marketplace plugin skill; `project:<skill>` = <root>/.claude/skills/<skill>;
+# `stack` = any project skill or any laravel/web-dev plugin skill. A group whose every alternative
+# is NOT installed is a WARN (fallback), never a refusal — the capability map says what to do then.
+# `profile` (optional 4th field, default `ui`) is the EVIDENCE set `accept` demands: `ui` = the
+# nine-kind browser walk; `headless` = `tests` + `run-log` for a kind with no screen to walk.
+# kind	required	note	profile
+feature	stack ccm-work:testing-best-practices	default: any user-facing increment that fits no row below
+marketing-page	ccm-design:creative-direction|ccm-design:section-decisions ccm-design:motion-best-practices|ccm-design:motion-tiers ccm-design:a11y-audit ccm-design:tailwind-best-practices|ccm-design:shadcn-best-practices|ccm-design:component-libraries	a page whose job is to sell; direction before build
+crud	stack ccm-work:testing-best-practices ccm-design:a11y-audit ccm-design:shadcn-best-practices|ccm-design:component-libraries|ccm-design:tailwind-best-practices	list/create/edit/delete of one resource
+board	stack ccm-work:testing-best-practices ccm-design:a11y-audit ccm-design:information-design ccm-design:shadcn-best-practices|ccm-design:component-libraries|ccm-design:tailwind-best-practices	drag, reorder, kanban, calendar — pointer AND keyboard paths
+auth	stack ccm-work:testing-best-practices ccm-code:security-review|ccm-code:api-auth	login, roles, permissions, tokens
+form	stack ccm-work:testing-best-practices ccm-design:a11y-audit ccm-code:security-review|ccm-code:api-auth	a form that collects user data (contact, application, sign-up): validation, error copy, where the data goes — never `feature` (sim 4 m3 got no security or a11y group that way)
+api	stack ccm-work:testing-best-practices ccm-code:api-design ccm-code:api-auth|ccm-code:security-review	an HTTP or GraphQL surface other code calls
+data-model	stack ccm-code:sql-best-practices|ccm-code:sql-best-practices ccm-work:testing-best-practices	schema, migrations, indexes, backfills
+infra	ccm-code:devops-practices|ccm-code:docker-best-practices|ccm-code:compose-init	CI, containers, deploy, environments
+game	stack ccm-work:testing-best-practices ccm-design:a11y-audit ccm-design:motion-best-practices|ccm-design:motion-tiers	a game or any motion-heavy interactive screen — keyboard path and reduced motion are the product
+integration	ccm-work:testing-best-practices	merge the done branches into one tree and walk the product across them; close refuses divergent done branches without one
+audit	stack	a read-only review, research or inventory pass: nothing ships and the deliverable is findings — no testing group, there is no new code to test; the suite proves the tree it read is still green	headless
+library	stack ccm-work:testing-best-practices	a non-UI code change with no screen: a script, CLI, package or build step — proven by a captured run, never by a browser walk	headless

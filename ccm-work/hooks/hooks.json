@@ -1,0 +1,339 @@
+{
+  "modules": [
+    "./mods.ts"
+  ],
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/remind.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/ultra.sh\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/intake.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/ultra-assess.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/approaches\" \"${CLAUDE_PLUGIN_ROOT}/parts/approaches/hooks/remind.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/approaches\" \"${CLAUDE_PLUGIN_ROOT}/parts/approaches/hooks/consult-remind.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/debugging\" \"${CLAUDE_PLUGIN_ROOT}/parts/debugging/hooks/remind.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/debugging\" \"${CLAUDE_PLUGIN_ROOT}/parts/debugging/hooks/fix-chain.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Artifact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/preview-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/clarify-gate.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/shape-guard.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/intake.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/rv-consent.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/spawn-cap.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/dispatch-check.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/overseer\" \"${CLAUDE_PLUGIN_ROOT}/parts/overseer/hooks/model-gate.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|.*execute_terminal_command|.*run_command|.*shell_command|.*run_in_terminal",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/git-workflow\" \"${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/hooks/no-ai-trailer.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/git-workflow\" \"${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/hooks/merge-checks.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/git-workflow\" \"${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/hooks/no-ai-trailer.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/debugging\" \"${CLAUDE_PLUGIN_ROOT}/parts/debugging/hooks/probe-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|.*apply_patch|.*create_new_file|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/testing\" \"${CLAUDE_PLUGIN_ROOT}/parts/testing/hooks/protect-tests.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/card-lint-observe.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/lint-on-write.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/scope.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task|Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/rv-observe.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/drift.sh\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/brief-check.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Read|.*read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/overseer\" \"${CLAUDE_PLUGIN_ROOT}/parts/overseer/hooks/track-read.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/testing\" \"${CLAUDE_PLUGIN_ROOT}/parts/testing/hooks/test-shape.sh\"",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/hindsight\" \"${CLAUDE_PLUGIN_ROOT}/parts/hindsight/hooks/skill-use.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/announce.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/overseer\" \"${CLAUDE_PLUGIN_ROOT}/parts/overseer/hooks/announce.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/approaches\" \"${CLAUDE_PLUGIN_ROOT}/parts/approaches/hooks/compact-recovery.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/brain\" \"${CLAUDE_PLUGIN_ROOT}/parts/brain/hooks/inject.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/task-runner\" \"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/hooks/scope.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/hindsight\" \"${CLAUDE_PLUGIN_ROOT}/parts/hindsight/hooks/collect.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^ccm-work:(researcher|verifier)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/ultra-deep-research\" \"${CLAUDE_PLUGIN_ROOT}/parts/ultra-deep-research/hooks/verify-return.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

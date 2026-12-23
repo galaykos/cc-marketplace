@@ -1,0 +1,71 @@
+{
+  "name": "ccm-code",
+  "version": "0.1.2156",
+  "description": "Code review and stack rules: reviews any diff, and carries the security, resilience, API, database, DevOps, Laravel, React, Next.js and React Native rules a review or an edit needs, plus installed-version and dependency checks.",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "keywords": [
+    "review",
+    "quality",
+    "backend",
+    "frontend"
+  ],
+  "userConfig": {
+    "cc_comment_guard": {
+      "type": "boolean",
+      "title": "Comment guard deny lane (CC_COMMENT_GUARD)",
+      "description": "Refuse a write whose comments restate the code or pass the density ceiling: on or off. The environment variable CC_COMMENT_GUARD overrides this.",
+      "default": true
+    },
+    "cc_conventions": {
+      "type": "boolean",
+      "title": "Conventions pointer (CC_CONVENTIONS)",
+      "description": "Name the convention configs and the CI command enforcing them at the first code write: on or off. The environment variable CC_CONVENTIONS overrides this.",
+      "default": true
+    },
+    "cc_db_guard": {
+      "type": "boolean",
+      "title": "Destructive-SQL guard (CC_DB_GUARD)",
+      "description": "Note a write that drops, truncates or mass-deletes data or takes a risky lock: on or off. The environment variable CC_DB_GUARD overrides this.",
+      "default": true
+    },
+    "cc_elision_guard": {
+      "type": "boolean",
+      "title": "Elision guard deny lane (CC_ELISION_GUARD)",
+      "description": "Refuse, not just warn about, a write replacing code with // … existing code … or similar: on or off. The environment variable CC_ELISION_GUARD overrides this.",
+      "default": true
+    },
+    "cc_remind": {
+      "type": "boolean",
+      "title": "Reminder hooks (CC_REMIND)",
+      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "default": true
+    },
+    "cc_review_nudge": {
+      "type": "boolean",
+      "title": "Review-debt nudge (CC_REVIEW_NUDGE)",
+      "description": "Suggest an independent review once enough unreviewed or sensitive code has changed: on or off. The environment variable CC_REVIEW_NUDGE overrides this.",
+      "default": true
+    },
+    "cc_security_scan": {
+      "type": "boolean",
+      "title": "Security write scan (CC_SECURITY_SCAN)",
+      "description": "Warn when a write introduces a known-dangerous sink such as eval or shell-string exec: on or off. The environment variable CC_SECURITY_SCAN overrides this.",
+      "default": true
+    },
+    "cc_version_pins": {
+      "type": "boolean",
+      "title": "Installed-version pins (CC_VERSION_PINS)",
+      "description": "Prepend the installed npm or composer version to a skill whose Last verified stamp names that package: on or off. The environment variable CC_VERSION_PINS overrides this.",
+      "default": true
+    },
+    "cc_workflow_guard": {
+      "type": "boolean",
+      "title": "Workflow guard (CC_WORKFLOW_GUARD)",
+      "description": "Refuse a GitHub workflow write that hands secrets or a write token to untrusted code: on or off. The environment variable CC_WORKFLOW_GUARD overrides this.",
+      "default": true
+    }
+  }
+}
