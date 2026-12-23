@@ -1,6 +1,6 @@
 {
   "name": "ccm-guard",
-  "version": "0.1.2156",
+  "version": "0.1.2158",
   "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and keeps plugins updated.",
   "author": {
     "name": "Ivan-WG",
