@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # verify-teeth-lint.sh — author-time DENYLIST lint for taskmaster Verify lines: blocks known-weak SYNTACTIC forms; a pass means "not obviously toothless", never "proven to have teeth".
-# Misses: a runner in the word list of a loop that opens with grep, an empty suite, a vacuous assertion, whether a named test exercises the behavior (runtime gates); a build command such as `mvn package` is blocked under the bare-suite-pass name; the runner list is closed, so an unlisted runner passes, and so is the suite-word list, so an unlisted suite after make test-/nox -s reads as a named test; a runner or pipe inside a quoted string (bash -c "…"); the match-anything, pass-through and setup-word lists are closed; False FAIL: a runner piped into a pass-through filter whose status a pipefail set outside the line keeps, and a later segment the setup-word list misreads as no check; ui-static-only's static-command list is a closed heuristic, and legacy **Verify:** cards carry no <file> to check.
+# Misses: a runner in the word list of a loop that opens with a grep for that word, an empty suite, a vacuous assertion, whether a named test exercises the behavior (runtime gates); a build command such as `mvn package` is blocked under the bare-suite-pass name; the runner list is closed, so an unlisted runner passes, and so is the suite-word list, so an unlisted suite after make test-/nox -s reads as a named test; a runner or pipe inside a quoted string (bash -c "…"); the match-anything, pass-through and setup-word lists are closed; False FAIL: a runner piped into a pass-through filter whose status a pipefail set outside the line keeps, and a later segment the setup-word list misreads as no check; ui-static-only's static-command list is a closed heuristic, and legacy **Verify:** cards carry no <file> to check.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/verify-teeth-lint.sh (marketplace repository)
 
 # Blocked weak forms (each -> exit 2, `verify-teeth: <reason>` on stderr, the
@@ -113,8 +113,8 @@ line=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 line=$(printf '%s' "$line" | sed -e 's/^`//' -e 's/`$//')
 line=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 
-# The words a `for w in "a" "b"; do grep … "$w"` loop looks for are data: "npm test" there runs nothing.
-line=$(printf '%s' "$line" | sed -E "s/(for[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]+in)(([[:space:]]+(\"[^\"]*\"|'[^']*'))+)([[:space:]]*;[[:space:]]*do[[:space:]]+(![[:space:]]+)?grep[[:space:]])/\\1 words\\5/g")
+# The words a `for w in "a" "b"; do grep "$w" file` loop looks for are data: "npm test" there runs nothing. card-read.sh cuts the same words.
+line=$(printf '%s' "$line" | sed -E "s/(for[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)[[:space:]]+in)(([[:space:]]+(\"[^\"]*\"|'[^']*'))+)([[:space:]]*;[[:space:]]*do[[:space:]]+(![[:space:]]+)?grep([[:space:]]+-[A-Za-z0-9-]+)*[[:space:]]+\"?\\$\{?\\2\}?\"?[[:space:]])/\\1 words\\6/g")
 
 # An empty element is a finished card that can never be checked, not a half-written one (no element yet: usage, above).
 [ -n "$line" ] || [ "$element" = 0 ] || weak "empty-verify: the <verify> element holds no command, so nothing can ever check the card — write the command whose exit proves the criterion"

@@ -66,7 +66,7 @@ if [ -n "$transcript" ] && [ -r "$transcript" ] && command -v jq >/dev/null 2>&1
            | .content | objects | .file | objects | .content | strings | .[0:65536])
         elif .type == "user" and ((.toolUseResult | type) == "object") and ((.toolUseResult.answers | type) == "object") then
           (.toolUseResult as $r | $r.answers | to_entries[] | .key as $q | (.value | tostring) as $a
-           | $a, ($r.questions[]? | select(.question == $q) | .options[]? | select(.label as $l | $a | contains($l)) | .description // empty))
+           | $a, ($r.questions[]? | select(.question == $q) | .options[]? | select(.label as $l | $a == $l or ($a | split(", ") | index($l))) | .description // empty))
         elif .type == "user" and ((.isMeta // false) | not) then
           (.message.content
            | if type == "string" then human

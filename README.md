@@ -561,7 +561,10 @@ truncated tables, `terraform destroy`. For commands that must never run in any m
       "Bash(*artisan db:wipe*)",
       "Bash(*docker compose *down* -v*)",
       "Bash(*docker compose *down* --volumes*)",
+      "Bash(*docker-compose *down* -v*)",
+      "Bash(*docker-compose *down* --volumes*)",
       "Bash(*terraform destroy*)",
+      "Bash(*terraform * destroy*)",
       "Bash(*gh repo delete*)"
     ]
   }
@@ -572,8 +575,8 @@ truncated tables, `terraform destroy`. For commands that must never run in any m
   yourself with `!` in front.
 - The rule reads the command's text. The leading `*` also catches `docker exec app php artisan migrate:fresh`
   and `bash -c '…'`; it misses a command inside a script or Makefile, and it blocks a search for the same text.
-- Checked 2026-12-22 on Claude Code 2.1.356: eight spellings were denied, and `artisan migrate`,
-  `docker compose down` and `terraform plan` ran. Add lines for your own stack, such as `Bash(*prisma migrate reset*)`.
+- Checked on Claude Code 2.1.356 and 2.1.357 (2026-12-22 and 23): the risky spellings were denied, `terraform -chdir=infra destroy`
+  and `docker-compose -f a.yml down --volumes` among them, while `artisan migrate`, `docker-compose down` and `terraform plan` ran. Add lines for your own stack, such as `Bash(*prisma migrate reset*)`.
 
 ---
 

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "03a5aa973eda33f40d64ace870f1976452e5c69c4f5e3d528b97c75a6fe98f7f",
-    "reason": "the ccm build script, a Claude hook harness, changelog and rationale."
+    "digest": "ec1a3095f19256e53fe4cdbdad8040a1cc5145671d1801c98d18a7ede9a8d4be",
+    "reason": "the ccm build script and its test, README deny rules and rationale."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -41,7 +41,7 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "e9abc24a6a0f38e9115cfac6b44b635164ae701380cad49c5b947021491b008b",
+    "digest": "590acae39119e462ec6e4e310ae112fb55a7b92733caa181231ec4fa085bfb3f",
     "reason": "the comment hooks and their path helper, which the port does not ship."
   },
   "craft-layer": {
@@ -101,7 +101,7 @@
   },
   "secret-scanning": {
     "decision": "claude-only",
-    "digest": "0515f729a9196ea59ebb9a0dcce0da6a76328bb385849b94a1ca26dd15f67738",
+    "digest": "3e258e349fca5c14005b9f071d87ff2e39075fa2f32979be8cc13525ea9079d5",
     "reason": "output-scan.sh, which the port does not ship."
   },
   "security": {
@@ -126,12 +126,12 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "ec30c9e331ee3a6b0195d6725ea5ec7dc11597778fe6093a0461455ec044d58c",
+    "digest": "e8832e14b5528cb98e88b5ac5ba957c1faf98c9d2522616074497478a3757a2d",
     "reason": "dispatch-lint.sh reads a Claude transcript; three wording edits in panels the port does not ship."
   },
   "taskmaster": {
     "decision": "shared",
-    "digest": "614e4a446343bdfdd191afc14583db175ae2998bc9be5d05265aac5a738a494a",
+    "digest": "d2246e81ef2020ce30ef4122014510e1cf46fc2780530b8b9a7e570b24a90f64",
     "reason": "verify-teeth-lint.sh and card-read.sh are copied as is."
   },
   "testing": {

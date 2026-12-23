@@ -96,7 +96,7 @@ SAID='Draft the hero and the page copy. The user said: "Build the landing page d
 att() { jq -cn --arg f "$1" --arg c "$2" '{type:"attachment",attachment:{type:"file",filename:$f,content:{type:"text",file:{filePath:$f,content:$c}}}}'; }
 { jq -cn '{type:"user",message:{role:"user",content:"@PROMPT.md"}}'; att "$P/PROMPT.md" 'Build the landing page described here for them. See TASK.md.'; } > "$T/att.jsonl"
 { jq -cn '{type:"user",message:{role:"user",content:"@hero.tsx"}}'; att "$P/hero.tsx" '// rendered in Blender'; } > "$T/src.jsonl"
-jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"x",content:""}]},toolUseResult:{questions:[{question:"Q",options:[{label:"Launch news (Recommended)",description:"\"We keep your address to tell you when it ships.\""},{label:"Nothing",description:"\"No promise of news at all here.\""}]}],answers:{Q:"Launch news (Recommended)"}}}' > "$T/pick.jsonl"
+jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"x",content:""}]},toolUseResult:{questions:[{question:"Q",options:[{label:"Launch news (Recommended)",description:"\"We keep your address to tell you when it ships.\""},{label:"Launch",description:"\"No promise of news at all here.\""}]}],answers:{Q:"Launch news (Recommended)"}}}' > "$T/pick.jsonl"
 lint_t() { # <name> <transcript> <extra prompt text> <grep> <yes|no>
   local out; out=$(printf '%s %s\n' "$SAID" "$3" | CLAUDE_PROJECT_DIR="$P" bash "$LINT" --intent --transcript "$T/$2.jsonl" 2>&1)
   if { grep -qF -- "$4" <<<"$out" && [ "$5" = yes ]; } || { ! grep -qF -- "$4" <<<"$out" && [ "$5" = no ]; }; then pass=$((pass+1))

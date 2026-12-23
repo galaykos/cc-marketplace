@@ -571,8 +571,9 @@ def main():
     ap.add_argument("--tests", action="store_true", help="carry the old plugins' harnesses along, rewritten the same way")
     args = ap.parse_args()
     out = args.out.resolve()
-    if out.exists() and any(out.iterdir()) and not (out / ".claude-plugin/marketplace.json").exists():
-        fail(f"{out} holds something else; pass an empty --out")
+    market = out / ".claude-plugin/marketplace.json"
+    if out.exists() and any(out.iterdir()) and ((out / ".git").exists() or not market.exists() or json.loads(market.read_text()).get("name") != MARKET):
+        fail(f"{out} is not an earlier build; pass an empty --out")
     missing = sorted(p.name for p in SRC.iterdir() if (p / ".claude-plugin/plugin.json").exists() and p.name not in NEW_OF and p.name != "all-plugins")
     if missing:
         fail("no group for: " + ", ".join(missing))

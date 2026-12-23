@@ -42,6 +42,7 @@ run_case "require-only: node -e require"  2 "require-only"    --line 'node -e "r
 run_case "strong: jest -t + asserts"      0 ""                --line 'jest -t "rejects bad host" asserts throw'
 
 run_case "words a grep loop looks for run nothing" 0 "" --line 'for w in "npm run dev" "npm test" "npm run test:e2e"; do grep -qF "$w" README.md || { echo "FAIL missing: $w"; exit 1; }; done; echo "PASS README"'
+run_case "a grep loop with -e and braces around the word" 0 "" --line 'for w in "npm test"; do ! grep -qF -e "${w}" README.md || exit 1; done'
 run_case "a loop that runs its words is a bare suite" 2 "bare-suite-pass" --line 'for w in "npm test"; do sh -c "$w"; done'
 run_case "a grep loop beside a bare suite"        2 "bare-suite-pass" --line 'for w in "a b"; do grep -q "$w" README.md || exit 1; done; npm test'
 

@@ -490,7 +490,7 @@ The deny now leaves out prose lines the file already holds, or a repository file
 
 ## plugins/code-review/hooks/paths.sh
 
-- 2026-12-23, `cd_from_plugin`: a landing-page run copied craft-layer's `render-kit/{kit.py,render.sh,find-blender.sh}` into the project and the comment warning fired on code the session never wrote. The copy must be byte-identical and its source must sit under a folder with `.claude-plugin/plugin.json`: exempting every `cp` would let a file written in `/tmp` and copied in go unread.
+- 2026-12-23, `cd_from_plugin`: a landing-page run copied craft-layer's `render-kit/{kit.py,render.sh,find-blender.sh}` into the project and the comment warning fired on code the session never wrote. The copy must be byte-identical and its source must sit under a folder with `.claude-plugin/plugin.json`: exempting every `cp` would let a file written in `/tmp` and copied in go unread. A source inside the project never counts: in a plugin's own repository a written file matched itself there, and escaped both comment checks (review of the same day, before release).
 
 ### Header
 

@@ -247,19 +247,21 @@ cd_resolve() {
 
 cd_bash_target() { cd_resolve "$@" && printf '%s\n' "$cd_path"; }
 
-# cd_from_plugin <file> <command>: status 0 when <file> is an unchanged copy of a file in an installed plugin whose absolute path <command> names, so its comments were not written here.
+# cd_from_plugin <file> <command> <root>: status 0 when <file> is an unchanged copy of a file in a plugin outside <root> whose absolute path <command> names, so its comments were not written here.
 # Misses: a plugin path held in a variable, a copy renamed or taken from a folder below the one named.
 cd_from_plugin() {
   local w d
   while IFS= read -r w; do
+    case "$w/" in "${3%/}"/*) continue ;; esac
     d="${w%/*}"
+    [ "$d/${1##*/}" -ef "$1" ] && continue
     cmp -s "$d/${1##*/}" "$1" || { d="$w"; cmp -s "$d/${1##*/}" "$1"; } || continue
     while [ -n "$d" ]; do [ -f "$d/.claude-plugin/plugin.json" ] && return 0; d="${d%/*}"; done
   done < <(printf '%s\n' "${2:0:32768}" | grep -oE '/[^][:space:]"'"'"';&|()<>{[*?]+' | head -n 20)
   return 1
 }
 
-# cd_effect_files <effects> <targets> <cwd> <hascd> <command>: each governed file cc_bash_write_effects (pasted per hook, it runs before this is sourced) listed that no target resolves to and no plugin supplied.
+# cd_effect_files <effects> <targets> <cwd> <hascd> <command> <root>: each governed file cc_bash_write_effects (pasted per hook, it runs before this is sourced) listed that no target resolves to and no plugin supplied.
 cd_effect_files() {
   local f t seen="
 "
@@ -273,7 +275,7 @@ EOF_T
     [ -n "$f" ] && cd_governed "$f" || continue
     case "$seen" in *"
 $f
-"*) ;; *) cd_from_plugin "$f" "$5" || printf '%s\n' "$f" ;; esac
+"*) ;; *) cd_from_plugin "$f" "$5" "$6" || printf '%s\n' "$f" ;; esac
   done <<EOF_F
 $1
 EOF_F

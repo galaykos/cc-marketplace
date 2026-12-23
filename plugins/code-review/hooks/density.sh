@@ -762,7 +762,7 @@ EOF_T
         exit 0
       fi
     done <<EOF_E
-$(cd_effect_files "$effects" "$tgts" "$cwd" "$hascd" "$cmd")
+$(cd_effect_files "$effects" "$tgts" "$cwd" "$hascd" "$cmd" "$root")
 EOF_E
   fi
 } 2>/dev/null

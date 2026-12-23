@@ -2388,7 +2388,7 @@ so a frame differing only by &mdash; vs &ndash; still shows up as a diff.
 
 ## plugins/taskmaster/scripts/verify-teeth-lint.sh
 
-- 2026-12-23: `for w in "npm run dev" "npm test" …; do grep -qF "$w" README.md || …; done` was refused as bare-suite-pass. The words are cut only when every one is quoted and the loop body opens with `grep`; `sh -c "$w"` keeps them. `card_verify_paths` in `card-read.sh` cuts the same words for `card-paths-lint.sh`.
+- 2026-12-23: `for w in "npm run dev" "npm test" …; do grep -qF "$w" README.md || …; done` was refused as bare-suite-pass. The words are cut only when every one is quoted and the loop body opens with a `grep` whose pattern is the loop variable; `sh -c "$w"` keeps them, and so does `grep -q x "$f"`, where they are files. `card_verify_paths` in `card-read.sh` cuts the same words for `card-paths-lint.sh`.
 
 ### Header
 

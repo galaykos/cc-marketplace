@@ -1673,6 +1673,9 @@ export const c = 3;
   [ -z "$o" ] && [ -f "$d/src/kit.js" ] && pass "effects: a plugin template copied in is silent" || fail "effects: a plugin template copied in is silent" "got: $o"
   d=$(effrepo kit2); o=$(cprun "$d" ek2 "cp $WORK/kit-loose/kit.js src/")
   case "$o" in *"$SUFFIX kit.js.") pass "effects: the same file copied from outside a plugin draws the warning" ;; *) fail "effects: the same file copied from outside a plugin draws the warning" "got: $o" ;; esac
+  d=$(effrepo kit4); mkdir -p "$d/.claude-plugin"; printf '{}\n' > "$d/.claude-plugin/plugin.json"; o=$(pyrun "$d" ek4 "open('$d/src/new.js', 'w').write('''$JS_NOISE
+''')")
+  case "$o" in *"$SUFFIX new.js.") pass "effects: in a plugin's own repository a written file is not its own source" ;; *) fail "effects: in a plugin's own repository a written file is not its own source" "got: $o" ;; esac
   d=$(effrepo kit3); o=$(cprun "$d" ek3 "cp $kit/template/kit.js src/ && echo 'export const c = 3;' | python3 -c 'import sys; open(\"src/kit.js\", \"a\").write(sys.stdin.read())'")
   case "$o" in *"$SUFFIX kit.js.") pass "effects: a plugin template changed after the copy draws the warning" ;; *) fail "effects: a plugin template changed after the copy draws the warning" "got: $o" ;; esac
 

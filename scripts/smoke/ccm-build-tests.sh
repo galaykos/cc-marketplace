@@ -13,6 +13,13 @@ ok() { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); printf 'FAIL %s: %s\n' "$1" "$(printf '%s' "$2" | head -c 500)"; }
 
 out=$(python3 scripts/build-ccm.py --out "$T/ccm" 2>&1) || { echo "FAIL build: $out"; exit 1; }
+# --out replaces an earlier build and nothing else: another marketplace, or a checkout of the published one, is refused untouched.
+for name in other-market ccm; do
+  keep="$T/keep-$name"; mkdir -p "$keep/.claude-plugin"; printf '{"name":"%s"}\n' "$name" > "$keep/.claude-plugin/marketplace.json"; : > "$keep/mine"
+  [ "$name" = ccm ] && git init -q "$keep"
+  python3 scripts/build-ccm.py --out "$keep" >/dev/null 2>&1 && bad "refuses --out at $name" "it built there"; [ -e "$keep/mine" ] && ok || bad "keeps the files at $name" "deleted"
+done
+python3 scripts/build-ccm.py --out "$T/ccm" >/dev/null 2>&1 && ok || bad "an earlier build is replaced" "refused"
 for p in "$T/ccm" "$T"/ccm/ccm-*; do
   out=$(claude plugin validate --strict "$p" 2>&1 </dev/null) && ok || bad "validate ${p##*/}" "$(printf '%s' "$out" | grep -A3 'Found .* error')"
 done

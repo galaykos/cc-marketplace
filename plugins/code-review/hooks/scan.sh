@@ -1207,7 +1207,7 @@ EOF_C
         exit 0
       fi
     done <<EOF_E
-$(cd_effect_files "$effects" "$tgts" "$cwd" "$hascd" "$cmd")
+$(cd_effect_files "$effects" "$tgts" "$cwd" "$hascd" "$cmd" "$root")
 EOF_E
     [ -n "$ew" ] && { msg="CC_REMIND=off silences this."; emit ""; }
   else
