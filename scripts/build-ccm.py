@@ -212,6 +212,7 @@ def rewrite(old, rel, new_rel, text):
         slash, plugin, name = m.groups()
         return m.group(0) if (plugin, name) not in NAMES else slash + new_token(plugin, name, prose, bool(slash))
     text = TOKEN.sub(token, text)
+    text = re.sub(rf"(?<![\w.@/-])({ALT}):(?=<)", lambda m: NEW_OF[m.group(1)] + ":", text)
     text = re.sub(rf"(?<![\w-])({ALT})@{OLD_MARKET}", lambda m: f"{NEW_OF[m.group(1)]}@{MARKET}", text)
     text = text.replace("@" + OLD_MARKET, "@" + MARKET)
     if "__tests__" in rel:
@@ -253,6 +254,7 @@ PATCHES = {
          "A script makes this mechanical. Run\n`bash \"" + ROOT_VAR + "/parts/testing/scripts/red-proof.sh\"")],
     ("ui-ux", "skills/shadcn-theming/SKILL.md"): [
         ("in a source checkout, else the\n   `installPath` of its row in `claude plugin list --json`)", "in a source checkout, else `parts/taskmaster`\n   under the `installPath` of ccm-work's row in `claude plugin list --json`)")],
+    ("ui-ux", "commands/build.md"): [("reui/aceternity/astryx/mui/primereact, or `component-libraries` for any other,", "reui, or `component-libraries` for any other library,")],
     ("ui-ux", "commands/audit.md"): [
         ("4. **Finish lint, when craft-layer ships it.** Find craft-layer's root:\n   `" + ROOT_VAR + "/parts/craft-layer` in a source checkout; else the `installPath`\n"
          "   of the enabled `craft-layer@…` row in `claude plugin list --json` (this project's\n   `projectPath`, else user scope); else this marketplace's own copy,\n"
@@ -267,6 +269,7 @@ PATCHES = {
     ("overseer", "skills/overseer/references/capability-map.md"): [
         (", skill `plugin-scout`", ""), ("Preferred (cc-plugins-marketplace)", "Preferred (ccm)"),
         (" (or `/ccm-code:vercel-skills-scout\n  --full` when ccm-code is installed)", "")],
+    ("code-review", "commands/review.md"): [("`/resilience:*`", "`/ccm-code:resilience-review`")],
     ("code-review", "hooks/review-debt.sh"): [("*reviewer|security:*|code-review:*)", "*reviewer|ccm-code:security-engineer|ccm-code:analyzer-expert)")],
     ("task-runner", "skills/task-execution/references/reviewer-routing.md"): [("`code-review.code-reviewer`", "`ccm-code.code-reviewer`")],
     ("candor", "hooks/activate.sh"): [('skill="$root/skills/', 'skill="$root/../../skills/')],
@@ -491,6 +494,8 @@ def lint(out):
             if not f.is_file() or f.suffix not in TEXT or "/vendor/" in rel or "__tests__" in rel:
                 continue
             text = f.read_text()
+            for m in re.finditer(rf"(?<![\w.@-])/?({ALT}):[<*]", text) if f.suffix == ".md" else ():
+                bad.append(f"{new}/{rel}: old name {m.group(0)}")
             for m in TOKEN.finditer(text):
                 if (m.group(2), m.group(3)) in NAMES:
                     bad.append(f"{new}/{rel}: old name {m.group(0)}")
