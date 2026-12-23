@@ -4,6 +4,8 @@ Each section holds what made a check exist, its measurements and history, so the
 
 ## plugins/debugging/hooks/fix-chain.sh
 
+- 2026-12-23: "2 fix commits touch README.md" fired in a landing-page run on two unrelated text fixes. Documents no longer count, and the number is the commits on the named file; before, it was every fix commit of the session.
+
 Added 2026-11-07 (Process track, gitignored `taskmaster-docs/integration-roadmap-2026-11-07.md` item PR1). In session
 4552acb6 of `rationale/session-retro-2026-11-05.md` (issue 17) fixes #68–#72 each exposed the next failure: about 5 h
 and 6 PRs before anything stopped the chain. `hooks/remind.sh` fires on stuck-loop phrases in the prompt and did not

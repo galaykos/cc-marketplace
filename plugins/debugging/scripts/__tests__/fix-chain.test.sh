@@ -30,7 +30,9 @@ out=$(prompt /t/a.jsonl); silent "fix commits from before the session do not cou
 sleep 1
 commit app.php "Fix credits not deducted"
 out=$(prompt /t/a.jsonl); silent "one fix commit in the session is silent" "$out"
-commit README.md "Update docs"
+commit README.md "fix: typo in the docs"
+commit README.md "Fix the setup steps"
+out=$(prompt /t/a.jsonl); silent "fix commits that share only a document are silent" "$out"
 commit app.php "fixes #69: purchase total"
 out=$(prompt /t/a.jsonl)
 printf '%s' "$out" | grep -q '2 fix commits this session touch app.php' && ok "two fix commits on one file speak" || bad "two fix commits (got: $out)"

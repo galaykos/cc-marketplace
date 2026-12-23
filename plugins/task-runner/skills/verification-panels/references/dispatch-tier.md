@@ -15,7 +15,7 @@ CLI may refuse the key); the agent's frontmatter `effort:` is the only lever. Th
 acts only on an explicit ask, and this tier string is that ask: pass it wherever the tier
 applies (agent-graded).
 
-Consumers — `taskmaster:ultra`, `task-runner:ultra-assess`, `craft-layer:ultra-craft`
+Consumers — `taskmaster:ultra`, task-runner's ultra-assess boost, `craft-layer:ultra-craft`
 — cite this file. Each keeps only what is genuinely its own: taskmaster the goal-mode
 ledger and the `Ultra:`/`Goal:` index markers, task-runner the assessment recipe and
 its "never emits task cards" rule, craft-layer the six bindings and the live-research

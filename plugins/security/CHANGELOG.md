@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.12.6; earlier versions have no entries rather than invented ones.
 
+## 0.13.8 — 2026-12-23
+
+- **A fixed shell command draws no warning.** `execSync('npx next build')` has no input to inject; a built or interpolated command still warns. Standing: gate (`write-scan.test.sh`).
+
 ## 0.13.7 — 2026-12-22
 
 - **Agents follow the session's effort level.** `effort: xhigh` is gone from this plugin's agents: on Opus 5.6 a reviewer found the same planted bugs at `medium` and `xhigh`, in about half the time and at a lower cost. Set the level with `/effort`. Standing: recorded; measured on one reviewer role only.

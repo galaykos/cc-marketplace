@@ -136,7 +136,7 @@ budget on top of it; read the file before building one:
 | Real 2D physics: bodies that fall, collide or are thrown (matter.js, rapier) | `references/physics-motion.md` (+ `references/physics-patterns.md`) |
 | Smooth scroll, scrub, pin, parallax, ScrollTrigger / Lenis choreography, a scroll act | the `scroll-orchestration` skill, `../scroll-orchestration/SKILL.md` |
 | Postprocessing (bloom, DOF), a custom TSL / GLSL shader, scroll or pointer uniforms on a tier-3 scene | `references/webgl-effects.md` (+ `references/effect-pipeline.md`) |
-| Reveal, stagger, counter, marquee, magnetic, tilt, split text, view transition, spring or scroll progress, built without a library | `references/motion-kit.md` — the kit's primitive, installed by `/craft-layer:motion add`, before hand-rolled code |
+| Reveal, stagger, counter, marquee, magnetic, tilt, split text, view transition, spring or scroll progress, built without a library | `references/motion-kit.md` — the kit's primitive, installed per its § Install, before hand-rolled code (`/craft-layer:motion` is the user's to type) |
 
 Each routed file keeps its own mandatory sections (reduced motion, budget, accessibility);
 the craft reviewer grades a shipped surface against them. Standing: agent-graded.

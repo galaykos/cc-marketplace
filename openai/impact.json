@@ -1,8 +1,8 @@
 {
   "@shared": {
-    "decision": "adapted",
-    "digest": "65e99a7dee8bad0dc2ec12d54201fbe89ba5300c41525f33024fcfa608a1ad0f",
-    "reason": "command-guard removed from the port too; the ccm trial build, its CI step and docs are Claude-only."
+    "decision": "claude-only",
+    "digest": "03a5aa973eda33f40d64ace870f1976452e5c69c4f5e3d528b97c75a6fe98f7f",
+    "reason": "the ccm build script, a Claude hook harness, changelog and rationale."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -41,13 +41,13 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "b932395f7190097489dfe5b1561620e93ed5684295ac48f2ec09c09a809052f9",
-    "reason": "a sentence each in the review command and analyzer-triage, a scan.sh comment and a test."
+    "digest": "e9abc24a6a0f38e9115cfac6b44b635164ae701380cad49c5b947021491b008b",
+    "reason": "the comment hooks and their path helper, which the port does not ship."
   },
   "craft-layer": {
-    "decision": "claude-only",
-    "digest": "999acfe82da36ded534b873e9fca3235845df81e392e737a893f21d3d7a8ca54",
-    "reason": "build-ask block in two Claude hooks; the port has no look-first or render reminder."
+    "decision": "shared",
+    "digest": "7983218ad2545ce59d9757de4fd3c6ac0b0b4c2e3200e3cf88993334bd3d58ff",
+    "reason": "gates.spec.ts ships through template/craft-gates; the audit command and motion-tiers wording are Claude text."
   },
   "database": {
     "decision": "shared",
@@ -56,8 +56,8 @@
   },
   "debugging": {
     "decision": "claude-only",
-    "digest": "b689b7e671815d5c2190851c8158a0126316f4ba212060acfa18d3fe8c62e360",
-    "reason": "Claude agent and command wording; isolate-failure has its own prompt."
+    "digest": "e245f2a1e4641b5590f27644ef1beff729aca9fc08370b7ea6499693e7a76a21",
+    "reason": "the fix-chain hook, which the port does not ship."
   },
   "design-kit": {
     "decision": "claude-only",
@@ -101,13 +101,13 @@
   },
   "secret-scanning": {
     "decision": "claude-only",
-    "digest": "9d87747dcc53bca86f1169922e25fcf6e7f9ccd38751f233a66dd4edfe42aafe",
-    "reason": "README and changelog wording."
+    "digest": "0515f729a9196ea59ebb9a0dcce0da6a76328bb385849b94a1ca26dd15f67738",
+    "reason": "output-scan.sh, which the port does not ship."
   },
   "security": {
     "decision": "shared",
-    "digest": "cd905f38169ad234c95f1e1da669f9ad1df26669dc27ea1efc4aa1ce0e198dba",
-    "reason": "api-auth guide: a first-party SPA uses the session cookie, not Sanctum tokens; ships through GUIDES."
+    "digest": "6a0bf4a16292685ab3c34c821c27c939809715de027af10bcda7ecfdcac1ab2a",
+    "reason": "write-scan.sh is copied as is; the constant-command exemption reads only the written text."
   },
   "session-hud": {
     "decision": "claude-only",
@@ -126,13 +126,13 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "4bb661d9ca151ce2c9813f3d9e854e73b18f0c7e3be19023ce2c6236dddae15c",
-    "reason": "Claude worker preamble and orchestration references; run-cards has its own prompt and output is identical."
+    "digest": "ec30c9e331ee3a6b0195d6725ea5ec7dc11597778fe6093a0461455ec044d58c",
+    "reason": "dispatch-lint.sh reads a Claude transcript; three wording edits in panels the port does not ship."
   },
   "taskmaster": {
-    "decision": "claude-only",
-    "digest": "f955c1f91d4b0a4a1420e5fd5c4396c4fc13781736b261641d708283bd9c102a",
-    "reason": "reminder text and the Artifact publish hook; plan-cards has neither."
+    "decision": "shared",
+    "digest": "614e4a446343bdfdd191afc14583db175ae2998bc9be5d05265aac5a738a494a",
+    "reason": "verify-teeth-lint.sh and card-read.sh are copied as is."
   },
   "testing": {
     "decision": "shared",

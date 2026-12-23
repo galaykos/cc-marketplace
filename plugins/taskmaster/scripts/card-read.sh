@@ -44,6 +44,8 @@ card_verify_paths() {
   v=$(grep -m1 -oE '<verify>.*</verify>' "$1" | sed -e 's/<verify>//' -e 's#</verify>##')
   [ -n "$v" ] || v=$(grep -m1 -E '^[[:space:]]*\*\*Verify:\*\*' "$1" | sed -E 's/^[[:space:]]*\*\*Verify:\*\*[[:space:]]*//')
   [ -n "$v" ] || return 0
+  # The words a `for w in "a" "b"; do grep … "$w"` loop looks for are data, not paths it runs.
+  v=$(printf '%s\n' "$v" | sed -E "s/(for[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]+in)(([[:space:]]+(\"[^\"]*\"|'[^']*'))+)([[:space:]]*;[[:space:]]*do[[:space:]]+(![[:space:]]+)?grep[[:space:]])/\\1 words\\5/g")
   printf '%s\n' "$v" | tr -d '`"'"'" | tr ' =' '\n\n' | sed 's/::.*$//' \
     | grep -E '^[A-Za-z0-9_.@-][A-Za-z0-9_./@-]*/[A-Za-z0-9_.@-]+\.[A-Za-z0-9]{1,6}$' \
     | grep -vE '^(https?|file):|^\.\./|^/|[*?]' | sed 's#^\./##' | sort -u

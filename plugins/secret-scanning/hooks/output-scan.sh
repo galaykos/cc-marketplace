@@ -70,7 +70,7 @@ MAX_OUTPUT_BYTES=1048576
   { IFS= read -r tool; IFS= read -r event; IFS= read -r cwd; IFS= read -r named; } < <(printf '%s' "$input" | jq -r '.tool_name // "", .hook_event_name // "", .cwd // "", .tool_input.file_path // .tool_input.notebook_path // ""' 2>/dev/null)
   case "$event" in PostToolUse | PostToolUseFailure) ;; *) exit 0 ;; esac
   # Every string leaf, so a JSON-escaped quote never hides an assigned value; base64 media bytes stay out.
-  text=$(printf '%s' "$input" | jq -r '[(.tool_response // .error // empty) | walk(if type == "object" then del(.base64) else . end) | .. | strings] | join("\n")' 2>/dev/null | head -c "$MAX_OUTPUT_BYTES")
+  text=$(printf '%s' "$input" | jq -r '[(.tool_response // .error // empty) | walk(if type == "object" then del(.base64) | (if .type == "base64" or .type == "image" then del(.data) else . end) else . end) | .. | strings] | join("\n")' 2>/dev/null | head -c "$MAX_OUTPUT_BYTES")
   [ -n "$text" ] || exit 0
 
   pat_file="$(dirname "$0")/patterns.tsv"

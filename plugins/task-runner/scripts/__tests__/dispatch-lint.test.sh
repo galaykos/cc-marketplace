@@ -90,5 +90,23 @@ for x in image ide none; do
     echo "FAIL Fraunces with the user's $x turn: $got, wanted $want"; echo "$out" | sed 's/^/    /'; fail=$((fail+1)); fi
 done
 
+# A brief in a file is the user's words: attached with @, named in the attached text, or picked in a dialog a script opened. A source file is not.
+P="$T/proj"; mkdir -p "$P"; printf 'Render it in Blender. "We keep your address to tell you when it ships."\n' > "$P/TASK.md"
+SAID='Draft the hero and the page copy. The user said: "Build the landing page described here for them." It is for visitors who work from home. Inspired by example.com. Done when a reviewer can name the product.'
+att() { jq -cn --arg f "$1" --arg c "$2" '{type:"attachment",attachment:{type:"file",filename:$f,content:{type:"text",file:{filePath:$f,content:$c}}}}'; }
+{ jq -cn '{type:"user",message:{role:"user",content:"@PROMPT.md"}}'; att "$P/PROMPT.md" 'Build the landing page described here for them. See TASK.md.'; } > "$T/att.jsonl"
+{ jq -cn '{type:"user",message:{role:"user",content:"@hero.tsx"}}'; att "$P/hero.tsx" '// rendered in Blender'; } > "$T/src.jsonl"
+jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"x",content:""}]},toolUseResult:{questions:[{question:"Q",options:[{label:"Launch news (Recommended)",description:"\"We keep your address to tell you when it ships.\""},{label:"Nothing",description:"\"No promise of news at all here.\""}]}],answers:{Q:"Launch news (Recommended)"}}}' > "$T/pick.jsonl"
+lint_t() { # <name> <transcript> <extra prompt text> <grep> <yes|no>
+  local out; out=$(printf '%s %s\n' "$SAID" "$3" | CLAUDE_PROJECT_DIR="$P" bash "$LINT" --intent --transcript "$T/$2.jsonl" 2>&1)
+  if { grep -qF -- "$4" <<<"$out" && [ "$5" = yes ]; } || { ! grep -qF -- "$4" <<<"$out" && [ "$5" = no ]; }; then pass=$((pass+1))
+  else echo "FAIL $1"; echo "$out" | sed 's/^/    /'; fail=$((fail+1)); fi
+}
+lint_t "a medium named in a file the attached prompt names" att 'Render it in Blender.' 'medium blender' no
+lint_t "copy quoted from that file" att 'Button note "We keep your address to tell you when it ships."' 'fixed copy "We keep' no
+lint_t "a medium only a source file names" src 'Render it in Blender.' 'medium blender' yes
+lint_t "copy from the option the user picked" pick 'Button note "We keep your address to tell you when it ships."' 'fixed copy "We keep' no
+lint_t "copy from the option the user did not pick" pick 'Button note "No promise of news at all here."' 'fixed copy "No promise' yes
+
 echo "dispatch-lint tests: $pass passed, $fail failed"
 exit $((fail > 0))

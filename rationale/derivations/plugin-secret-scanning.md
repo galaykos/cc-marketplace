@@ -641,6 +641,8 @@ come only from the prompt guard. The text above is the history of the removed pa
 
 ## plugins/secret-scanning/hooks/output-scan.sh
 
+- 2026-12-23: a 319,580-character PNG in a script result (`{"type":"image","source":{"type":"base64","data":…}}`) matched the Google API key row. `.data` is dropped when `.type` is `base64` or `image`; `.base64` was already dropped.
+
 Added 2026-11-16 (0.19.0) in place of the mod's tool-output masking (see the redact.ts section). A command hook can add
 context after a call but cannot rewrite its result, so the value has already reached the model and the transcript; the hook
 names each label so the model treats the value as a secret, never repeats it, and can tell the user to rotate it. It reads

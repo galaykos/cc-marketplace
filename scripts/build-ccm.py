@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """build-ccm.py [--out DIR] [--tests]: builds the four ccm-* plugins and their own marketplace (name: ccm) from plugins/, by default into dist/ccm.
 Skills, commands and agents land at each new plugin's root; every old plugin's hooks and scripts keep their layout under parts/<old name>/.
-Fails on a leftover old name, a path or ccm-x:name that resolves to nothing, or a rewrite whose anchor is gone. Misses: an old name in plain prose.
+Fails on a leftover old name, a path or ccm-x:name that resolves to nothing, or a rewrite whose anchor is gone. Misses: an old name in plain prose
+("the taskmaster pipeline"), and the path of a test harness, which does not ship.
 """
 import argparse, json, os, posixpath, re, shutil, subprocess, sys
 from pathlib import Path
@@ -67,7 +68,7 @@ DROPPED = {
     ("resilience", "performance-engineer"): "ccm-work:task-executor", ("resilience", "observability-engineer"): "ccm-work:task-executor",
     ("stack-scan", "suggest"): "vercel-skills-scout", ("stack-scan", "plugin-scout"): "installed-versions",
 }
-DROPPED_FILES = {("stack-scan", "scripts/pick.sh"), ("stack-scan", "scripts/sync-plan.sh")}
+DROPPED_FILES = {("stack-scan", "scripts/sync-plan.sh")}
 DESCRIPTIONS = {  # host skill -> (old text, new text); "" appends
     "approach-deliberation": ("", " Also build vs buy, design patterns, rollout plans."),
     "low-cognitive-load": ("", " Also SOLID and YAGNI audits."),
@@ -200,6 +201,26 @@ def rewrite_root(old, text, script):
     return re.sub(re.escape(var) + r"/([\w./<>@*-]*)", sub, text)
 
 
+BARE = re.compile(rf"(?:(`?)({ALT})\1((?:'s)?\s+`))?(?<![\w/.$}}<>*@-])(?:({ALT})/)?((?:template|scripts|hooks|types|skills|commands|agents)/[\w./@-]*\w/?)")
+# "X's reviewer", "plan-before-code (X)", "X absent": where Claude goes to find something. "the testing's clock" is a card role, and X's root is the folder parts/X.
+OWNER = re.compile(rf"(?<!\bthe )(?<![\w/.:@<$-])(`?)({ALT})(`?)(?='s\b(?!\s+root\b)|,? (?:absent|not installed)\b)|(?<=[\w`] \()({ALT})(?=\))")
+
+
+def rewrite_prose(old, rel, text):
+    """A path or owner written without the root variable: `scripts/x.sh` sits under parts/<old>, and X's skill is now the new plugin's."""
+    def path(m):
+        tick, owner, gap, folder, target = m.groups()
+        src = folder or owner or old
+        mapped = map_rel(src, target.rstrip("/"))  # the harnesses do not ship, so their old paths stay
+        if not mapped or "__tests__" in target or (SRC / old / posixpath.dirname(rel) / target).exists() or not (SRC / src / target).exists():
+            return m.group(0)
+        out = (NEW_OF[folder] + "/" if folder else "") + mapped + ("/" if target.endswith("/") else "")
+        return f"{tick}{NEW_OF[owner]}{tick}{gap}{out}" if owner else out
+    text = BARE.sub(path, text)
+    text = OWNER.sub(lambda m: NEW_OF[m.group(4)] if m.group(4) else m.group(1) + NEW_OF[m.group(2)] + m.group(3), text)
+    return re.sub(r"(ccm-\w+)('s [^()\n.;]{1,30}?(?:,| —)) (when|with) \1\s+(?:is )?installed", r"\1\2 when installed", text)
+
+
 def rewrite(old, rel, new_rel, text):
     script = Path(rel).suffix in (".sh", ".py", ".mjs", ".js", ".ts", ".tsx")
     prose = Path(rel).suffix == ".md"
@@ -228,7 +249,7 @@ def rewrite(old, rel, new_rel, text):
         text = replace_required(text, old_text, new_text, f"{old}/{rel}")
     for old_text, new_text in SHARED_PATCHES:
         text = text.replace(old_text, new_text)
-    return text
+    return rewrite_prose(old, rel, text) if prose and "__tests__" not in rel else text
 
 
 ROOT_VAR = "$" + "{CLAUDE_PLUGIN_ROOT}"
@@ -254,7 +275,16 @@ PATCHES = {
          "A script makes this mechanical. Run\n`bash \"" + ROOT_VAR + "/parts/testing/scripts/red-proof.sh\"")],
     ("ui-ux", "skills/shadcn-theming/SKILL.md"): [
         ("in a source checkout, else the\n   `installPath` of its row in `claude plugin list --json`)", "in a source checkout, else `parts/taskmaster`\n   under the `installPath` of ccm-work's row in `claude plugin list --json`)")],
-    ("ui-ux", "commands/build.md"): [("reui/aceternity/astryx/mui/primereact, or `component-libraries` for any other,", "reui, or `component-libraries` for any other library,")],
+    ("taskmaster", "skills/grill/SKILL.md"): [("The cheapest bug is the one killed as a wrong assumption before a line existed.\n", "")],  # the longer paths need the room
+    ("taskmaster", "skills/grill/references/amendments.md"): [("two directories above the\nloaded coverage-check skill's.", "`parts/taskmaster` under the folder\ntwo above the loaded coverage-check skill's.")],
+    ("ui-ux", "skills/theming-system/SKILL.md"): [
+        ("craft-layer's\n`skills/motion-tiers/references/type-system.md` (find craft-layer's root as step 4 of\n`" + ROOT_VAR + "/commands/audit.md` does). Read it there; with craft-layer absent, say the\n"
+         "contract was not consulted rather than rebuilding it.", "\n`" + ROOT_VAR + "/skills/motion-tiers/references/type-system.md`. Read it there rather than rebuilding it.")],
+    ("ui-ux", "commands/build.md"): [
+        ("When craft-layer is\n   installed (find its root as step 4 of `" + ROOT_VAR + "/commands/audit.md` does), hand\n   the worker the absolute Read path\n   `<root>/skills/", "Hand\n   the worker the absolute Read path\n   `" + ROOT_VAR + "/skills/"),
+        ("`<root>/skills/information-design/` with the root found as for the sameness fingerprint\n     above (SKILL.md", "`" + ROOT_VAR + "/skills/information-design/` (SKILL.md"),
+        ("; when craft-layer is\n     absent, say so in the result rather than silently building without the dense-UI floor.", "."),
+        ("reui/aceternity/astryx/mui/primereact, or `component-libraries` for any other,", "reui, or `component-libraries` for any other library,")],
     ("ui-ux", "commands/audit.md"): [
         ("4. **Finish lint, when craft-layer ships it.** Find craft-layer's root:\n   `" + ROOT_VAR + "/parts/craft-layer` in a source checkout; else the `installPath`\n"
          "   of the enabled `craft-layer@…` row in `claude plugin list --json` (this project's\n   `projectPath`, else user scope); else this marketplace's own copy,\n"
@@ -509,6 +539,14 @@ def lint(out):
                 base = out / new / ("/".join(rel.split("/")[:2]) if rel.startswith("parts/") and f.suffix != ".md" else "")
                 if not path.startswith("../..") and not (base / path).exists() and (new, rel) not in STALE_COMMENTS:
                     bad.append(f"{new}/{rel}: {var}/{path} is missing")
+            for m in re.finditer(r"(?<![\w/.}<>*@-])parts/[a-z-]+/[\w./@-]*\w", text) if f.suffix == ".md" else ():
+                if not any((out / n / m.group(0)).exists() for n in GROUPS):
+                    bad.append(f"{new}/{rel}: {m.group(0)} is missing")
+            skill = out / new / "/".join(rel.split("/")[:2])
+            for m in re.finditer(r"(?<![\w/.$}<>*@-])(?:template|hooks|scripts)/[\w./@-]*\.\w+", text) if f.suffix == ".md" else ():
+                if "__tests__" not in m.group(0) and not (f.parent / m.group(0)).exists() and not (skill / m.group(0)).exists() \
+                        and any((SRC / old / m.group(0)).exists() for old in NEW_OF):
+                    bad.append(f"{new}/{rel}: {m.group(0)} moved under parts/")
         for f in (out / new).glob("skills/*/SKILL.md"):
             text = f.read_text()
             body = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S)

@@ -4,6 +4,8 @@ The text below was moved verbatim on 2026-10-04 from the files named in the `##`
 
 ## plugins/security/hooks/write-scan.sh
 
+- 2026-12-23, `shell-string-exec`: `execSync('npx next build', { stdio: 'pipe' })` warned. A call whose whole first argument is one quoted string with no `$` or backslash is removed from the text this row reads, so a second, built call in the same write still warns.
+
 ### Header: the shebang
 
 ```text

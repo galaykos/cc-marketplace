@@ -9,6 +9,9 @@ version in their `plugin.json`.
 - **A four-plugin edition to try beside the current one.** `scripts/build-ccm.py` builds ccm-work, ccm-code, ccm-design and
   ccm-guard into `dist/ccm`, a marketplace of its own; nothing here changes for existing installs. README.md, "Trial: the
   same plugins as four". Gate: `scripts/smoke/ccm-build-tests.sh` installs the build into a scratch profile and drives it.
+- **Faults a real landing-page run showed.** craft-layer's audit switches to dark mode for real and keeps the screenshots it
+  showed; the dispatch check reads a prompt given as a file; five false alarms are gone. Details are in the changelogs of
+  code-review, craft-layer, debugging, secret-scanning, security, task-runner and taskmaster.
 - **command-guard removed.** Claude Code's auto mode judges destructive commands itself, and the plugin's prompts
   replaced its silent verdicts with a click. README.md, "Block destructive commands in your settings", has the
   `permissions.deny` rules to paste. No successor: `renames` maps it to `null`, so installs drop it at session start.

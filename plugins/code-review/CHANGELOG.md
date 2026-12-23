@@ -3,6 +3,10 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.15 — 2026-12-23
+
+- **A plugin template copied into a project draws no comment warning.** Copying craft-layer's render kit with `cp` was read as comments written in this session. The same file from anywhere else, or changed after the copy, still draws it. Standing: gate (`scripts/smoke/comment-discipline-hook-tests.sh`).
+
 ## 0.39.14 — 2026-12-22
 
 - References to the removed command-guard plugin are gone from the review command, analyzer-triage and a scan.sh comment. No rule changed. <!-- removed-ok -->

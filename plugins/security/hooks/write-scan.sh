@@ -1,6 +1,6 @@
 #!/bin/bash
 # PostToolUse on Write, Edit, MultiEdit and Bash (PostToolUseFailure on Bash): warns, never denies, once per context, file and finding, on a security sink in a written line, a Bash-written file, or what an interpreter, cp, mv, install or patch run added; scratch outside the project is skipped.
-# Misses a sink split across lines or aliased, cross-file flows, authz, raw SQL outside whereRaw, a client secret without a public prefix, Bash targets or changed files past the eighth or 256 KiB; warns on a guard on the next line and on files anything else changed. Fail-open. Off: CC_SECURITY_SCAN=off or CC_REMIND=off; unset, /config decides.
+# Misses a sink split across lines or aliased, a shell call whose whole command is one quoted constant, cross-file flows, authz, raw SQL outside whereRaw, a client secret without a public prefix, Bash targets or changed files past the eighth or 256 KiB; warns on a guard on the next line and on files anything else changed. Fail-open. Off: CC_SECURITY_SCAN=off or CC_REMIND=off; unset, /config decides.
 # Why, limits, history: rationale/derivations/plugin-security.md § plugins/security/hooks/write-scan.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -502,10 +502,14 @@ MAX_BASH_EFFECTS=8
       '(^|[^[:alnum:]_.$>])eval[[:space:]]*\(|new[[:space:]]+Function[[:space:]]*\(' \
       "eval()/new Function() runs a string as code — parse data with JSON or a literal parser; if eval is truly needed, say why in a one-line comment at the call" \
       "$CODE"
+    # A call whose whole command is one quoted constant has no input to inject; drop it before the row reads the text.
+    all_text=$text
+    text=$(printf '%s' "$text" | sed -E "s/(execSync|exec|system|shell_exec|passthru|popen)[[:space:]]*\\([[:space:]]*(\"[^\"\$\\\\]*\"|'[^'\$\\\\]*')[[:space:]]*([,)])/constant_command\\3/g")
     detect "shell-string-exec" \
       'child_process\.exec(Sync)?[[:space:]]*\(|(^|[^[:alnum:]_.])execSync[[:space:]]*\(|(^|[^[:alnum:]_.$>])(shell_exec|passthru|popen|proc_open)[[:space:]]*\(|(^|[^[:alnum:]_.$>])(exec|system)[[:space:]]*\([[:space:]]*["'"'"'$]|os\.system[[:space:]]*\(|subprocess\.[A-Za-z_]+\(.*shell[[:space:]]*=[[:space:]]*True' \
       "shell-string execution — pass an argument array (execFile/spawn, subprocess.run([...]), escapeshellarg) so metacharacters in input are data, not commands" \
       "$JS|$PY|$PHP"
+    text=$all_text
     detect "unsafe-deserialization" \
       '(^|[^[:alnum:]_])(pickle|cPickle|cloudpickle|dill|marshal)\.(load|loads|Unpickler)[[:space:]]*\(|joblib\.load[[:space:]]*\(|read_pickle[[:space:]]*\(|shelve\.open[[:space:]]*\(|allow_pickle[[:space:]]*=[[:space:]]*True|(^|[^[:alnum:]_>$])unserialize[[:space:]]*\([[:space:]]*\$' \
       "deserializing untrusted bytes constructs arbitrary objects — use JSON or a schema-validated decoder; PHP unserialize() takes allowed_classes" \
