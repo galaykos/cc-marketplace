@@ -157,3 +157,5 @@ cases in `all-plugins.test.sh` assert the new phrase and the old one's absence; 
 3 fail. The new wording is not live-checked; the n=1 run above used the old one.
 
 2026-12-22, review finding M4: the notice's own regex gave way to the shared `templates/blocks/build-ask.md` (`cc_build_ask`), which carries its noun-first and question-clause rules to intake and craft-layer; "build the app" is now a compile here too, and a prompt opening with IDE context is read past it instead of dropped. Standing: gate (`all-plugins.test.sh` notice cases, `build-ask.test.sh`).
+
+2026-12-24: `ccm-work` counts as taskmaster, code-architecture and approaches, `ccm-design` as craft-layer and design-kit; without that, a project on the four `ccm-*` plugins is told its planning plugins are off.

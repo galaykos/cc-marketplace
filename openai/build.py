@@ -208,7 +208,7 @@ def archive(root, path, *, prefix="", include=None):
 
 def build(out, *, archives=True):
     source = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
-    names = {row["name"] for row in source["plugins"]}
+    names = {row["name"] for row in source["plugins"] if isinstance(row["source"], str)}  # not the ccm-* rebuilds of the same plugins
     if names != set(LISTINGS) | HOST_ONLY or set(LISTINGS) & HOST_ONLY:
         raise ValueError("review the marketplace inventory and update catalog.py")
     tracked = subprocess.check_output(["git", "ls-files", "-z", "plugins"], cwd=ROOT).decode()

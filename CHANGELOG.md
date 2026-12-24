@@ -4,6 +4,12 @@ All notable changes to this marketplace are documented here. The version below
 is the marketplace `metadata.version`; individual plugins carry their own
 version in their `plugin.json`.
 
+## [0.129.0] - 2026-12-24
+
+- **ccm-work, ccm-code, ccm-design and ccm-guard are in this marketplace.** Install them as `ccm-work@cc-plugins-marketplace`
+  and so on; they load from the `ccm` branch. Nothing changes for existing installs, and `/all-plugins:install` skips them:
+  use one set or the other in a project. README.md, "The four `ccm-*` plugins". all-plugins 0.9.2, stack-scan 0.21.15.
+
 ## [0.128.0] - 2026-12-22
 
 - **A four-plugin edition to try beside the current one.** `scripts/build-ccm.py` builds ccm-work, ccm-code, ccm-design and

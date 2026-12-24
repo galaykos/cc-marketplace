@@ -89,14 +89,15 @@ marketplace_root() { # stdout: the marketplace clone dir
   printf '%s' "$loc"
 }
 
-leaves() { # leaves <root> — stdout: every plugin name in marketplace.json, sorted
+leaves() { # leaves <root> — stdout: every plugin name in marketplace.json but the ccm-* rebuilds, sorted
   local root="$1" mj
   mj="$root/.claude-plugin/marketplace.json"
   [ -r "$mj" ] || die 2 "cannot read $mj — fix: claude plugin marketplace update $MARKETPLACE"
   jq -e '.plugins | type == "array"' "$mj" >/dev/null 2>&1 \
     || die 2 "$mj has no .plugins array — fix: claude plugin marketplace update $MARKETPLACE"
   # No `dependencies` filter: the repo's validate.sh fails any plugin.json that declares the key.
-  jq -r '.plugins[].name' "$mj" | LC_ALL=C sort
+  # The ccm-* entries with a git source are these same plugins built as four: installing both sets runs every hook twice.
+  jq -r '.plugins[] | select((.name | startswith("ccm-") | not) or (.source | type == "string")) | .name' "$mj" | LC_ALL=C sort
 }
 
 installed_states() { # stdout: "<name>\t<installed|disabled>" for every leaf installed at SCOPE here

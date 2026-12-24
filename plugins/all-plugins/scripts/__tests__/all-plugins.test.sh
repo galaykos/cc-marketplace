@@ -63,7 +63,8 @@ done
 jq -n '{name:"cc-plugins-marketplace",plugins:[
   {name:"beta",source:"./plugins/beta"},
   {name:"all-plugins",source:"./plugins/all-plugins"},
-  {name:"alpha",source:"./plugins/alpha"}]}' > "$MK/.claude-plugin/marketplace.json"
+  {name:"alpha",source:"./plugins/alpha"},
+  {name:"ccm-work",source:{source:"git-subdir",url:"https://github.com/x/y.git",path:"ccm-work",ref:"ccm"}}]}' > "$MK/.claude-plugin/marketplace.json"  # never installed: every calls_are below would show it
 
 # Six 1,500-char descriptions on alpha: (8+4+1500)x6 = 9,072 chars, x1.05 + 18,000 kept for skills from
 # elsewhere = 27,526 / 600,000 = 0.0459, so the budget step must land on 0.05 — above the 0.01 default
@@ -265,6 +266,12 @@ calls_are "unregistered marketplace makes no calls" ""
 run -- list --marketplace other
 rc_is "--marketplace selects by name (other is registered, its clone dir is missing)" 2
 err_has "a registered marketplace with no clone names the update command" "claude plugin marketplace update other"
+# Another marketplace's git-sourced plugins still count; only the ccm-* rebuilds are left out.
+MK2="$WS/mk2"; mkdir -p "$MK2/.claude-plugin"
+jq -n '{name:"team",plugins:[{name:"tool",source:{source:"github",repo:"x/tool"}}]}' > "$MK2/.claude-plugin/marketplace.json"
+jq -n --arg loc "$MK2" '[{name:"team",source:"github",repo:"x/y",installLocation:$loc}]' > "$WS/marketplaces-team.json"
+SHIM_MARKETPLACES="$WS/marketplaces-team.json" run -- install --marketplace team
+calls_are "a git-sourced plugin of another marketplace installs" "plugin install tool@team -s local"
 run -- list --marketplace nope
 rc_is "an unregistered non-default marketplace exits 2" 2
 err_has "a non-default marketplace gets the generic add shape" "claude plugin marketplace add <owner/repo of nope>"
@@ -455,13 +462,13 @@ NC="$WS/notice-cfg"; NP="$WS/notice-proj"; NT="$WS/notice-tmp"; NL="$WS/notice-l
 mkdir -p "$NC/plugins" "$NP/.claude" "$NT"
 REAL_CLAUDE=$(command -v claude 2>/dev/null || true)
 FIVE='["taskmaster","craft-layer","design-kit","code-architecture","approaches"]'
-jq -n --argjson five "$FIVE" '{version:2, plugins:([["all-plugins","stack-scan","plugin-updater"] + $five | .[]
+jq -n --argjson five "$FIVE" '{version:2, plugins:([["all-plugins","ccm-design","ccm-work","stack-scan","plugin-updater"] + $five | .[]
   | {key:(. + "@cc-plugins-marketplace"), value:[{scope:"user",installPath:"/cache/x",version:"1.0.0"}]}] | from_entries)}' \
   > "$NC/plugins/installed_plugins.json"
 notice_settings() { # notice_settings <user-enabled json array> <project-enabled json array>: both settings files and the list the CLI owes
   jq -n --argjson u "$1" '{enabledPlugins:([$u[] | {key:(. + "@cc-plugins-marketplace"), value:true}] | from_entries)}' > "$NC/settings.json"
   jq -n --argjson p "$2" '{enabledPlugins:([$p[] | {key:(. + "@cc-plugins-marketplace"), value:true}] | from_entries)}' > "$NP/.claude/settings.json"
-  jq -n --argjson u "$1" --argjson p "$2" --argjson five "$FIVE" '($u + $p) as $on | [["all-plugins","stack-scan","plugin-updater"] + $five | sort[]
+  jq -n --argjson u "$1" --argjson p "$2" --argjson five "$FIVE" '($u + $p) as $on | [["all-plugins","ccm-design","ccm-work","stack-scan","plugin-updater"] + $five | sort[]
     | {id:(. + "@cc-plugins-marketplace"), enabled:(. as $n | $on | index($n) != null)}]' > "$NL"
   [ -n "$REAL_CLAUDE" ] || return 0
   local got
@@ -527,6 +534,11 @@ notice_settings '["stack-scan","plugin-updater"]' '[]'
 notice_case "a list without all-plugins enabled is not this session's view" silent "$(notice s12 "$V1")"
 notice_settings '["all-plugins","stack-scan","plugin-updater"]' "$FIVE"
 notice_case "v1's first prompt with the five enabled at project scope" silent "$(notice s13 "$V1")"
+notice_settings '["all-plugins","stack-scan","plugin-updater"]' '["ccm-work","ccm-design"]'
+notice_case "v1's first prompt with ccm-work and ccm-design enabled" silent "$(notice s14 "$V1")"
+notice_settings '["all-plugins","stack-scan","plugin-updater"]' '["ccm-work"]'
+got=$(notice s15 "$V1" | jq -r '.hookSpecificOutput.additionalContext // empty')
+case "$got" in *"in this session: craft-layer, design-kit."*) ok "notice: with ccm-work alone, only the design plugins are named" ;; *) bad "notice: with ccm-work alone, only the design plugins are named" "got: [$got]" ;; esac
 
 if command -v shellcheck >/dev/null 2>&1; then
   if sc=$(shellcheck "$SCRIPT" 2>&1); then ok "shellcheck clean"; else bad "shellcheck clean" "$sc"; fi

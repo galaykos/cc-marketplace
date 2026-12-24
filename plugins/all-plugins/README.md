@@ -5,8 +5,8 @@ Installs every plugin in this marketplace at one scope, and removes them again. 
 `/all-plugins:uninstall` offers local, project or user. With `--budget`, install also
 raises the host's skill-listing budget so every description in the listing reaches the model;
 uninstall reverses both. One script does the work, with one exit code; the two commands
-only relay it. A "leaf" is any plugin in the marketplace's `marketplace.json`; there are
-no bundles to skip. Every leaf includes `all-plugins` itself: `install` covers it (normally a
+only relay it. A "leaf" is any plugin in the marketplace's `marketplace.json` except the four
+`ccm-*` plugins, which are the same plugins again and are installed by hand. Every leaf includes `all-plugins` itself: `install` covers it (normally a
 `skip`), and `uninstall` keeps it unless `--self`.
 
 > **Re-run it after every marketplace update.** `install` installs what the marketplace
