@@ -27,6 +27,9 @@ stale() {
   cp "plugins/$2" "$tree/plugins/$2"
 }
 stale "a dropped agent's name fails the build" testing/skills/testing-best-practices/SKILL.md 'Hand it to the performance-engineer.'
+stale "an old version floor fails the build" testing/skills/testing-best-practices/SKILL.md 'Hands-off needs task-runner ≥0.11.0.'
+stale "an old install check fails the build" testing/skills/testing-best-practices/SKILL.md 'When Taskmaster is installed, ask it.'
+grep -q 'ccm-work grill first when installed' "$T/ccm/ccm-work/skills/approach-deliberation/SKILL.md" && ok || bad "an install check names the new plugin" "$(grep -n 'grill first' "$T/ccm/ccm-work/skills/approach-deliberation/SKILL.md")"
 miss=""; for f in resilience-review review; do for g in observability-design event-driven; do
   grep -q "$g" "$T/ccm/ccm-code/commands/$f.md" && [ -f "$T/ccm/ccm-code/skills/resilience-design/references/$g/guide.md" ] || miss="$miss $f:$g"; done
   grep -q 'skills/resilience-design/references/<guide>/guide.md' "$T/ccm/ccm-code/commands/$f.md" || miss="$miss $f:path"; done
