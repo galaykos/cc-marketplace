@@ -435,6 +435,10 @@ PATCHES = {
         (", and\n`references/signals.md` routes their keys here.", "."), ("; `signals.md` routes them to\n`ccm-code:api-docs-first`", "; use\n`ccm-code:api-docs-first`")],
     ("stack-scan", "skills/plugin-scout/references/outside-tools.md"): [
         ("follows the tier-1 evidence\n  rule (the file plus the key)", "needs evidence\n  (the file plus the key)"), (" — not under `--yes`, not under `--full`", "")],
+    ("code-review", "skills/comment-discipline/references/enforcement.md"): [("(after: README, Interpreter writes)", "(after: `hook-limits.md`, Interpreter writes)"),
+        ("The plugin README has the\n  thresholds", "`hook-limits.md` has the\n  thresholds")],
+    ("design-kit", "scripts/dk-usage.sh"): [("The last lines are the README's kill trigger", "The last lines are a kill trigger"), ("kill trigger (README, Measured):", "kill trigger:")],
+    ("craft-layer", "skills/creative-direction/references/ambition-tiers.md"): [("the gap the README names: commissioned", "this gap: commissioned")],
     ("resilience", "skills/performance-tuning/SKILL.md"): [
         ("`ccm-work:task-executor`, the worker that measures\n  before and after; this skill", "`ccm-work:task-executor` if installed, else inline. Give it this skill's absolute\n  path and ask for " + MEASURED + "; this skill")],
     ("craft-layer", "commands/audit.md"): [
@@ -580,7 +584,7 @@ def set_description(text, old_part, new_part, where):
 
 def build_plugin(new, olds, out, tests):
     plugin = out / new
-    hooks, options, modules, guides = {}, {}, [], {}
+    hooks, options, switch_of, modules, guides = {}, {}, {}, [], {}
     for old in olds:
         for f, rel in files_of(old, tests):
             new_rel = "settings.json" if (old, rel) == ("session-hud", "settings.json") else map_rel(old, rel)
@@ -609,7 +613,11 @@ def build_plugin(new, olds, out, tests):
         manifest = json.loads((SRC / old / ".claude-plugin/plugin.json").read_text())
         for key, value in manifest.get("userConfig", {}).items():
             options.setdefault(key, json.loads(rewrite(old, "plugin.json", "plugin.json", json.dumps(value, ensure_ascii=False))))
+            switch_of.setdefault(key, []).append(old)
         part_hooks(old, hooks, modules)
+    for key, parts in switch_of.items():
+        if len(parts) > 1:
+            options[key]["description"] += f" Here it covers these parts: {', '.join(parts)}."
     for host, rows in guides.items():
         path = plugin / f"skills/{host}/SKILL.md"
         text = path.read_text().rstrip("\n")
@@ -632,7 +640,10 @@ def build_plugin(new, olds, out, tests):
     if options:
         manifest["userConfig"] = dict(sorted(options.items()))
     put(plugin / ".claude-plugin/plugin.json", manifest)
-    put(plugin / "README.md", readme(new, olds, plugin, hooks))
+    for (old, heading), path in README_FILES.items():
+        if old in olds:
+            put(plugin / path, readme_part(old, heading))
+    put(plugin / "README.md", readme(new, olds, plugin, hooks, manifest.get("userConfig", {})))
 
 
 def old_view(old, plugin):
@@ -685,7 +696,37 @@ def described(path):
     return first.replace("|", "\\|").rstrip(".")
 
 
-def readme(new, olds, plugin, hooks):
+# Parts of an old README that shipped files send a reader to: into the new README, or into a reference of their own.
+README_PARTS = {"ccm-design": [("design-kit", "## Snapshots and review"), ("craft-layer", "### Award-grade scoring")]}
+README_FILES = {("code-review", "## Comment discipline"): "skills/comment-discipline/references/hook-limits.md"}
+README_POINTER = re.compile(r"""README(?:'s)?,?\s+(?:\\?"([^"\\]+)\\?"|\*([^*]+)\*|([A-Z][a-z]\w*(?:\s\w+){0,3})(?=\)))""")
+
+
+def readme_part(old, heading):
+    """The section under heading in an old README, down to the next heading of its level; a # line inside a code fence is no heading."""
+    level, out, fence = len(heading) - len(heading.lstrip("#")), [], False
+    for line in (SRC / old / "README.md").read_text().split("\n"):
+        fence ^= line.startswith("```")
+        depth = 0 if fence else len(line) - len(line.lstrip("#"))
+        if out and 0 < depth <= level:
+            break
+        if out or line.startswith(heading):
+            out.append(line)
+    if not out:
+        fail(f"{old}/README.md: no section {heading!r}")
+    out[0] = "## " + heading.lstrip("# ")
+    return rewrite(old, "README.md", "README.md", "\n".join(out).rstrip() + "\n")
+
+
+def option_rows(options):
+    for key, spec in options.items():
+        named = re.search(r"\(([A-Z][A-Z0-9_]+)\)", spec["title"])
+        default = {True: "on", False: "off"}.get(spec["default"], spec["default"])
+        what = re.sub(r" ?(The environment variable [A-Z_]+ overrides this[.;]?|Set in the shell, [^.]*\.)", "", spec["description"]).replace("|", "\\|")
+        yield f"| `{key}` | `{named.group(1) if named else key.upper()}` | `{default}` | {what.strip()} |"
+
+
+def readme(new, olds, plugin, hooks, options):
     lines = [f"# {new}", "", ABOUT[new], "", "Built by `scripts/build-ccm.py` from: " + ", ".join(olds) + ". Edit those plugins, not this folder.", ""]
     for title, pattern, form in (("Commands", "commands/*.md", "/{}:{}"), ("Skills", "skills/*/SKILL.md", "{}:{}"), ("Agents", "agents/*.md", "{}:{}")):
         rows = sorted(plugin.glob(pattern))
@@ -693,8 +734,13 @@ def readme(new, olds, plugin, hooks):
             lines += [f"## {title}", "", "| Name | What it does |", "|---|---|"]
             lines += [f"| `{form.format(new, f.parent.name if title == 'Skills' else f.stem)}` | {described(f)} |" for f in rows] + [""]
     count = sum(len(g["hooks"]) for groups in hooks.values() for g in groups)
-    return "\n".join(lines + ["## Hooks", "", f"{count} hooks on {len(hooks)} events, in `hooks/hooks.json`. Each can be turned off under `/config` "
-                              "or with the environment variable its option names.", ""])
+    lines += ["## Hooks", "", f"{count} hooks on {len(hooks)} events, in `hooks/hooks.json`.", "", "## Options", "",
+              "Set one under `/config`, or with its environment variable, which wins. An option saved for one of the old plugins does not carry over: set it "
+              "again here.", "", "| Option | Variable | Default | What it does |", "|---|---|---|---|", *option_rows(options), ""]
+    if "design-kit" in olds:
+        lines += ["## Permission rules", "", "Three rules cover design-kit's scripts, wherever the plugin is installed: `Bash(bash */design-kit/*scripts/dk.sh*)` for ordinary use,",
+                  "`Bash(python3 */design-kit/*scripts/*)` for films and the two checks `dk` has no verb for, and", "`Bash(node */design-kit/*scripts/motion-check.mjs*)` for motion.", ""]
+    return "\n".join(lines + [readme_part(old, heading) for old, heading in README_PARTS.get(new, [])])
 
 
 # A usage comment ui-ux copied from craft-layer; the path was already wrong there.
@@ -738,6 +784,13 @@ def lint(out):
                 if "__tests__" not in m.group(0) and not (f.parent / m.group(0)).exists() and not (skill / m.group(0)).exists() \
                         and any((SRC / old / m.group(0)).exists() for old in NEW_OF):
                     bad.append(f"{new}/{rel}: {m.group(0)} moved under parts/")
+        sections = " ".join(re.findall(r"(?m)^#+ (.*)$", (out / new / "README.md").read_text()))
+        for f in sorted((out / new).rglob("*")):
+            if f.is_file() and f.suffix in TEXT and "/vendor/" not in f.as_posix():
+                for m in README_POINTER.finditer(f.read_text()):
+                    title = " ".join((m.group(1) or m.group(2) or m.group(3)).split())
+                    if title not in sections:
+                        bad.append(f"{new}/{f.relative_to(out / new).as_posix()}: the README has no section {title!r}")
         for f in sorted((out / new).glob("parts/*/**/*")):
             if f.suffix not in (".sh", ".py", ".ts", ".tsx", ".mjs", ".js") or "/vendor/" in f.as_posix() or "__tests__" in f.as_posix():
                 continue

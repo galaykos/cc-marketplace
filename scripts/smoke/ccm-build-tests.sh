@@ -52,6 +52,11 @@ for want in 'laravel/boost' 'context7' 'Remotion needs a paid company licence'; 
 grep -q 'references/official-complements.md' "$d/SKILL.md" && grep -q 'Print the commands, never run them' "$d/SKILL.md" || miss="$miss skill"
 [ -z "$miss" ] && ok || bad "the outside tools list ships" "$miss"
 [ -z "$(grep -rl 'plugin-scout' "$T/ccm" --include='*.md')" ] && ok || bad "no text names plugin-scout" "$(grep -rl 'plugin-scout' "$T/ccm" --include='*.md')"
+miss=""
+for p in "$T"/ccm/ccm-*; do for k in $(jq -r '.userConfig | keys[]' "$p/.claude-plugin/plugin.json"); do grep -qE "^\| \`$k\` \| \`[A-Z_]+\` \| \`[^\`]+\` \| .{20,}" "$p/README.md" || miss="$miss ${p##*/}:$k"; done; done
+[ -z "$miss" ] && ok || bad "every option is in the README" "$miss"
+d="$T/ccm/ccm-design/README.md"; grep -q '^### Behind a login' "$d" && grep -q 'browser_run_code_unsafe' "$d" && grep -q 'motion-check.mjs' "$d" && [ -s "$T/ccm/ccm-code/skills/comment-discipline/references/hook-limits.md" ] && ok || bad "how-tos that messages point to ship" "$(grep '^#' "$d")"
+stale "a pointer to a missing README section fails the build" design-kit/skills/in-codebase/SKILL.md 'See the notes (README, "No such part").'
 miss=""; for f in resilience-review review; do for g in observability-design event-driven; do
   grep -q "$g" "$T/ccm/ccm-code/commands/$f.md" && [ -f "$T/ccm/ccm-code/skills/resilience-design/references/$g/guide.md" ] || miss="$miss $f:$g"; done
   grep -q 'skills/resilience-design/references/<guide>/guide.md' "$T/ccm/ccm-code/commands/$f.md" || miss="$miss $f:path"; done
