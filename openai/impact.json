@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "3689f78e76160517fac0e961aaae2e65b5b72c15d35669ac7404081729aa1cc6",
+    "digest": "e55e18ac5f6d8f87f6d9b6b0476bafd7aa701ead001fdf7c782db5776f2bf33a",
     "reason": "build-ccm.py, its test, README and rationale; the port is built from plugins/, not from the ccm build."
   },
   "all-plugins": {

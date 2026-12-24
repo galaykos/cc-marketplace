@@ -71,7 +71,7 @@ for p in "$T"/ccm/ccm-*; do
     < <(jq -r '.userConfig | to_entries[] | [.key, (.value.default | if . == true then "on" elif . == false then "off" else tostring end)] | @tsv' "$p/.claude-plugin/plugin.json")
   grep -q 'does not carry over: set it again here' "$p/README.md" || miss="$miss ${p##*/}:carry"
 done
-grep -q '^| `cc_remind`.*these parts: ui-ux, craft-layer, design-kit' "$T/ccm/ccm-design/README.md" || miss="$miss merged-switch"
+grep -q '^| `cc_remind`.*these parts: ui-ux, craft-layer, design-kit' "$T/ccm/ccm-design/README.md" && grep -q '^| `cc_remind`.*these parts: secret-scanning, skill-router\.' "$T/ccm/ccm-guard/README.md" || miss="$miss merged-switch"
 [ -z "$miss" ] && ok || bad "every option is in the README" "$miss"
 d="$T/ccm/ccm-design/README.md"; grep -q '^### Behind a login' "$d" && grep -q 'browser_run_code_unsafe' "$d" && grep -q 'motion-check.mjs' "$d" && [ -s "$T/ccm/ccm-code/skills/comment-discipline/references/hook-limits.md" ] && ok || bad "how-tos that messages point to ship" "$(grep '^#' "$d")"
 stale "a pointer to a missing README section fails the build" design-kit/skills/in-codebase/SKILL.md 'See the notes (README, "No such part").' 'the README has no section'

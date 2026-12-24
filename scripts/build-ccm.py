@@ -514,7 +514,8 @@ PATCHES = {
         ("held?.trim() !== $.plugin.root", "held?.trim() !== " + "`$" + "{$.plugin.root}/parts/session-hud`"), ("$" + "{$.plugin.root}\\n", "$" + "{$.plugin.root}/parts/session-hud\\n"),
         ("import { hudView } from './hud-view'\n", "import { hudView } from './hud-view'\nimport { promptPatterns } from '../../secret-scanning/hooks/redact'\n"),
         ("  on('session.start', async ($, e, next) => {\n", "  on('session.start', async ($, e, next) => {\n    await promptPatterns($, options).catch(() => null)\n\n")],
-    ("secret-scanning", "hooks/redact.ts"): [  # one session.start handler per plugin: the HUD's calls the prompt guard's
+    ("secret-scanning", "hooks/scan.sh"): [("attached file secret-scanning masked", "attached file ccm-guard masked")],
+    ("secret-scanning", "hooks/redact.ts"): [("unmasked; secret-scanning then flags", "unmasked; ccm-guard then flags"),  # one session.start handler per plugin: the HUD's calls the prompt guard's
         ("async function promptPatterns(", "export async function promptPatterns("),
         ("  // prompt-coach finds this hook in its session.start trace to tell whether a prompt is masked before its judge reads it.\n"
          "  on('session.start', async ($, e, next) => {\n    await promptPatterns($, options)\n\n    return next(e)\n  }).catch(($, e, next) => next(e))\n\n", "")],
@@ -523,6 +524,7 @@ PATCHES = {
     ("session-hud", "settings.json"): [("plugins/session-hud-root", "plugins/ccm-guard-hud-root")],
     ("overseer", "scripts/program.sh"): [("the pipeline commands (taskmaster, task-runner, craft)", "the pipeline commands (ccm-work, ccm-design)"), ("— taskmaster, task-runner and craft commands are", "— ccm-work and ccm-design commands are"), (" (taskmaster ≥0.42.1, task-runner ≥0.32.0); on an older pipeline record in decisions.md that autonomy bought the code red-team", ""), (" (taskmaster ≥0.42.1).", "."),
         ('"/$plugin/[^/ ]+/skills/$skill/SKILL\\.md$"', f'"/({"|".join([*GROUPS, *NEW_OF])})/([^/ .][^/ ]*/)?skills/($skill/SKILL|[a-z0-9-]+/references/$skill/guide)\\.md$"'),
+        ("# pins_in <files...>: every existing …/SKILL.md path in the files;", "# pins_in <files...>: every existing …/SKILL.md or …/references/<skill>/guide.md path in the files;"),
         ("    { grep -oE '/[^ ", "    { grep -oE '/[^ `\"'\"'\"'<>)]*/skills/[a-z0-9-]+/references/[a-z0-9-]+/guide\\.md' \"$f\"; grep -oE '/[^`\"'\"'\"'<>):]*/skills/[a-z0-9-]+/references/[a-z0-9-]+/guide\\.md' \"$f\"; grep -oE '/[^ "),
         ('ls -d "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/$sk/SKILL.md >/dev/null 2>&1 || return 1', 'ls -d "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/$sk/SKILL.md "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/*/references/$sk/guide.md 2>/dev/null | grep -q . || return 1'), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
         ("/(laravel|web-dev)/[^/ ]+/skills/[A-Za-z0-9_-]+/", "/(ccm-code|laravel|web-dev)/([^/ .][^/ ]*/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/"),
@@ -635,7 +637,7 @@ def build_plugin(new, olds, out, tests):
         part_hooks(old, hooks, modules)
     for key in options:  # the parts that read the switch, not only those that declare it
         reads = re.compile(rf"\b{key.upper()}\b")
-        parts = [old for old in olds if any(reads.search(f.read_text()) for f in (SRC / old / "hooks").glob("*") if f.suffix in TEXT - {".json", ".md"})]
+        parts = [old for old in olds if any(reads.search(code_of(f)) for f in (SRC / old / "hooks").glob("*") if f.suffix in TEXT - {".json", ".md"})]
         if len(parts) > 1:
             options[key]["description"] += f" Here it covers these parts: {', '.join(parts)}."
     for host, rows in guides.items():
@@ -739,6 +741,11 @@ def readme_part(old, heading):
     return rewrite(old, "README.md", "README.md", "\n".join(out).rstrip() + "\n")
 
 
+def code_of(path):
+    """A script without its comment lines, each kept as an empty one."""
+    return "\n".join("" if re.match(r"\s*(#|//|\*|/\*)", line) else line for line in path.read_text().split("\n"))
+
+
 def option_rows(options):
     for key, spec in options.items():
         named = re.search(r"\(([A-Z][A-Z0-9_]+)\)", spec["title"])
@@ -816,7 +823,7 @@ def lint(out):
             if f.suffix not in (".sh", ".py", ".ts", ".tsx", ".mjs", ".js") or "/vendor/" in f.as_posix() or "__tests__" in f.as_posix():
                 continue
             rel = f.relative_to(out / new).as_posix()
-            text = "\n".join("" if re.match(r"\s*(#|//|\*|/\*)", line) else line for line in f.read_text().split("\n"))
+            text = code_of(f)
             for rx, why in ((OWNED, "names an old plugin"), (LABEL, "opens with an old plugin's name"), (OLD_VERSION, "compares an old plugin's version"),
                             (re.compile(rf"\b({ALT}) (?:is )?(?:not )?(?:installed|enabled)\b", re.I), "asks for an old plugin"),
                             (re.compile(r"\b(system-architect|performance-engineer|observability-engineer|plugin-scout)\b"), "is not in the four")):
