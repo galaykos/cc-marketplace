@@ -45,10 +45,10 @@ for n in ${names[@]+"${names[@]}"}; do
 done
 rec=$( { printf '%s\n' stack-scan; for n in ${names[@]+"${names[@]}"}; do printf '%s\n' "$n"; done; } | jq -R . | jq -sc 'unique')
 
-scope_json() { # settings file → {"<name>": true|false} for this marketplace's keys
+scope_json() { # settings file → {"<name>": true|false} for this marketplace's keys, without the four ccm-*: all-plugins.sh, which the offramp row runs, never removes those
   [ -e "$1" ] || { printf '{}'; return; }
   jq -c --arg m "@$M" '(.enabledPlugins // {})
-    | if type == "object" then with_entries(select((.key | endswith($m)) and (.value | type == "boolean")) | .key |= rtrimstr($m)) else {} end' "$1"
+    | if type == "object" then with_entries(select((.key | endswith($m) and (startswith("ccm-") | not)) and (.value | type == "boolean")) | .key |= rtrimstr($m)) else {} end' "$1"
 }
 
 jq -rn --argjson u "$(scope_json "$U")" --argjson p "$(scope_json "$P")" --argjson l "$(scope_json "$L")" \

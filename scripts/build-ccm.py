@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "plugins"
-MARKET, OLD_MARKET = "ccm", "cc-plugins-marketplace"
+MARKET, MAIN_MARKET = "ccm", "cc-plugins-marketplace"  # the main marketplace lists the four from the ccm branch, so install lines name it
 # An install is pinned to its version, so each commit gets a new one; digits and dots only, as skill-router tells a version folder by that.
 VERSION = "0.1." + (subprocess.run(["git", "rev-list", "--count", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip() or "0")
 
@@ -234,8 +234,7 @@ def rewrite(old, rel, new_rel, text):
         return m.group(0) if (plugin, name) not in NAMES else slash + new_token(plugin, name, prose, bool(slash))
     text = TOKEN.sub(token, text)
     text = re.sub(rf"(?<![\w.@/-])({ALT}):(?=<)", lambda m: NEW_OF[m.group(1)] + ":", text)
-    text = re.sub(rf"(?<![\w-])({ALT})@{OLD_MARKET}", lambda m: f"{NEW_OF[m.group(1)]}@{MARKET}", text)
-    text = text.replace("@" + OLD_MARKET, "@" + MARKET)
+    text = re.sub(rf"(?<![\w-])({ALT})@{MAIN_MARKET}", lambda m: f"{NEW_OF[m.group(1)]}@{MAIN_MARKET}", text)
     if "__tests__" in rel:
         text = re.sub(rf"(?<![\w/.-])({ALT})@", lambda m: NEW_OF[m.group(1)] + "@", text)
         text = re.sub(rf"(?<=/)({ALT})(?=/(?:\d|\*|\$v|skills/|agents/))", lambda m: NEW_OF[m.group(1)], text) if "/cache" in text else text
@@ -297,7 +296,7 @@ PATCHES = {
         ("2. `" + ROOT_VAR + "/skills/delegation-contracts/references/role-floors.md`\n", "2. `" + ROOT_VAR + "/../ccm-work/skills/delegation-contracts/references/role-floors.md`\n"),
         ("'*/task-runner/*/skills/", "'*/ccm-work/*/skills/")],
     ("overseer", "skills/overseer/references/capability-map.md"): [
-        (", skill `plugin-scout`", ""), ("Preferred (cc-plugins-marketplace)", "Preferred (ccm)"),
+        (", skill `plugin-scout`", ""),
         (" (or `/ccm-code:vercel-skills-scout\n  --full` when ccm-code is installed)", "")],
     ("code-review", "commands/review.md"): [("`/resilience:*`", "`/ccm-code:resilience-review`")],
     ("code-review", "hooks/review-debt.sh"): [("*reviewer|security:*|code-review:*)", "*reviewer|ccm-code:security-engineer|ccm-code:analyzer-expert)")],

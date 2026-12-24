@@ -203,7 +203,10 @@ cc_build_ask_seen() {
   res=$(printf '%s' "$list" | jq -r 'select(type == "array")
     | [.[] | select(.enabled == true) | (.id // "" | tostring | split("@")[0])] as $on
     | select($on | index("all-plugins"))
-    | (["taskmaster", "craft-layer", "design-kit", "code-architecture", "approaches"] - $on | join(", "))
+    # ccm-work and ccm-design carry the five under their own names.
+    | ($on + (if $on | index("ccm-work") then ["taskmaster", "code-architecture", "approaches"] else [] end)
+           + (if $on | index("ccm-design") then ["craft-layer", "design-kit"] else [] end)) as $have
+    | (["taskmaster", "craft-layer", "design-kit", "code-architecture", "approaches"] - $have | join(", "))
       + "|" + (if $on | index("stack-scan") then "/stack-scan:plugin-scout" else "" end)' 2>/dev/null)
   off=${res%%|*} scout=${res#*|}
   [ -n "$off" ] || exit 0

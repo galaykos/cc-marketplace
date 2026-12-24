@@ -15,7 +15,7 @@ MP=.claude-plugin/marketplace.json
 [ -f "$MP" ] || { echo "FAIL: $MP missing" >&2; exit 1; }
 jq empty "$MP" 2>/dev/null || { echo "FAIL: $MP is not valid JSON" >&2; exit 1; }
 
-# Every marketplace entry must resolve to a directory with a valid plugin.json
+# Every marketplace entry with a path source must resolve to a directory with a valid plugin.json; the ccm-* entries load from the ccm branch (ccm-build-tests.sh checks them)
 while IFS=$'\t' read -r name source; do
   dir="${source#./}"
   [ -d "$dir" ] || { err "plugin '$name': directory $dir missing"; continue; }
@@ -24,7 +24,7 @@ while IFS=$'\t' read -r name source; do
   jq empty "$pj" 2>/dev/null || { err "plugin '$name': $pj invalid JSON"; continue; }
   jname=$(jq -r .name "$pj")
   [ "$jname" = "$name" ] || err "plugin '$name': plugin.json name is '$jname'"
-done < <(jq -r '.plugins[] | [.name, .source] | @tsv' "$MP")
+done < <(jq -r '.plugins[] | select(.source | type == "string") | [.name, .source] | @tsv' "$MP")
 
 # Scratch dirs under plugins/ draw one FAIL and are skipped below (rule: pc_stray_dirs' header); a heredoc, not a pipe, so fail=1 and STRAY_DIRS survive.
 STRAY_DIRS=""
@@ -325,7 +325,7 @@ while IFS=$'\t' read -r name source; do
   elif [ "$mdesc" != "$pdesc" ]; then
     err "plugin '$name': marketplace.json .description != plugin.json .description"
   fi
-done < <(jq -r '.plugins[] | [.name, .source] | @tsv' "$MP")
+done < <(jq -r '.plugins[] | select(.source | type == "string") | [.name, .source] | @tsv' "$MP")
 
 # rules.tsv resolution (hard): every skill skill-router names (rules.tsv col 3, prime.sh `add` lines) exists.
 SR=plugins/skill-router

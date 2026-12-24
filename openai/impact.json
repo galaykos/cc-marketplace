@@ -1,13 +1,13 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "ec1a3095f19256e53fe4cdbdad8040a1cc5145671d1801c98d18a7ede9a8d4be",
-    "reason": "the ccm build script and its test, README deny rules and rationale."
+    "digest": "8c7d9ed019f61bdc83695949185426595ecc2093810e67db151ef772d31ce3d0",
+    "reason": "marketplace.json lists the ccm-* rebuilds, which build.py leaves out; gates and the ccm build follow."
   },
   "all-plugins": {
     "decision": "claude-only",
-    "digest": "b9d9c07b3e352f2d88124a7bb202079ffb2bd90a2144d35d9156ebbada541137",
-    "reason": "re-pasted build-ask block in a Claude hook; HOST_ONLY plugin."
+    "digest": "8bf565b54e2a159840b9f3b4062b9cd852c6379c9880227b4e73af0b9a3c3f48",
+    "reason": "skips the ccm-* rebuilds; HOST_ONLY plugin."
   },
   "api-design": {
     "decision": "claude-only",
@@ -121,8 +121,8 @@
   },
   "stack-scan": {
     "decision": "claude-only",
-    "digest": "c832ead9d2250880b7370b6953a21469a288b902c40ed3035ac7394c7309960e",
-    "reason": "the plugin scout suggests Claude plugins; the port does not ship it."
+    "digest": "eca57bce0fbe34572d4d9a7c27b6747ecf6e02449cb8e994eb36bc8b40092c2a",
+    "reason": "sync-plan.sh ignores ccm-*; the port does not ship it."
   },
   "task-runner": {
     "decision": "claude-only",

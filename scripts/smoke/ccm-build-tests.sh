@@ -13,6 +13,11 @@ ok() { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); printf 'FAIL %s: %s\n' "$1" "$(printf '%s' "$2" | head -c 500)"; }
 
 out=$(python3 scripts/build-ccm.py --out "$T/ccm" 2>&1) || { echo "FAIL build: $out"; exit 1; }
+# The main marketplace lists the same four, by the same descriptions, each from its folder on the ccm branch.
+want=$(jq -Sc '[.plugins[] | {name, description, source: {source: "git-subdir", url: "https://github.com/galaykos/cc-marketplace.git", path: .name, ref: "ccm"}}]' "$T/ccm/.claude-plugin/marketplace.json")
+got=$(jq -Sc '[.plugins[] | select(.name | startswith("ccm-"))]' .claude-plugin/marketplace.json)
+[ "$got" = "$want" ] && ok || bad "marketplace.json lists the four as built" "$got"
+out=$(grep -rnE '@ccm($|[^a-z-])' "$T"/ccm/ccm-* | head -3); [ -z "$out" ] && grep -q 'ccm-guard@cc-plugins-marketplace' "$T/ccm/ccm-work/parts/task-runner/scripts/register-run.sh" && ok || bad "install lines name the main marketplace" "$out"
 # --out replaces an earlier build and nothing else: another marketplace, or a checkout of the published one, is refused untouched.
 for name in other-market ccm; do
   keep="$T/keep-$name"; mkdir -p "$keep/.claude-plugin"; printf '{"name":"%s"}\n' "$name" > "$keep/.claude-plugin/marketplace.json"; : > "$keep/mine"

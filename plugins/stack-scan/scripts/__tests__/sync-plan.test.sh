@@ -64,6 +64,12 @@ has "unrecommended + user-only → machine-wide, no command" "$out" "machine-wid
 has "offramp names the count of user-scope trues and the all-plugins removal" "$out" \
   "offramp${T}2${T}user${T}bash \"$CFG/plugins/marketplaces/$M/plugins/all-plugins/scripts/all-plugins.sh\" uninstall --scope user --self"
 
+# ---- 3b. the four ccm-* are no rows and no offramp: all-plugins.sh never removes them --------
+fresh c3b; U ccm-work=true ccm-code=true
+out=$(plan code-review)
+lacks "ccm-* at user scope draw no offramp" "$out" "^offramp"
+lacks "ccm-* draw no row" "$out" "ccm-"
+
 # ---- 4. a false in a nearer file holds the plugin, whatever the user scope says -----------
 fresh c4; U code-review=true candor=false; L code-review=false
 out=$(plan code-review candor)

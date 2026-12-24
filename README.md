@@ -77,7 +77,7 @@ claude plugin install stack-scan@cc-plugins-marketplace --scope local   # from y
 
 # Or everything at once (asks once for the scope unless you pass --scope):
 /plugin install all-plugins@cc-plugins-marketplace
-/all-plugins:install              # every leaf plugin; asks local or project once unless --scope local|project|user; --dry-run (not found yet? /reload-plugins first)
+/all-plugins:install              # every leaf plugin, not the four ccm-*; asks local or project once unless --scope local|project|user; --dry-run (not found yet? /reload-plugins first)
 /all-plugins:uninstall            # the inverse; --self removes all-plugins too
 ```
 
@@ -133,10 +133,10 @@ Without `--yes` it asks once: the signal-backed and core rows as options, and on
 the remainder. Installed plugins are marked and never re-offered. The scout is read-only
 until you pick — no package manager runs, no lockfile changes.
 
-### Trial: the same plugins as four
+### The four `ccm-*` plugins
 
-`python3 scripts/build-ccm.py` builds four plugins from the ones here into `dist/ccm`, as a marketplace of its own named
-`ccm`. The old plugins stay the source: edit them and build again.
+The same plugins as four. They are in this marketplace beside the rest and will replace them in time; until then the old
+plugins stay the source.
 
 | Plugin | Built from |
 |---|---|
@@ -145,17 +145,17 @@ until you pick — no package manager runs, no lockfile changes.
 | `ccm-design` | ui-ux, ui-libraries, craft-layer, design-kit |
 | `ccm-guard` | secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater |
 
-Install them in a folder where the old ones are not enabled. With both sets on, every hook runs twice. A linked git
-worktree works, because local installs do not follow into it:
+Turn the old ones off in the project first: with both sets on, every hook runs twice. `/all-plugins:install` never installs
+these four.
 
 ```bash
-git worktree add ../my-app-ccm && cd ../my-app-ccm
-claude plugin marketplace add /path/to/cc-marketplace/dist/ccm --scope local
-for p in work code design guard; do claude plugin install ccm-$p@ccm --scope local; done
+claude plugin list --json | jq -r '.[] | select(.enabled and (.id | test("^(?!ccm-).*@cc-plugins-marketplace$"))) | .id' | sort -u |
+  while read -r id; do claude plugin disable "$id" --scope local </dev/null; done
+for p in work code design guard; do claude plugin install ccm-$p@cc-plugins-marketplace --scope local; done
 ```
 
-Without a checkout of this repository, add the published build instead: `claude plugin marketplace add galaykos/cc-marketplace@ccm --scope local`.
-The `ccm` branch holds only built files and is pushed by hand, so it can be older than `master`.
+They load from the `ccm` branch, which holds only built files and is pushed by hand, so it can be older than `master`. To try a
+change before it is pushed, run `python3 scripts/build-ccm.py` and add `dist/ccm`, a marketplace of its own named `ccm`.
 
 What differs from the old set:
 
