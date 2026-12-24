@@ -25,7 +25,7 @@ tr_state_dir() {
   printf '%s\n' "$new"
 }
 
-# bg_record: what this script concluded for HEAD, which candor's Stop gate checks gate-pass.json against; armed by the bg dir existing, written on every exit path, never fatal.
+# bg_record: what this script concluded for HEAD, which ccm-guard's Stop gate checks gate-pass.json against; armed by the bg dir existing, written on every exit path, never fatal.
 bg_record() { # bg_record <verdict-label> [runners]
   # --record-dir names the live repo's bg dir; the default is the git toplevel, never $(pwd) (a disposable checkout, a subdirectory).
   bg_dir="${BG_RECORD_DIR:-${live_top:-$(pwd)}/.cc-artifacts/task-runner/bg}"
@@ -234,7 +234,7 @@ elif [ "$IN_PLACE" = 0 ] && [ -n "$live_top" ] && [ -e "$live_top/.cc-artifacts/
   exit 3
 fi
 
-# bg/running.pid (PID, HEAD, deadline) lets candor's Stop gate tell a running gate from none; only where bg/ exists, removed only while it names this process; a SIGKILL leaves it.
+# bg/running.pid (PID, HEAD, deadline) lets ccm-guard's Stop gate tell a running gate from none; only where bg/ exists, removed only while it names this process; a SIGKILL leaves it.
 deadline=$(date +%s 2>/dev/null) || deadline=""
 case "$deadline" in '' | *[!0-9]*) deadline="" ;; *) deadline=$((deadline - SECONDS + TOTAL_SECS + 60)) ;; esac
 PID_FILE=""

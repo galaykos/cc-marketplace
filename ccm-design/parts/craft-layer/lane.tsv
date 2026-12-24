@@ -1,14 +1,7 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 ccm-design:craft-reviewer	agent	review	motion-and-asset-gate-audit	a craft run reaches its audit step with a persisted craft contract and a shipped tree	ccm-design:audit,ccm-code:resilience-review
 ccm-design:creative-director	agent	shape	creative-concept-divergence	dispatched by the creative-direction skill before any token is generated	-
 ccm-design:threejs-best-practices	skill	build	threejs-idioms	an import of three, three/webgpu, or @react-three/*	-
-# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
 ccm-design:ultra-craft	hook	any	ultra-craft-boost-directive	prompt head matches ultra-?craft with no negation and no active-banner echo	-
-# generated:end
 ccm-design:craft-audit	command	review	motion-and-asset-gate-audit	a built creative surface needs its motion tiers, asset budgets and reduced-motion handling audited	ccm-design:craft-reviewer
 ccm-design:craft	command	build	crafted-app-orchestration	invoked as /ccm-design:craft [idea], ultra-craft its boost: concept, research, theme, sections, build and audit chained through the command or skill that owns each	-
 ccm-design:creative-direction	skill	shape	creative-concept-divergence	a craft build (landing page, SaaS, CRM, app) starts with no concept: the work-type archetype, a divergent concept from the creative-director agent, a content-depth budget	ccm-design:creative-director

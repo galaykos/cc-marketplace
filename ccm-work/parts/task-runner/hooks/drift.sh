@@ -235,7 +235,7 @@ cc_human_jq() {
       [ -e "$tr_dir/.gitignore" ] || printf '*\n' > "$tr_dir/.gitignore" 2>/dev/null
       if [ "$said" = 1 ] || [ "${count:-0}" -lt "$DRIFT_FLOOR" ]; then printf '%s %s\n%s\n' "$size" "$said" "$seen" > "$far" 2>/dev/null; exit 0; fi
       printf '%s 1\n%s\n' "$size" "$seen" > "$far" 2>/dev/null || exit 0
-      jq -cn --arg ctx "$(printf 'task-runner: %s files were edited in the last 8 MiB of this transcript, and the request they answer lies further back, so drift cannot check them against it and does not guess from an older line. Whether each was asked for is yours to say. (Advisory; CC_DRIFT=off silences it.)' "$count")" \
+      jq -cn --arg ctx "$(printf 'ccm-work: %s files were edited in the last 8 MiB of this transcript, and the request they answer lies further back, so drift cannot check them against it and does not guess from an older line. Whether each was asked for is yours to say. (Advisory; CC_DRIFT=off silences it.)' "$count")" \
         '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}'
       exit 0 ;;
     *) exit 0 ;;
@@ -301,7 +301,7 @@ EOF
   [ -e "$marker" ] && exit 0
   : > "$marker" 2>/dev/null || exit 0
 
-  msg=$(printf 'task-runner: %s files edited since the request, %s of them not named in it. Breadth is not wrongness — a wide change can be exactly right. The question is whether each of those files was asked for, implied by what was asked, or picked up on the way past. If some were picked up, say so now rather than at the end. (Advisory: counts breadth only, never depth — an unasked refactor inside a named file is invisible to this. CC_DRIFT=off silences it.)' \
+  msg=$(printf 'ccm-work: %s files edited since the request, %s of them not named in it. Breadth is not wrongness — a wide change can be exactly right. The question is whether each of those files was asked for, implied by what was asked, or picked up on the way past. If some were picked up, say so now rather than at the end. (Advisory: counts breadth only, never depth — an unasked refactor inside a named file is invisible to this. CC_DRIFT=off silences it.)' \
     "$count" "$unnamed")
   jq -cn --arg ctx "$msg" \
     '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}'

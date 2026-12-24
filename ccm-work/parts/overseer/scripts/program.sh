@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# program.sh — the overseer's state machine, the ONLY writer of .cc-artifacts/overseer/program.json: every write seals its checksum in program.json.sum, and a state changed outside it is refused by the next write, accept, close or dispatch check (an O_EXCL lock file serialises two invocations).
+# program.sh — the ccm-work's state machine, the ONLY writer of .cc-artifacts/overseer/program.json: every write seals its checksum in program.json.sum, and a state changed outside it is refused by the next write, accept, close or dispatch check (an O_EXCL lock file serialises two invocations).
 # Gates: accept refuses `done` without the kind's evidence profile, files that exist, evidence newer than the last gated dispatch and recorded at the milestone branch's current tip, a gated dispatch, existing skill pins and, on a hands-off program, an ASSUMED decision row. Misses: that the evidence is true (a screenshot of the wrong page still passes; the acceptance reference says why); edits left uncommitted after the walk; a checksum forged with the state.
 # Why, limits, history: rationale/derivations/plugin-overseer.md § plugins/overseer/scripts/program.sh (marketplace repository)
 
@@ -52,7 +52,7 @@
 #                                            # every kind but followup and brief: a MODEL: line the program's tier allows — a worker never inherits, even under
 #                                            # --model auto (simulation 3 ran two thirds of its subagent turns on the session model unasked)
 #                                            # --milestone + worker: WARN when the milestone is sized M or larger and no taskmaster index newer than
-#                                            # the milestone's registration names it: a `Milestone: <id>` marker above its first table (taskmaster's index
+#                                            # the milestone's registration names it: a `Milestone: <id>` marker above its first table (ccm-work's index
 #                                            # grammar), else, with no such marker, the id in its path or first five lines — an M+ milestone is briefed to
 #                                            # taskmaster, a direct worker needs a decision row
 #                                            # --milestone + worker + index: WARN when the index's boost marker disagrees with the rigour profile — Ultra:/Goal:
@@ -107,7 +107,7 @@ need_state() {
 }
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 in_list() { local x="$1"; shift; for w in "$@"; do [ "$w" = "$x" ] && return 0; done; return 1; }
-# index_header <00-INDEX.md>: the lines above the index's first table, the only lines taskmaster's index grammar lets hold a marker.
+# index_header <00-INDEX.md>: the lines above the index's first table, the only lines ccm-work's index grammar lets hold a marker.
 index_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
 # newer <a> <b>: a is newer than b. bash before 5 reads -nt to the whole second, so find -L -newer (-L follows a link as -nt does)
 # decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
@@ -156,16 +156,16 @@ session_root_check() {
   t=$(ls -d "$HOME"/.claude/projects/*/"$sid".jsonl 2>/dev/null | head -1); [ -n "$t" ] || return 0
   enc=$(basename "$(dirname "$t")"); want=$(printf '%s' "$root" | sed 's#[^A-Za-z0-9]#-#g')
   [ "$enc" = "$want" ] && return 0
-  echo "program.sh: this Claude session was opened in another directory (transcript dir $enc), not in $root — the pipeline commands (taskmaster, task-runner, craft) are unreachable from here; start the session in $root, or pass --foreign-session \"<why>\" to init (recorded, every dispatch then WARNs)" >&2
+  echo "program.sh: this Claude session was opened in another directory (transcript dir $enc), not in $root — the pipeline commands (ccm-work, ccm-design) are unreachable from here; start the session in $root, or pass --foreign-session \"<why>\" to init (recorded, every dispatch then WARNs)" >&2
   return 2
 }
 # pinned_groups_status <kind> <files...>: one "ok|missing|uninstalled <group>" line per group; a pin counts only when its path EXISTS.
-# pins_in <files...>: every existing …/SKILL.md path in the files; a second, lenient pass allows spaces inside a path.
+# pins_in <files...>: every existing …/SKILL.md or …/references/<skill>/guide.md path in the files; a second, lenient pass allows spaces inside a path.
 pins_in() {
   local f p
   for f in "$@"; do
     [ -f "$f" ] || continue
-    { grep -oE '/[^ `"'"'"'<>)]*/SKILL\.md' "$f"; grep -oE '/[^`"'"'"'<>):]*/SKILL\.md' "$f"; } 2>/dev/null | sort -u \
+    { grep -oE '/[^ `"'"'"'<>)]*/skills/[a-z0-9-]+/references/[a-z0-9-]+/guide\.md' "$f"; grep -oE '/[^`"'"'"'<>):]*/skills/[a-z0-9-]+/references/[a-z0-9-]+/guide\.md' "$f"; grep -oE '/[^ `"'"'"'<>)]*/SKILL\.md' "$f"; grep -oE '/[^`"'"'"'<>):]*/SKILL\.md' "$f"; } 2>/dev/null | sort -u \
       | while IFS= read -r p; do [ -n "$p" ] && [ -f "$p" ] && printf '%s\n' "$p"; done
   done | sort -u
 }
@@ -175,10 +175,10 @@ pins_in() {
 plugin_installed() {
   local avail sk="${2:-*}"
   # $sk unquoted: the default `*` must glob; a named skill is path-safe (kinds.tsv tokens)
-  ls -d "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/$sk/SKILL.md >/dev/null 2>&1 || return 1
+  ls -d "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/$sk/SKILL.md "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/*/references/$sk/guide.md 2>/dev/null | grep -q . || return 1
   [ -f "$dir/capabilities.tsv" ] || return 0
   avail=$(grep -v '^#' "$dir/capabilities.tsv" | awk -F'\t' 'NR>1 && $2!="-" {print $2}' | tr ',' '\n' | sed '/^$/d' | sort -u)
-  { [ -z "$avail" ] || printf '%s\n' "$avail" | grep -qx unknown; } && return 0
+  { [ -z "$avail" ] || printf '%s\n' "$avail" | grep -qx unknown || ! printf '%s\n' "$avail" | grep -q "^ccm-"; } && return 0
   printf '%s\n' "$avail" | grep -qx "$1"
 }
 pinned_groups_status() {
@@ -188,7 +188,7 @@ pinned_groups_status() {
     hit=0; inst=0
     for alt in $(printf '%s' "$g" | tr '|' ' '); do
       if [ "$alt" = stack ]; then
-        printf '%s\n' "$pins" | grep -qE '/\.claude/skills/[A-Za-z0-9_-]+/SKILL\.md$|/ccm-code/([^/ ]+/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/SKILL\.md$' && hit=1
+        printf '%s\n' "$pins" | grep -qE '/\.claude/skills/[A-Za-z0-9_-]+/SKILL\.md$|/(ccm-code|laravel|web-dev)/([^/ .][^/ ]*/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/SKILL\.md$' && hit=1
         # laravel/web-dev stand in only for a project on that stack: a Unity tree owes neither, wherever they are installed
         { ls "$root"/.claude/skills/*/SKILL.md >/dev/null 2>&1 ||
           { grep -qs '"laravel/framework"' "$root/composer.json" && plugin_installed ccm-code; } ||
@@ -199,7 +199,7 @@ pinned_groups_status() {
       if [ "$plugin" = project ]; then
         printf '%s\n' "$pins" | grep -qE "/\.claude/skills/$skill/SKILL\.md$" && hit=1; [ -f "$root/.claude/skills/$skill/SKILL.md" ] && inst=1
       else
-        printf '%s\n' "$pins" | grep -qE "/$plugin/([^/ ]+/)?skills/$skill/SKILL\.md$" && hit=1
+        printf '%s\n' "$pins" | grep -qE "/(ccm-work|ccm-code|ccm-design|ccm-guard|taskmaster|task-runner|overseer|approaches|code-architecture|git-workflow|debugging|testing|brain|hindsight|ultra-deep-research|code-review|security|resilience|api-design|database|devops|laravel|web-dev|stack-scan|ui-ux|ui-libraries|craft-layer|design-kit|secret-scanning|candor|ask-ledger|skill-router|session-hud|plugin-updater)/([^/ .][^/ ]*/)?skills/($skill/SKILL|[a-z0-9-]+/references/$skill/guide)\.md$" && hit=1
         plugin_installed "$plugin" "$skill" && inst=1
       fi
     done
@@ -318,7 +318,7 @@ case "$cmd" in
     jq -n --arg goal "$goal" --arg slug "$slug" --arg base "$base" --argjson hands "$hands" --arg why "$why" --arg fs "$foreign" --arg model "$model" --arg at "$(now)" --argjson budget "$budget" \
       '{version:1,goal:$goal,slug:$slug,base_branch:$base,hands_off:$hands,hands_off_reason:$why,foreign_session_reason:$fs,model:$model,created_at:$at,budget_tokens:$budget,milestones:[]}' > "$state"
     seal || { echo "program.sh: $state written but its checksum was not" >&2; exit 5; }
-    [ -n "$foreign" ] && echo "program.sh: WARN foreign session recorded (\"$foreign\") — taskmaster, task-runner and craft commands are unreachable; every phase they own runs on the fallback" >&2
+    [ -n "$foreign" ] && echo "program.sh: WARN foreign session recorded (\"$foreign\") — ccm-work and ccm-design commands are unreachable; every phase they own runs on the fallback" >&2
     [ "$hands" = true ] && [ "$budget" = null ] && echo "program.sh: WARN hands-off with no token budget — only the $FIX_CAP-fix-dispatch cap per milestone bounds this run; set one: program.sh budget --tokens <n>" >&2
     [ -f "$dir/decisions.md" ] || printf '# Decisions taken on the user'"'"'s behalf\n\nRows marked ASSUMED answer a question the user was not asked; the options column holds the reading that was NOT taken.\n\n| when | decision | options | rationale |\n| --- | --- | --- | --- |\n' > "$dir/decisions.md"
     echo "program initialised: $state (base: $base, model tier: $model)";;
@@ -585,7 +585,7 @@ case "$cmd" in
     fi
     nfiles=$(jq -r --arg id "$id" '[.milestones[]|select(.id==$id)|.evidence[]|select(.file!="")|.file]|unique|length' "$state")
     [ "${nfiles:-0}" -ge 2 ] || echo "program.sh: WARN $id: every evidence row points at the same file — every kind behind one artefact is a claim, not a record (acceptance.md: one screenshot per line, one run log per run)" >&2
-    # A gated brief carries Verify: range, so its run's close reviewed the range: no reviewer of the overseer's own is owed.
+    # A gated brief carries Verify: range, so its run's close reviewed the range: no reviewer of the ccm-work's own is owed.
     [ -n "$(gated_files "$id" "reviewer brief")" ] || echo "program.sh: WARN $id: no gated reviewer dispatch (--kind reviewer) and no gated brief — the review step ran nowhere the record can see; a skipped review is a decisions.md row" >&2
     if jq -e '.hands_off' "$state" >/dev/null 2>&1 && ! grep -q '^| [^|]* | ASSUMED: ' "$dir/decisions.md" 2>/dev/null; then
       echo "program.sh: $id NOT accepted — hands-off program with no ASSUMED decision; record what the Clarify round would have asked:" >&2
@@ -833,7 +833,7 @@ case "$cmd" in
   kind $mkind is never lean — its defects are irreversible or leak data; re-rigour to standard or adversarial"; fi
       if [ "$kind" = worker ]; then
         # The index must name this milestone and be newer than its registration, not its brief (amending a brief mid-milestone is normal); the newest wins.
-        # An index names it by a `Milestone: <id>` marker above its first table (taskmaster's index grammar); one with no such marker, by the id in its path or first five lines.
+        # An index names it by a `Milestone: <id>` marker above its first table (ccm-work's index grammar); one with no such marker, by the id in its path or first five lines.
         idx=""; idre="(^|[^a-z0-9])$ms([^a-z0-9]|$)"
         reg=$(jq -r --arg id "$ms" '.milestones[]|select(.id==$id)|.history[0].at // ""' "$state")
         # taskmaster before 2026-11-14 wrote its indexes under taskmaster-docs/tasks/: those still count.
@@ -846,13 +846,13 @@ case "$cmd" in
         done < <(find "$root/.cc-artifacts/taskmaster/tasks" "$root/taskmaster-docs/tasks" -name 00-INDEX.md 2>/dev/null)
         [ "$msize" = S ] || [ -n "$idx" ] || warn="$warn
   size $msize: $ms is briefed to taskmaster (/ccm-work:task <brief>), and no card index under .cc-artifacts/taskmaster/tasks/ registered after $ms names it — a direct worker here needs a decisions.md row saying why the pipeline was skipped"
-        # Ultra:/Goal: is taskmaster's Extreme Boost (code red-team included); the rigour profile says whether it is worth buying. `Goal: true (boost=off)` is goal-lean (taskmaster ≥0.42.1).
+        # Ultra:/Goal: is ccm-work's Extreme Boost (code red-team included); the rigour profile says whether it is worth buying. `Goal: true (boost=off)` is goal-lean.
         if [ -n "$idx" ]; then
-          # Markers sit above the index's first table, exact from their first character (taskmaster's index grammar).
+          # Markers sit above the index's first table, exact from their first character (ccm-work's index grammar).
           if index_header "$idx" | grep -E '^(Goal|Ultra): true([[:space:]]|$)' | grep -qv 'boost=off'; then
             if in_list "$mrig" lean standard; then
               if [ "$hands" = true ]; then warn="$warn
-  rigour $mrig, but the card index $idx is boosted — hands-off no longer needs the boost: brief /ccm-work:task goal-lean <brief> (taskmaster ≥0.42.1, task-runner ≥0.32.0); on an older pipeline record in decisions.md that autonomy bought the code red-team"
+  rigour $mrig, but the card index $idx is boosted — hands-off no longer needs the boost: brief /ccm-work:task goal-lean <brief>"
               else warn="$warn
   rigour $mrig, but the card index $idx carries an Ultra:/Goal: marker — the code red-team was bought where the profile says not to; brief /ccm-work:task <brief> without the token, or re-rigour with the signal that changed"; fi
             fi
@@ -897,14 +897,14 @@ case "$cmd" in
       # a pinned skill path names its plugin; an agent type (AGENT: ccm-work:task-executor) names its plugin before the colon
       used=$( { cat "$dir"/milestones/*/dispatch/*.md "$dir"/milestones/*/brief.md 2>/dev/null | grep -oE '/plugins/cache/[^/]+/[a-z0-9-]+/' | awk -F/ '{print $5}'
                 grep -hoE '^AGENT: *[a-z0-9-]+:' "$dir"/milestones/*/dispatch/*.md 2>/dev/null | sed -E 's/^AGENT: *//; s/:$//'; } | sort -u)
-      [ -n "$avail" ] && echo "plugins installed per the scan: $(printf '%s\n' "$avail" | wc -l | tr -d ' ') · pinned in a dispatch: $(printf '%s\n' "$used" | sed '/^$/d' | wc -l | tr -d ' ') · never pinned: $(comm -23 <(printf '%s\n' "$avail") <(printf '%s\n' "$used") | tr '\n' ' ')"
+      [ -n "$avail" ] && echo "plugins installed per the scan: $(printf '%s\n' "$avail" | wc -l | tr -d ' ') · pinned in a dispatch: $(printf '%s\n' "$used" | sed '/^$/d' | wc -l | tr -d ' ') · never pinned: $(comm -23 <(printf '%s\n' "$avail") <(printf '%s\n' "$used") | tr '\n' ' ')· skills pinned: $(cat "$dir"/milestones/*/dispatch/*.md "$dir"/milestones/*/brief.md 2>/dev/null | grep -oE '/skills/[a-z0-9-]+/(SKILL|references/[a-z0-9-]+/guide)\.md' | sed -E 's#^/skills/##; s#/SKILL\.md$##; s#^.*/references/([a-z0-9-]+)/guide\.md$#\1#' | sort -u | tr '\n' ' ')"
     fi
     [ -f "$dir/suggestions.md" ] && { echo "deferred suggestions ($(grep -cE '^\| [0-9]{4}-' "$dir/suggestions.md")):"; grep -E '^\| [0-9]{4}-' "$dir/suggestions.md" | sed 's/^| //; s/ |$//' | awk -F' \\| ' '{print "  " $2 ": " $3}'; }
     slug=$(jq -r .slug "$state"); at=$(jq -r .created_at "$state" | tr -d ':')
     arch="$dir/archive/$slug-$at"
     mkdir -p "$arch"
     mv "$state" "$arch/program.json"; rm -f "$state.sum"
-    # Other plugins' hooks leave .cc-artifacts/ (before 2026-11-14 .claude/) scratch dirs under dispatch/; they are not overseer's record.
+    # Other plugins' hooks leave .cc-artifacts/ (before 2026-11-14 .claude/) scratch dirs under dispatch/; they are not ccm-work's record.
     find "$dir/milestones" -type d \( -name .cc-artifacts -o -name .claude \) -prune -exec rm -rf {} + 2>/dev/null
     [ -d "$dir/milestones" ] && mv "$dir/milestones" "$arch/milestones"
     # Evidence rows hold absolute paths under $dir/milestones: rewritten to where each file now lives (the harness checks).

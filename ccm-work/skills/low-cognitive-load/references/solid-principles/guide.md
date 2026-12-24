@@ -53,7 +53,7 @@ dispatcher.
 **Not a violation:** one switch statement in one place, with two cases, that has never grown.
 And the inverse error is worse: building extension points before a second variant exists is
 speculative generality — a single-implementation interface "for extensibility" is exactly what
-the yagni-check skill flags. Open/Closed is a response to observed change pressure, not a
+the yagni-check guide flags. Open/Closed is a response to observed change pressure, not a
 default posture. (Admission law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository, not installed) "The four laws".)
 
 ## L — Liskov Substitution: subtypes honor the base contract
@@ -124,7 +124,7 @@ yagni-check territory, not architecture.
 Every fix above lands on a structure some pattern catalog has a name for (strategy, adapter,
 composition over inheritance). That is the correct direction of travel: the violation creates
 the pressure, and a pattern is one possible relief — chosen via the ccm-work plugin's
-pattern-selection skill, which also lists when NOT to use each. Never the reverse: "we should
+approach-deliberation skill (pattern-selection guide), which also lists when NOT to use each. Never the reverse: "we should
 use Strategy here" is not a requirement, and simplest-thing-first (low-cognitive-load)
 still wins whenever a plain function or a small local edit relieves the same pressure.
 
@@ -135,3 +135,25 @@ keeps growing, a mock needs a dozen stubs, or domain tests demand real infrastru
 pains are the trigger. Don't run it as a pre-emptive checklist on greenfield code: write the
 simple concrete version first (low-cognitive-load), let real change pressure reveal which
 seams matter, and reach for the relevant principle then.
+
+## The user asked for a SOLID audit
+
+Only then: a worker, a card or a review that reads this guide for its rules skips this section.
+
+Audit the file, module or design the user named, or the current uncommitted diff when they named none:
+
+1. Apply this guide's detection cues per principle: classes edited
+   by unrelated feature requests (S), type-code switch chains growing with every feature (O),
+   overrides that throw "not supported" or bend the base contract (L), fat interfaces forcing
+   stub implementations (I), and domain logic constructing infrastructure directly (D).
+2. For each candidate, apply that principle's "not a violation" counterweight to confirm it's a
+   real problem rather than cohesive convenience or a missing-second-case abstraction.
+3. List each violation found as `path:line — what — why it violates the principle`.
+4. For each violation, propose a concrete fix (the responsibility split, extension point,
+   contract repair, interface slice, or boundary abstraction, and what the resulting code looks
+   like).
+5. Do not propose speculative abstractions for code under no current change pressure — that
+   trade-off is governed by the yagni-check guide.
+
+6. When violations were found, ask via AskUserQuestion: "Apply these fixes now (Recommended)" /
+   "Skip — report only". Apply only the listed proposals on acceptance. Headless: report only.

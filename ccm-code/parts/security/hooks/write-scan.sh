@@ -478,7 +478,7 @@ MAX_BASH_EFFECTS=8
       lock="${lockroot}/${skey}/$(printf '%s%s' "$file" "$1" | cksum | tr ' ' '_')"
       mkdir -p "${lockroot}/${skey}" 2>/dev/null || return 0
       mkdir "$lock" 2>/dev/null || return 0   # already warned for this file+finding
-      hits="${hits}[security] ${1}: ${3}
+      hits="${hits}[ccm-code] ${1}: ${3}
 "
     }
 
@@ -620,7 +620,7 @@ EOF_E
   fi
 
   [ -n "$hits" ] || exit 0
-  ctx="${hits}[security] Fix the lines above in ${hit_files}, or say why each is safe; /ccm-code:security-audit checks what these patterns cannot. CC_SECURITY_SCAN=off turns these warnings off."
+  ctx="${hits}[ccm-code] Fix the lines above in ${hit_files}, or say why each is safe; /ccm-code:security-audit checks what these patterns cannot. CC_SECURITY_SCAN=off turns these warnings off."
   jq -cn --arg c "$ctx" --arg ev "${hev:-PostToolUse}" \
     '{hookSpecificOutput:{hookEventName:$ev,additionalContext:$c}}' 2>/dev/null
   exit 0

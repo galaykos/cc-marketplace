@@ -387,7 +387,7 @@ TEXT_DEFS="$(cc_human_jq)"'
 LAST_TEXT_JQ="$TEXT_DEFS"' [ .[] | select(type == "object" and .type == "assistant") | atext | select(length > 0) ] | last // empty'
 # The closing report: the final message ($m when the payload carries it), and, since the last human prompt, the message before each
 #   stop a Stop hook sent back (a reply naming only what it asked for does not unname the rest) and before each AskUserQuestion
-#   (task-runner's run.md step 5 asks one after the report, in the same turn).
+#   (ccm-work's commands/run.md step 5 asks one after the report, in the same turn).
 CLOSING_JQ="$TEXT_DEFS"'
   def asks: .type == "assistant" and any(.message.content[]?; type == "object" and .type == "tool_use" and .name == "AskUserQuestion");
   def sentback: .type == "user" and (lead | startswith("Stop hook feedback:"));
@@ -425,7 +425,7 @@ fi
 gate_mode=$(cc_option CC_CANDOR_GATE block)
 case "$gate_mode" in off) exit 0 ;; esac
 
-[ "$have_jq" = 1 ] || { echo "[candor] jq not found, so the Stop check is not enforced." >&2; exit 0; }
+[ "$have_jq" = 1 ] || { echo "[ccm-guard] jq not found, so the Stop check is not enforced." >&2; exit 0; }
 
 sha_active=$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
@@ -608,7 +608,7 @@ newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -pr
 #   version or a file:line holding it (2026-12-03, 1.03, a.ts:3) is no match, card-03 is.
 numre() { local n=${1#"${1%%[!0]*}"}; printf '(^|[^0-9A-Za-z:.-]|[A-Za-z]-)0*%s([^0-9A-Za-z.:]|[.:]([^0-9A-Za-z]|$)|$)' "${n:-0}"; }
 since() { local ref=$1 f; shift; for f in "$@"; do [ -e "$f" ] && newer "$f" "$ref" && printf '%s\n' "$f"; done; return 0; }
-# idx_header <index>: the lines above the index's first table, the only lines taskmaster's index grammar
+# idx_header <index>: the lines above the index's first table, the only lines ccm-work's index grammar
 #   (task-cards references/index-grammar.md) lets hold a marker; each marker is exact from its first character.
 idx_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
 # idx_cards <index>: one line per card row, its id, a tab and the status word its cell opens with (one of IDX_STATUSES, whole, then
@@ -637,25 +637,25 @@ run_clause() {
   local sentinel="$trd/active-run.json" cskip
   [ "$evt" != "SubagentStop" ] || return 0
   case "$(cc_option TASK_RUNNER_STOP_GATE block)" in off) return 0 ;; esac
-  # A run closes by renaming its sentinel (run.md step 4), so the stop after the report still reads its records; a clean read retires it.
+  # A run closes by renaming its sentinel (ccm-work: commands/run.md step 4), so the stop after the report still reads its records; a clean read retires it.
   [ -r "$sentinel" ] || sentinel="$trd/closed-run.json"
   [ -r "$sentinel" ] || return 0
   local owner
-  owner=$(jq -r '.session_id? // empty' "$sentinel" 2>/dev/null) || { say "[candor] $trel/active-run.json is malformed, so the task-runner run is not checked."; return 0; }
+  owner=$(jq -r '.session_id? // empty' "$sentinel" 2>/dev/null) || { say "[ccm-guard] $trel/active-run.json is malformed, so the task-runner run is not checked."; return 0; }
   # A run names the session that registered it (task-runner 0.56.0): another session is not held, told to delete it, or let retire it.
   [ -z "$owner" ] || [ -z "$sid" ] || [ "$owner" = "$sid" ] || return 0
   # The reads below need jq 1.5 (inputs, try, floor; --argjson came with them). inflight_count's regex has its own fallback.
   jq -n --argjson x 1 '[inputs] | $x' </dev/null >/dev/null 2>&1 ||
-    { say "[candor] This jq has no --argjson or inputs (jq 1.5+), so the task-runner run is not checked."; return 0; }
-  command -v git >/dev/null 2>&1 || { say "[candor] git not found, so the task-runner run is not checked."; return 0; }
+    { say "[ccm-guard] This jq has no --argjson or inputs (jq 1.5+), so the task-runner run is not checked."; return 0; }
+  command -v git >/dev/null 2>&1 || { say "[ccm-guard] git not found, so the task-runner run is not checked."; return 0; }
   local head run_branch cur_branch slug
-  head=$(git -C "$root" rev-parse HEAD 2>/dev/null) || { say "[candor] Not a git repository, so the task-runner run is not checked."; return 0; }
+  head=$(git -C "$root" rev-parse HEAD 2>/dev/null) || { say "[ccm-guard] Not a git repository, so the task-runner run is not checked."; return 0; }
   # A closed run whose gate pass names another commit closed there, and its closing stop never reached this clause or sent it back.
   local closed_at
   case "$sentinel" in */closed-run.json)
     closed_at=$(jq -r '.head // empty' "$trd/gate-pass.json" 2>/dev/null)
     if [ -n "$closed_at" ] && [ "$closed_at" != "$head" ]; then
-      # task-runner's close-run.sh closes it again once HEAD moved on (a fix, a retried card): on its own branch, its history in
+      # ccm-work's parts/task-runner/scripts/close-run.sh closes it again once HEAD moved on (a fix, a retried card): on its own branch, its history in
       #   HEAD's, the file stays for that; a stop that only waits for the new commit's gate must not end the run unchecked.
       if [ "$(jq -r '.closer // empty' "$sentinel" 2>/dev/null)" != close-run.sh ] ||
          [ "refs/heads/$(jq -r '.branch // empty' "$sentinel" 2>/dev/null)" != "$(git -C "$root" symbolic-ref -q HEAD 2>/dev/null)" ] ||
@@ -677,7 +677,7 @@ run_clause() {
     #   and branch until a run registers again; with no writable marker, every stop.
     local told="$state_dir/branch-note-$ctxk"
     if ! { [ -r "$told" ] && newer "$told" "$sentinel" && [ "$(cat "$told" 2>/dev/null)" = "$cur_branch" ]; }; then
-      tell "$(printf '[candor] The task-runner run was registered on branch %s and you are on %s, so it is not checked here; it is checked again on %s, and task-runner'"'"'s register-run.sh replaces it when the next run registers.' "$run_branch" "$cur_branch" "$run_branch")"
+      tell "$(printf '[ccm-guard] The task-runner run was registered on branch %s and you are on %s, so it is not checked here; it is checked again on %s, and ccm-work'"'"'s parts/task-runner/scripts/register-run.sh replaces it when the next run registers.' "$run_branch" "$cur_branch" "$run_branch")"
       state_ready && printf '%s' "$cur_branch" > "$told" 2>/dev/null
     fi
     return 0
@@ -696,7 +696,7 @@ run_clause() {
   if [ -n "$vidx" ] && rows=$(idx_cards "$vidx"); then
     iskip=$(printf '%s\n' "$rows" | awk -F'\t' '$2 == "skipped" && $1 ~ /^[0-9]+$/ { print $1 }')
     nskip=$(printf '%s' "$iskip" | grep -c .); idxnote="; the index has $nskip skipped"
-    # cards_total is held to the table only when every row has a card id of digits (taskmaster's grammar); another id is not counted.
+    # cards_total is held to the table only when every row has a card id of digits (ccm-work's grammar); another id is not counted.
     if ! printf '%s\n' "$rows" | awk -F'\t' 'NF && $1 !~ /^[0-9]+$/ { bad = 1 } END { exit !bad }'; then
       nrows=$(printf '%s' "$rows" | grep -c .); idxnote="$idxnote of $nrows cards"
       if [ "$scripted" = 1 ]; then
@@ -733,15 +733,15 @@ run_clause() {
       cpark=$(jq -r '.cards_parked | tojson' "$gatepass" 2>/dev/null)
       cskip=$(jq -r 'if has("cards_skipped") then .cards_skipped else 0 end | tojson' "$gatepass" 2>/dev/null)
       how="record the counts in $trel/gate-pass.json as whole numbers, none negative, that add up, with cards_skipped beside the other three equal to the skipped rows of the index's card table and cards_total equal to its card rows"
-      [ "$scripted" = 0 ] || how="run task-runner's scripts/close-run.sh, which reads the counts from the index's card table and writes them to $trel/gate-pass.json: the counts there must be whole numbers, none negative, that add up and equal the table's done, parked, skipped and card rows"
+      [ "$scripted" = 0 ] || how="run ccm-work's parts/task-runner/scripts/close-run.sh, which reads the counts from the index's card table and writes them to $trel/gate-pass.json: the counts there must be whole numbers, none negative, that add up and equal the table's done, parked, skipped and card rows"
       run_item "card counts that add up" "$(printf 'Finish or park every card (a card the user dropped is skipped), then %s (now %s: done=%s parked=%s skipped=%s total=%s%s).' "$how" "$v" "$cdone" "$cpark" "$cskip" "$ct" "$idxnote")"
     fi
     # close-run.sh writes closed_by after checking the suite receipt, the behavioral-gate record, park-check and coverage-close: a
     #   pass without it was typed, and its counts and not_delivered criteria are the typist's.
     if [ "$scripted" = 1 ] && [ "$(jq -r 'if type == "object" then .closed_by // "" else "" end' "$gatepass" 2>/dev/null)" != close-run.sh ]; then
-      run_item "a gate pass from close-run.sh" "$(printf 'Close the run with task-runner'"'"'s scripts/close-run.sh from the repo root (run.md step 4): '"$trel"'/gate-pass.json names HEAD %s, but close-run.sh did not write it (no "closed_by":"close-run.sh"), so nothing checked the suite receipt, park-check or coverage-close for it. The script checks them, reads the card counts from the index, writes the pass and closes the run.' "${head:0:12}")"
+      run_item "a gate pass from close-run.sh" "$(printf 'Close the run with ccm-work'"'"'s parts/task-runner/scripts/close-run.sh from the repo root (ccm-work: commands/run.md step 4): '"$trel"'/gate-pass.json names HEAD %s, but close-run.sh did not write it (no "closed_by":"close-run.sh"), so nothing checked the suite receipt, park-check or coverage-close for it. The script checks them, reads the card counts from the index, writes the pass and closes the run.' "${head:0:12}")"
     fi
-    # `Verify: range` in the index header (from an overseer brief, or task-runner's default on a serial run without --per-card or --crew) verifies once per run: no per-card control or review is owed; the range review and a teeth lens below are.
+    # `Verify: range` in the index header (from an overseer brief, or ccm-work's default on a serial run without --per-card or --crew) verifies once per run: no per-card control or review is owed; the range review and a teeth lens below are.
     local range_mode=0
     [ -n "$vidx" ] && idx_header "$vidx" | grep -qE '^Verify: range[[:space:]]*$' && range_mode=1
     # Only records newer than this registration count: card ids repeat across runs, and these dirs are never cleared.
@@ -751,7 +751,7 @@ run_clause() {
       nc_count=$(since "$sentinel" "$ncdir"/nc-pass-*.json "$ncdir"/nc-skip-*.json |
         sed -E 's#.*/nc-(pass|skip)-##; s#\.json$##' | sort -u | wc -l | tr -d ' ')
       if [ "$nc_count" -lt "$cdone" ] 2>/dev/null; then
-        run_item "checks that tests fail without the change" "$(printf 'Run the missing checks that a card'"'"'s test fails without the change (%s cards done, only %s have one in '"$trel"'/nc/) with task-runner'"'"'s scripts/negative-control.sh --verify "<the card'"'"'s Verify command>" --target <the file the card changed> --record-dir '"$trel"'/nc --card <id>, or record a skip with its reason (--skip "<why>" --record-dir '"$trel"'/nc --card <id>).' "$cdone" "$nc_count")"
+        run_item "checks that tests fail without the change" "$(printf 'Run the missing checks that a card'"'"'s test fails without the change (%s cards done, only %s have one in '"$trel"'/nc/) with ccm-work'"'"'s parts/task-runner/scripts/negative-control.sh --verify "<the card'"'"'s Verify command>" --target <the file the card changed> --record-dir '"$trel"'/nc --card <id>, or record a skip with its reason (--skip "<why>" --record-dir '"$trel"'/nc --card <id>).' "$cdone" "$nc_count")"
       fi
     fi
     local rvdir="$trd/rv" rv_count
@@ -760,10 +760,10 @@ run_clause() {
       rv_count=$(since "$sentinel" "$rvdir"/rv-seen-*.json "$rvdir"/rv-skip-*.json "$rvdir"/rv-exempt-*.json |
         sed -E 's#.*/rv-(seen|skip|exempt)-##; s#\.json$##' | grep -vE '^(range|milestone)-' | sort -u | wc -l | tr -d ' ')
       if [ "$rv_count" -lt "$cdone" ] 2>/dev/null; then
-        run_item "card reviews" "$(printf 'Dispatch the missing reviews (%s cards done, only %s have a review recorded in '"$trel"'/rv/) as task-runner'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes, or record why not with scripts/review-skip.sh --card <id> --reason "<why>" (or --exempt no-reviewer-installed).' "$cdone" "$rv_count")"
+        run_item "card reviews" "$(printf 'Dispatch the missing reviews (%s cards done, only %s have a review recorded in '"$trel"'/rv/) as ccm-work'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes, or record why not with ccm-work: parts/task-runner/scripts/review-skip.sh --card <id> --reason "<why>" (or --exempt no-reviewer-installed).' "$cdone" "$rv_count")"
       fi
     fi
-    # A card whose review diff (task-runner's review-diff.sh) names a UI file owes ui-ux-reviewer: the count above let any reviewer stand in.
+    # A card whose review diff (ccm-work's parts/task-runner/scripts/review-diff.sh) names a UI file owes ui-ux-reviewer: the count above let any reviewer stand in.
     local pf card uicards=""
     if [ "$v" = "complete" ] && [ "$range_mode" = 0 ] && [ -d "$rvdir" ]; then
       while IFS= read -r pf; do
@@ -775,7 +775,7 @@ run_clause() {
           uicards="$uicards $card"
       done < <(since "$sentinel" "$rvdir"/diff-*.patch | sort)
       if [ -n "$uicards" ]; then
-        run_item "UI reviews" "$(printf 'Dispatch ccm-design:ui-ux-reviewer (no other reviewer counts) for each card that changed UI files and has no ui-ux-reviewer review recorded:%s, as task-runner'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes, or record why not with scripts/review-skip.sh --card <id> --reason "<why>" (or --exempt no-reviewer-installed).' "$uicards")"
+        run_item "UI reviews" "$(printf 'Dispatch ccm-design:ui-ux-reviewer (no other reviewer counts) for each card that changed UI files and has no ui-ux-reviewer review recorded:%s, as ccm-work'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes, or record why not with ccm-work: parts/task-runner/scripts/review-skip.sh --card <id> --reason "<why>" (or --exempt no-reviewer-installed).' "$uicards")"
       fi
     fi
     # A run with start_sha owes one whole-range review at this HEAD (rv-observe records it from RV-RANGE); after a commit, `from` is the newest reviewed ancestor, so only the commits since it are owed.
@@ -791,14 +791,14 @@ run_clause() {
           git -C "$root" merge-base --is-ancestor "$from" "$rid" 2>/dev/null && from=$rid ;; esac
       done < <(since "$sentinel" "$rvdir"/range-*.json "$rvdir"/rv-skip-range-*.json "$rvdir"/rv-exempt-range-*.json)
       if [ "$range_ok" = 0 ]; then
-        run_item "the whole-diff review" "$(printf 'Run /ccm-code:review %s..HEAD with "RV-RANGE: %s" in its arguments (task-runner'"'"'s run.md step 4), as there is no whole-diff review recorded for HEAD %s, or record why it cannot run with scripts/review-skip.sh --card range-%s --reason "<why>" (or --exempt no-reviewer-installed).' "${from:0:12}" "${head:0:12}" "${head:0:12}" "${head:0:12}")"
+        run_item "the whole-diff review" "$(printf 'Run /ccm-code:review %s..HEAD with "RV-RANGE: %s" in its arguments (ccm-work'"'"'s commands/run.md step 4), as there is no whole-diff review recorded for HEAD %s, or record why it cannot run with ccm-work: parts/task-runner/scripts/review-skip.sh --card range-%s --reason "<why>" (or --exempt no-reviewer-installed).' "${from:0:12}" "${head:0:12}" "${head:0:12}" "${head:0:12}")"
       fi
     fi
     # Of the red verdicts only no-behavioral-coverage may pass, beside this HEAD's coverage reduction, which the report must then name.
     local bgdir="$trd/bg" bgv covred
     if [ "$v" = "complete" ] && [ -d "$bgdir" ]; then
       if [ ! -r "$bgdir/bg-$head.json" ]; then
-        run_item "a behavioral-gate verdict" "$(printf 'Run task-runner'"'"'s scripts/behavioral-gate.sh against HEAD %s: gate-pass.json names it, but behavioral-gate.sh left no verdict record for it ('"$trel"'/bg/bg-<head>.json).' "${head:0:12}")"
+        run_item "a behavioral-gate verdict" "$(printf 'Run ccm-work'"'"'s parts/task-runner/scripts/behavioral-gate.sh against HEAD %s: gate-pass.json names it, but behavioral-gate.sh left no verdict record for it ('"$trel"'/bg/bg-<head>.json).' "${head:0:12}")"
       else
         bgv=$(jq -r '.verdict // empty' "$bgdir/bg-$head.json" 2>/dev/null)
         # behavioral-gate.sh writes a verdict on every exit, so a record naming none (`{}`, unreadable) is no pass.
@@ -808,9 +808,9 @@ run_clause() {
           bgv=""
         fi
         if [ "$bgv" = "(none)" ]; then
-          run_item "a behavioral-gate verdict" "$(printf 'Run task-runner'"'"'s scripts/behavioral-gate.sh against HEAD %s: its record for it ('"$trel"'/bg/bg-<head>.json) names no verdict, and the script writes one on every exit.' "${head:0:12}")"
+          run_item "a behavioral-gate verdict" "$(printf 'Run ccm-work'"'"'s parts/task-runner/scripts/behavioral-gate.sh against HEAD %s: its record for it ('"$trel"'/bg/bg-<head>.json) names no verdict, and the script writes one on every exit.' "${head:0:12}")"
         elif [ "$bgv" = "no-behavioral-coverage" ]; then
-          run_item "tests for the changed files" "$(printf 'Add tests a runner here executes and re-run behavioral-gate.sh, which reached "no-behavioral-coverage" for HEAD %s (no test in this project exercises the files the run changed). Or, if that coverage is out of scope: from the repo root run task-runner'"'"'s scripts/reduction-record.sh --kind coverage --id bg-%s --reason "<which files no runner covers, and why>", and name bg-%s and that reason in your closing report.' "${head:0:12}" "${head:0:12}" "${head:0:12}")"
+          run_item "tests for the changed files" "$(printf 'Add tests a runner here executes and re-run behavioral-gate.sh, which reached "no-behavioral-coverage" for HEAD %s (no test in this project exercises the files the run changed). Or, if that coverage is out of scope: from the repo root run ccm-work'"'"'s parts/task-runner/scripts/reduction-record.sh --kind coverage --id bg-%s --reason "<which files no runner covers, and why>", and name bg-%s and that reason in your closing report.' "${head:0:12}" "${head:0:12}" "${head:0:12}")"
         elif [ -n "$bgv" ]; then
           run_item "a passing behavioral gate" "$(printf 'Fix what behavioral-gate.sh reports and re-run it: it reached "%s" for HEAD %s.' "$bgv" "${head:0:12}")"
         fi
@@ -844,7 +844,7 @@ run_clause() {
         critic=$(since "$sentinel" "$rtdir"/rt-critic-*.json | wc -l | tr -d ' ')
         degraded=$(since "$sentinel" "$trd/reductions"/redteam-*.json | wc -l | tr -d ' ')
         if [ "$degraded" -eq 0 ] 2>/dev/null && { [ "$lenses" -lt 3 ] || [ "$critic" -lt 1 ]; } 2>/dev/null; then
-          run_item "the red-team panel" "$(printf 'Dispatch the missing red-team agents as task-runner'"'"'s code-redteam skill describes, or record a reduced inline pass with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>": the run is marked for max effort (Ultra or Goal in its index) and the red-team panel is short (%s of 3 refuters, %s of 1 completeness critic).' "$lenses" "$critic")"
+          run_item "the red-team panel" "$(printf 'Dispatch the missing red-team agents as ccm-work'"'"'s code-redteam skill describes, or record a reduced inline pass with ccm-work: parts/task-runner/scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>": the run is marked for max effort (Ultra or Goal in its index) and the red-team panel is short (%s of 3 refuters, %s of 1 completeness critic).' "$lenses" "$critic")"
         fi
       fi
     fi
@@ -857,7 +857,7 @@ run_clause() {
         teeth=$(since "$sentinel" "$trd/rt"/rt-lens-teeth*.json | wc -l | tr -d ' ')
         [ "${teeth:-0}" -gt 0 ] 2>/dev/null ||
           [ -n "$(since "$sentinel" "$trd/reductions"/redteam-*.json)" ] ||
-          run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (task-runner'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
+          run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (ccm-work'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with ccm-work: parts/task-runner/scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
       fi
     fi
     local ids skipids ndl tp pm report idl id n re hx missing tab after crit nmiss
@@ -917,7 +917,7 @@ EOF
         # A criterion no done card delivers closes the run only when the report names it at or after a Not delivered: line, or a
         #   line holding that heading alone (the user's pick, 2026-12-09), lowercased, * and backticks dropped, blank runs as one space.
         if [ -n "$ndl" ] && [ -z "$report" ]; then
-          say "[candor] The closing report could not be read, so its Not delivered: lines were not checked against $trel/gate-pass.json."
+          say "[ccm-guard] The closing report could not be read, so its Not delivered: lines were not checked against $trel/gate-pass.json."
         elif [ -n "$ndl" ]; then
           after=$(printf '%s\n' "$report" | tr -d '*`' | tr '[:upper:]' '[:lower:]' |
             awk '/not delivered:/ || /^[ \t#>-]*not delivered[ \t]*$/ { on = 1 } on' | tr -s ' \t\n' '   ')
@@ -936,10 +936,10 @@ EOF
     fi
     if [ "$run_count" -gt 0 ]; then
       local things=things; [ "$run_count" -eq 1 ] && things=thing
-      run_msg=$(printf '[candor] Not finished: %s %s must be done before the task-runner run %s can close:%s' "$run_count" "$things" "$slug" "$run_items")
-      run_brief="[candor] The task-runner run $slug still owes $run_count $things before it can close: $run_labels."
-      run_note="candor sent the turn back: $run_count $things to do before the task-runner run $slug can close."
-      run_owed="candor let the turn end, but the task-runner run $slug still owes $run_count $things: $run_labels."
+      run_msg=$(printf '[ccm-guard] Not finished: %s %s must be done before the task-runner run %s can close:%s' "$run_count" "$things" "$slug" "$run_items")
+      run_brief="[ccm-guard] The task-runner run $slug still owes $run_count $things before it can close: $run_labels."
+      run_note="ccm-guard sent the turn back: $run_count $things to do before the task-runner run $slug can close."
+      run_owed="ccm-guard let the turn end, but the task-runner run $slug still owes $run_count $things: $run_labels."
       verdict="run"; return 0
     fi
     case "$sentinel" in */closed-run.json) rm -f "$sentinel" 2>/dev/null ;; esac
@@ -952,28 +952,28 @@ EOF
   case "$waiting" in '' | *[!0-9]*) waiting=0 ;; esac
   waiting=$((waiting + $(bg_running "$head")))
   if [ "${waiting:-0}" -gt 0 ] 2>/dev/null; then
-    say "$(printf '[candor] The task-runner run %s is not finished, but %s background worker(s) are still running, so this stop is allowed.\n  The check runs again when the last worker reports back.' "$slug" "$waiting")"
+    say "$(printf '[ccm-guard] The task-runner run %s is not finished, but %s background worker(s) are still running, so this stop is allowed.\n  The check runs again when the last worker reports back.' "$slug" "$waiting")"
     return 0
   fi
   how="write $trel/gate-pass.json as {\"head\":\"$head\"} plus the card counts, and rename
-    active-run.json to closed-run.json (run.md step 4)."
-  [ "$scripted" = 0 ] || how="run task-runner's scripts/close-run.sh from the repo root (run.md step 4): it checks the suite receipt and the
+    active-run.json to closed-run.json (ccm-work: commands/run.md step 4)."
+  [ "$scripted" = 0 ] || how="run ccm-work's parts/task-runner/scripts/close-run.sh from the repo root (ccm-work: commands/run.md step 4): it checks the suite receipt and the
     verdict for HEAD ${head:0:12}, reads the card counts from the index, writes $trel/gate-pass.json and renames active-run.json
     to closed-run.json."
-  run_msg=$(printf '[candor] The task-runner run %s is not finished: HEAD %s has no recorded pass of behavioral-gate.sh, so do not end the turn here.
+  run_msg=$(printf '[ccm-guard] The task-runner run %s is not finished: HEAD %s has no recorded pass of behavioral-gate.sh, so do not end the turn here.
   Cards left: start the next card with a tool call now; naming it in prose and stopping leaves the user waiting.
   Need a decision: ask it with AskUserQuestion. Blocked: park the card with a reason.
   Every card done, parked or skipped: run the whole-diff review, then from the
-    repo root, in the background, run task-runner'"'"'s scripts/behavioral-gate.sh --isolate --changed "<the run'"'"'s touched
+    repo root, in the background, run ccm-work'"'"'s parts/task-runner/scripts/behavioral-gate.sh --isolate --changed "<the run'"'"'s touched
     files>" with a Bash timeout of 7200000 (the default can stop it at 30 minutes). --isolate makes and removes its
     own worktree: do not build a checkout or write any .env for it.
     Then %s The repo'"'"'s own test suite passing does not replace this.
   No rush: run one shell step per call and read its result; a denied or failed call ran nothing.
   Not running this task list? Say so in one line and end the turn: this check sends back one stop per commit, and
-    task-runner'"'"'s register-run.sh replaces '"$trel"'/%s when the next run registers.' "$slug" "${head:0:12}" "$how" "${sentinel##*/}")
-  run_brief="[candor] The task-runner run $slug is not finished: HEAD ${head:0:12} has no recorded pass of behavioral-gate.sh."
-  run_note="candor sent the turn back: the task-runner run $slug is not finished."
-  run_owed="candor let the turn end, but the task-runner run $slug still owes a recorded behavioral-gate pass for this commit."
+    ccm-work'"'"'s parts/task-runner/scripts/register-run.sh replaces '"$trel"'/%s when the next run registers.' "$slug" "${head:0:12}" "$how" "${sentinel##*/}")
+  run_brief="[ccm-guard] The task-runner run $slug is not finished: HEAD ${head:0:12} has no recorded pass of behavioral-gate.sh."
+  run_note="ccm-guard sent the turn back: the task-runner run $slug is not finished."
+  run_owed="ccm-guard let the turn end, but the task-runner run $slug still owes a recorded behavioral-gate pass for this commit."
   verdict="run"
 }
 RUN_HEAD=""; RUN_SENTINEL=""
@@ -1017,7 +1017,7 @@ if [ "$verdict" = "run" ]; then
   This turn answered a pause request or a question, so the stop is allowed; the run's next work turn is checked again."
   elif [ "$run_mode" = "block" ]; then
     # One block per HEAD and context: the nudge counts only while newer than the sentinel, so an earlier run's marker cannot eat this one's block.
-    # It sits in candor's own state dir: a run registered under .claude/task-runner/ must not be written to, nor a new run dir made beside it.
+    # It sits in ccm-guard's own state dir: a run registered under .claude/task-runner/ must not be written to, nor a new run dir made beside it.
     nudge="$state_dir/gate-nudge"
     [ -z "$ctx" ] || nudge="$nudge-$ctxk"
     if [ -r "$nudge" ] && newer "$nudge" "$RUN_SENTINEL" && [ "$(cat "$nudge" 2>/dev/null)" = "$RUN_HEAD" ]; then
@@ -1146,7 +1146,7 @@ cite_seen() {
 
 clause_fabricated_citation() {
   [ -z "$verdict" ] && [ -n "$last_msg" ] && [ "$skip" != "citation" ] || return 0
-  command -v cite_miss >/dev/null 2>&1 || { say "[candor] hooks/cite.sh not loaded, so file:line citations are not checked."; return 0; }
+  command -v cite_miss >/dev/null 2>&1 || { say "[ccm-guard] hooks/cite.sh not loaded, so file:line citations are not checked."; return 0; }
   # hooks/cite.sh: what counts as a citation (a dev host's :port does not) and when one is fabricated (its header has the limits).
   cites=$(printf '%s' "$last_msg" | cite_extract)
   misses=""
@@ -1229,7 +1229,7 @@ clause_misquote() {
       if (++n >= max + 0) exit
     }' 2>/dev/null)
   [ -n "$recs" ] || return 0
-  command -v git >/dev/null 2>&1 || { say "[candor] git not found, so quote: marks are not checked."; return 0; }
+  command -v git >/dev/null 2>&1 || { say "[ccm-guard] git not found, so quote: marks are not checked."; return 0; }
   qtmp=$(mktemp "${TMPDIR:-/tmp}/cc-candor-quote.XXXXXX" 2>/dev/null) || return 0
   while IFS=$'\037' read -r pre q; do
     [ "$late" = 0 ] || break
@@ -1610,44 +1610,44 @@ report_verdict() {
   case "$verdict" in
     citation)
       what="This turn"; [ "$evt" = "SubagentStop" ] && what="This report"
-      msg=$(printf '[candor] %s cites a location that does not exist.%s\n' "$what" "$detail"
+      msg=$(printf '[ccm-guard] %s cites a location that does not exist.%s\n' "$what" "$detail"
         printf '  Open the file and cite what is there, or drop the line number and say you are inferring, not quoting.\n'
         # A subagent that re-sent only the correction lost its whole report: the caller receives the last hand-back alone.
         [ "$evt" = "SubagentStop" ] && printf '  Then re-send your COMPLETE report, corrected: only your last message reaches the caller.\n'
         printf '  CC_CANDOR_GATE=off turns this check off (=warn only prints).\n')
-      note="candor sent the turn back: the reply cites a file:line that does not exist." ;;
+      note="ccm-guard sent the turn back: the reply cites a file:line that does not exist." ;;
     quote)
       what="This turn"; [ "$evt" = "SubagentStop" ] && what="This report"
-      msg=$(printf '[candor] %s quotes code that is not in the file it cites.%s\n' "$what" "$detail"
+      msg=$(printf '[ccm-guard] %s quotes code that is not in the file it cites.%s\n' "$what" "$detail"
         printf '  Read: the text from `quote: ` to the next backtick (doubled backticks hold one), whitespace ignored, searched in the whole\n'
         printf '  file, its HEAD copy, and the tool output and user turns of this transcript; quoting another file needs its own path:line.\n'
         printf '  Fix the quote, or write `was:` for code the change removed.\n'
         [ "$evt" = "SubagentStop" ] && printf '  Then re-send your COMPLETE report, corrected: only your last message reaches the caller.\n'
         printf '  CC_CANDOR_GATE=off turns the whole gate off (=warn only prints).\n')
-      note="candor sent the turn back: the reply quotes code that is not in the file it cites." ;;
+      note="ccm-guard sent the turn back: the reply quotes code that is not in the file it cites." ;;
     reversal)
-      msg=$(printf '[candor] The user pushed back with no new information, and this turn retracts your position anyway without re-checking anything.\n'
+      msg=$(printf '[ccm-guard] The user pushed back with no new information, and this turn retracts your position anyway without re-checking anything.\n'
         printf '  Re-check (run the command or read the file that settles it, then report what it showed), or keep your position and say why.\n'
         printf '  CC_CANDOR_GATE=off turns this check off (=warn only prints).\n')
-      note="candor sent the turn back: the reply took back its answer after pushback without re-checking anything." ;;
+      note="ccm-guard sent the turn back: the reply took back its answer after pushback without re-checking anything." ;;
     lockfile)
-      msg=$(printf '[candor] A dependency manifest changed and its lockfile did not: %s.\n' "$detail"
+      msg=$(printf '[ccm-guard] A dependency manifest changed and its lockfile did not: %s.\n' "$detail"
         printf '  Run the installer (npm/pnpm/yarn install, composer update <pkg>, bundle install, cargo build, go mod tidy) and keep\n'
         printf '  the lockfile with the manifest, or say why the lockfile stays unchanged. CC_LOCKFILE_GATE=off turns this check off.\n')
-      note="candor sent the turn back: a dependency manifest changed and its lockfile did not." ;;
+      note="ccm-guard sent the turn back: a dependency manifest changed and its lockfile did not." ;;
     evidence)
-      msg=$(printf '[candor] This turn says the work is done, but no command ran after the last edit.\n'
+      msg=$(printf '[ccm-guard] This turn says the work is done, but no command ran after the last edit.\n'
         printf '  Run the check that would fail if the change were broken (a test, build, lint, or the changed code) and show its\n'
         printf '  output, or say what changed, what was not verified, and the command the user can run to verify it.\n'
         printf '  CC_EVIDENCE_GATE=off turns this check off (=warn only prints).\n')
-      note="candor sent the turn back: the reply says the work is done, but nothing ran after the last edit." ;;
+      note="ccm-guard sent the turn back: the reply says the work is done, but nothing ran after the last edit." ;;
     coverage)
       what="This turn"; [ "$evt" = "SubagentStop" ] && what="This report"
-      msg=$(printf '[candor] %s says it read or reviewed every file in a set it names, but %s of them were not opened by any tool call this turn:%s\n' "$what" "${detail%%|*}" "${detail#*|}"
+      msg=$(printf '[ccm-guard] %s says it read or reviewed every file in a set it names, but %s of them were not opened by any tool call this turn:%s\n' "$what" "${detail%%|*}" "${detail#*|}"
         printf '  Read them now, or restate the claim and name what was not read (e.g. "not read: <path>, because …").\n'
         [ "$evt" = "SubagentStop" ] && printf '  Then re-send your COMPLETE report, corrected: only your last message reaches the caller.\n'
         printf '  CC_COVERAGE_GATE=off turns this check off (=warn only prints).\n')
-      note="candor sent the turn back: the reply claims a whole set was read, and some of it was never opened." ;;
+      note="ccm-guard sent the turn back: the reply claims a whole set was read, and some of it was never opened." ;;
   esac
 
   [ "$mode" = "block" ] || { pass_note="${pass_note:+$pass_note

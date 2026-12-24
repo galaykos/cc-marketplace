@@ -133,7 +133,7 @@ classify_file() { # path content
 }
 
 reason() {
-  printf '%s' 'git-workflow blocked AI attribution in this commit, merge, tag or PR: remove the "Co-Authored-By: Claude …" trailer and any "Generated with Claude Code" line, then run the same command again (not through a message file). CLAUDE_AI_TRAILER=allow, set by the user, turns this guard off.'
+  printf '%s' 'ccm-work blocked AI attribution in this commit, merge, tag or PR: remove the "Co-Authored-By: Claude …" trailer and any "Generated with Claude Code" line, then run the same command again (not through a message file). CLAUDE_AI_TRAILER=allow, set by the user, turns this guard off.'
 }
 
 emit_deny() {

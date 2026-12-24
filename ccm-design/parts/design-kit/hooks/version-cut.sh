@@ -86,7 +86,7 @@ for mark in marks:
     except v.Busy:
         continue
     except Exception as exc:  # broad on purpose: a cut that keeps failing (ENOSPC, EACCES) is said, never raised into the Stop
-        failed.append("design-kit: could not cut a version of %s: %s" % (slug, " ".join((str(exc) or type(exc).__name__).split())[:300]))
+        failed.append("ccm-design: could not cut a version of %s: %s" % (slug, " ".join((str(exc) or type(exc).__name__).split())[:300]))
 if failed:
     print(json.dumps({"systemMessage": "\n".join(failed)}))
 PY

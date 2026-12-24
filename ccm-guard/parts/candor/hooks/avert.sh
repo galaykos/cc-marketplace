@@ -129,12 +129,12 @@ unbody() {
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-avert-*' -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
   mkdir "${TMPDIR:-/tmp}/cc-avert-$key" 2>/dev/null || exit 0
 
-  reason="candor: this $what adds a hedge the user never raised (\"$term\") — doing less than what they named is their call, not yours. Ask them first, or proceed only if they already decided it; the next call with this term is not asked again. CC_AVERT=notify turns this prompt into a note; CC_AVERT=off disables this guard."
+  reason="ccm-guard: this $what adds a hedge the user never raised (\"$term\") — doing less than what they named is their call, not yours. Ask them first, or proceed only if they already decided it; the next call with this term is not asked again. CC_AVERT=notify turns this prompt into a note; CC_AVERT=off disables this guard."
   # 0.17.0: a note by default, since local text loses nothing and an unanswered ask stalls an unattended run; CC_AVERT=on asks.
   if [ "$mode" = "on" ]; then
     jq -cn --arg r "$reason" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}' 2>/dev/null
   else
-    reason="candor: noted, not asked — this $what adds a hedge the user never raised (\"$term\"). Doing less than what they named is their call: tell them, or go on only if they already decided it. This term is not flagged again this session. CC_AVERT=on asks instead; CC_AVERT=off disables this guard."
+    reason="ccm-guard: noted, not asked — this $what adds a hedge the user never raised (\"$term\"). Doing less than what they named is their call: tell them, or go on only if they already decided it. This term is not flagged again this session. CC_AVERT=on asks instead; CC_AVERT=off disables this guard."
     jq -cn --arg r "$reason" '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
   fi
 } 2>/dev/null

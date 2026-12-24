@@ -1,8 +1,3 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 ccm-code:code-reviewer	agent	review	stack-agnostic-diff-review	diff touches code outside UI-framework component and view files; a stack whose per-framework review plugin is installed is that plugin's call	ccm-work:architecture-reviewer,ccm-code:security-audit,ccm-code:frontend-reviewer,ccm-design:ui-ux-reviewer
 ccm-code:comment-discipline	skill	build	comment-placement-rule	writing or reviewing code and deciding whether a comment should exist	-
 ccm-code:comment-review	command	review	comment-placement-review	invoked as /ccm-code:comment-review	-

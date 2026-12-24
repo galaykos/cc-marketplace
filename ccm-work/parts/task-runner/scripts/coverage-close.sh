@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # coverage-close.sh --index <00-INDEX.md> — at run close, joins the index's card table (Status column) with its `## Coverage` table: prints `missing:` for a success criterion none of whose cards is done, `partial:` when only some are, and `uncovered:` for a criterion no card covers. A criterion's cards are the numbers in its Covered by cell and, when the row opens with an id (`C3.`), the cards beside the index whose <proof> cites it (<criterion ref="C3">) and that have a card row. Done is the word `done`: a `skipped` card is closed but not delivered, and a cell card-status.sh --list --words finds no status word in (complete, merged, ✅, doneish, empty) prints `status:` with the card, its cell and the card-status.sh call that fixes it, and is not done. Exit 1 on any missing, partial or status line, 0 otherwise, 3 when the index lacks either table, its card table has no numbered rows, or card-status.sh fails.
-# Misses: an id a card cites that no Coverage row opens with, a row opening with two ids or a range (C1-C3: its Covered by cell alone counts), a card marked done whose change does not meet the criterion (the reviewers' job), a criterion row whose cards are named in prose rather than as numbers, a card row in a second card table (taskmaster's index-lint.sh FAILs that table); its own table locator, a second copy of card-status.sh's header test, read only to skip card rows.
+# Misses: an id a card cites that no Coverage row opens with, a row opening with two ids or a range (C1-C3: its Covered by cell alone counts), a card marked done whose change does not meet the criterion (the reviewers' job), a criterion row whose cards are named in prose rather than as numbers, a card row in a second card table (ccm-work's parts/taskmaster/scripts/index-lint.sh FAILs that table); its own table locator, a second copy of card-status.sh's header test, read only to skip card rows.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/coverage-close.sh
 set -uo pipefail
 
@@ -25,7 +25,7 @@ case "$statuses" in '' | *[!a-z_\ ]*) usage "card-status.sh --statuses printed n
 
 # card_criterion_refs <card>: one line per id the card's <proof> cites with <criterion ref="C3"/> or <criterion ref="C3">text</criterion>, read only where an element
 # opens its line or follows another, so a ref quoted in a fence or in a criterion's text is none (a text that quotes </criterion> too ends there). The same text is in
-# taskmaster's scripts/card-read.sh, checked by its index-grammar.test.sh.
+# ccm-work's parts/taskmaster/scripts/card-read.sh, checked by its index-grammar.test.sh.
 card_criterion_refs() {
   LC_ALL=C awk '{ sub(/\r$/, "") }
     /^ ? ? ?(```+[^`]*|~~~.*)$/ { m = $0; sub(/^ */, "", m); m = substr(m, 1, 3); if (fence == "") fence = m; else if (m == fence) fence = ""; next }

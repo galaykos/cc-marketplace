@@ -1,6 +1,6 @@
 #!/bin/bash
 # model-gate.sh — PreToolUse on Agent/Task: while an overseer program is open in the project, denies a call whose prompt carries a `MODEL: <m>` line (a dispatch file) when the model it will run differs: `model` as passed, else the agent type's frontmatter default when every installed copy agrees; `MODEL: inherit` needs neither to name a model. One line, the deny JSON; silent otherwise.
-# Misses: a prompt with no MODEL: line (taskmaster's and task-runner's own seats), a frontmatter it cannot find (the call must then pass model: itself), and any Agent call the host runs no hook for. Fails open on a run-time error or a kill (timeout 5s), except a frontmatter default it cannot read: a call that passes no model is then denied, unless its line says `MODEL: inherit`; a bash that cannot parse it exits 2, which blocks the call.
+# Misses: a prompt with no MODEL: line (ccm-work's and ccm-work's own seats), a frontmatter it cannot find (the call must then pass model: itself), and any Agent call the host runs no hook for. Fails open on a run-time error or a kill (timeout 5s), except a frontmatter default it cannot read: a call that passes no model is then denied, unless its line says `MODEL: inherit`; a bash that cannot parse it exits 2, which blocks the call.
 # Why, limits, history: rationale/derivations/plugin-overseer.md § plugins/overseer/hooks/model-gate.sh
 {
   input=$(cat)
@@ -38,7 +38,7 @@
     else said="the Agent call passes no model and ${type:-the default agent}'s frontmatter default could not be read"; fi
     fix="pass model: \"$want\" in the Agent call"
   fi
-  reason="overseer: this dispatch's MODEL: line says $want, but $said — $fix (dispatch-prompts.md § The model per seat)."
+  reason="ccm-work: this dispatch's MODEL: line says $want, but $said — $fix (dispatch-prompts.md § The model per seat)."
   jq -cn --arg r "$reason" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}' 2>/dev/null
   exit 0
 } 2>/dev/null

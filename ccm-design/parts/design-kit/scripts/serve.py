@@ -127,7 +127,7 @@ SCRIPTS = {isolate.VIEWER_JS: ("text/javascript; charset=utf-8", _read_beside("v
 SERVER_VERSION = 8
 INDEX = ("index.html", "index.htm")
 KEY_FILE = ".preview.key"
-KEY_COOKIE = "design_kit_key"  # not "key": cookies ignore the port, and taskmaster's server shares the host
+KEY_COOKIE = "design_kit_key"  # not "key": cookies ignore the port, and ccm-work's server shares the host
 NOTES = "notes.jsonl"
 NOTES_LOCK = ".notes.lock"  # every notes.jsonl writer holds it, and dk.sh's reply and hand-out
 DECISIONS_LOCK = ".decisions.lock"
@@ -239,7 +239,7 @@ def _hidden(c):
 
 
 def escape(text):
-    """text with control, format, separator and blank-rendering characters as JSON escapes, for page-originated text (taskmaster's preview-feedback.sh does the same)."""
+    """text with control, format, separator and blank-rendering characters as JSON escapes, for page-originated text (ccm-work's parts/taskmaster/scripts/preview-feedback.sh does the same)."""
     return "".join(json.dumps(c)[1:-1] if _hidden(c) else c for c in text)
 
 

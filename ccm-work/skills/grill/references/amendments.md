@@ -37,7 +37,7 @@ adding one is for cards not yet running.
    earlier line is never edited or merged.
 3. **Bring each of those cards into line.** It reads no spec, so an old one builds the old thing:
    - not `done`: correct its `<criterion>`, `<verify>` and `<invariant>`; take a dropped criterion
-     out, and when it proved nothing else, set it skipped: `bash "<task-runner root>/scripts/card-status.sh"
+     out, and when it proved nothing else, set it skipped: `bash "<plugin root>/parts/task-runner/scripts/card-status.sh"
      --index <00-INDEX.md> --card 06 --to skipped --detail "C5 dropped, 2026-12-10"`.
    - `done`, and the new text asks for something else: it stays `done`; a new card, the next number,
      brings the code up to date, with its row in the card table and, with milestones, on a `Cards:`

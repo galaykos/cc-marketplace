@@ -116,7 +116,7 @@ ccm-code:sql-best-practices and ccm-code:sql-best-practices (mariadb-best-practi
 
 At each handoff offer the next step as a selectable choice, one offer per moment,
 bare commands only when headless: step list ready — "Execute with the task runner
-now (Recommended)" / "Skip" (as /ccm-work:run would, when task-runner is
+now (Recommended)" / "Skip" (as /ccm-work:run would, when ccm-work is
 installed, else run the steps inline); auth, money, or PII touched — "Run the
 security review before stage 1 (Recommended)" / "Skip" (as /ccm-code:security-audit would
 when the ccm-code plugin is installed; else inline a short auth/money/PII checklist).
@@ -131,3 +131,21 @@ when the ccm-code plugin is installed; else inline a short auth/money/PII checkl
   already-migrated data.
 - **Advancing stages on vibes** — "it's been quiet" without checking the gate
   metric it was supposed to hold.
+
+## The user asked for a rollout plan
+
+Only then: a worker, a card or a review that reads this guide for its rules skips this section.
+
+1. Take the feature to roll out from the request. If it names none, ask the user what is
+   shipping — what changes, what data it touches, and who sees it — before doing
+   anything else.
+2. Apply this guide: decide the flag strategy,
+   the backward compatibility window, migration sequencing if data is involved,
+   exposure stages with gate metrics, and the rollback trigger and path. A change in
+   this guide's skip bucket gets one line saying so, and nothing else.
+3. Output, in this order: `Flag:` its name and removal date, or why none;
+   `Compatibility window:` what must coexist and the release that drops the shims;
+   `Migration:` the expand → migrate → contract steps, one release each, or "no data
+   change"; then a table with one row per stage: stage / exposure / gate metric /
+   bake time / advanced by / rollback trigger. Below the table, state the rollback
+   path (flag off, deploy revert, or data restore) and whether it has been exercised.

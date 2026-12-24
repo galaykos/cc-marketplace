@@ -90,7 +90,7 @@ a wide, long-lived set of mutable locals that all interact by the end of the fun
 Read the code the change touches first, then build on the first step below that covers the
 need; the order picks what to build on and never excuses skipping the read.
 
-1. **Nothing** — the need is not real yet; `yagni-check` decides.
+1. **Nothing** — the need is not real yet; the `yagni-check` guide decides.
 2. **This repository** — search for a function, type or pattern that already does it, then
    confirm it is alive (`reuse-hygiene`, when ccm-code is installed).
 3. **The standard library, then the platform under it** — what the browser, the database or

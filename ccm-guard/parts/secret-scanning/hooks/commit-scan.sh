@@ -466,7 +466,7 @@ spec() {
     kfix="A private key header passes only in a test or fixture path (tests/, spec/, fixtures/, testdata/, *.test.*, *_test.*) or a .md under .cc-artifacts/, with no real body after it: none, under 64 base64 characters, or one character repeated."
     if [ "$keys" -eq "$total" ]; then hint=$kfix; else hint="$hint $kfix"; fi
   fi
-  reason="secret-scanning: blocked this git $what: $total added line(s) match a secret pattern ($list). $fix $hint If the user confirms the lines are meant to be committed, ask them to commit by hand, or to set CC_SECRET_COMMIT_SCAN=off in settings (env) or /config: typed in front of this command it never reaches the hook."
+  reason="ccm-guard: blocked this git $what: $total added line(s) match a secret pattern ($list). $fix $hint If the user confirms the lines are meant to be committed, ask them to commit by hand, or to set CC_SECRET_COMMIT_SCAN=off in settings (env) or /config: typed in front of this command it never reaches the hook."
   jq -cn --arg r "$reason" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}' 2>/dev/null
 } 2>/dev/null
 exit 0

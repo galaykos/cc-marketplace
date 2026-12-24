@@ -53,6 +53,6 @@ cc_option() {
   [ -n "$shared" ] && [ "$n" -ge 2 ] || exit 0
   level=2; [ "$n" -ge 4 ] && level=4
   mkdir "$dir/fired-$level" 2>/dev/null || exit 0
-  printf 'debugging: %s fix commits this session touch %s, and each fix exposed the next failure: the diagnosis is likely wrong, not the fix. Reproduce the original symptom and test one hypothesis before another fix (/ccm-work:debug).\n' "$n" "$shared"
+  printf 'ccm-work: %s fix commits this session touch %s, and each fix exposed the next failure: the diagnosis is likely wrong, not the fix. Reproduce the original symptom and test one hypothesis before another fix (/ccm-work:debug).\n' "$n" "$shared"
 } 2>/dev/null
 exit 0

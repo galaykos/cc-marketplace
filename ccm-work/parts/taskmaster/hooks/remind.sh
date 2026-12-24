@@ -318,13 +318,13 @@ cc_prompt_question() {
     cc_prompt_scheduled "$prompt" "$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)" && exit 0
     # MONOTONIC PRECEDENCE: the best rank eligible this turn always speaks; a worse rank that reads before it claims also prints.
     key=$(printf '%s%s%s' "$sid" "$prompt" "$cc_phase_now" | cksum | cut -d' ' -f1)
-    # Sole producer for taskmaster's clarify gate: dropped whenever this hook reaches its trigger branch, even when a better rank speaks.
+    # Sole producer for ccm-work's clarify gate: dropped whenever this hook reaches its trigger branch, even when a better rank speaks.
     mkdir "${TMPDIR:-/tmp}/cc-workprompt-$(printf '%s' "$sid" | cksum | cut -d' ' -f1)" 2>/dev/null
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '25' ]; then
-      msg='taskmaster: a small, clear ask needs no questions: do it inline with /ccm-work:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
-      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='taskmaster: a small, clear ask needs no questions: do it inline. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
+      msg='ccm-work: a small, clear ask needs no questions: do it inline with /ccm-work:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
+      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='ccm-work: a small, clear ask needs no questions: do it inline. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
       printf '%s (%s).\n' "$msg" '/ccm-work:task'
       [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: /ccm-work:start.'
       # An auth change is never a small ask: the prompt-shape block's auth words say so (needs promptShape).

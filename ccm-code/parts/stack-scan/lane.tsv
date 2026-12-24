@@ -1,23 +1,3 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
-# report is a dispatcher over installed-versions (one territory, command yields to skill).
-# The skill's yields are the consumers its README names: the inventory is INPUT to
-# the plugin-scout skill's suggestion, devops's compose generation and taskmaster's
-# context scan, and each of those outranks it on its own job. plugin-scout's row yields
-# back to this skill as version truth — a mutual pair between two territories, not a cycle.
-# package-hygiene's yields are the two hand-offs its description states: add-at-all is
-# approaches' build-vs-buy, docs-before-integration is api-design's api-docs-first.
-# suggest dispatches over two skills (the plugin-scout and vercel-skills-scout plugins
-# merged in on 2026-09-14): plugin mode suggests marketplace plugins; --skills searches
-# the open ecosystem for what the marketplace lacks. The command claims the plugin-mode
-# territory and yields to both skills; the two skills are a mutual pair between two
-# territories — plugin-scout routes uncovered stacks to --skills, vercel-skills-scout
-# leaves marketplace plugins to plugin-scout — not a cycle.
-# install-guard borrows vercel-skills-scout's noun: its deny holds that skill's explicit-pick floor, and its two asks
-# (plugin scope, npm audit fix --force) have no noun of their own in scripts/lane-vocabulary.txt yet.
 ccm-code:report	command	understand	installed-stack-inventory	invoked as /ccm-code:report [path]	ccm-code:installed-versions
 ccm-code:installed-versions	skill	understand	installed-stack-inventory	version-dependent advice is about to be given, or work starts in an unfamiliar repo, and what is actually installed has not been read from manifests, lockfiles, runtime binaries or container images	ccm-code:installed-versions,ccm-code:compose-init,ccm-work:context-scout
 ccm-code:vercel-skills-scout	command	understand	marketplace-plugin-suggestion	invoked as /ccm-code:vercel-skills-scout, with --skills for the third-party mode and --sync to reconcile this project's enabled set by scope	ccm-code:installed-versions,ccm-code:vercel-skills-scout

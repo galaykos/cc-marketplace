@@ -99,7 +99,7 @@ project actually runs.
 
 Read `sql-best-practices` (this plugin's engine-agnostic floor, which carries the
 schema, migration, index and pooling design rules) first, then the detected
-dialect's skill (`mariadb-best-practices`) when the engine is MariaDB — they are the
+dialect's guide (`${CLAUDE_PLUGIN_ROOT}/skills/sql-best-practices/references/mariadb-best-practices/guide.md`) when the engine is MariaDB — they are the
 authoritative source.
 
 1. Detect the engine and version before writing any SQL. Read configs,

@@ -28,7 +28,7 @@ density-ceiling knob are in the skill body (`../SKILL.md`).
   `/ccm-code:review --debt`'s `shortcuts` count is the only mechanical counter-pressure.
 - **recorded** — every other rule of the skill. Nothing reads it back.
 - **recorded — what a Bash write still escapes.** Not judged: interpreter, `cp` and `mv`
-  writes before they land (after: README, Interpreter writes); a heredoc fed to anything but `cat` or
+  writes before they land (after: `hook-limits.md`, Interpreter writes); a heredoc fed to anything but `cat` or
   `tee`; `echo` / `printf` and `sed -i` / `perl -i` content (the after-command warning
   below counts echo's prose, never sed/perl's); `{ …; } > f`; here-strings; a
   path held in a variable; a globbed operand; `2>`, `&>` and `>&` targets; a quoted string
@@ -41,7 +41,7 @@ density-ceiling knob are in the skill body (`../SKILL.md`).
   long lines. For `density.sh`'s deny also a heredoc whose file the command writes again, and after the command
   any target past the first three on disk; truncating heredocs past the 40th in one command, by neither lane. One
   file reached through a symlink keeps a second budget; a hand-typed generated marker exempts a file; a deny
-  co-firing with another plugin's spends a try on a write that never happened. The plugin README has the
+  co-firing with another plugin's spends a try on a write that never happened. `hook-limits.md` has the
   thresholds, the shapes the hooks misread (a heredoc in a function never called, a quoted `"cd"`, a `> f` in a
   shell comment), what the comment counter cannot tell apart and what `scan.sh` still misses.
 

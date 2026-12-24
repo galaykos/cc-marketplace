@@ -1,6 +1,6 @@
 {
   "name": "ccm-code",
-  "version": "0.1.2160",
+  "version": "0.1.2172",
   "description": "Code review and stack rules: reviews any diff, and carries the security, resilience, API, database, DevOps, Laravel, React, Next.js and React Native rules a review or an edit needs, plus installed-version and dependency checks.",
   "author": {
     "name": "Ivan-WG",
@@ -40,7 +40,7 @@
     "cc_remind": {
       "type": "boolean",
       "title": "Reminder hooks (CC_REMIND)",
-      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin. Here it covers these parts: code-review, security, api-design.",
       "default": true
     },
     "cc_review_nudge": {

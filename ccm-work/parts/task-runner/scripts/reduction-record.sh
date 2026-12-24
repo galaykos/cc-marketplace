@@ -11,7 +11,7 @@
 #               ui-walk.md). Must exist and sit inside the repo root, else usage error
 #               (exit 3) and no record. Stored repo-relative as "evidence" in the JSON.
 #               The script checks the path, never what is in it: that the shots show the
-#               screens is agent-graded, and candor's gate reads the record's name only.
+#               screens is agent-graded, and ccm-guard's gate reads the record's name only.
 #
 #   kinds: redteam    the N=3 refuter panel ran degraded (inline single-agent fallback)
 #          dispatch   a planned fan-out narrowed, or a tracks run downgraded to serial
@@ -22,7 +22,7 @@
 #                     recorded exit from behavioral-gate's no-behavioral-coverage when a
 #                     changed language has NO test runner in the project (React files, no
 #                     JS runner): --id bg-<first 12 chars of HEAD>, --reason naming the
-#                     files and why there is no runner. candor's completion gate accepts
+#                     files and why there is no runner. ccm-guard's completion gate accepts
 #                     that verdict only with this record for that HEAD, and the closing
 #                     report must name bg-<HEAD12>. Not for code whose runner exists.
 #          other      anything else the run promised and did not fully deliver

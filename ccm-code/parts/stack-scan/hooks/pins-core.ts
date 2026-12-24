@@ -275,5 +275,5 @@ function pinLine(pin: Pin): string {
 }
 
 export function pinsNote(pins: readonly Pin[]): string {
-  return ['Installed in this project, read by stack-scan when this skill loaded:', ...pins.map(pin => `- ${pinLine(pin)}`)].join('\n')
+  return ['Installed in this project, read by ccm-code when this skill loaded:', ...pins.map(pin => `- ${pinLine(pin)}`)].join('\n')
 }

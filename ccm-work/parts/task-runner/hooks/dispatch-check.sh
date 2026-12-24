@@ -64,10 +64,10 @@ cc_option() {
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-dispatch-lint-*' -type d -mmin +1440 -exec rm -rf {} + 2>/dev/null
   mkdir -p "$dir" 2>/dev/null || exit 0
   if mkdir "$dir/deny" 2>/dev/null; then
-    msg="task-runner dispatch check, sent back once per session: this design, visual or copy prompt is not ready. $gaps Rewrite it from the user's own words, leave open what they never chose, and resend only this one; any sibling dispatched beside it already started. An engineering dispatch (tests, QA, a refactor), not design work: say so in one line and resend as is. Later dispatches get one note at most. CC_DISPATCH_LINT=off turns this off."
+    msg="ccm-work dispatch check, sent back once per session: this design, visual or copy prompt is not ready. $gaps Rewrite it from the user's own words, leave open what they never chose, and resend only this one; any sibling dispatched beside it already started. An engineering dispatch (tests, QA, a refactor), not design work: say so in one line and resend as is. Later dispatches get one note at most. CC_DISPATCH_LINT=off turns this off."
     jq -cn --arg r "$msg" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
   elif mkdir "$dir/note" 2>/dev/null; then
-    msg="task-runner dispatch check (note; this dispatch went out): $gaps The last note this session. CC_DISPATCH_LINT=off turns it off."
+    msg="ccm-work dispatch check (note; this dispatch went out): $gaps The last note this session. CC_DISPATCH_LINT=off turns it off."
     jq -cn --arg r "$msg" '{hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}'
   fi
 } 2>/dev/null

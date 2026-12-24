@@ -11,7 +11,7 @@
 # card lists them, from any directory; no path is the whole tree),
 # each untracked file under <paths> as a new-file diff, then, per hunk that changes existing
 # lines, the blame of those lines at <base>, and the subjects of the commits it names.
-# Prints the path. candor's completion clause reads each card file's `diff --git` lines to
+# Prints the path. ccm-guard's completion clause reads each card file's `diff --git` lines to
 # find the cards that touched UI files.
 #
 # Exit: 0 written, 3 usage, 4 no diff for the paths given (nothing written), 5 not a git

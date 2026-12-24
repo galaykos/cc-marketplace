@@ -284,7 +284,7 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '10' ]; then
-      msg='ℹ debugging: reproduce the failure and read the actual error before the next fix; after three failed fixes, stop guessing'
+      msg='ℹ ccm-work: reproduce the failure and read the actual error before the next fix; after three failed fixes, stop guessing'
       printf '%s (%s).\n' "$msg" '/ccm-work:debug'
     fi
     sweep_stale_markers

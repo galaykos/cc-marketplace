@@ -150,7 +150,8 @@ frontmatter:
    (`~/.claude/plugins/cache/*/<plugin>/*/skills/<name>/SKILL.md`, `sort -V` on that
    segment alone — `find ~/.claude/plugins/cache … | sort -V | tail -1` over the full path
    can pick an older version or another marketplace's copy; ccm-work's `parts/overseer/scripts/skill-path.sh` is the
-   worked implementation), else repo `plugins/*/skills/<name>/SKILL.md` (dev). On miss:
+   worked implementation), else repo `plugins/*/skills/<name>/SKILL.md` (dev). A name marked
+   `(X guide)`, or a miss, is the file `skills/*/references/X/guide.md` in the same places. On miss:
    skip, never error.
 2. **Inject**: `Read <abs-path> before writing; it is the authoritative best-practice
    source for this stack.`

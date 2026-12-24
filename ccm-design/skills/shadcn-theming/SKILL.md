@@ -141,7 +141,7 @@ as variable names:
    (`<taskmaster>` = `${CLAUDE_PLUGIN_ROOT}/../ccm-work/parts/taskmaster` in a source checkout, else `parts/taskmaster`
    under the `installPath` of ccm-work's row in `claude plugin list --json`): it reuses this docroot's server or
    starts one with push-reload, and a server started any other way makes ccm-work's own
-   start fail on a busy port (exit 4). No taskmaster → reuse a live server
+   start fail on a busy port (exit 4). No ccm-work → reuse a live server
    (`lsof -ti :${PREVIEW_PORT:-8123}`), else
    start `python3 -m http.server "${PREVIEW_PORT:-8123}" --bind 127.0.0.1 -d .cc-artifacts/taskmaster/mockups`
    in background Bash with `timeout: 7200000` (no python3 →

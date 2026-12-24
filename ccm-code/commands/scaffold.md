@@ -40,8 +40,7 @@ route→request→resource mapping by hand.
    a request sent to it is, and this step sends none. Standing: recorded.
 
 5. Offer via AskUserQuestion: "Write the scaffolding now (Recommended)" / "Show the plan
-   only". On write, dispatch the mapping down the static chain `backend-engineer`
-   (laravel) if installed → `ccm-work:task-executor` if installed → inline — never
+   only". On write, dispatch the mapping down the static chain `ccm-code:backend-engineer` → `ccm-work:task-executor` if installed → inline — never
    dead-end on a missing agent. The agent sees only its prompt: give it the mapping
    table, the absolute path of every file to create or diff, the spec's (or approved
    `api.html`'s) absolute path, and the line

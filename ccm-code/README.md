@@ -67,4 +67,20 @@ Built by `scripts/build-ccm.py` from: code-review, security, resilience, api-des
 
 ## Hooks
 
-18 hooks on 4 events, in `hooks/hooks.json`. Each can be turned off under `/config` or with the environment variable its option names.
+18 hooks on 4 events, in `hooks/hooks.json`.
+
+## Options
+
+Set one under `/config`, or with its environment variable, which wins. An option saved for one of the old plugins does not carry over: set it again here.
+
+| Option | Variable | Default | What it does |
+|---|---|---|---|
+| `cc_comment_guard` | `CC_COMMENT_GUARD` | `on` | Refuse a write whose comments restate the code or pass the density ceiling: on or off. |
+| `cc_conventions` | `CC_CONVENTIONS` | `on` | Name the convention configs and the CI command enforcing them at the first code write: on or off. |
+| `cc_db_guard` | `CC_DB_GUARD` | `on` | Note a write that drops, truncates or mass-deletes data or takes a risky lock: on or off. |
+| `cc_elision_guard` | `CC_ELISION_GUARD` | `on` | Refuse, not just warn about, a write replacing code with // … existing code … or similar: on or off. |
+| `cc_remind` | `CC_REMIND` | `on` | Reminder hooks that add guidance to the session: on or off. Here it covers these parts: code-review, security, api-design. |
+| `cc_review_nudge` | `CC_REVIEW_NUDGE` | `on` | Suggest an independent review once enough unreviewed or sensitive code has changed: on or off. |
+| `cc_security_scan` | `CC_SECURITY_SCAN` | `on` | Warn when a write introduces a known-dangerous sink such as eval or shell-string exec: on or off. |
+| `cc_version_pins` | `CC_VERSION_PINS` | `on` | Prepend the installed npm or composer version to a skill whose Last verified stamp names that package: on or off. |
+| `cc_workflow_guard` | `CC_WORKFLOW_GUARD` | `on` | Refuse a GitHub workflow write that hands secrets or a write token to untrusted code: on or off. |

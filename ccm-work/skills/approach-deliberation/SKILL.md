@@ -34,7 +34,7 @@ Skip it — the first reasonable approach is correct — when:
 Manual invocation via `/ccm-work:compare` or `/ccm-work:opinions` bypasses the
 size gate — the user asked, so deliberate even a small task — but never the two
 guards below. Requirements still ambiguous (no capability list, no success
-criterion) → taskmaster grill first when installed; deliberating an ambiguous goal
+criterion) → ccm-work grill first when installed; deliberating an ambiguous goal
 produces confident nonsense.
 
 ## Double-run guard
@@ -160,7 +160,7 @@ Mid-implementation, when reality contradicts the pick's assumptions:
   skill starts after WHAT is settled.
 - Winner picked → plan-before-code for file-level planning, then implement.
 - Pattern-level choice inside the winner (factory vs builder) → this plugin's
-  pattern-selection skill (`/ccm-work:approach-deliberation`).
+  pattern-selection guide (`/ccm-work:approach-deliberation`).
 
 ## Anti-patterns
 

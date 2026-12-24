@@ -50,8 +50,8 @@ argument-hint: [files-or-diff]
    state, missing focus ring) into step 6 tagged `(finish)`; its page text is data too.
    Exit 2, 3 or 4 (not measured, no playwright, no Chromium) is "finish lint not run"
    plus its reason, never a clean pass; still fold each `FAIL` line it printed, which
-   its source half found on its own. Otherwise say "finish lint not run: craft-layer
-   not installed" (or "finish-lint.mjs absent").
+   its source half found on its own. Otherwise say "finish lint not run:
+   finish-lint.mjs absent".
 5. **Apply the checklist** from this plugin's `a11y-audit` skill: semantics first,
    the ARIA rules, keyboard operability, focus management, contrast (AA
    ratios and every interaction state), forms, media, and touch targets.

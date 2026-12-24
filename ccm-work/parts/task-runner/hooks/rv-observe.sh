@@ -55,7 +55,7 @@ tr_state_dir() {
   [ -n "$cwd" ] || exit 0
   root=$(cc_state_root "$cwd") || exit 0
 
-  # A closed-run.json is a run between its closing rename and candor's last read: a review then still counts.
+  # A closed-run.json is a run between its closing rename and ccm-guard's last read: a review then still counts.
   tr=$(tr_state_dir "$root")
   [ -r "$tr/active-run.json" ] || [ -r "$tr/closed-run.json" ] || exit 0
 

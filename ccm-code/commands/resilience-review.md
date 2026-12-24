@@ -13,9 +13,9 @@ is the target. The names and the skill each loads:
 | failure | `resilience-design` | timeouts, retries with backoff and idempotency, circuit breaking, degradation, backpressure, delivery semantics at every process boundary |
 | errors | `error-handling-design` | empty or over-broad catches, swallowed exceptions, message-string branching, missing cause chains, internals leaking to users |
 | concurrency | `concurrency-safety` | check-then-act races, missing idempotency on retried paths, unguarded parallel writes, locks without TTL or fencing |
-| observability | `observability-design` | unstructured logs, missing correlation IDs, secrets in logs, silent catch blocks, cardinality bombs, dishonest health checks |
+| observability | `resilience-design`, its `references/observability-design/guide.md` | unstructured logs, missing correlation IDs, secrets in logs, silent catch blocks, cardinality bombs, dishonest health checks |
 | performance | `performance-tuning` | N+1 queries, missing indexes, chatty I/O, payload and bundle size, render-blocking resources, Core Web Vitals, cache invalidation / stampede / staleness |
-| events | `event-driven` | broker and topic design, schema versioning, outbox, sagas, DLQ, consumer idempotency |
+| events | `resilience-design`, its `references/event-driven/guide.md` | broker and topic design, schema versioning, outbox, sagas, DLQ, consumer idempotency |
 
 An unknown name aborts with one line printing that list. `--concern all` loads every rubric.
 
@@ -54,13 +54,13 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
    prevent. Deferring is not a smaller answer.
 
 3. Choose the rubrics. With `--concern`, load that one skill from this plugin and nothing
-   else. Without it, load `resilience-design` always, then add each other skill whose
+   else; for a rubric that is a guide, Read `${CLAUDE_PLUGIN_ROOT}/skills/resilience-design/references/<guide>/guide.md`. Without it, load `resilience-design` always, then add each other skill whose
    surface the scope actually touches — catch blocks or custom error types load
    `error-handling-design`; shared state, retried operations or locks load
-   `concurrency-safety`; log, metric, span or health-check calls load
-   `observability-design`; queries, caches, bundles or the render path load
-   `performance-tuning`; producers, consumers, brokers or outbox tables load
-   `event-driven`. Name the
+   `concurrency-safety`; log, metric, span or health-check calls add
+   the `observability-design` guide; queries, caches, bundles or the render path load
+   `performance-tuning`; producers, consumers, brokers or outbox tables add
+   the `event-driven` guide. Name the
    loaded set in the Checked line of step 6; a rubric not loaded is `Not checked`, with
    the reason being that its surface is absent from the scope. Apply each loaded skill's
    checklist across the scope — cite the skill's rubric, do not restate it here.
@@ -110,9 +110,9 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
      code, then make the offer again with the numbers beside the findings.
 
    Standing: recorded. To fix, dispatch the finding list down the static chain, grouped by
-   rubric: observability findings → `ccm-work:task-executor`, performance
-   findings → `ccm-work:task-executor`, everything else →
-   `ccm-work:task-executor` if installed → inline. Never leave the user to retype
+   rubric: `ccm-work:task-executor` if installed → inline. Give each group the absolute path of its rubric,
+   observability's being `${CLAUDE_PLUGIN_ROOT}/skills/resilience-design/references/observability-design/guide.md`, and ask
+   the performance group for a before and an after number for each fix, or "not measured" and why. Never leave the user to retype
    findings as instructions.
 
 You may close by recommending an ultra-assess re-run (ccm-work's, only when that

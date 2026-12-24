@@ -145,7 +145,7 @@ the ceiling wins and the floor is waived in the record with that as the reason.
 ## What this does not buy
 
 `maximal` raises the ceiling on art direction the flow can execute in code. It does not close
-the gap the README names: commissioned illustration, bespoke type sculpture and cinematic
+this gap: commissioned illustration, bespoke type sculpture and cinematic
 rendering are what the top of the field is built from, and they remain out of reach for an
 orchestration layer. Photoreal 3D is out of reach only without Blender: when `find-blender.sh`
 prints one, a product or object shot renders through the render kit

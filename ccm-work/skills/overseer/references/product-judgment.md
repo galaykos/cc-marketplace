@@ -42,7 +42,7 @@ surprise in a review. Add a row when a simulation or a program finds one.
 
 Ask the Clarify round only when the tree has none AND the goal's register is unclear.
 Otherwise decide by register: product/admin UI → shadcn/ui (owned code, Radix, Tailwind);
-marketing/landing → the same plus `craft-layer` motion tiers when installed; a design
+marketing/landing → the same plus `ccm-design` motion tiers when installed; a design
 system the client already owns → that one. Record the pick and the reason. `/ccm-design:build`
 and the `*-best-practices` skills own the how; you own the which.
 

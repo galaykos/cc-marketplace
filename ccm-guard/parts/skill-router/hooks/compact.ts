@@ -9,7 +9,7 @@ const PHASE_TTL_MS = 120 * 60 * 1000
 const RUN_STATE_TIMEOUT_MS = 3000
 
 const ASK =
-  'Pipeline state is open on disk (skill-router read it). In the summary keep, word for word where the conversation states them: the current arc phase; the active run slug, branch and card index path; the id of the card in progress and its success criteria; the scope lock; and the list of cards already done. Never mark a card done that the conversation does not show done.'
+  'Pipeline state is open on disk (ccm-guard read it). In the summary keep, word for word where the conversation states them: the current arc phase; the active run slug, branch and card index path; the id of the card in progress and its success criteria; the scope lock; and the list of cards already done. Never mark a card done that the conversation does not show done.'
 
 // Only path-like characters reach the summarizer's instructions: a field or a file name cannot carry a sentence into them.
 function cleaned(value: string): string {
@@ -46,7 +46,7 @@ async function freshSentinel($: EngineInterface, root: string): Promise<{ dir: s
   return null
 }
 
-// What task-runner's run-state.sh says of the run, one [key, value] per line; null when no task-runner here ships it, or it fails.
+// What ccm-work's parts/task-runner/scripts/run-state.sh says of the run, one [key, value] per line; null when no task-runner here ships it, or it fails.
 // compact-capsule.sh finds the script, so the resolver is written once.
 async function runState($: EngineInterface, root: string): Promise<[string, string][] | null> {
   try {
@@ -105,7 +105,7 @@ export async function stateLines($: EngineInterface, root: string): Promise<stri
   const told = (key: string) => (state ?? []).flatMap(([name, value]) => (name === key ? [value] : []))
   const word = state === null ? (file === null ? 'none' : 'live') : (told('run')[0] ?? 'none')
   const field = (key: string, inFile: string) => (state === null ? fieldOf(file, inFile) : cleaned(told(key)[0] ?? ''))
-  // Without task-runner's answer any scope file is a lock: a delegated card's is scope-<id>.json.
+  // Without ccm-work's answer any scope file is a lock: a delegated card's is scope-<id>.json.
   const scopes =
     state === null
       ? [...(oneScope ? ['scope.json'] : []), ...inRunDir.filter(name => /^scope-.+\.json$/.test(name))].map(name => `${runDir}/${cleaned(name)}`)

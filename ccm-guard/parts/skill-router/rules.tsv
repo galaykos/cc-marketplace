@@ -87,8 +87,8 @@
 # the motion row, so the threejs/motion blessing above is precautionary, not observed.
 glob	*.sql	sql-best-practices	ccm-code	high
 glob	**/migrations/**	sql-best-practices	ccm-code	high
-glob	*.sql	sql-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||package.json~mariadb
-glob	**/migrations/**	sql-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||package.json~mariadb
+glob	*.sql	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||package.json~mariadb
+glob	**/migrations/**	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||package.json~mariadb
 # The only stack row that carried no marker at all: a Go module with `components/`,
 # and a Blade app with no Tailwind in it, both drew the Tailwind skill. The `?` prefix
 # is what makes "no package.json" mean no, instead of maybe.
@@ -113,7 +113,7 @@ command	\bshadcn(-ui|-vue)?(@[^[:space:]]+)?[[:space:]]+add\b	shadcn-best-practi
 command	\bjsrepo(@[^[:space:]]+)?[[:space:]]+add\b	shadcn-best-practices	ccm-design	high
 # No fixed install directory to glob (read 2026-10-06): 77 of 78 Magic UI ui items name no target, and React Bits targets only -CSS stylesheets, at the @components alias.
 # LIMITATION: a quoted argument is masked, so `add "@magicui/x"` routes shadcn alone. React Bits' jsrepo command passes a reactbits.dev/r/ URL.
-command	\b(shadcn|jsrepo)(@[^[:space:]]+)?[[:space:]]+add\b[^;&|]*[[:space:]](@(magicui|react-bits)/|https://reactbits\.dev/r/)	component-libraries	ccm-design	high
+command	\b(shadcn|jsrepo)(@[^[:space:]]+)?[[:space:]]+add\b[^;&|]*[[:space:]](@(magicui|react-bits)/|https://reactbits\.dev/r/)	aceternity-best-practices	ccm-design	high
 # A ReUI or Metronic port copies owned code that never imports `@reui/` (a 78-component `cp` drew shadcn and Tailwind only).
 # Probed 2026-10-15: route.sh's read of the files a `cp -r` wrote routes those generic rows, never this skill, so the command
 # is the signal. LIMITATION: a quoted path is masked and does not route; a `/cp/` path segment before a ReUI path does.
@@ -246,16 +246,16 @@ glob	**/workflows/**	devops-practices	ccm-code	high
 # first file whose contents match, once per signal per context (route.sh nudge_high_matches).
 # As `low` rows, in the digest 0.34.0 removed, every one of them reached the model on the
 # next user prompt, after the build turn, and inside a subagent never.
-content	@mui/(material|icons-material|x-[a-z-]+|lab)\b	component-libraries	ccm-design	high
-content	@astryxdesign/(core|cli|theme-[a-z0-9-]+)\b	component-libraries	ccm-design	high
+content	@mui/(material|icons-material|x-[a-z-]+|lab)\b	mui-best-practices	ccm-design	high
+content	@astryxdesign/(core|cli|theme-[a-z0-9-]+)\b	astryx-best-practices	ccm-design	high
 # PrimeReact: `primereact` (v10 whole library, v11 unstyled primitives) and `@primereact/*`
 # (v11's ui/core/headless/hooks) are unambiguous. `@primeuix/*` is NOT: PrimeVue imports the
 # same `@primeuix/themes` presets, so that row requires a package.json naming PrimeReact.
 # LIMITATION: a monorepo whose package.json sits in a workspace reads as absent and the
 # `@primeuix/` row stays silent there, while the first row still fires on any file that
 # imports `primereact` or `@primereact/*` directly.
-content	['"](primereact['"/]|@primereact/)	component-libraries	ccm-design	high
-content	['"]@primeuix/	component-libraries	ccm-design	high	?package.json~"(primereact|@primereact/[a-z-]+)"
+content	['"](primereact['"/]|@primereact/)	primereact-best-practices	ccm-design	high
+content	['"]@primeuix/	primereact-best-practices	ccm-design	high	?package.json~"(primereact|@primereact/[a-z-]+)"
 # `lenis` and `react-three` left this row 2026-09-26: the skill mentions neither, and
 # they now route to scroll-orchestration and threejs-best-practices below.
 content	\b(framer-motion|motion/react|animejs|gsap|ScrollTrigger|keyframes|animation-timeline|starting-style|startViewTransition)\b	motion-best-practices	ccm-design	high

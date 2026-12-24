@@ -43,7 +43,7 @@ reason=""
   [ "$n" -lt 2 ] || exit 0
   echo $((n + 1)) > "$count_file" || exit 0
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-udr-return-*' -mmin +1440 -delete
-  reason="[ultra-deep-research] Your return does not hold yet. Fix it before stopping: fetch each page you cite with WebFetch, or drop the claim or mark it unverifiable-this-session; keep each verdict block in the documented format.
+  reason="[ccm-work] Your return does not hold yet. Fix it before stopping: fetch each page you cite with WebFetch, or drop the claim or mark it unverifiable-this-session; keep each verdict block in the documented format.
 $problems"
 } 2>/dev/null
 [ -n "$reason" ] || exit 0

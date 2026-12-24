@@ -118,8 +118,8 @@ for slug, source in recorded.items():
 
 
 def say(failed, kept=()):
-    lines = ["design-kit: %s did not rebuild: %s" % (slug, " ".join(err.split())[:300]) for slug, err in failed]
-    lines += ["design-kit: %s rebuilt; diagram: %s" % (slug, " ".join(line.split())[:300]) for slug, line in kept]
+    lines = ["ccm-design: %s did not rebuild: %s" % (slug, " ".join(err.split())[:300]) for slug, err in failed]
+    lines += ["ccm-design: %s rebuilt; diagram: %s" % (slug, " ".join(line.split())[:300]) for slug, line in kept]
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(lines)}}))
 
 

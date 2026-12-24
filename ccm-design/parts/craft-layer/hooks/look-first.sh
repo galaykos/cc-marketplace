@@ -412,7 +412,7 @@ EOF
   ( set -C; printf 'denied\n' > "$marker" ) 2>/dev/null || exit 0
 
   plugin="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}"
-  reason="craft-layer: $hit is deploy or backend plumbing, and nothing in this session has looked at a screenshot of the site yet. Look before plumbing: render the home page's first viewport at production fidelity (real art, tuned display type, real copy; no art yet? the render kit, $plugin/../../skills/asset-sourcing/references/render-kit.md), screenshot it at 1440 and at 390 wide, Read both images and fix what you see, then write this file. Not site work (a fix, a CI or tooling change in an existing project)? Say so in one line and write the file again. CC_LOOK_FIRST=off turns this check off."
+  reason="ccm-design: $hit is deploy or backend plumbing, and nothing in this session has looked at a screenshot of the site yet. Look before plumbing: render the home page's first viewport at production fidelity (real art, tuned display type, real copy; no art yet? the render kit, $plugin/../../skills/asset-sourcing/references/render-kit.md), screenshot it at 1440 and at 390 wide, Read both images and fix what you see, then write this file. Not site work (a fix, a CI or tooling change in an existing project)? Say so in one line and write the file again. CC_LOOK_FIRST=off turns this check off."
   jq -cn --arg r "$reason" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
 } 2>/dev/null
 exit 0

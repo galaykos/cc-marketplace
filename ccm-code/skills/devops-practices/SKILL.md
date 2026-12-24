@@ -1,6 +1,6 @@
 ---
 name: devops-practices
-description: Use when writing or reviewing CI/CD pipelines, Kubernetes manifests, deployment strategy, or secrets handling. Local docker-compose dev environments belong to this plugin's compose-init skill; in-code instrumentation belongs to resilience.
+description: Use when writing or reviewing CI/CD pipelines, Kubernetes manifests, deployment strategy, or secrets handling. Local docker-compose dev environments belong to this plugin's compose-init skill; in-code instrumentation belongs to resilience-design.
 ---
 
 Infrastructure and pipeline configuration has a blast radius the code does not: a bad

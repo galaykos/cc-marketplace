@@ -97,7 +97,7 @@ with dispositions, not a document.
 
 - Finding these flaws in code that already exists → `security-review` (this plugin's
   code-level audit). Threat modeling is the design-phase sibling.
-- Regulatory data-handling obligations (retention, erasure) → the `data-privacy` skill (this plugin).
+- Regulatory data-handling obligations (retention, erasure) → the `security-review` skill (data-privacy guide) (this plugin).
 - Auth mechanism specifics (token types, OAuth flows) → the `api-auth` skill (this plugin).
 
 ## Anti-patterns

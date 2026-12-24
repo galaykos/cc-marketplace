@@ -1,6 +1,6 @@
 {
   "name": "ccm-design",
-  "version": "0.1.2160",
+  "version": "0.1.2172",
   "description": "Design and build interfaces: themes, components, accessibility, component libraries, crafted landing pages with motion and rendered art, and local design boards, decks, films and artifacts.",
   "author": {
     "name": "Ivan-WG",
@@ -56,7 +56,7 @@
     "cc_remind": {
       "type": "boolean",
       "title": "Reminder hooks (CC_REMIND)",
-      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin. Here it covers these parts: ui-ux, craft-layer, design-kit.",
       "default": true
     },
     "cc_render_nudge": {

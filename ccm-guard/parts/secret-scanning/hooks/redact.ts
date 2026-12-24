@@ -48,11 +48,11 @@ function mentionedText(text: string, offset: number | undefined, limit: number |
 }
 
 function attachedNoteOf(labels: string[]): string {
-  return `secret-scanning redacted ${labels.join(', ')} from this attached file; each reads [REDACTED:<label>] here and is unchanged at its source. ${WRITE_BACK_BAN}`
+  return `ccm-guard redacted ${labels.join(', ')} from this attached file; each reads [REDACTED:<label>] here and is unchanged at its source. ${WRITE_BACK_BAN}`
 }
 
 function mentionToastOf(mention: string, labels: string[]): string {
-  return `secret-scanning kept @${mention} out of your prompt: it holds ${labels.join(', ')}. Claude can still Read it, unmasked; secret-scanning then flags the secret by its label.`
+  return `ccm-guard kept @${mention} out of your prompt: it holds ${labels.join(', ')}. Claude can still Read it, unmasked; ccm-guard then flags the secret by its label.`
 }
 
 let patterns: Promise<Pattern[] | null> | undefined
@@ -98,7 +98,7 @@ function commandQuestionOf(labels: string[]): string {
 }
 
 function keptBackOf(labels: string[]): string {
-  return `secret-scanning kept your prompt back: it holds ${labels.join(', ')}. Press Up to edit it.`
+  return `ccm-guard kept your prompt back: it holds ${labels.join(', ')}. Press Up to edit it.`
 }
 
 function toastQuietly($: EngineInterface, text: () => string): void {
@@ -209,7 +209,7 @@ export function register(on: On, options: PluginOptions) {
       return next(e)
     }
 
-    toastQuietly($, () => `secret-scanning kept @${e.mention} out of your prompt: its scan failed. CC_SECRET_PROMPT=off turns this off.`)
+    toastQuietly($, () => `ccm-guard kept @${e.mention} out of your prompt: its scan failed. CC_SECRET_PROMPT=off turns this off.`)
 
     return { deny: 'the secret scan failed' }
   })
@@ -240,7 +240,7 @@ export function register(on: On, options: PluginOptions) {
       return next(e)
     }
 
-    toastQuietly($, () => 'secret-scanning left an attached file out: its redaction failed. CC_SECRET_PROMPT=off turns this off.')
+    toastQuietly($, () => 'ccm-guard left an attached file out: its redaction failed. CC_SECRET_PROMPT=off turns this off.')
 
     return { text: null }
   })

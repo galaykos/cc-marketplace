@@ -46,8 +46,8 @@ observability -> ccm-code:code-reviewer + prime {card Skills-to-apply} + ccm-cod
 asset         -> ccm-code:code-reviewer + prime {card Skills-to-apply}
 ```
 
-`ccm-design:a11y-audit` is preloaded by those two agents (ui-ux ≥0.26.3, web-dev ≥0.9.3); prime it
-only for other reviewers — a `frontend`/`ui-ux` card falling back to `code-reviewer`, or an older install.
+`ccm-design:a11y-audit` is preloaded by those two agents; prime it
+only for other reviewers — a `frontend`/`ui-ux` card falling back to `code-reviewer`.
 
 ## Priming (the orchestrator primes every routed reviewer)
 
@@ -110,7 +110,7 @@ This is what makes a silent reviewer distinguishable from a clean diff: "no find
 now asserts "each criterion checked", not "nothing jumped out".
 
 **Card-contract inject (contract first)** — when the card carries `<invariant>`, `<reuse>` or
-`<interface>` lines (taskmaster 0.63.0 cards), paste them verbatim after the criteria with this
+`<interface>` lines, paste them verbatim after the criteria with this
 instruction, verbatim:
 
 > "Check the card's contract before anything else. One line per `<invariant>`:

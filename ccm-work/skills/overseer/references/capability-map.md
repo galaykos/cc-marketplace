@@ -23,12 +23,12 @@ hand-dispatches work an installed plugin owns. Standing: agent-graded.
 | --- | --- | --- | --- |
 | understand | `ccm-code` (`/ccm-code:report`), `ccm-work` (`/brain`, the map) | — | read manifests and lockfiles yourself; `find` the routes, pages, models, tests |
 | shape | `ccm-work` (grill, visual-decisions, erd, experience-walkthrough), `ccm-work` (compare, opinions), `ccm-design` (theme, build) | official `frontend-design` | write the spec yourself from the brief: goal, criteria, non-goals, ASCII wireframe; no mockup server |
-| decide | `ccm-work` (approach-deliberation, build-vs-buy) | — | one paragraph per option, pick, kill-trigger, in `decisions.md` |
+| decide | `ccm-work` (approach-deliberation, with its build-vs-buy guide) | — | one paragraph per option, pick, kill-trigger, in `decisions.md` |
 | plan | `ccm-work` (task-cards, coverage-check, verify-teeth), `ccm-work` (plan-before-code) | — | write cards yourself: one file set, one verify command, one done-criterion each |
 | build | `ccm-work` (run, --tracks, task-executor), `ccm-code`, `ccm-code`, `ccm-design` (ui-ux-engineer), `ccm-design`, `ccm-code`, `ccm-code`, `ccm-work` (test-engineer), `ccm-code` (the `infra` kind), `ccm-design` (a per-milestone build tool for a crafted surface — a landing or marketing page; it consumes a spec, it never owns the program) | project `.claude/skills/*` | dispatch general-purpose workers with the discipline preamble; one per disjoint file set |
 | verify | `ccm-work`, `ccm-work` (work-verification, drift-review), `ccm-work` (behavioral-gate) | official `playwright` (not a marketplace plugin — the scan never lists it as installable), `claude-in-chrome` MCP | run the suite yourself; browser via Playwright MCP, Chrome MCP, or `npx playwright` — see acceptance.md |
 | review | `ccm-code` (the fan-in; loads the laravel, web-dev, database and ui-ux skills the diff touches — their own review commands were retired 2026-09-14), `ccm-design` (audit), `ccm-code`, `ccm-code` (`--concern`), `ccm-code` | — | one read-only reviewer subagent with the diff, `path:line — severity — problem — fix` |
-| ship | `ccm-work` (`/ccm-work:finish`, skills `branch-completion`, `worktree-isolation`) | official `commit-commands` | offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); headless: keep and print the command |
+| ship | `ccm-work` (`/ccm-work:finish`, skills `branch-completion`, `branch-completion` (worktree-isolation guide)) | official `commit-commands` | offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); headless: keep and print the command |
 | guard | `ccm-guard`, `ccm-guard` | auto mode and `permissions.deny` rules, for destructive commands | none — say in the charter that no secret or claim guard is active |
 
 Rules:
@@ -82,7 +82,8 @@ laravel/web-dev skill really is).
 | audit | a stack skill | a read-only review, research or inventory pass — no testing group, nothing new is written; evidence profile `headless` |
 | library | stack · testing | a non-UI code change: script, CLI, package, build step; evidence profile `headless` |
 
-"stack" is any project skill under `.claude/skills/` or any `ccm-code`/`ccm-code` plugin skill.
+"stack" is any project skill under `.claude/skills/` or one of `ccm-code`'s `laravel-`, `inertia-`, `nextjs-`, `react-native-` and
+`vite-best-practices`; its other skills do not count.
 A kind the table lacks is `feature`
 plus a decision row naming what you pinned and why — and a row to add here.
 

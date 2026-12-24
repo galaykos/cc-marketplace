@@ -33,7 +33,7 @@ WHAT EACH COLUMN MEANS
 
 It cannot see subagent turns, a pick pasted via the clipboard, a deck opened in a browser,
 or a project you did not pass. Zero proves nobody used it HERE; non-zero proves it fired,
-not that it helped. The last lines are the README's kill trigger (30 days after 0.2.0, three
+not that it helped. The last lines are a kill trigger (30 days after 0.2.0, three
 projects or more, followed-by-commit = 0 and shared = 0: retire) with the numbers measured.
 EOF
 }
@@ -208,5 +208,5 @@ shared_n = sum(r["surfaces"]["artifact"]["shared"] for r in report)
 fbc_vals = [r["followed_by_commit"] for r in report if r["followed_by_commit"] != "n/a"]
 fbc_total = sum(fbc_vals) if fbc_vals else "n/a"
 print(f"verdict inputs: projects with a design-kit folder = {present_n}; shared = {shared_n}; followed-by-commit = {fbc_total}")
-print("kill trigger (README, Measured): 30 days after 0.2.0, projects >= 3, followed-by-commit = 0 AND shared = 0 -> retire. This script measures; it does not decide.")
+print("kill trigger: 30 days after 0.2.0, projects >= 3, followed-by-commit = 0 AND shared = 0 -> retire. This script measures; it does not decide.")
 PY

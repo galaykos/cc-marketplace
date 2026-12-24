@@ -9,7 +9,7 @@ Standing: **recorded** — loaded with the sql skill (via the `/ccm-code:review`
 
 ## The one rule, and what it does not cover
 
-Store UTC, convert at the edge — the rule `mariadb-best-practices` already states in
+Store UTC, convert at the edge — the rule the `mariadb-best-practices` guide already states in
 "Time, charset, replication". This file is what that line does not have room for: the
 column types that DO convert without being asked, the arithmetic that is wrong in
 every zone but UTC (so the test suite never sees it), and the two things UTC cannot

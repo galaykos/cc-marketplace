@@ -185,7 +185,7 @@ cc_option() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '20' ]; then
-      msg='ℹ approaches: for an irreversible step or a third try at a failing fix, a blind second opinion can help'
+      msg='ℹ ccm-work: for an irreversible step or a third try at a failing fix, a blind second opinion can help'
       printf '%s (%s).\n' "$msg" '/ccm-work:consult'
     fi
     sweep_stale_markers

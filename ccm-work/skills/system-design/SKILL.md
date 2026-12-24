@@ -72,8 +72,8 @@ territory; the *placement* decision — which layer owns which data's cache — 
 - **Every async hop names its failure modes**: lost messages, duplicates, ordering,
   poison messages, and back-pressure. An event-driven design that has not answered
   "what happens on redelivery" is a data-corruption bug on a timer. (The delivery-
-  semantics detail — outbox, sagas, DLQ, idempotency — is ccm-code's `event-driven`
-  skill, not this plugin's.)
+  semantics detail — outbox, sagas, DLQ, idempotency — is ccm-code's `resilience-design`
+  skill (event-driven guide), not this plugin's.)
 
 ## Single points of failure
 
@@ -88,12 +88,15 @@ design decision recorded without its rejected alternatives is not reviewable —
 an assertion. Implement the chosen shape in the smallest reviewable increments: one
 boundary move, one schema change, one integration swap per step.
 
+When a service or data boundary moves (a service added, split or merged; a store, table, queue or topic changing
+owner), offer a decision record: `plan-before-code` § Decision records.
+
 ## Defer rule
 
 - Code-level structure (units, interfaces, file placement, cohesion) →
   `plan-before-code` and the `architecture-reviewer` agent, both in this plugin.
 - The domain model itself (bounded contexts, aggregates, ubiquitous language) →
-  `domain-modeling` in this plugin.
+  the `domain-modeling` guide in this plugin.
 - REST contract detail (paths, verbs, status, payloads) → `api-design`.
 - Cache correctness mechanics and load-test numbers → ccm-code's `performance-tuning`.
 - Local environment topology → `/ccm-code:init`.

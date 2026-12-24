@@ -35,7 +35,7 @@ cc_option() {
 MARKER='[DEBUG-'
 MAX_NAMES=5
 MAX_HEADER_READS=100
-# git-workflow's no-ai-trailer.sh GIT_WRITE_RE anchor and wrapper tokens with the verb commit only, plus a `-C <dir>` or `-c <key>=<value>` pair.
+# ccm-work's no-ai-trailer.sh GIT_WRITE_RE anchor and wrapper tokens with the verb commit only, plus a `-C <dir>` or `-c <key>=<value>` pair.
 COMMIT_RE='(^|[;&|`()]|\$\()[[:space:]]*(([a-z_][a-z0-9_]*=[^[:space:]]*|bash|sh|zsh|dash|ksh|eval|exec|command|sudo|doas|env|nohup|timeout|nice|time|xargs|then|do|else|elif|if|while|until|-[-a-z0-9]*|[0-9]+|"|'"'"')[[:space:]]*)*([^[:space:]]*/)?git([[:space:]]+(-[Cc][[:space:]]+[^-[:space:]][^[:space:]]*|-[^[:space:]]*|[/.~][^[:space:]]*|[^[:space:]]*=[^[:space:]]*))*[[:space:]]+commit([[:space:]]|$)'
 
 # 0 when the commit's own options hold -a or --all; quoted values are dropped first, and a cluster stops at an option that takes a value.
@@ -106,7 +106,7 @@ main() {
         END { if (n > max) s = s " (+" (n - max) " more)"; if (n) printf "%d\t%s", n, s }')
   [ -n "$hits" ] || exit 0
   n=${hits%%$'\t'*}; where=${hits#*$'\t'}
-  reason="debugging: noted, not asked — this commit adds $n line(s) tagged $MARKER, the systematic-debugging probe marker: $where. The commit goes ahead; unless the probes are meant to ship, remove them and amend before pushing. CC_PROBE_GUARD=off turns this note off."
+  reason="ccm-work: noted, not asked — this commit adds $n line(s) tagged $MARKER, the systematic-debugging probe marker: $where. The commit goes ahead; unless the probes are meant to ship, remove them and amend before pushing. CC_PROBE_GUARD=off turns this note off."
   # A note since 0.14.0: a local commit is undone by an amend, so it is no prompt's business.
   jq -cn --arg r "$reason" \
     '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null

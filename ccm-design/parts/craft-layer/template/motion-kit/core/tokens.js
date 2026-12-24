@@ -34,7 +34,7 @@ export const springs = Object.freeze({
 /** @type {number} */
 export const staggerStep = 40;
 
-// --duration-* and --ease-in/out are the names ui-ux's design-tokens skill emits.
+// --duration-* and --ease-in/out are the names ccm-design's design-tokens skill emits.
 /** @type {Record<EasingToken, string[]>} */
 const EASING_VARS = {
   standard: ['--motion-ease-standard', '--ease-standard', '--ease-in-out'],

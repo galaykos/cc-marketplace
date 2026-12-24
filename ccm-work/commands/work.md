@@ -24,7 +24,7 @@ and show which and the steps ahead before anything runs.
    | `needs a spec` for a bug, error or failing test (the risk clause fired) | spec | 1. `/ccm-work:debug --diagnose <ask>` — reproduce, find the root cause, change nothing · 2. `/ccm-work:task` with the diagnosis · 3. `/ccm-work:run` · 4. `/ccm-work:finish` |
    | `already spec'd` | spec | 1. `/ccm-work:run` · 2. `/ccm-work:finish` |
    | the idea row (`/ccm-work:brainstorm`) | spec | 1. `/ccm-work:brainstorm <ask>` · 2. `/ccm-work:task` with its design doc · 3. `/ccm-work:run` · 4. `/ccm-work:finish` |
-   | the whole-product row | program | 1. `/ccm-work:start <ask>`, typed by the user (without overseer: the `needs a spec` steps) |
+   | the whole-product row | program | 1. `/ccm-work:start <ask>`, typed by the user |
    | any other ownership row | handed to that command | 1. that command with the ask |
 
    Residual: `/ccm-work:brainstorm` hands off to `/ccm-work:task`, not to overseer. With
@@ -73,7 +73,7 @@ and show which and the steps ahead before anything runs.
      own. Run step 1 now; the printed block was the preview. Each later step is offered by
      the one before it. Headless: print step 1 exactly and stop.
    - **program:** print step 1 for the user to type and stop; `/ccm-work:start` runs only
-     when typed. Without overseer, act as spec.
+     when typed.
 
 Standing: recorded — no script or agent checks the lane picked or that the risk clause was
 honoured; the printed block makes both visible and arguable in the transcript.

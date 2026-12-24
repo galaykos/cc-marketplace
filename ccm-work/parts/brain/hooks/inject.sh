@@ -102,7 +102,7 @@ cc_run_get() { sed -n "s/^$1=//p"; }
       nfiles=$(git -C "$root" ls-files 2>/dev/null | wc -l | tr -d ' ') || nfiles=0
       [ "${nfiles:-0}" -ge 200 ] || exit 0
     fi
-    printf '%s\n' "ℹ brain: no map for this project yet — run /brain index to create one."
+    printf '%s\n' "ℹ ccm-work: no map for this project yet — run /brain index to create one."
     exit 0
   fi
 

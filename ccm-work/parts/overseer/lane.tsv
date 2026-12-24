@@ -1,8 +1,3 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 ccm-work:start	command	understand	program-charter-and-roadmap	invoked as /ccm-work:start with a product goal	-
 ccm-work:resume	command	any	program-resume	invoked as /ccm-work:resume while .cc-artifacts/overseer/program.json (before 2026-11-14 .claude/overseer/) has a milestone neither done nor parked	-
 ccm-work:status	command	any	program-board	invoked as /ccm-work:status	-

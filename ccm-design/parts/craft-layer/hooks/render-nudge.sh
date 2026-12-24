@@ -231,7 +231,7 @@ cc_build_ask_seen() {
   case "$tool" in Write|Edit|MultiEdit) ;; *) exit 0 ;; esac
   [ -f "$fp" ] && [ -r "$fp" ] || exit 0
 
-  # skill-router's former hero row: the word in an id, class or className value, not inside another word.
+  # ccm-guard's former hero row: the word in an id, class or className value, not inside another word.
   hero_re="(^|[[:space:]:])(class|className|id)[[:space:]]*=[[:space:]]*([\"']([^\"']*[^\"'[:alnum:]])?|\\{([^}]*[^}[:alnum:]])?)[Hh]ero([^a-z]|\$)"
   grep -qE "$hero_re" "$fp" 2>/dev/null || exit 0
   # A favicon or og:image in <link>/<meta> is not hero art.
@@ -269,7 +269,7 @@ cc_build_ask_seen() {
   blender=${found%%"$tab"*} version=${found##*"$tab"}
 
   msg=$(printf '%s\n' \
-    "craft-layer: $rel has a hero section with no rendered art in it (no .webp/.png/.jpg/.avif image, <picture> or 3D model). Blender $version is installed on this machine ($blender), so render the hero's product art now with craft-layer's render kit: first-party 3D layers that move." \
+    "ccm-design: $rel has a hero section with no rendered art in it (no .webp/.png/.jpg/.avif image, <picture> or 3D model). Blender $version is installed on this machine ($blender), so render the hero's product art now with ccm-design's render kit: first-party 3D layers that move." \
     "A demo, diagram or CSS/SVG visual shows how the product works; it is not hero art. Keep it, and put the rendered object behind or beside it (move the demo to the next section if the two crowd). In the review this kit came from, the build whose hero was a Blender render read as premium and the one with hand-drawn SVG read flat." \
     "Cost, measured 2026-12-21: the two fresh sessions that rendered their hero this way spent \$3.94 and \$3.55 (13.5 and 12.5 minutes) on the whole landing page, against \$2.10-3.30 and 7-11 minutes for six that drew only CSS and SVG; Blender renders a draft layer in seconds." \
     "Skip only if the user asked for no imagery. A demo already in the hero is not a reason to skip." \

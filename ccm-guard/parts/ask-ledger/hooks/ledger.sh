@@ -161,7 +161,7 @@ cc_prompt_question() {
     tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
     n=0; [ -f "$tp" ] && n=$(wc -l < "$tp" | tr -cd '0-9')
     printf 'owed %s\n' "${n:-0}" > "$dir/reading" \
-      && rmsg="ask-ledger: open your first reply with \`Reading: <the ask in one sentence, naming what you inferred and what you will not do yet>\`, before any question or work."
+      && rmsg="ccm-guard: open your first reply with \`Reading: <the ask in one sentence, naming what you inferred and what you will not do yet>\`, before any question or work."
   fi
   finish() { # $1: the names line, if any
     local m="$rmsg${rmsg:+${1:+ }}${1:-}"
@@ -245,6 +245,6 @@ cc_prompt_question() {
   printf '%s\n' "$added" >> "$dir/entries"
   total=$(awk 'NF' "$dir/entries" | head -12 | paste -sd ',' - | sed 's/,/, /g')
 
-  finish "ask-ledger: the request names $total. Your final reply gives each one line — \`<name>: as named\` | \`<name>: substituted → what, why\` | \`<name>: omitted → why\` | \`<name>: pending → what remains\`; ask about a substitution before the first edit."
+  finish "ccm-guard: the request names $total. Your final reply gives each one line — \`<name>: as named\` | \`<name>: substituted → what, why\` | \`<name>: omitted → why\` | \`<name>: pending → what remains\`; ask about a substitution before the first edit."
 } 2>/dev/null
 exit 0

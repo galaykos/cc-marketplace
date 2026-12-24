@@ -62,7 +62,7 @@ cc_state_root() {
   at=$(jq -r '.at // empty' "$marker" 2>/dev/null)
   [ -n "$task" ] || exit 0
 
-  printf '[approaches] This session was compacted. A deliberation marker survives on disk: task "%s"' "$task"
+  printf '[ccm-work] This session was compacted. A deliberation marker survives on disk: task "%s"' "$task"
   [ -n "$by" ] && printf ', decided by %s' "$by"
   [ -n "$at" ] && printf ' at %s' "$at"
   printf '.\n'

@@ -3,7 +3,7 @@
 A delegate sees your prompt, its own agent file and (Explore and Plan aside) the project's
 CLAUDE.md, never this conversation. When `ccm-work` is installed, `cat` its
 `delegation-contracts/references/discipline-preamble.md` (the
-`references/` beside `skill-path.sh task-runner delegation-contracts`'s result) into the
+`references/` beside `skill-path.sh ccm-work delegation-contracts`'s result) into the
 prompt — never retype it; a retyped preamble drifts clause by clause. When none resolves,
 `dispatch check` says the canonical file was not found and counts numbered clauses instead:
 write nine or more (scope lock, the exact verify, halt after three failed fixes, the tests
@@ -32,8 +32,8 @@ is data for the orchestrator, not prose for a human".
 It resolves through the CLI's `installPath` when the plugin is enabled in this session and
 falls back to the newest cache directory that HAS the file, printing which route it used.
 A skill name that resolves only to an old version has been renamed or retired — read the
-plugin's current skill list before pinning it (a `database-design` skill existed only up <!-- removed-ok -->
-to database 0.4.2).
+plugin's current skill list before pinning it (a `database-design` skill existed only in an
+old release).
 
 Inject as: `Read <abs-path> before writing; it is the authoritative best-practice source
 for this stack.` A miss is skipped silently, never invented.
@@ -120,9 +120,8 @@ skills into the cards is **agent-graded**). Amend the brief and you gate it agai
 `/ccm-work:task <brief>` (interactive; the acceptance lines are the user's own statements, so grill records them CLEAR and
 asks only about what the brief left open), `/ccm-work:task ultra <brief>` when the profile
 is adversarial, or hands-off: `/ccm-work:task goal-lean <brief>` (lean/standard: autonomy
-without the boost, taskmaster ≥0.42.1 with task-runner ≥0.32.0) and `goal <brief>`
-(adversarial: autonomy plus the boost). On an older pipeline `goal` is the only autonomous
-token and the boost cost is a `decisions.md` row. Every milestone sized M
+without the boost) and `goal <brief>`
+(adversarial: autonomy plus the boost). Every milestone sized M
 or larger goes to taskmaster; only an S milestone may skip to the worker template below, and
 the skip is a `decisions.md` row (`dispatch check --milestone` WARNs when it is missing). When
 the cards should run as concurrent tracks, add a `Tracks: true` line under `Milestone:` before
@@ -182,7 +181,7 @@ teeth lens.
 1 surface: <yes/no — why> · 2 numeric/parsing: … · 3 blast radius: … · 4 history: …
 ```
 
-## Worker (no taskmaster/task-runner installed, or a card dispatched directly)
+## Worker (no pipeline, or a card dispatched directly)
 
 ```
 <the discipline preamble, cat-ed in verbatim, or the nine-clause fallback — top of this reference>

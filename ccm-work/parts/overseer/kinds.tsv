@@ -15,7 +15,7 @@ board	stack ccm-work:testing-best-practices ccm-design:a11y-audit ccm-design:inf
 auth	stack ccm-work:testing-best-practices ccm-code:security-review|ccm-code:api-auth	login, roles, permissions, tokens
 form	stack ccm-work:testing-best-practices ccm-design:a11y-audit ccm-code:security-review|ccm-code:api-auth	a form that collects user data (contact, application, sign-up): validation, error copy, where the data goes — never `feature` (sim 4 m3 got no security or a11y group that way)
 api	stack ccm-work:testing-best-practices ccm-code:api-design ccm-code:api-auth|ccm-code:security-review	an HTTP or GraphQL surface other code calls
-data-model	stack ccm-code:sql-best-practices|ccm-code:sql-best-practices ccm-work:testing-best-practices	schema, migrations, indexes, backfills
+data-model	stack ccm-code:sql-best-practices|ccm-code:mariadb-best-practices ccm-work:testing-best-practices	schema, migrations, indexes, backfills
 infra	ccm-code:devops-practices|ccm-code:docker-best-practices|ccm-code:compose-init	CI, containers, deploy, environments
 game	stack ccm-work:testing-best-practices ccm-design:a11y-audit ccm-design:motion-best-practices|ccm-design:motion-tiers	a game or any motion-heavy interactive screen — keyboard path and reduced motion are the product
 integration	ccm-work:testing-best-practices	merge the done branches into one tree and walk the product across them; close refuses divergent done branches without one

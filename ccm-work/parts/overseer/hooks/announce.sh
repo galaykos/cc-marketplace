@@ -19,7 +19,7 @@
     | ([$m[] | select(.status != "done" and .status != "parked")
         | select(all((.depends // [])[]; . as $d | any($p.milestones[]; .id==$d and .status=="done")))] | .[0]) as $next
     | if ($open | length) == 0 then empty else
-      "ℹ overseer: program \"" + (.goal // "?") + "\" open — "
+      "ℹ ccm-work: program \"" + (.goal // "?") + "\" open — "
       + (($m | map(select(.status == "done")) | length) | tostring) + "/" + (($m | length) | tostring)
       + " milestones done; next: "
       + (if $next == null then "none runnable (a dependency is parked)" else ($next.id // "?") + " " + ($next.title // "") + " (" + ($next.status // "?") + ")" end)

@@ -94,7 +94,7 @@ def guarded(text, depth=0):
 try:
     cmd = json.load(sys.stdin).get("tool_input", {}).get("command") or ""
     if guarded(cmd):
-        reason = ("plugin-updater: blocked. -y, --yes and --accept-command accept a marketplace-declared command (a changed "
+        reason = ("ccm-guard: blocked. -y, --yes and --accept-command accept a marketplace-declared command (a changed "
                   "install command, or the headersHelper that fetches the archive) that a person has not seen. Do not retry it "
                   "in another form. Give the user the same command without the flag to run in their own terminal, where the CLI "
                   "shows the command and asks.")

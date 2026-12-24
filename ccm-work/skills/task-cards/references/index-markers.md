@@ -27,15 +27,13 @@ run inherits the boost at the same tier. Under `ULTRA-GOAL ACTIVE` (the `ultra` 
 `"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/scripts/goal-ledger-check.sh" --slug <slug>` — exit 2 blocks the stamp
 (an unaudited goal run may not hand itself off); then write BOTH lines, each with the same
 literal tier: the `Ultra: true (model=auto, effort=xhigh)` line above, because goal implies the
-boost, and an exact `Goal: true (model=auto, effort=xhigh) — requires task-runner ≥0.11.0; older
-runners fall back to interactive execution` line. A goal index always carries both, whether or
+boost, and an exact `Goal: true (model=auto, effort=xhigh)` line. A goal index always carries both, whether or
 not an `ultra-task` token was typed too. Both markers go above the card table of `00-INDEX.md`,
 beside the `## Upgraded statement` section when the SKILL body's unconditional rule
 wrote one.
 
 Under `ULTRA-GOAL ACTIVE (boost=off)` (goal-lean): the same ledger check first, then write
-exactly `Goal: true (boost=off) — requires task-runner ≥0.32.0; older runners read a lone
-Goal marker as boosted` and NO `Ultra:` line — there is no tier to carry, and an `Ultra:`
+exactly `Goal: true (boost=off)` and NO `Ultra:` line — there is no tier to carry, and an `Ultra:`
 line would buy the code red-team the caller declined.
 
 ## `Milestone:` and `Tracks:` — copied from an overseer brief

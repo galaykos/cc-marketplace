@@ -101,8 +101,8 @@ check the failure modes:
   MariaDB dialect skill when detected). This skill counts the queries and reads the plan; the SQL skills fix the statement.
 - Framework-idiom performance (React re-renders, Eloquent hydration) → the same fan-in, which loads the
   laravel and web-dev stack skills. Recommend, do not duplicate.
-- Applying a batch of fixes → `ccm-work:task-executor`, the worker that measures
-  before and after; this skill decides *what* is slow and *why*, not the application.
+- Applying a batch of fixes → `ccm-work:task-executor` if installed, else inline. Give it this skill's absolute
+  path and ask for a before and an after number for each fix, or "not measured" and why; this skill decides *what* is slow and *why*, not the application.
 
 ## Anti-patterns
 

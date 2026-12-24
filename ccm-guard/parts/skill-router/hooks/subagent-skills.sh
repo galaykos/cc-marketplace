@@ -167,7 +167,7 @@ EOF
     while IFS= read -r sk; do [ -n "$(surface_of "$sk")" ] || gate=1; done <<EOF
 $declared
 EOF
-    msg="[skill-router] Stack skills for this repo from your bestpractices-skill list. Read these before working; a path the dispatcher already gave you needs no second Read:"
+    msg="[ccm-guard] Stack skills for this repo from your bestpractices-skill list. Read these before working; a path the dispatcher already gave you needs no second Read:"
   fi
 
   evidence=""
@@ -176,7 +176,7 @@ EOF
   [ -n "$evidence" ] || exit 0
   if [ -z "${plugin:-}" ]; then
     declared=$(printf '%s' "$evidence" | cut -f1 | awk '!seen[$0]++')
-    msg="[skill-router] Stack skills this repo's evidence primes, for the files your task names. Read these before working; a path the dispatcher already gave you needs no second Read:"
+    msg="[ccm-guard] Stack skills this repo's evidence primes, for the files your task names. Read these before working; a path the dispatcher already gave you needs no second Read:"
   fi
 
   kept=0
@@ -188,8 +188,8 @@ EOF
     [ -n "$owner" ] || continue
     pr_plugin_installed "$owner" || continue
     oroot=$(pr_plugin_root "$owner")
-    [ -n "$oroot" ] && [ -f "$oroot/skills/$sk/SKILL.md" ] || continue
-    line=$'\n'"$oroot/skills/$sk/SKILL.md"
+    [ -n "$oroot" ] && f=$(pr_skill_file "$oroot" "$sk") || continue
+    line=$'\n'"$f"
     case "$msg" in *"$line"*) continue ;; esac
     [ $(( ${#msg} + ${#line} )) -le "$CAP" ] || break
     msg="$msg$line"; kept=$((kept + 1))

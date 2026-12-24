@@ -86,4 +86,30 @@ Built by `scripts/build-ccm.py` from: taskmaster, task-runner, overseer, approac
 
 ## Hooks
 
-37 hooks on 7 events, in `hooks/hooks.json`. Each can be turned off under `/config` or with the environment variable its option names.
+37 hooks on 7 events, in `hooks/hooks.json`.
+
+## Options
+
+Set one under `/config`, or with its environment variable, which wins. An option saved for one of the old plugins does not carry over: set it again here.
+
+| Option | Variable | Default | What it does |
+|---|---|---|---|
+| `cc_boost` | `CC_BOOST` | `on` | Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. Here it covers these parts: taskmaster, task-runner. |
+| `cc_brief_lint` | `CC_BRIEF_LINT` | `on` | Score a written file named *brief*.md or *brief*.txt against the brief template for outside tools and note its missing fields, once per session: on or off. |
+| `cc_cardlint` | `CC_CARDLINT` | `on` | Say when a card set reaches execution without its author-time linters having run: on or off. |
+| `cc_clarify_gate` | `CC_CLARIFY_GATE` | `off` | Refuse the first code write after a work-shaped prompt, once per session: block or off. |
+| `cc_dispatch_lint` | `CC_DISPATCH_LINT` | `on` | Check a design, visual or copy subagent prompt for the user's words, the audience, a reference, a checkable done-when and over-constraint; the first failing one in a session is sent back once, the next gets a note: on or off. |
+| `cc_drift` | `CC_DRIFT` | `on` | Nudge when a turn touches files well beyond the request, outside a task-runner run: on or off. |
+| `cc_intake` | `CC_INTAKE` | `on` | On a prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard only when redesigned or rebuilt, the home or marketing page, a whole one, or in a fresh folder or from scratch), name the taste-and-intent questions to ask first, and send back once a first question batch that asks only technical picks: on or off. |
+| `cc_merge_checks` | `CC_MERGE_CHECKS` | `on` | Ask before gh pr merge while the pull request's checks are pending or failing: on or off. |
+| `cc_preview_guard` | `CC_PREVIEW_GUARD` | `on` | Ask before a page from the mockups folder is published as a remote artifact instead of served locally: on or off. |
+| `cc_probe_guard` | `CC_PROBE_GUARD` | `on` | Note a git commit whose staged lines add a [DEBUG- probe tag: on or off. |
+| `cc_protect_tests` | `CC_PROTECT_TESTS` | `on` | Refuse an edit that adds a skip or only marker to a test, or empties a test file: on or off. |
+| `cc_remind` | `CC_REMIND` | `on` | Reminder hooks that add guidance to the session: on or off. Here it covers these parts: taskmaster, task-runner, approaches, debugging, testing. |
+| `cc_skill_log` | `CC_SKILL_LOG` | `on` | Log each skill invocation to a machine-local ledger under ~/.claude/hindsight: on or off. |
+| `cc_spawn_cap` | `CC_SPAWN_CAP` | `20` | Notify once a session's subagent dispatches pass this count, then at every doubling: a number or off. Inside a registered run the first notice comes at this count or 3 per card in the run's index, whichever is higher. |
+| `cc_task_board` | `CC_TASK_BOARD` | `on` | The /task-board pane with milestones, cards and what waits on you, opened by itself when a run starts: on or off. |
+| `cc_taskmaster_lint` | `CC_TASKMASTER_LINT` | `on` | Lint each card, index and spec written with Write or Edit, returning a FAIL as feedback: on or off. |
+| `cc_test_shape` | `CC_TEST_SHAPE` | `on` | Name the blocks in a written test file that do not earn their place: on or off. |
+| `orchestration_boost` | `ORCHESTRATION_BOOST` | `on` | The ultra-assess prompt boost that raises model and effort: on or off. |
+| `taskmaster_boost` | `TASKMASTER_BOOST` | `on` | The ultra-task and ultra-goal prompt boosts that raise model and effort: on or off. |

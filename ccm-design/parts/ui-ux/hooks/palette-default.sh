@@ -105,7 +105,7 @@ cc_option() {
   ctx=$(printf '%s' "$sid" | cksum 2>/dev/null | cut -d' ' -f1)
   [ -n "$ctx" ] || exit 0
 
-  # Derived, not chosen: the families whose oklch hues sit in craft-layer's 275-315 default band; re-derive if the band moves.
+  # Derived, not chosen: the families whose oklch hues sit in ccm-design's 275-315 default band; re-derive if the band moves.
   named=$(grep -oE '\b(bg|text|from|via|to|border|ring|shadow|decoration|outline|fill|stroke|accent|caret|divide)-(indigo|violet|purple)-[0-9]{2,3}\b' "$fp" 2>/dev/null | sort -u)
   # Swatch values, not a hue range: sRGB puts indigo-500 at 238.7 degrees, far below the oklch band these swatches sit in.
   hexes=$(grep -ioE '#(6366f1|818cf8|4f46e5|8b5cf6|a78bfa|7c3aed|a855f7|c084fc|9333ea)\b' "$fp" 2>/dev/null | sort -u)
@@ -123,7 +123,7 @@ cc_option() {
 
   sample=$(printf '%s\n%s' "$named" "$hexes" | grep -v '^$' | head -4 | tr '\n' ' ')
   count=$(printf '%s\n%s' "$named" "$hexes" | grep -c . 2>/dev/null)
-  msg=$(printf 'ui-ux: %s uses the category-default accent (%s— %s distinct). Indigo/violet/purple is what a generated UI reaches for when no palette was chosen; if it WAS chosen, it is fine and this says so once per session. Otherwise pick a hue the product argues for and put it in the theme tokens, not in class strings. Deeper: the design-tokens and shadcn-theming skills.' \
+  msg=$(printf 'ccm-design: %s uses the category-default accent (%s— %s distinct). Indigo/violet/purple is what a generated UI reaches for when no palette was chosen; if it WAS chosen, it is fine and this says so once per session. Otherwise pick a hue the product argues for and put it in the theme tokens, not in class strings. Deeper: the design-tokens and shadcn-theming skills.' \
     "${fp##*/}" "$sample" "$count")
   jq -cn --arg ctx "$msg" \
     '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}'

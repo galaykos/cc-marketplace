@@ -18,7 +18,6 @@ Reasoning-class agents whose frontmatter tier is a FLOOR, not a ceiling:
 ccm-code:code-reviewer                 opus
 ccm-code:frontend-reviewer                 opus
 ccm-work:architecture-reviewer   opus
-ccm-work:system-design        opus
 ccm-work:spec-adversary                 opus
 ccm-work:verifier              sonnet
 ```
@@ -72,7 +71,7 @@ which the Agent tool can only when it lists an `effort` parameter.
 
 ## Resolving this file
 
-It lives in `task-runner`, which a consumer
+It lives in `ccm-work`, which a consumer
 plugin may not have installed. Probe in order:
 
 1. `${CLAUDE_PLUGIN_ROOT}/skills/delegation-contracts/references/role-floors.md` (task-runner itself)
@@ -106,13 +105,12 @@ the work differs, not because one was missed.
 
 ## Residual — main-thread PROACTIVE dispatch is not floored (Honest limitation law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
-`system-architect` has no dispatcher file anywhere; it is auto-dispatched by the main
-thread from its `Use PROACTIVELY` description, and `code-reviewer` / `architecture-reviewer`
-are likewise auto-dispatchable outside task-runner. No skill mediates those dispatches, so no
+`code-reviewer` and `architecture-reviewer` are auto-dispatched by the main thread from
+their `Use PROACTIVELY` descriptions outside task-runner. No skill mediates those dispatches, so no
 skill reads this registry for them: the agent's frontmatter pin governs, and this registry
 governs **skill-mediated dispatch** only. Standing: **recorded**.
 
-task-runner 0.44.0 to 0.59.0 closed that gap with a mod (`hooks/floors.ts`, on
-`agent.spawn`) that raised every new spawn of a registry agent to its floor. 0.60.0 removed
-it: Code Mode refuses to start while an installed mod hooks an agent spawn, and reads that
+An older release closed that gap with a mod (`hooks/floors.ts`, on
+`agent.spawn`) that raised every new spawn of a registry agent to its floor. It was
+removed: Code Mode refuses to start while an installed mod hooks an agent spawn, and reads that
 from the module's source, so no switch could keep both. Stated rather than silently accepted.

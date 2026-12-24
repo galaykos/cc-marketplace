@@ -71,7 +71,7 @@ finding() { findings=$((findings + 1)); printf '%s: %s\n' "$PROG" "$1" >&2; }
 # An indented <card> is a card too, as card-read.sh reads it; beside a **Verify:** label it stays the legacy card it always was.
 if ! grep -Eq '^<card( |>)' "$card"; then
   if grep -Eq '\*\*Verify:\*\*' "$card"; then
-    printf '%s: NOTE legacy bold-label card (no <card> wrapper) — accepted; task-cards emits the role-tagged shape since taskmaster 0.45.0\n' "$PROG" >&2
+    printf '%s: NOTE legacy bold-label card (no <card> wrapper) — accepted; task-cards emits the role-tagged shape\n' "$PROG" >&2
     record_run pass
     exit 0
   fi

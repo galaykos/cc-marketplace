@@ -79,7 +79,7 @@ cc_phase_file_legacy() {
   printf '%s' "$input" | jq -r '[.tool_input.new_string, .tool_input.content, (.tool_input.edits // [] | .[].new_string)] | map(. // "") | join("\n")' 2>/dev/null \
     | grep -q '__design-preview__' && exit 0
   rel=${path#"$root"/}
-  jq -cn --arg r "[taskmaster] Brainstorm is still shaping the design, so no implementation file yet: $rel. Write only the design doc under .cc-artifacts/taskmaster/ until the user approves the design; brainstorm clears this phase on approval or when the run is abandoned." \
+  jq -cn --arg r "[ccm-work] Brainstorm is still shaping the design, so no implementation file yet: $rel. Write only the design doc under .cc-artifacts/taskmaster/ until the user approves the design; brainstorm clears this phase on approval or when the run is abandoned." \
     '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
 } 2>/dev/null
 exit 0

@@ -1,6 +1,6 @@
 #!/bin/bash
 # UserPromptSubmit, advisory: one line when 8+ code/config files or an auth path changed since this context's last review (a ship prompt: at once, untracked included), once per base and set of files; a review Agent/Task/Skill call (PostToolUse) moves the base, clears what was named and credits each file's content as it was then.
-# Skips docs, lockfiles, art, media, fonts and binaries; `guard` is auth only as a word (Guard.php, JwtGuard; not GuardPost); a fixtures/ inside tests/, spec/, cypress/, e2e/ or playwright/, or a __fixtures__/, testdata/ or src/test/resources/ path, never is. Misses: uncommitted work until a commit or ship verb; reviews by other names; what a review did not read; a rebase or branch switch resets the base; silent while .cc-artifacts/task-runner/active-run.json exists (.claude/task-runner/'s until that dir does), unless task-runner's run-state.sh calls the run idle over 24 h or another branch's; with no task-runner installed, a crashed run's stale one too. Off: CC_REMIND, CC_REVIEW_NUDGE.
+# Skips docs, lockfiles, art, media, fonts and binaries; `guard` is auth only as a word (Guard.php, JwtGuard; not GuardPost); a fixtures/ inside tests/, spec/, cypress/, e2e/ or playwright/, or a __fixtures__/, testdata/ or src/test/resources/ path, never is. Misses: uncommitted work until a commit or ship verb; reviews by other names; what a review did not read; a rebase or branch switch resets the base; silent while .cc-artifacts/task-runner/active-run.json exists (.claude/task-runner/'s until that dir does), unless ccm-work's parts/task-runner/scripts/run-state.sh calls the run idle over 24 h or another branch's; with no task-runner installed, a crashed run's stale one too. Off: CC_REMIND, CC_REVIEW_NUDGE.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/review-debt.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -395,9 +395,9 @@ cc_run_get() { sed -n "s/^$1=//p"; }
   [ "$count" -eq 1 ] && noun="file has" || noun="files have"
   tail="(CC_REVIEW_NUDGE=off turns this reminder off)."
   if [ "$ship" = 1 ]; then
-    msg="[code-review] Before this ships: $count changed $noun had no review in this session since $short, uncommitted and untracked files included$paths. Run /ccm-code:review $short now or say in one line why not $tail"
+    msg="[ccm-code] Before this ships: $count changed $noun had no review in this session since $short, uncommitted and untracked files included$paths. Run /ccm-code:review $short now or say in one line why not $tail"
   else
-    msg="[code-review] $count changed $noun had no review in this session since $short$paths. Run /ccm-code:review $short..HEAD or say in one line why not $tail"
+    msg="[ccm-code] $count changed $noun had no review in this session since $short$paths. Run /ccm-code:review $short..HEAD or say in one line why not $tail"
   fi
 
   jq -cn --arg m "$msg" \

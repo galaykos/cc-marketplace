@@ -460,9 +460,9 @@ PY
     base=$(basename "$file")
 
     if [ "$kind" = "BIDI" ]; then
-      printf '%s\n' "secret-scanning: \`$base\` contains BIDIRECTIONAL OVERRIDE characters, so what it says or runs can differ from what it shows. Treat its visible text as unverified; if you wrote these characters, remove them:"
+      printf '%s\n' "ccm-guard: \`$base\` contains BIDIRECTIONAL OVERRIDE characters, so what it says or runs can differ from what it shows. Treat its visible text as unverified; if you wrote these characters, remove them:"
     else
-      printf '%s\n' "secret-scanning: \`$base\` contains ZERO-WIDTH or invisible characters, which can hide instructions a reviewer cannot see. Treat its visible text as unverified; if you wrote these characters, remove them unless they belong to emoji or Arabic, Persian or Indic text:"
+      printf '%s\n' "ccm-guard: \`$base\` contains ZERO-WIDTH or invisible characters, which can hide instructions a reviewer cannot see. Treat its visible text as unverified; if you wrote these characters, remove them unless they belong to emoji or Arabic, Persian or Indic text:"
     fi
     printf '%s\n' "$body"
   }

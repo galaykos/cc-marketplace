@@ -1,8 +1,3 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 ccm-design:component-libraries	skill	build	mui-idioms	the file imports from @mui/material, @mui/icons-material or @mui/x-*	-
 ccm-design:component-libraries	skill	build	astryx-idioms	the file imports from @astryxdesign/* or the manifest depends on @astryxdesign/core	-
 ccm-design:component-libraries	skill	build	component-library-floor	the project depends on a React or Vue component library that has no sibling skill in ui-libraries, or two libraries appear on one surface	ccm-design:component-libraries,ccm-design:component-libraries,ccm-design:component-libraries,ccm-design:component-libraries,ccm-design:reui-best-practices,ccm-design:shadcn-best-practices

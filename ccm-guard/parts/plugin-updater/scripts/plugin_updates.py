@@ -349,7 +349,7 @@ def outdated_line(entries, folder):
 
 def report_line(st):
     if not st.get("completed"):
-        return f"plugin-updater: the background run did not finish (exit {st.get('rc')}); {SKILL} --last shows its log."
+        return f"ccm-guard: the background run did not finish (exit {st.get('rc')}); {SKILL} --last shows its log."
     parts = [f"{label} {st[key]}" for key, label in
              (("updated", "updated"), ("removed", "uninstalled"), ("needs_you", "need you"), ("failed", "failed"),
               ("orphaned", "orphaned"), ("worktree", "in worktrees"), ("nested", "in nested folders")) if st.get(key)]

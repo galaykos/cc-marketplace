@@ -133,7 +133,7 @@ added_lines() {
   n=$(printf '%s' "$hits" | grep -c .)
   shown=$(printf '%s' "$hits" | head -5)
   more=""; [ "$n" -gt 5 ] && more=$'\n'"  +$((n - 5)) more"
-  msg=$(printf "ui-ux: %s adds %s line(s) the project's design contract (%s) rules out:\n%s%s\nFix them in this change unless the contract is wrong; then say so and update it. CC_DESIGN_CONTRACT=off turns this off." \
+  msg=$(printf "ccm-design: %s adds %s line(s) the project's design contract (%s) rules out:\n%s%s\nFix them in this change unless the contract is wrong; then say so and update it. CC_DESIGN_CONTRACT=off turns this off." \
     "$rel" "$n" "${contract#"$root"/}" "$shown" "$more")
   jq -cn --arg ctx "$msg" '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}'
 } 2>/dev/null

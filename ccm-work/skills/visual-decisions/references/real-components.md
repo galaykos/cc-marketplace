@@ -22,7 +22,7 @@ density, motion feel — stays in the shell.
 
 ## Detection — lock beats memory
 
-Confirm ALL of these before offering anything (reuse the stack-scan inventory when
+Confirm ALL of these before offering anything (reuse the ccm-code inventory when
 that plugin is installed):
 
 | Check | Evidence required |

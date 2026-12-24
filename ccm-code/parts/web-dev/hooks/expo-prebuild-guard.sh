@@ -63,6 +63,6 @@ EOF
   [ -n "$reason" ] || exit 0
   jq -cn --arg r "$reason" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask",
     permissionDecisionReason: ("expo prebuild without --no-clean deletes and regenerates ios/ and android/ (the SDK 57+ default): " + $r
-      + ". Use npx expo prebuild --no-clean, or move the native change into a config plugin first (web-dev react-native-best-practices, references/expo.md).")}}'
+      + ". Use npx expo prebuild --no-clean, or move the native change into a config plugin first (ccm-code:react-native-best-practices, references/expo.md).")}}'
 } 2>/dev/null
 exit 0

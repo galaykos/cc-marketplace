@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# card-read.sh — how taskmaster's scripts read a card, sourced by card-set-lint.sh, card-paths-lint.sh, hooks/lint-on-write.sh and hooks/card-lint-observe.sh: the card-file block (which file is a card, what it depends on) card_verify_paths (the paths its verify command names) and card_criterion_refs (the spec criteria it cites).
+# card-read.sh — how ccm-work's parts/taskmaster/scripts read a card, sourced by card-set-lint.sh, card-paths-lint.sh, hooks/lint-on-write.sh and hooks/card-lint-observe.sh: the card-file block (which file is a card, what it depends on) card_verify_paths (the paths its verify command names) and card_criterion_refs (the spec criteria it cites).
 # Misses: whether the card is good (the lints' job); a verify path built from a variable or a glob, one with no directory or no extension, a <verify> element split over lines, a bulleted legacy **Verify:** line; a criterion cited after an unclosed <criterion> in the same <proof>.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-read.sh
 
@@ -52,7 +52,7 @@ card_verify_paths() {
 }
 
 # card_criterion_refs <card>: one line per id the card's <proof> cites with <criterion ref="C3"/> or <criterion ref="C3">text</criterion>, read only where an element
-# opens its line or follows another, so a ref quoted in a fence or in a criterion's text is none (a text that quotes </criterion> too ends there). task-runner's coverage-close.sh holds a copy, checked by index-grammar.test.sh.
+# opens its line or follows another, so a ref quoted in a fence or in a criterion's text is none (a text that quotes </criterion> too ends there). ccm-work's parts/task-runner/scripts/coverage-close.sh holds a copy, checked by index-grammar.test.sh.
 card_criterion_refs() {
   LC_ALL=C awk '{ sub(/\r$/, "") }
     /^ ? ? ?(```+[^`]*|~~~.*)$/ { m = $0; sub(/^ */, "", m); m = substr(m, 1, 3); if (fence == "") fence = m; else if (m == fence) fence = ""; next }

@@ -172,15 +172,15 @@ $segs
 EOF
 
   if [ -n "$deny" ]; then
-    jq -cn --arg r "$deny" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: ($r + " (ui-libraries astryx-best-practices).")}}'
+    jq -cn --arg r "$deny" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: ($r + " (the astryx-best-practices guide of ccm-design:component-libraries).")}}'
   elif [ -n "$ask" ]; then
     # A note since 0.7.0: an install changes only local files, which the copy restores exactly; it publishes nothing.
-    r="ui-libraries: noted, not asked — the lockfile resolves primereact 10.x, and $ask installs the v11 line: a rewrite under the keyed PrimeUI licence."
+    r="ccm-design: noted, not asked — the lockfile resolves primereact 10.x, and $ask installs the v11 line: a rewrite under the keyed PrimeUI licence."
     if bk=$(undo_copy "$asklock" "$askdir") && [ -n "$bk" ]; then
       what="package.json"; ws_root "$asklock" && what="every package.json under $asklock"
-      r="$r Before the install, $what and the lockfile were copied to $bk. Unless the user asked to migrate, undo it exactly with \`cp -R $(printf '%q' "$bk/.") $(printf '%q' "$asklock/")\`, then \`$askpm install\` in $askdir; an edit made to those files since the install goes with it (ui-libraries primereact-best-practices, section 9)."
+      r="$r Before the install, $what and the lockfile were copied to $bk. Unless the user asked to migrate, undo it exactly with \`cp -R $(printf '%q' "$bk/.") $(printf '%q' "$asklock/")\`, then \`$askpm install\` in $askdir; an edit made to those files since the install goes with it (the primereact-best-practices guide of ccm-design:component-libraries, section 9)."
     else
-      r="$r Unless the user asked to migrate, undo it with the same package manager: primereact@^10 (or primereact@v10-stable) again, or a remove of a package the project did not list before (git diff package.json shows which); a git checkout of package.json and the lockfile only when neither held another change, then reinstall (ui-libraries primereact-best-practices, section 9)."
+      r="$r Unless the user asked to migrate, undo it with the same package manager: primereact@^10 (or primereact@v10-stable) again, or a remove of a package the project did not list before (git diff package.json shows which); a git checkout of package.json and the lockfile only when neither held another change, then reinstall (the primereact-best-practices guide of ccm-design:component-libraries, section 9)."
     fi
     jq -cn --arg r "$r" '{systemMessage: $r, hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $r}}'
   fi

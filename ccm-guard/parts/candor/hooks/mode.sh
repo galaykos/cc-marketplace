@@ -191,7 +191,7 @@ cc_prompt_question() {
       case "$lvl" in
         lite | full | ultra | wenyan-lite | wenyan-full | wenyan-ultra | newcomer | expert | on-call)
           [ -n "$CC_TERSE" ] && emit "TERSE MODE: level file cleared, but CC_TERSE=$CC_TERSE is set in the environment and overrides it — still active at $held. Unset CC_TERSE to stop."
-          emit "TERSE MODE: level file cleared, but the candor /config option cc_terse keeps it active at $held. Set cc_terse to off in /config to stop." ;;
+          emit "TERSE MODE: level file cleared, but the ccm-guard /config option cc_terse keeps it active at $held. Set cc_terse to off in /config to stop." ;;
       esac
       emit 'TERSE MODE OFF. Normal response length resumes; no further reminders this session.'
     fi

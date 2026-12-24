@@ -1,5 +1,5 @@
 #!/bin/bash
-# PostToolUse (and PostToolUseFailure on Bash) in a registered run: warns when an edited path, a Bash write target or a file changed after an interpreter run (8 each) is outside the union of the run's live scope*.json allow lists; never checked: the run's index dir, taskmaster's ledgers and specs, .cc-artifacts/<dir>/ other than taskmaster and .claude/<dir>/ state except skills, agents, commands, hooks, rules, output-styles, worktrees.
+# PostToolUse (and PostToolUseFailure on Bash) in a registered run: warns when an edited path, a Bash write target or a file changed after an interpreter run (8 each) is outside the union of the run's live scope*.json allow lists; never checked: the run's index dir, ccm-work's ledgers and specs, .cc-artifacts/<dir>/ other than taskmaster and .claude/<dir>/ state except skills, agents, commands, hooks, rules, output-styles, worktrees.
 # Misses: a run registered on another branch, with every index card closed, idle over 24 h or owned by another session (silent by design, templates/blocks/run-live.md), a worker in another worktree, scope files written mid-run (they widen the union), writes neither the parser nor git can name, absolute paths outside the root, any file in the index's dir (an index at the root exempts nothing); a malformed scope file disarms the call. Advisory; fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/scope.sh
 MAX_BASH_TARGETS=8
@@ -259,7 +259,7 @@ cc_run_scopes() {
 
 {
   input=$(cat)
-  command -v jq >/dev/null 2>&1 || { echo "task-runner scope-lock: jq not found — scope not enforced this call" >&3; exit 0; }
+  command -v jq >/dev/null 2>&1 || { echo "ccm-work scope-lock: jq not found — scope not enforced this call" >&3; exit 0; }
   # A failed Bash call fires PostToolUseFailure, whose envelope must name that event.
   # context-key-ok: session_id is the effects marker's content, per session by design — a session's subagents share one window.
   { IFS= read -r cwd; IFS= read -r sess; IFS= read -r hev; } < <(printf '%s' "$input" \
@@ -293,9 +293,9 @@ EOF
   [ "${#scopes[@]}" -gt 0 ] || exit 0
   for s in "${scopes[@]}"; do
     # A malformed scope file disarms the whole call: a partial union would warn about paths the unparsed card allowed, so exit 0, never continue.
-    jq empty "$s" 2>/dev/null || { echo "task-runner scope-lock: $(basename "$s") is malformed — scope not enforced this call" >&3; exit 0; }
+    jq empty "$s" 2>/dev/null || { echo "ccm-work scope-lock: $(basename "$s") is malformed — scope not enforced this call" >&3; exit 0; }
     # Valid JSON with no allow array is malformed too: `.allow // []` would flag every edit of the run.
-    jq -e '.allow | type == "array"' "$s" >/dev/null 2>&1 || { echo "task-runner scope-lock: $(basename "$s") has no \"allow\" array (expected {\"allow\":[\"path\",\"dir/\"],\"task\":\"<id>\"}) — scope not enforced this call" >&3; exit 0; }
+    jq -e '.allow | type == "array"' "$s" >/dev/null 2>&1 || { echo "ccm-work scope-lock: $(basename "$s") has no \"allow\" array (expected {\"allow\":[\"path\",\"dir/\"],\"task\":\"<id>\"}) — scope not enforced this call" >&3; exit 0; }
   done
 
   # The orchestrator's own bookkeeping: the index's siblings (cards, PLAN.md, .lint-records/) and plugin scratch under .cc-artifacts/<dir>/ or .claude/<dir>/.
@@ -305,7 +305,7 @@ EOF
   exempt() {
     case "$1" in
       .claude/skills/* | .claude/agents/* | .claude/commands/* | .claude/hooks/* | .claude/rules/* | .claude/output-styles/* | .claude/worktrees/*) ;;
-      # taskmaster's ledgers moved here from .claude/taskmaster/; its other files came from taskmaster-docs/, which was checked.
+      # ccm-work's ledgers moved here from .claude/taskmaster/; its other files came from taskmaster-docs/, which was checked.
       .cc-artifacts/taskmaster/ledger-* | .cc-artifacts/taskmaster/goal-ledger-*) return 0 ;;
       # The preview server's pages, logs and check records: scratch, never a card's deliverable.
       .cc-artifacts/taskmaster/mockups/*) return 0 ;;
@@ -396,9 +396,9 @@ EOF
     real=$(real_rel "$rel") && { exempt "$real" || in_scope "$real"; } && continue
     # Past the command's named targets, a path is only what changed since the previous call: who wrote it is unknown.
     if [ "$i" -gt "$named" ]; then
-      line=$(printf '[task-runner] scope-lock: %s changed since the previous tool call and is NOT among the files %s declared. This command may not have written it — a parallel agent, an IDE or a job may have. Check `git diff -- %s`: if your command changed it, add it to the task definition or record it as a follow-up and undo your change; never revert a change you did not make.' "$rel" "$task" "$rel")
+      line=$(printf '[ccm-work] scope-lock: %s changed since the previous tool call and is NOT among the files %s declared. This command may not have written it — a parallel agent, an IDE or a job may have. Check `git diff -- %s`: if your command changed it, add it to the task definition or record it as a follow-up and undo your change; never revert a change you did not make.' "$rel" "$task" "$rel")
     else
-      line=$(printf '[task-runner] scope-lock: %s was edited but is NOT among the files %s declared. If intentional, add it to the task definition; otherwise this is scope creep — record it as a follow-up and revert this edit.' "$rel" "$task")
+      line=$(printf '[ccm-work] scope-lock: %s was edited but is NOT among the files %s declared. If intentional, add it to the task definition; otherwise this is scope creep — record it as a follow-up and revert this edit.' "$rel" "$task")
     fi
     warn="${warn:+$warn
 }$line"

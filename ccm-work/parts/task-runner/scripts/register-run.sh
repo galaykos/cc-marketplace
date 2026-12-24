@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner candor's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. A fresh registration on the default branch of a repository with a remote first moves to a new branch named after the slug (--stay, remembered for the run, keeps to the default branch); it exits 5 when the index already has cards done or in progress, unless --from-here says their commits are on it. Sets this session's phase build through phase.sh: taskmaster's writer, else its fallback (none without --session); seeds env-notes.md. A fresh registration, or a resume that changes its owner, says on stderr when candor's Stop gate (clause 4) will not check this run's close, and nothing when that cannot be told.
+# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner ccm-guard's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. A fresh registration on the default branch of a repository with a remote first moves to a new branch named after the slug (--stay, remembered for the run, keeps to the default branch); it exits 5 when the index already has cards done or in progress, unless --from-here says their commits are on it. Sets this session's phase build through phase.sh: ccm-work's writer, else its fallback (none without --session); seeds env-notes.md. A fresh registration, or a resume that changes its owner, says on stderr when ccm-guard's Stop gate (clause 4) will not check this run's close, and nothing when that cannot be told.
 # Misses: whether the model runs the line it reads (agent-graded); a default branch that is neither origin/HEAD nor a local main or master, an earlier run whose finished cards the index does not show, or whose commits are not on the branch --from-here was passed on; a sentinel written by hand, which carries no start_sha and so does not arm the range-review check; an owner when CLAUDE_CODE_SESSION_ID is unset (every session is then held); a phase writer that may not be the copy Claude Code loaded (phase.sh's Misses); for the no-gate line: a session started in a subdirectory the shell has left, a CLI that outlives its 10 s through a child (perl's alarm ends the CLI alone), a candor or a settings file the session alone was started with (--plugin-dir, --settings), a switch set for this command alone, disableAllHooks, managed settings other than managed-settings.json when the CLI does not answer, and then an enabled candor that is not installed.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/register-run.sh (marketplace repository)
 
@@ -169,7 +169,7 @@ if [ "$resumed" = 0 ]; then
   [ -z "$IDX_REL" ] || idx_json=$(printf ',"index_path":"%s"' "$(esc "$IDX_REL")")
   [ -z "$OWNER" ] || own_json=$(printf ',"session_id":"%s"' "$OWNER")
   mk_tmp || die "cannot write $SENT"
-  # closer: this task-runner ships close-run.sh, so candor's clause 4 asks for its gate pass on this run.
+  # closer: this task-runner ships close-run.sh, so ccm-guard's clause 4 asks for its gate pass on this run.
   printf '{"slug":"%s","base":"%s","branch":"%s","start_sha":"%s","closer":"close-run.sh"%s%s%s}\n' \
     "$(esc "$SLUG")" "$BASE" "$(esc "$BRANCH")" "$HEAD" "$idx_json" "$own_json" "$stay_json" > "$tmp" && mv -f "$tmp" "$SENT" \
     || die "cannot write $SENT"
@@ -227,10 +227,10 @@ no_gate_line() {
   fi
   case "$on" in
     off)
-      printf '%s: candor is not enabled here, so nothing checks this run'"'"'s close; install it with `claude plugin install ccm-guard@cc-plugins-marketplace --scope local`, or enable it where it is installed (`claude plugin enable`)\n' "$PROG" >&2 ;;
+      printf '%s: ccm-guard is not enabled here, so nothing checks this run'"'"'s close; install it with `claude plugin install ccm-guard@cc-plugins-marketplace --scope local`, or enable it where it is installed (`claude plugin enable`)\n' "$PROG" >&2 ;;
     "on "*)
       for k in "$cfg/settings.json" "$managed_mac" "$managed"; do [ ! -f "$k" ] || files+=("$k"); done
-      # The variable wins over the saved /config option, as in candor's own cc_option; an option is saved per plugin id.
+      # The variable wins over the saved /config option, as in ccm-guard's own cc_option; an option is saved per plugin id.
       for k in CC_CANDOR_GATE TASK_RUNNER_STOP_GATE; do
         v=${!k:-}; how="$k=off"
         if [ -z "$v" ] && [ ${#files[@]} -gt 0 ]; then
@@ -241,13 +241,13 @@ no_gate_line() {
         fi
         [ "$v" != off ] || off="$off${off:+ and }$how"
       done
-      [ -z "$off" ] || printf '%s: candor'"'"'s run check is switched off by %s, so nothing checks this run'"'"'s close; turn it back on to have it checked\n' "$PROG" "$off" >&2 ;;
+      [ -z "$off" ] || printf '%s: ccm-guard'"'"'s run check is switched off by %s, so nothing checks this run'"'"'s close; turn it back on to have it checked\n' "$PROG" "$off" >&2 ;;
   esac
   return 0
 }
 
 # One sentinel per session (taskmaster 0.56.0): no --session, no sentinel; the key is templates/blocks/phase-file.md's.
-# phase.sh runs taskmaster's writer, or without one its block's fallback writes the same file; the shell's directory lets an install recorded there match.
+# phase.sh runs ccm-work's writer, or without one its block's fallback writes the same file; the shell's directory lets an install recorded there match.
 KEY=$(printf '%s' "$SESSION" | LC_ALL=C tr -cd 'A-Za-z0-9_-')
 if [ -z "$KEY" ]; then
   printf '%s: no --session, so no build phase sentinel was written\n' "$PROG" >&2

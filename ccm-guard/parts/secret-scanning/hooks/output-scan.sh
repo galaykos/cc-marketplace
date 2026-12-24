@@ -106,7 +106,7 @@ MAX_OUTPUT_BYTES=1048576
     done < <(printf '%s' "$text" | pat_grep "$opts" -- "${pat_re[$k]}" 2>/dev/null)
   done
   [ -n "$labels" ] || exit 0
-  jq -cn --arg c "secret-scanning: this ${tool:-tool} output holds what looks like ${labels}. It reached you unmasked: never repeat, log, commit or write the value; refer to it by its variable or file name. If it is real and was not meant to be read, tell the user so they can rotate it. CC_SECRET_OUTPUT_SCAN=off turns this off." \
+  jq -cn --arg c "ccm-guard: this ${tool:-tool} output holds what looks like ${labels}. It reached you unmasked: never repeat, log, commit or write the value; refer to it by its variable or file name. If it is real and was not meant to be read, tell the user so they can rotate it. CC_SECRET_OUTPUT_SCAN=off turns this off." \
     --arg ev "$event" '{hookSpecificOutput:{hookEventName:$ev,additionalContext:$c}}' 2>/dev/null
   exit 0
 } 2>/dev/null

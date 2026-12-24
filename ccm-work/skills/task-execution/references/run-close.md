@@ -100,7 +100,7 @@ close-run.sh did not write. Its exit:
 - **2**: no registered run, a `closed-run.json` left by another session or an unrelated commit, or the run is another session's or branch's;
   the line says what to do.
 - **0, closed**: copy the lines it prints into the closing report as printed. `Cards:` the counts. `Coverage:` checked, or
-  not checked and why (no `## Coverage` table, coverage-close's exit 3, or no taskmaster index): then say so, and do not
+  not checked and why (no `## Coverage` table, coverage-close's exit 3, or no card index): then say so, and do not
   call coverage a gate for this run. `Not delivered:` each success criterion with no done card (`missing:`), only some
   (`partial:`) or none at all (`uncovered:`); the run still closes. Then each skipped card on its own line, `Skipped: <id> — <why>`,
   closed but not delivered. Each parked card with its reason (group them by reason, task-execution § Hard cards). A
@@ -120,7 +120,7 @@ The rename, not a delete: the stop after the report is where ccm-guard's clause 
 the records (reviewer, control, range, disclosure), and it retires `closed-run.json`
 when they hold. The review observer and the skip-consent note still treat it as the run,
 so a review that block asks for is recorded; every other hook reads only
-`active-run.json`, so the run reads as ended at once. Without candor nothing retires
+`active-run.json`, so the run reads as ended at once. Without ccm-guard nothing retires
 the closed file, and the next registration deletes it. close-run.sh run again, at the same HEAD or after a later
 commit (a fix after a send-back, a retried card), closes the same run again, its records still counting, and
 reopens it (`closed-run.json` back to `active-run.json`) when a card is open again.
@@ -142,9 +142,7 @@ unsure, leave it out. On a destination, invoke
 `/ccm-work:finish --to <pr|merge|keep>` (Skill tool): it skips only its own
 destination question, still runs every check, stops on a red suite, a critical
 finding or a confirmed secret, and asks again when the pick is not allowed there.
-Pass `--to` only when git-workflow is 0.13.3 or later (`version` in its
-`.claude-plugin/plugin.json`); with an older one, invoke `/ccm-work:finish`
-without it. Discard is never offered here; it stays behind `/ccm-work:finish`
+Discard is never offered here; it stays behind `/ccm-work:finish`
 without `--to`. Standing: agent-graded. If tasks were parked, offer instead:
 "Retry parked tasks now" (then this page again from the top, its close-run.sh call included) / "Stop here" — one offer, not both. Headless: print the
 exact next command.

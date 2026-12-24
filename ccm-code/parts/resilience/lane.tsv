@@ -1,22 +1,9 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
-# review is one command over six rubrics (--concern); until 2026-09-14 the five
-# per-concern commands each held a territory of their own. One row, one territory.
 ccm-code:resilience-review	command	review	runtime-quality-review	invoked as /ccm-code:resilience-review [--concern …], a change crosses a process boundary, or a measured slowness is reported	ccm-code:review
-# The six skills, added 2026-09-22: resilience declared none of them while
-# /ccm-code:review fans them in (only those the diff selects, since code-review 0.33.0). observability-design and performance-tuning
-# share their agent's territory on purpose — the skill is the rubric, the agent is the
-# hand — so each yields to the worker that outranks it there.
 ccm-code:resilience-design	skill	build	cross-boundary-failure-design	code crosses a process boundary — an HTTP call, queue, database, third-party API or background job — and the timeout, retry, circuit breaker, fallback or backpressure is about to be left at its default	-
 ccm-code:error-handling-design	skill	build	error-propagation-discipline	a try/catch, error boundary, custom error type or rethrow is being written or reviewed	-
 ccm-code:concurrency-safety	skill	build	concurrency-hazard-discipline	code has concurrent writers or a retried operation — check-then-act, a lock choice, or retry idempotency	ccm-code:resilience-design
 ccm-code:resilience-design	skill	build	message-delivery-design	a broker, topic, event schema, outbox, saga, dead-letter queue or consumer idempotency is being designed or reviewed	-
 ccm-code:resilience-design	skill	build	in-code-instrumentation	code that emits telemetry is being written or reviewed — logs, metrics, traces, health checks, alerting	ccm-work:task-executor,ccm-code:devops-engineer
 ccm-code:performance-tuning	skill	build	performance-optimization	something measurably slow or heavy is being optimized or profiled, or a change is reviewed for performance or cache correctness	ccm-work:task-executor
-# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
 ccm-work:task-executor	agent	build	in-code-instrumentation	diff adds logs, correlation IDs, metrics, spans, or health signals inside application code	ccm-code:devops-engineer
 ccm-work:task-executor	agent	build	performance-optimization	a measured number exists (profile, bundle report, query log, Core Web Vital) and the work is to move it	-
-# generated:end

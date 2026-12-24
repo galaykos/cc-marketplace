@@ -56,7 +56,7 @@ cc_option() {
 
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-brief-lint-*' -type d -mmin +1440 -exec rmdir {} + 2>/dev/null
   mkdir "$marker" 2>/dev/null || exit 0
-  msg="task-runner brief check: ${f##*/} scores $score against the brief template for outside tools ($root/../../skills/delegation-contracts/references/external-brief.md). Missing: $gaps. Fill them from the user's own words, or ask the user, before the brief goes to the tool. Once per session; CC_BRIEF_LINT=off turns it off."
+  msg="ccm-work brief check: ${f##*/} scores $score against the brief template for outside tools ($root/../../skills/delegation-contracts/references/external-brief.md). Missing: $gaps. Fill them from the user's own words, or ask the user, before the brief goes to the tool. Once per session; CC_BRIEF_LINT=off turns it off."
   jq -cn --arg r "$msg" '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$r}}'
 } 2>/dev/null
 exit 0

@@ -6,7 +6,7 @@ argument-hint: [files-or-diff]
 Security-review the code in $ARGUMENTS (or the current diff if no argument) against
 the security-review skill from this plugin. Invoke the skill first. When the change
 touches personal-data handling (PII, consent, retention, erasure, data-subject
-rights), also apply the data-privacy skill from this plugin as a review lens; when
+rights), also apply the security-review skill (data-privacy guide) from this plugin as a review lens; when
 it touches auth mechanics (token model, OAuth2/OIDC flows, scopes, refresh
 rotation), also apply the api-auth skill from this plugin.
 
@@ -27,7 +27,7 @@ findings as the generic injection/XSS/authz/secrets pass. Everything this comman
 carries that the built-in does not stays here and runs on top: the version pin
 against the installed framework, `composer audit` / `npm audit` folding (or the
 `/ccm-code:audit` citation), the `/ccm-guard:scan` fold, the semgrep fold, the threat-model
-disposition audit, the data-privacy and api-auth lenses, the coverage inventory and
+disposition audit, the security-review (data-privacy guide) and api-auth lenses, the coverage inventory and
 the self-refute pass. Filter the built-in's findings through
 `ccm-code:security-review`'s exploitability triage before reporting — an
 unreachable-path finding is dropped subject to the same unless-nothing-else-is-found

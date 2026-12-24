@@ -27,6 +27,9 @@ generic       → [ccm-work:task-executor]
 
 \* `composer.json` requires `laravel/framework`: the stack decides, never what is installed.
 `asset`: the card's `<skill>` stamps carry the domain rules.
+`performance`, `observability`: prime ccm-code's `skills/performance-tuning/SKILL.md` or
+`skills/resilience-design/references/observability-design/guide.md` by absolute path. A performance card returns
+a before and an after number for each fix, or "not measured" and why.
 
 ## Per-card dispatch procedure
 

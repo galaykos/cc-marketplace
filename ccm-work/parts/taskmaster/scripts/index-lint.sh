@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md, one `index: <reason>: <detail>` line per finding on stderr, exit 2: the first table is the one card table, with rows (first-table, card-table-twice, no-card-table, card-rows); card ids are unique numbers (card-id, card-dup); a status cell opens with a word of task-runner's card-status.sh (status); no card or Coverage cell holds `\|` (pipe-escape), and no such row has more cells than its header, which a bare | in a cell makes (cell-count); no row outside the card and Coverage tables, an indented one included, opens with a card number (stray-row); the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table in the grammar's exact form, once each, a bold or colon-less one named too, and a boost marker's tier well formed (marker, marker-form, marker-dup, marker-conflict, marker-place); each milestone heading has a Files: and a Cards: line naming card rows, every card on one, and at most one Status: line holding a track state (milestone-heading, milestone-dup, milestone-files, milestone-cards, milestone-orphan, milestone-none, milestone-line, milestone-status); ## Coverage has its two columns (coverage-heading, coverage-columns). An optional ## Pipeline section draws `index: NOTE pipeline-…` lines only, which change no exit (a table in it is still held to the table rules above): it is there once and last, and its lines are one `- <phase>: ran — <what>` or `- <phase>: skipped — <why>` per phase. Exit 0 clean, 3 usage, 4 the awk failed (a crash, named on stderr, no verdict).
+# index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md, one `index: <reason>: <detail>` line per finding on stderr, exit 2: the first table is the one card table, with rows (first-table, card-table-twice, no-card-table, card-rows); card ids are unique numbers (card-id, card-dup); a status cell opens with a word of ccm-work's parts/task-runner/scripts/card-status.sh (status); no card or Coverage cell holds `\|` (pipe-escape), and no such row has more cells than its header, which a bare | in a cell makes (cell-count); no row outside the card and Coverage tables, an indented one included, opens with a card number (stray-row); the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table in the grammar's exact form, once each, a bold or colon-less one named too, and a boost marker's tier well formed (marker, marker-form, marker-dup, marker-conflict, marker-place); each milestone heading has a Files: and a Cards: line naming card rows, every card on one, and at most one Status: line holding a track state (milestone-heading, milestone-dup, milestone-files, milestone-cards, milestone-orphan, milestone-none, milestone-line, milestone-status); ## Coverage has its two columns (coverage-heading, coverage-columns). An optional ## Pipeline section draws `index: NOTE pipeline-…` lines only, which change no exit (a table in it is still held to the table rules above): it is there once and last, and its lines are one `- <phase>: ran — <what>` or `- <phase>: skipped — <why>` per phase. Exit 0 clean, 3 usage, 4 the awk failed (a crash, named on stderr, no verdict).
 # Misses: whether a ## Pipeline line is true, an index with no such section (no NOTE), whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence (only stray-row skips fenced lines), a marker-like line below the table with another value (`Ultra: false`, `- goal: true north`), a | or `\|` in another table's cell, a bare | in a row that lacks a cell elsewhere (the count comes out even).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
 set -uo pipefail
 
 PROG=index-lint
-# task-runner's scripts/card-status.sh STATUSES, copied: this lint runs where task-runner is not installed.
+# ccm-work's parts/task-runner/scripts/card-status.sh STATUSES, copied: this lint runs where task-runner is not installed.
 # scripts/__tests__/index-grammar.test.sh fails when the two lists differ.
 STATUSES="pending in_progress done parked blocked skipped"
-# task-runner's track-orchestration SKILL.md track states (§ Status the orchestrator writes), copied: scripts/__tests__/index-grammar.test.sh fails when they differ.
+# ccm-work's track-orchestration SKILL.md track states (§ Status the orchestrator writes), copied: scripts/__tests__/index-grammar.test.sh fails when they differ.
 MSTATES="queued running merged parked"
 # The phases a ## Pipeline section logs, in order.
 PHASES="scout questions red-team coverage lints"
@@ -139,7 +139,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" -v PHASE
         if (!cardtab) {
           cardtab = ntab; ccol = cc; scol = sc; cardline = NR; curcard = 1; cardcells = cells($0)
           if (ntab > 1) fail(sprintf("first-table: the first table (line %d) is not the card table (line %d): readers take the markers only from the lines above the first table", tabline[1], NR))
-        } else fail(sprintf("card-table-twice: a second card table at line %d; task-runner reads only the first (line %d), so list every card there and name each milestone'"'"'s cards on its Cards: line", NR, cardline))
+        } else fail(sprintf("card-table-twice: a second card table at line %d; ccm-work reads only the first (line %d), so list every card there and name each milestone'"'"'s cards on its Cards: line", NR, cardline))
       } else if (cardtab) {
         # The first line of a headerless table is a row too.
         curother = 1; stray("outside the card table")
@@ -241,8 +241,8 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" -v PHASE
   }
   END {
     close_ms()
-    if (!cardtab) fail("no-card-table: no table names a Card (or #) column and a Status column; task-runner reads card rows only from one")
-    else if (!cardrows) fail(sprintf("card-rows: the card table (line %d) has no card rows; task-runner'"'"'s coverage-close.sh and park-check.sh stop on it (exit 3)", cardline))
+    if (!cardtab) fail("no-card-table: no table names a Card (or #) column and a Status column; ccm-work reads card rows only from one")
+    else if (!cardrows) fail(sprintf("card-rows: the card table (line %d) has no card rows; ccm-work'"'"'s parts/task-runner/scripts/coverage-close.sh and park-check.sh stop on it (exit 3)", cardline))
     if (("ultra" in mkline) && ("goal" in mkline) && index(mkval["goal"], "(boost=off)"))
       fail(sprintf("marker-conflict: line %d \"%s\" beside line %d \"%s\": goal-lean declines the boost and writes no Ultra: line, while every reader takes the Ultra: line as one; keep one", mkline["ultra"], show(mkval["ultra"]), mkline["goal"], show(mkval["goal"])))
     for (i = 1; i <= nnamed; i++) if (cardtab && !(named[i] in rowline))

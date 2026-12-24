@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scan.sh [project-root] — stack-scan's mechanical core: required-vs-installed inventory from manifests, lockfiles, runtimes and container files, one markdown report on stdout; deterministic parses only (upgrade advice and EOL judgment stay with the skill). Exit 0 always — a report, not a gate.
+# scan.sh [project-root] — ccm-code's mechanical core: required-vs-installed inventory from manifests, lockfiles, runtimes and container files, one markdown report on stdout; deterministic parses only (upgrade advice and EOL judgment stay with the skill). Exit 0 always — a report, not a gate.
 # Misses: Go/Rust/.NET/JVM/Ruby (rules in references/ecosystems.md as instructions; such a repo gets a "not covered by scan.sh" line, never a silent zero); a framework missing from the list below (no row at all).
 # Why, limits, history: rationale/derivations/plugin-stack-scan.md § plugins/stack-scan/scripts/scan.sh
 set -u

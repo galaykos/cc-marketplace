@@ -76,7 +76,7 @@ enabled() {
 fresh() { [ -e "$1" ] && { [ ! -e "${DIR%/*}/active-run.json" ] || ! [ "${DIR%/*}/active-run.json" -nt "$1" ]; }; }
 # An exemption counts as the card's review at the completion gate, so it is refused where it would waive one that can run:
 #   code-review's (and the range review, which is /ccm-code:review) before any review of the card is recorded, and
-#   ui-ux's on a card whose review diff names a UI file, read as candor's gate.sh reads it. A missing architecture or security
+#   ccm-design's on a card whose review diff names a UI file, read as ccm-guard's gate.sh reads it. A missing architecture or security
 #   reviewer passes once those ran.
 if [ "$EXEMPT" = no-reviewer-installed ]; then
   ROOT_P=$(cd "$ROOT_DIR" 2>/dev/null && pwd -P) || ROOT_P=$ROOT_DIR
@@ -106,17 +106,17 @@ if [ "$EXEMPT" = no-reviewer-installed ]; then
       unchecked="jq could not read the claude plugin list --json output"
     else
       case "$CARD" in
-        range-* | milestone-*) [ "$cr" -ne 0 ] || owed="code-review is enabled here, and this review is /ccm-code:review itself" ;;
+        range-* | milestone-*) [ "$cr" -ne 0 ] || owed="ccm-code is enabled here, and this review is /ccm-code:review itself" ;;
         *)
           if [ "$cr" -eq 0 ] && ! fresh "$DIR/rv-seen-$CARD.json"; then
-            owed="code-review is enabled here and no review of card $CARD is recorded: dispatch ccm-code:code-reviewer with RV-CARD: $CARD first"
+            owed="ccm-code is enabled here and no review of card $CARD is recorded: dispatch ccm-code:code-reviewer with RV-CARD: $CARD first"
           # A captured list, not grep -q: under pipefail an early exit SIGPIPEs the first grep on a long diff.
           elif [ "$ux" -eq 0 ] && fresh "$DIR/diff-$CARD.patch" &&
                [ -n "$(grep -E '^diff --git a/.* b/.*\.(tsx|jsx|vue|svelte|css|scss|sass|less|blade\.php)$' "$DIR/diff-$CARD.patch" 2>/dev/null |
                  grep -vE '/(__tests__|tests)/|\.(test|spec|stories)\.[^/]*$')" ]; then
             seen=""
             for f in "$DIR/rv-agent-$CARD@"*ui-ux-reviewer.json; do fresh "$f" && { seen=1; break; }; done
-            [ -n "$seen" ] || owed="ui-ux is enabled here and card $CARD changed UI files: dispatch ccm-design:ui-ux-reviewer with RV-CARD: $CARD first"
+            [ -n "$seen" ] || owed="ccm-design is enabled here and card $CARD changed UI files: dispatch ccm-design:ui-ux-reviewer with RV-CARD: $CARD first"
           fi ;;
       esac
     fi

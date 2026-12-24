@@ -286,7 +286,7 @@ main() {
   [ -n "$failing" ] || [ -n "$pending" ] || exit 0
   pr="the current branch's pull request"
   [ -n "$sel" ] && pr="PR $sel"
-  reason="git-workflow: $pr is not green on CI —"
+  reason="ccm-work: $pr is not green on CI —"
   [ -n "$failing" ] && reason="$reason failing: $failing;"
   [ -n "$pending" ] && reason="$reason still running: $pending;"
   wait="wait with gh pr checks${sel:+ $sel} --watch"

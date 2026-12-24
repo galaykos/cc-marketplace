@@ -1,6 +1,6 @@
 ---
 name: sql-best-practices
-description: Use when writing or reviewing SQL or a schema on any engine, MariaDB included (it has its own guide here) — sargable predicates, join correctness, composite indexes, NULL three-valued traps, isolation, keyset pagination, parameterized queries, plus the design floor: normalization, expand-migrate-contract migrations with a rollback path, index choice from observed queries, and connection-pool sizing. MariaDB → mariadb-best-practices; slow-query profiling → ccm-code:performance-tuning.
+description: Use when writing or reviewing SQL or a schema on any engine, MariaDB included (it has its own guide here) — sargable predicates, join correctness, composite indexes, NULL three-valued traps, isolation, keyset pagination, parameterized queries, plus the design floor: normalization, expand-migrate-contract migrations with a rollback path, index choice from observed queries, and connection-pool sizing. Slow-query profiling → ccm-code:performance-tuning.
 ---
 
 ## Sargable predicates
@@ -193,7 +193,7 @@ evidence; the plan is the evidence.
 **All models** — every rule above: the engine gates, the design floor, the footguns.
 **Compensation (worker-tier)** — the detect-engine → load → pin order the
 `/ccm-code:review` fan-in runs (engine from the compose image or DSN, never from a
-`.sql` file alone; then this skill, plus mariadb-best-practices for MariaDB), followed
+`.sql` file alone; then this skill, plus its MariaDB guide), followed
 literally; a current Opus or Fable session may compress it once the engine is known. **Skip** — a diff touching no statement, no index, no migration and no transaction boundary earns a one-line verdict.
 
 ## Guides in this skill

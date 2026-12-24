@@ -1,5 +1,5 @@
 #!/bin/bash
-# phase.sh <phase-sentinel.sh's own arguments: write <phase> … | clear …> — runs taskmaster's scripts/phase-sentinel.sh, the one writer of a session's phase sentinel when taskmaster is installed, with them; without it, the block's fallback writes or clears the same file.
+# phase.sh <phase-sentinel.sh's own arguments: write <phase> … | clear …> — runs ccm-work's parts/taskmaster/scripts/phase-sentinel.sh, the one writer of a session's phase sentinel when taskmaster is installed, with them; without it, the block's fallback writes or clears the same file.
 # Misses: without jq, the registry is not read, so a copy left in the plugin cache can run; a writer that is not the copy Claude Code loaded; a CLI that outlives its timeout (cc_phase_writer's Misses).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/phase.sh
 
@@ -54,7 +54,7 @@ cc_phase_file_legacy() {
 
 # Shared block templates/blocks/phase-writer.md — edit there, re-paste byte-for-byte.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/phase-writer.md
-# cc_phase_writer <root> <plugin_root> [<cwd>] prints taskmaster's scripts/phase-sentinel.sh, status 0, from the first step that has one:
+# cc_phase_writer <root> <plugin_root> [<cwd>] prints ccm-work's parts/taskmaster/scripts/phase-sentinel.sh, status 0, from the first step that has one:
 # the source-checkout sibling <plugin_root>/../taskmaster; the registry's taskmaster for this project (`claude plugin list --json` under a
 # 10 s timeout, else installed_plugins.json; needs jq), local, then project, then user scope, the higher version directory name on a tie,
 # a missing installPath skipped; <plugin_root>'s own marketplace's newest; the plugin cache's newest (said on stderr). This project is
@@ -179,7 +179,7 @@ cc_phase_run() {
     if [ -n "$after" ] && [ "$after" != "$before" ]; then
       case "$after" in "{\"phase\":\"$phase\",\"owner\":\"$o\",\"session_id\":\"$s\""*) return 0 ;; esac
     fi
-    printf 'cc_phase_run: %s wrote no per-session sentinel (a taskmaster before 0.56.0?); writing it here\n' "$w" >&2
+    printf 'cc_phase_run: %s wrote no per-session sentinel; writing it here\n' "$w" >&2
   fi
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || now=""
   if { mkdir -p "${pf%/*}" && { [ -e "${pf%/*}/.gitignore" ] || printf '*\n' > "${pf%/*}/.gitignore"; } \

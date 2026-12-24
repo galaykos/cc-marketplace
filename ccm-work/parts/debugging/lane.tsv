@@ -1,17 +1,6 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
-# debugging owns the incident moment: it had no prompt-time voice at all, while
-# coding-entry already routed errors here. The three artifacts hold three
-# separate territories on purpose — the hook is the signal, the command is the
-# diagnosis, the agent is the long loop — so none of them can gag another.
 ccm-work:debug	command	understand	incident-diagnosis	invoked, or a reported symptom has no recorded root cause yet	ccm-work:systematic-debugging
 ccm-work:debugger	agent	understand	reproduce-and-bisect-investigation	dispatched by /ccm-work:debug when the reproduce-bisect loop outlives one turn	-
-# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
 ccm-work:remind	hook	any	stuck-loop-signal	UserPromptSubmit prompt head matches a stuck-loop phrase: still failing/broken/crashing, same error, didn't work, not working, keeps failing/breaking/crashing, failing/broke again, nothing works, or a second/third/fourth time|attempt|try	-
-# generated:end
 ccm-work:systematic-debugging	skill	understand	incident-diagnosis	an error, failing test or unexpected behaviour needs a root cause before any fix is written	-
 ccm-work:fix-chain	hook	any	fix-commit-chain-signal	UserPromptSubmit after this session made two or more fix commits (fix/fixes/fixed/hotfix/bugfix subject, or a merged *fix* branch) touching a common file; once at two, once at four	ccm-work:remind
 ccm-work:probe-guard	hook	any	debug-probe-commit-consent	a git commit at a command position (not another git verb) whose staged diff, or with -a/--all the diff against HEAD, adds a line containing [DEBUG- outside a doc (*.md, *.txt but CMakeLists.txt, CHANGELOG, .claude-plugin/plugin.json) and a .sh file's leading # and blank lines; CC_PROBE_GUARD not off; a note (systemMessage), never a decision	-

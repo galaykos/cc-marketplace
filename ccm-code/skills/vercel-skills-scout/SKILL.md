@@ -1,6 +1,6 @@
 ---
 name: vercel-skills-scout
-description: Use when hunting third-party skills for the current stack ("search skills.sh", "find a community skill for X", "is there a skill for this framework"). Or when this marketplace has no plugin covering a need. Scans manifests, queries the skills.sh directory, suggests with provenance (source repo, installs, URL). Previews picked skills; installs only explicit picks via npx skills add, project-level, never global, never auto.
+description: Use when hunting third-party skills for the current stack ("search skills.sh", "find a community skill for X", "is there a skill for this framework"). Or which outside tools fit the stack: language servers, MCP servers, Laravel Boost and the like. Scans manifests, queries the skills.sh directory, suggests with provenance (source repo, installs, URL). Previews picked skills; installs only explicit picks via npx skills add, project-level, never global, never auto.
 ---
 
 ## Purpose
@@ -10,8 +10,7 @@ skills.sh (Vercel Labs' open agent-skills directory), and suggest
 third-party skills — each with provenance — then install exactly the ones
 the user picks. Nothing installs without an explicit pick, and there is no
 auto-install flag: skills.sh content is unvetted third-party instruction
-text, so the explicit-pick floor is absolute (deliberate divergence from
-the sibling `plugin-scout` skill's `--yes`).
+text, so the explicit-pick floor is absolute.
 
 ## Preflight
 
@@ -25,7 +24,7 @@ the sibling `plugin-scout` skill's `--yes`).
 ## Detection
 
 Read composer.json, package.json, tsconfig.json, .env, and
-Dockerfile/docker-compose files. Same rules as the `plugin-scout` skill: read-only,
+Dockerfile/docker-compose files. Read-only,
 never run package managers, and a query is earned only by cited evidence
 (file plus dependency or line). Map signals to search queries:
 
@@ -65,7 +64,7 @@ this — skills.sh is the intended path" rather than leaving it implicit:
 | `deno.json` / `deno.jsonc` | `deno` |
 | `*.tf` / `*.tofu` | `terraform` |
 
-An explicit query argument (`/ccm-code:vercel-skills-scout --skills <query>`)
+An explicit query argument (`/ccm-code:vercel-skills-scout <query>`)
 replaces detection entirely. Zero signals and no argument: ask the user
 for a free-text query via AskUserQuestion; headless, report "no stack
 signals" plus a hint to rerun with a query argument, and stop.
@@ -97,6 +96,13 @@ Print one numbered table, all queries merged, deduplicated by
 - Each row links `https://www.skills.sh/<source>/<skillId>`.
 - Installed: ✓ when `npx skills ls` shows it, — otherwise, ? when
   detection failed.
+
+## Tools outside skills.sh
+
+After the table, read `references/official-complements.md` and `references/outside-tools.md` and print, under
+`Beyond this marketplace`, each row whose signal is in the project (cite the file and key) and each `core` row. Opt-in
+rows and rows a request earns print only when the user asks. Every row carries its install command, its licence note
+and its overlap sentence. Print the commands, never run them, and do not make these rows picks below.
 
 ## Install
 

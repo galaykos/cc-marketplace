@@ -96,7 +96,7 @@ walking skeleton — one route, one page, one test, in the browser — never a d
    (`--tracks` only for two-plus track-eligible milestones); when the index appears,
    confirm it carries `Verify: range`, diff its decisions against the brief's and record each delta.
    Gate the brief too (`dispatch check <brief> --kind brief`): its pins count at `accept`.
-   Size S, or no taskmaster: cards from the brief, one scope-locked worker
+   Size S: cards from the brief, one scope-locked worker
    per disjoint file set. Every prompt you dispatch is written
    to `milestones/<id>/dispatch/<n>.md` and passed through `program.sh dispatch check
    <file>` first: a worker with any preamble line missing or reworded, no scope lock or

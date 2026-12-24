@@ -133,7 +133,7 @@ project states in its `CLAUDE.md`, not this rule's.
 
 Standing: recorded for the rule itself. The one-bullet version is `ccm-code`'s
 code-smells; doc/comment staleness is `/ccm-code:drift`; naming and
-extraction are `code-architecture`, the destination a comment's content moves to.
+extraction are `ccm-work`'s, the destination a comment's content moves to.
 Most code-writing worker agents of this marketplace, ccm-work's task-executor among them,
 carry the same default in a "Code shape" section, so a fan-out to one cannot re-import the
 surrounding file's habits. Not every worker agent has that section; one without it gets the

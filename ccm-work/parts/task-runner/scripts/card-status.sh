@@ -44,7 +44,7 @@ trim() { local s=$1; s=${s#"${s%%[![:space:]]*}"}; printf '%s' "${s%"${s##*[![:s
 
 # The first table whose header names a card (or #) column and a status column. One line per row:
 # <line number> US <id> US <status word, else nothing> US <status cell>, after a first line holding the status field number.
-# Read as bytes (LC_ALL=C), as taskmaster's index-lint.sh reads the words.
+# Read as bytes (LC_ALL=C), as ccm-work's parts/taskmaster/scripts/index-lint.sh reads the words.
 US=$'\037'
 table=$(LC_ALL=C awk -F'|' -v US="$US" -v STATUSES="$STATUSES" '
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }

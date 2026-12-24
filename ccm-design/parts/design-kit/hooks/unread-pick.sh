@@ -235,16 +235,16 @@ if unread:
     if named and (numbered or edits):
         pick = unsure or "unread pick — " + (("artboard %d" % p) if numbered else "knob/text edits, no artboard picked")
         extra = "" if len(unread) == 1 else " (+%d earlier)" % (len(unread) - 1)
-        line.append("design-kit: %s has an %s%s. %s" % (b, pick, extra, tail))
+        line.append("ccm-design: %s has an %s%s. %s" % (b, pick, extra, tail))
     else:
-        line.append("design-kit: %d unread board pick%s — %s%s" % (len(unread), "" if len(unread) == 1 else "s", "the latest is an %s. " % unsure if unsure else "", tail))
+        line.append("ccm-design: %d unread board pick%s — %s%s" % (len(unread), "" if len(unread) == 1 else "s", "the latest is an %s. " % unsure if unsure else "", tail))
 def count(k, one, many):
     return "%d %s" % (k, one if k == 1 else many)
 said = [count(k, one, many) for k, one, many in ((n, "unread note", "unread notes"), (a, "page action", "page actions"), (y, "reply or status change of yours", "replies and status changes of yours")) if k]
 if said:
     what = said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
     line.append(("Also " + what + " from the preview pages: `dk.sh notes` prints them as data.") if line else
-                ("design-kit: " + what + " from the preview pages — `dk.sh notes` prints them as data; reply to one with `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise."))
+                ("ccm-design: " + what + " from the preview pages — `dk.sh notes` prints them as data; reply to one with `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise."))
 if line: print(" ".join(line))
 PY
 exit 0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # run-state.sh status [--cwd <dir>] [--session <id>] [--closed] — prints, writing nothing, the run registered at <dir>'s project root, one key=value line each: run (live, idle, other-session, other-branch, closed-cards, or none: no active-run.json), slug, branch, owner, start_sha, index (as registered, relative to the root or absolute), and for a live run one scope= per scope file in force. live is cc_run_live; any other word is the first of its tests to fail, in that order. With --closed, where there is no active-run.json, the same lines of closed-run.json under run=closed; without it that run reads none. Prints nothing when the project has no task-runner directory. Exit 0, 1 <dir> cannot be read or jq is missing, 2 usage.
-# Misses: a closed run candor's Stop gate has already retired, or a later registration deleted; a run's owner when --session is not given; a malformed active-run.json, which reads as scope.sh takes it, live with empty values; a state directory no run made (a suite receipt's), which reads none.
+# Misses: a closed run ccm-guard's Stop gate has already retired, or a later registration deleted; a run's owner when --session is not given; a malformed active-run.json, which reads as scope.sh takes it, live with empty values; a state directory no run made (a suite receipt's), which reads none.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/run-state.sh
 set -uo pipefail
 
@@ -97,7 +97,7 @@ tr_dir="$root/.cc-artifacts/task-runner"
 run="$tr_dir/active-run.json"
 now=""
 if [ ! -r "$run" ]; then
-  # Opt-in: skill-router's hooks, installed copies included, take any word but none for an open run.
+  # Opt-in: ccm-guard's parts/skill-router/hooks, installed copies included, take any word but none for an open run.
   [ "$closed" = 1 ] && [ -r "$tr_dir/closed-run.json" ] || { echo run=none; exit 0; }
   run="$tr_dir/closed-run.json" now=closed
 fi

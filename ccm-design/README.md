@@ -61,4 +61,127 @@ Built by `scripts/build-ccm.py` from: ui-ux, ui-libraries, craft-layer, design-k
 
 ## Hooks
 
-12 hooks on 4 events, in `hooks/hooks.json`. Each can be turned off under `/config` or with the environment variable its option names.
+12 hooks on 4 events, in `hooks/hooks.json`.
+
+## Options
+
+Set one under `/config`, or with its environment variable, which wins. An option saved for one of the old plugins does not carry over: set it again here.
+
+| Option | Variable | Default | What it does |
+|---|---|---|---|
+| `cc_boost` | `CC_BOOST` | `on` | Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. |
+| `cc_design_contract` | `CC_DESIGN_CONTRACT` | `on` | When the project declares .cc-artifacts/design-kit/design-system/contract.json, name UI lines an edit adds that hand-build a surface, use a raw palette class or an arbitrary hex/px value: on or off. |
+| `cc_design_kit_auto_bundle` | `CC_DESIGN_KIT_AUTO_BUNDLE` | `on` | Rebuild an artifact when the session edits its source under .cc-artifacts/design-kit/artifacts/.src/, and cut one version per changed artifact at the end of the turn: on or off. |
+| `cc_design_kit_pick` | `CC_DESIGN_KIT_PICK` | `on` | Tell the session when a pick sent from a design-kit board is unread, how many notes, page actions and replies wait for dk notes, and when a page was restored to an older version: on or off. |
+| `cc_look_first` | `CC_LOOK_FIRST` | `on` | In a site build session, send back once the first deploy, CI, schema or form-endpoint write made before any screenshot of the pages was viewed: on or off. |
+| `cc_palette` | `CC_PALETTE` | `on` | Name the category-default indigo, violet or purple accent when a UI write uses it: on or off. |
+| `cc_preview_guard` | `CC_PREVIEW_GUARD` | `on` | Ask before a page from the mockups folder is published as a remote artifact instead of served locally: on or off. |
+| `cc_remind` | `CC_REMIND` | `on` | Reminder hooks that add guidance to the session: on or off. Here it covers these parts: ui-ux, craft-layer, design-kit. |
+| `cc_render_nudge` | `CC_RENDER_NUDGE` | `on` | In a session that asked to build or redesign a site, landing page, app or design system (or ran /ccm-design:craft), when a page hero is written with no rendered art and Blender is installed, name the render-kit steps once per session: on or off. |
+| `cc_ui_check` | `CC_UI_CHECK` | `on` | Send the turn back once when a UI file changed and was not checked in a browser since: on, warn (print, never send back) or off. |
+| `craft_boost` | `CRAFT_BOOST` | `on` | The ultra-craft prompt boost that raises model and effort: on or off. |
+
+## Permission rules
+
+Three rules cover design-kit's scripts, wherever the plugin is installed: `Bash(bash */design-kit/*scripts/dk.sh*)` for ordinary use,
+`Bash(python3 */design-kit/*scripts/*)` for films and the two checks `dk` has no verb for, and
+`Bash(node */design-kit/*scripts/motion-check.mjs*)` for motion.
+
+## Snapshots and review
+
+Two `dk` verbs, no command and no hook — a UI change is easier to judge beside the screen
+it replaced than from a diff:
+
+```bash
+dk snapshot --routes /,/pricing --device both        # one PNG per route per device
+# …change the UI…
+dk snapshot --routes /,/pricing --device both
+dk review --base .cc-artifacts/design-kit/shots/<the first set>   # or a git ref whose shots were committed
+```
+
+`snapshot` loads each route in the same Chromium-family browser `board-export.sh` finds
+(it asks that script, so one install hint serves both) and writes
+`<out>/<device>/<route-slug>.png` — `<out>` defaults to
+`.cc-artifacts/design-kit/shots/<git short sha, else a UTC timestamp>/`, desktop is 1440x900, mobile
+390x844, and `--base-url` defaults to the dev URL `dk scratch --detect` reports. A second
+shoot at the same commit writes `<sha>-2` rather than over the set you are about to
+compare against. `review` pairs the newest set (or `--current`) against `--base`, writes
+`.cc-artifacts/design-kit/reviews/<pair>.html` with **before | after | a pixel-diff heatmap** per
+route (a shot that lies outside `shots/`, or under a dot folder as a git ref's shots do, as a copy
+under `reviews/diff/<pair>/`, since a review page loads images from those two folders only and the
+server serves no dot folder), serves it on the same preview URL as everything else, and prints one
+table row per route with the changed-pixel percentage. The heatmap and the percentage need
+`python3` with Pillow; without it the page shows the pair alone and every row reads `no diff
+engine: install Pillow`.
+
+**Exit codes are the contract** — **gate**, `scripts/__tests__/snapshot.test.sh` drives
+each: `0` shot or rendered, `1` bad arguments, `2` the browser or the server was
+unreachable, printed as `NOT MEASURED` and never as "no change" — a shot nobody took is
+not a screen that did not change. Reading the pair is **agent-graded**: nothing here
+asserts a pixel, so there is no threshold and no failing build. Also not here: signing in
+(a route behind a login shoots the login page unless `--storage-state` replays a session,
+below), per-component crops, scroll or animation settling past one 3 s budget, and device
+emulation beyond the viewport size — no touch, no mobile UA, no DPR change. Two machines'
+antialiasing counts as changed pixels.
+
+### Behind a login
+
+```bash
+dk snapshot --routes /dashboard --device both --storage-state .cc-artifacts/design-kit/auth/walk.json
+```
+
+The file is a Playwright `storageState` JSON: cookies, plus localStorage per origin. Sign in
+once through the project's walk access, meaning a self-registered or seeded test user with a
+password the agent set, or an env-guarded local-only login. **Never use the user's own
+account.** Then save the state from that same Playwright MCP browser in one
+`browser_run_code_unsafe` call:
+
+```js
+async (page) => {
+  const file = '/ABSOLUTE/PATH/TO/REPO/.cc-artifacts/design-kit/auth/walk.json';
+  const { origin, localStorage } = await page.evaluate(() => ({ origin: location.origin,
+    localStorage: Object.entries(window.localStorage).map(([name, value]) => ({ name, value })) }));
+  const state = { cookies: await page.context().cookies(page.url()), origins: [{ origin, localStorage }] };
+  const browser = page.context().browser();
+  if (!browser) { await page.context().storageState({ path: file }); return 'saved (whole context)'; }
+  const ctx = await browser.newContext({ storageState: state });
+  await ctx.storageState({ path: file }); await ctx.close(); return 'saved';
+}
+```
+
+Why not a plain `page.context().storageState({ path })`? A Playwright MCP attached to a real
+Chrome profile saves every site's cookies. Measured 2026-09-25: 48 of 49 cookies were the
+user's own (Google, LinkedIn, YouTube and others) and one was the app's. The call above keeps
+only the cookies the browser would send to the app's URL. It writes through Playwright because
+the tool's sandbox has no `fs`, `require` or `URL`. `browser()` is null when the MCP launched its
+own profile, which holds only what the agent browsed; then the whole context is saved. A project
+with its own Playwright setup can write the same file with `context.storageState({ path })` from
+an isolated context.
+
+**The file holds a live session token.** Inside a git work tree `snapshot` refuses it with
+exit 1 unless git ignores it, and a tracked file never counts as ignored. Keep it under
+`.cc-artifacts/design-kit/`, which `dk` keeps ignored, or outside the repo. Delete it when the walk user goes.
+
+What it carries: cookies and localStorage. It does not carry sessionStorage, IndexedDB or an HTTP
+auth header. The browser's `--screenshot` CLI cannot take a cookie, so this path drives the same
+browser over the DevTools protocol (python3 stdlib, no Node). It settles in real time: the load
+event, then 500 ms without a request in flight, at most 3 s. The plain path uses a 3 s
+virtual-time budget instead, so do not pair a signed-in set with a plain one. A route that ends
+on another URL (a sign-in redirect, an expired session) is still shot, with a `WARN` naming
+where it landed. A file that holds cookies for other hosts draws a `WARN` too. Nothing tells a
+signed-in page from a login page that keeps its URL, so read the shot.
+
+Standing: **gate** for the refusals. `snapshot.test.sh` drives a missing, a malformed, an
+un-ignored and a tracked file. When a browser is installed it also shoots a cookie-guarded route
+where the server logs the cookie and a localStorage beacon, plus an expired session that must
+`WARN`. That the save call above produces a file which replays here was run by hand once
+(CHANGELOG 0.6.0), not in CI.
+
+## Award-grade scoring
+
+The creative-director scores candidates against the only published award rubric in this
+field: **Design 40% · Usability 30% · Creativity 20% · Content 10%** — usability outweighs
+creativity by design, and substance is scored at all. The agent cites this note as its
+source; when the rubric moves, fix and re-date it here first.
+
+> Last verified: 2026-08-11 — https://www.awwwards.com/about-evaluation/

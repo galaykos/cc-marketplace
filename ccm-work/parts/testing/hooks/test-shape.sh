@@ -219,7 +219,7 @@ cc_plugin_state() {
 
   printf '%s\n' "$fp" >> "$state" 2>/dev/null || exit 0
 
-  msg=$(printf 'testing: shapes in %s that may not earn their place —\n%s\nEach line is a location, not a verdict; the rubric is the testing-best-practices skill. A test earns its place by failing first for a break no sibling already catches.' "$fp" "$findings")
+  msg=$(printf 'ccm-work: shapes in %s that may not earn their place —\n%s\nEach line is a location, not a verdict; the rubric is the testing-best-practices skill. A test earns its place by failing first for a break no sibling already catches.' "$fp" "$findings")
   jq -cn --arg ctx "$msg" \
     '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}'
 } 2>/dev/null

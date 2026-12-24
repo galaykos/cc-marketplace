@@ -88,7 +88,7 @@ function elements(root) {
 const MEDIA = 'img,svg,canvas,video,picture,iframe,object,embed,input,button,select,textarea,table';
 const LOREM = /\b(lorem ipsum|dolor sit amet|consectetur adipiscing)\b/i;
 const TODO = /\b(TODO|FIXME)\b/;
-// template nouns only (taskmaster's list): "your company name here" is filler, "track your order here" is copy
+// template nouns only (ccm-work's list): "your company name here" is filler, "track your order here" is copy
 const NOUN = '(?:text|title|name|content|copy|description|heading|headline|message|logo|image|tagline|label)';
 const FILLER = new RegExp('\\b(placeholder|(?:your|some) (?:[a-z]+ )?' + NOUN + ' (?:goes )?here|insert (?:your )?(?:[a-z]+ )?' + NOUN
   + ' here|(?:text|content|copy|title) goes here|sample text|dummy text)\\b', 'i');

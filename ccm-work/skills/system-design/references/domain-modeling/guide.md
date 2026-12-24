@@ -100,7 +100,7 @@ Contexts must talk; the map names *how*:
   → `system-design`.
 - Persisting aggregates (schema, migrations, transaction mechanics) →
   `database-engineer` and the SQL plugins.
-- The event delivery machinery (broker, outbox, saga, DLQ) → ccm-code's `event-driven` skill.
+- The event delivery machinery (broker, outbox, saga, DLQ) → ccm-code's `resilience-design` skill (event-driven guide).
 
 ## Anti-patterns
 

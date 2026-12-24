@@ -61,15 +61,17 @@ EOF
   # Main-thread lines after the boundary, tagged M; subagent lines, tagged S, filtered by stamp in jq (find's -mmin only narrows the files).
   sub="${tp%.jsonl}/subagents"
   {
-    tail -n +"$((line + 1))" "$tp" | grep -E '"name":"Skill"|SKILL\.md|"is_error":true' | sed 's/^/M/'
+    tail -n +"$((line + 1))" "$tp" | grep -E '"name":"Skill"|SKILL\.md|/guide\.md|"is_error":true' | sed 's/^/M/'
     if [ -n "$ts" ] && [ -n "$mins" ] && [ -d "$sub" ]; then
       find "$sub" -maxdepth 1 -type f -name 'agent-*.jsonl' -mmin -"$mins" \
-        -exec grep -h -E '"name":"Skill"|SKILL\.md|"is_error":true' {} + | sed 's/^/S/'
+        -exec grep -h -E '"name":"Skill"|SKILL\.md|/guide\.md|"is_error":true' {} + | sed 's/^/S/'
     fi
   } | jq -cnR --arg ts "$ts" --arg mode "$mode" '
     def skname:
       if test("(^|/)plugins/cache/[^/]+/[^/]+/[^/]+/skills/[^/]+/SKILL\\.md$") then
         capture("plugins/cache/[^/]+/(?<p>[^/]+)/[^/]+/skills/(?<s>[^/]+)/SKILL\\.md$") | "\(.p):\(.s)"
+      elif test("(^|/)plugins/cache/[^/]+/[^/]+/[^/]+/skills/[^/]+/references/[^/]+/guide\\.md$") then
+        capture("plugins/cache/[^/]+/(?<p>[^/]+)/[^/]+/skills/(?<h>[^/]+)/references/(?<g>[^/]+)/guide\\.md$") | "\(.p):\(.h) (\(.g) guide)"
       elif test("(^|/)\\.claude/skills/[^/]+/SKILL\\.md$") then
         capture("\\.claude/skills/(?<s>[^/]+)/SKILL\\.md$") | .s
       elif test("(^|/)plugins/[^/]+/skills/[^/]+/SKILL\\.md$") then

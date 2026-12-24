@@ -8,7 +8,7 @@
 #                       [--record-dir <dir> --card <id>]   # write nc-pass-<id>.json on exit 0
 #   negative-control.sh --skip "<reason>" --record-dir <dir> --card <id>   # record a documented non-run:
 #                       nc-skip-<id>.json, and the reduction coverage-nc-<id> in <dir>/../reductions,
-#                       which the closing report must name (candor's gate checks)
+#                       which the closing report must name (ccm-guard's gate checks)
 #   negative-control.sh --classify-stdin      # (internal) classify a red blob on stdin
 #
 # Isolation: the copy ROOT (CWD by default, or --root <dir> to narrow the copied

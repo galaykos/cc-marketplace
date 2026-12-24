@@ -156,7 +156,7 @@ fi
   trd="$root/.cc-artifacts/task-runner"
   [ -d "$trd" ] || trd="$root/.claude/task-runner"
   f="$trd/active-run.json"
-  # task-runner's own answer (cc_run_state); with none, the files: a run is there or not, and any scope file is a lock.
+  # ccm-work's own answer (cc_run_state); with none, the files: a run is there or not, and any scope file is a lock.
   run=""; scopes=""
   if st=$(cc_run_state "$(dirname "$0")/.." "$root" "$cwd" "$sid"); then
     run=$(printf '%s\n' "$st" | cc_run_get run)
@@ -184,7 +184,7 @@ fi
     *) note="" ;;
   esac
   if [ -n "$run" ] && [ "$run" != none ]; then
-    add "registered task-runner run${slug:+ \`$slug\`}${branch:+ on branch $branch}$note${idx:+, cards at $idx} — ${f#"$root"/} (the completion gate owes a recorded behavioral-gate pass before this run may stop clean; candor's Stop hook enforces it, only when candor is installed)"
+    add "registered task-runner run${slug:+ \`$slug\`}${branch:+ on branch $branch}$note${idx:+, cards at $idx} — ${f#"$root"/} (the completion gate owes a recorded behavioral-gate pass before this run may stop clean; ccm-guard's Stop hook enforces it, only when it is installed)"
   fi
 
   # Each card a worker holds has its own scope-<id>.json, beside or instead of scope.json: at most 4 are named.
@@ -224,7 +224,7 @@ EOF
 
   [ -n "$lines" ] || exit 0
 
-  printf '[skill-router] Context was compacted. Task state on disk that the summary may have dropped:\n%s' "$lines"
+  printf '[ccm-guard] Context was compacted. Task state on disk that the summary may have dropped:\n%s' "$lines"
   printf 'Read each file before acting on it; a stale entry is bounded by its owner'"'"'s TTL, not by this notice.\n'
 } 2>/dev/null || exit 0
 exit 0

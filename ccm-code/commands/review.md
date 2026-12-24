@@ -135,9 +135,9 @@ pass, and the checklist's last two rows (a nit, a stylistic call) never drop the
 failing-input form and those rows fit correctness bugs, not a design principle no project rule
 states. A structural finding enters as `[PLAUSIBLE]` with the evidence the agent names (the
 import or call that creates the edge); the first four rows still apply. Its checklist item says
-`dispatched` or `reused`. code-architecture
+`dispatched` or `reused`. ccm-work
 not installed, or no Agent tool: no structural pass runs; `Not checked:` says structure was
-not reviewed, and the closing line names code-architecture when it is the missing plugin.
+not reviewed, and the closing line names ccm-work when it is the missing plugin.
 Standing: agent-graded — nothing checks the dispatch, the saved file or the reuse.
 
 Then:
@@ -267,9 +267,9 @@ Output rules:
     the skills the diff's content selects: resilience-design for a call across a process
     boundary (HTTP, database, third-party API, job dispatch), error-handling-design for an
     added or changed try/catch or error type, concurrency-safety for a shared write, lock,
-    retry or transaction, observability-design for a log, metric, trace or health check,
+    retry or transaction, resilience-design's observability-design guide for a log, metric, trace or health check,
     performance-tuning for a query or I/O in a loop, a cache or payload/bundle size, and
-    event-driven for a broker, queue consumer or event schema; a diff with none of these
+    resilience-design's event-driven guide for a broker, queue consumer or event schema (`${CLAUDE_PLUGIN_ROOT}/skills/resilience-design/references/<guide>/guide.md`); a diff with none of these
     loads none. Apply them in this same pass and report each such
     finding once, tagged with the owning skill — never defer it to a `/ccm-code:resilience-review`
     command, because those commands hand their whole scope back here and a deferral

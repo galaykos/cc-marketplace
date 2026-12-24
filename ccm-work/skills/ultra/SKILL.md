@@ -81,8 +81,7 @@ is a dispatch-time override. Tokens take no suffix — a bare token, one fixed t
   ledger check that must pass first are owned by `task-cards/references/index-markers.md`
   — cited, not restated (boosted goal writes BOTH an `Ultra:` and a `Goal:` line; goal-lean
   writes `Goal:` only). The executing session re-resolves `auto` against
-  ITS model, never below opus; an older runner parses legacy forms as opus/xhigh. Hands-off
-  execution needs task-runner ≥0.11.0; older runners fall back to interactive.
+  ITS model, never below opus; an older runner parses legacy forms as opus/xhigh.
 - Fan-out counts are CEILINGS sized to blast radius, additionally gated by `budget.remaining()`
   and the session's workflow-size guideline on the Workflow path (see dispatch-tiers). (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
@@ -127,8 +126,8 @@ spec-redteam, so a hands-off run of any real brief keeps its wrong-pick checkpoi
 trivial spec skips, and the skip is a ledger line); no fan-out; no code red-team panel at
 execution (a range run's one teeth round at close still runs: it is the negative control). Directive string: `ULTRA-GOAL ACTIVE (boost=off)` — the Goal rules key on the
 prefix, the boost rules check the suffix. task-cards stamps `Goal: true (boost=off)` and NO
-`Ultra:` line (`task-cards/references/index-markers.md`); task-runner ≥0.32.0 reads the
-suffix; an older runner reads a lone `Goal:` as boosted and overpays, never under-verifies.
+`Ultra:` line (`task-cards/references/index-markers.md`); the runner reads the
+suffix.
 Status line, not the ⚡ banner: `▷ goal-lean active · hands-off · audit ledger · standard
 tier · boost: off`. Who asks for it: the ccm-work plugin, whose rigour profile decides per
 milestone whether the code red-team is worth buying (`goal` for adversarial, `goal-lean`

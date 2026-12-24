@@ -58,4 +58,4 @@ block's bundle cost before it is installed. Aceternity ships no MCP server of it
 own — fetch the JSON, do not recite a count.
 
 Standing: **recorded** — no script checks an install against these facts; applying
-them is **agent-graded**, by the reviewer that loads `aceternity-best-practices`.
+them is **agent-graded**, by the reviewer that loads the `aceternity-best-practices` guide.

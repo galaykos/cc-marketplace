@@ -8,7 +8,7 @@ first card of every serial run (not `--tracks`) started without `--per-card` or 
 (`run-start.md` § Review mode). A `--tracks` run on an index that already carries it follows this page too, as
 `track-orchestration/SKILL.md` § An index that already carries `Verify: range` says.
 An index without the line is a per-card run. This page is the procedure; ccm-work's
-`range-verify.md` points here. Scripts named here are this plugin's (`<task-runner root>/scripts/`).
+`range-verify.md` points here. Scripts named here are this plugin's (`<plugin root>/parts/task-runner/scripts/`).
 
 ## Why
 
@@ -21,7 +21,7 @@ range review then found critical (`rationale/session-retro-2026-11-05.md`, § 1)
 ## Per card
 
 1. The worker runs the card's verify through the receipt recorder, never bare:
-   `bash <task-runner root>/scripts/check-receipt.sh run --name card-<id> -- <verify command>`.
+   `bash <plugin root>/parts/task-runner/scripts/check-receipt.sh run --name card-<id> -- <verify command>`.
    Put that line in the worker prompt with the plugin root resolved to an absolute path.
 2. The runner's re-verify is `check-receipt.sh check --name card-<id> --cmd "<verify command>"`.
    `fresh:` is the evidence; `stale:` (the tree moved, the command differs, the log is not

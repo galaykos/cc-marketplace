@@ -1,19 +1,6 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 ccm-code:frontend-reviewer	agent	review	component-logic-review	diff changes component or view LOGIC (state, effects, keys, data fetching) in a JS/TS framework file	-
 ccm-code:nextjs-best-practices	skill	build	nextjs-idioms	package.json dep next, or an edit under app/ or to next.config.*	-
 ccm-code:react-native-best-practices	skill	build	react-native-idioms	package.json dep react-native or expo, or an edit to app.config.* or eas.json	-
 ccm-code:vite-best-practices	skill	build	vite-idioms	an edit to vite.config.*, or a lockfile carrying vite when the build layer is in scope	-
-# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
 ccm-code:web-developer	agent	build	stack-neutral-web-implementation	web work whose stack has no per-framework plugin matching the repo manifests	ccm-code:backend-engineer,ccm-design:ui-ux-engineer,ccm-design:a11y-engineer
-# generated:end
 ccm-code:expo-prebuild-guard	hook	any	destructive-command-execution	PreToolUse on Bash whose command runs expo prebuild (npx, bunx, pnpm, yarn or bare expo) without --no-clean, while ios/ or android/ holds uncommitted or untracked-unignored files or exists outside git; silent below SDK 57 unless --clean is typed; asks, never denies	-
-# Stack rubrics gated on different manifests (next, react-native, components.json): a repo carrying two gets both,
-# each speaking to its own stack; the stack-neutral worker reads the shadcn rubric as it reads the others.
-# lane-cofire-ok: ccm-code:nextjs-best-practices ccm-code:react-native-best-practices
-# lane-cofire-ok: ccm-code:nextjs-best-practices ccm-design:shadcn-best-practices
-# lane-cofire-ok: ccm-code:react-native-best-practices ccm-design:shadcn-best-practices
-# lane-cofire-ok: ccm-code:web-developer ccm-design:shadcn-best-practices

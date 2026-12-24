@@ -81,8 +81,8 @@ fix is an opinion; do not report opinions.
   Fix: extract once — but only after the rule of three; see below.
 - Speculative generality. Cue: interfaces with one implementation, config
   nobody sets, hooks nobody calls. Risk: cognitive tax on every reader.
-  Fix: inline to the concrete case (the yagni-check skill in
-  code-architecture owns the deep version of this call).
+  Fix: inline to the concrete case (the low-cognitive-load skill (yagni-check guide) in
+  ccm-work owns the deep version of this call).
 - Reinvented shelf. Cue: hand-rolled code, or a dependency imported for one
   call, doing what the standard library, the platform (browser, database, OS)
   or an already-installed dependency ships. Risk: the copy misses edge cases
@@ -104,7 +104,7 @@ fix is an opinion; do not report opinions.
 
 - Duplication before the third occurrence. Two similar blocks may be
   coincidence; premature merging couples strangers. Apply the rule of three
-  (low-cognitive-load skill in code-architecture owns this judgment).
+  (low-cognitive-load skill in ccm-work owns this judgment).
 - Long-but-linear. A sequential setup script or migration with no branching
   reads fine at 80 lines; extraction would scatter a straight story.
 - Data clumps blessed by the domain. An address is five fields everywhere —
@@ -124,6 +124,6 @@ fix is an opinion; do not report opinions.
 4. Severity honesty: a smell is medium unless it conceals a correctness
    risk; never inflate to force attention.
 5. Defer the neighbor's specialty: structure and YAGNI depth to
-   code-architecture skills; security-relevant smells (secrets in code,
+   ccm-work skills; security-relevant smells (secrets in code,
    homemade crypto) to the ccm-code plugin; framework idioms to the
    per-stack review command when installed.

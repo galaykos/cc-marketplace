@@ -99,8 +99,8 @@ spacing, color, placement — you do not just review it. Given a UI task:
 When the dispatch injects a `Read` path for a styling skill
 (`tailwind`/`shadcn`-best-practices here; `ccm-design:component-libraries (mui-best-practices guide)`, or
 `ccm-design:component-libraries` for any other library), Read it first for
-stack-specific idioms — it is the authoritative source. The other library skills
-(`ui-libraries:` aceternity, reui, astryx, primereact) are injected by the orchestrator on
+stack-specific idioms — it is the authoritative source. `reui-best-practices` and the
+aceternity, astryx and primereact guides of `ccm-design:component-libraries` are injected by the orchestrator on
 file-signal, not this agent's marker; plain CSS/Grid/Flexbox gets the model's own
 judgment — no skill to load.
 

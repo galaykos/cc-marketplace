@@ -13,8 +13,8 @@ Your authoritative checklist is the `tailwind-best-practices,shadcn-best-practic
 
 A skill this file names that applies to the stack you detected, and that reached you with no
 injected Read path: Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` when that file exists
-(this plugin's own: the three above). For another plugin's skill (the `ui-libraries:` ones in
-step 1), Glob `*/*/skills/<name>/SKILL.md` (else `*/*/skills/*/references/<name>/guide.md`) under `${CLAUDE_PLUGIN_ROOT}/../..` and Read the
+(this plugin's own), or `${CLAUDE_PLUGIN_ROOT}/skills/component-libraries/references/<name>/guide.md` for the library
+guides of step 1. For another plugin's skill, Glob `*/*/skills/<name>/SKILL.md` (else `*/*/skills/*/references/<name>/guide.md`) under `${CLAUDE_PLUGIN_ROOT}/../..` and Read the
 match in the highest version directory (compare numerically: 0.12.2 is above 0.11.10). Not
 found, or the read is denied: work without it and name it in your coverage line as not
 applied. In a skill file you Read, a literal CLAUDE_PLUGIN_ROOT variable is not expanded; it
@@ -27,7 +27,8 @@ coverage line as not run, never guess its result.
 
 1. Identify the styling stack(s) in use from the manifest. Material UI → `ccm-design:component-libraries (mui-best-practices guide)`;
    PrimeReact → `ccm-design:component-libraries (primereact-best-practices guide)`;
-   ReUI, Aceternity and Astryx → their `ui-libraries:` skills; a library with no sibling skill →
+   ReUI → `ccm-design:reui-best-practices`; Aceternity and Astryx → the guides `aceternity-best-practices` and
+   `astryx-best-practices` of `ccm-design:component-libraries`; any other library →
    `ccm-design:component-libraries` (its `references/library-map.md`
    names the signal and docs URL). Never grade a project against a library it does not use.
 2. Check against the corresponding ccm-design plugin skill guidance: semantics, accessibility

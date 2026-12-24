@@ -14,9 +14,8 @@ feeding a generator manufactures a new sameness. This file obeys that rule the s
 `sourcing-decision.md` does: the classes below are the answer, and a specific registry
 never is. Naming a registry as an EXAMPLE of a class is legal; naming one as THE answer
 is the catalog failure. So this file curates no ranked list — which registries exist is a
-property of the installed plugin set, discoverable at
-`ccm-design:<registry>-best-practices` (shadcn: `ccm-design:shadcn-best-practices`), and each such skill owns its
-own conventions. **One place a registry must be named by name: the target project's own
+property of this plugin: `ccm-design:shadcn-best-practices`, `ccm-design:reui-best-practices` and the guides in
+`ccm-design:component-libraries`, each owning its own conventions. **One place a registry must be named by name: the target project's own
 provenance manifest.** The anti-catalog rule binds what this plugin SHIPS, not what a
 build RECORDS about itself, and a provenance line reading "a registry" has recorded
 nothing.

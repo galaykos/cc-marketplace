@@ -1,5 +1,5 @@
 #!/bin/bash
-# SessionStart (startup|resume|clear): one advisory line naming a registered run at the project root (slug, branch, open cards, this session's phase if it declared one), so a cold session knows it before candor's Stop gate refuses a clean stop.
+# SessionStart (startup|resume|clear): one advisory line naming a registered run at the project root (slug, branch, open cards, this session's phase if it declared one), so a cold session knows it before ccm-guard's Stop gate refuses a clean stop.
 # Misses: a live run from an abandoned one (no TTL), work the index's status column does not record, an index with no card table scripts/card-status.sh --list can read (no count), a run registered this session. CC_REMIND=off, else /config cc_remind; fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/announce.sh
 
@@ -150,7 +150,7 @@ tr_state_dir() {
   [ -n "$branch" ] && [ -n "$here" ] && [ "$branch" != "$here" ] \
     && elsewhere=" (you are on \`$here\`)"
 
-  msg=$(printf '[task-runner] Run in progress: `%s`%s%s%s%s. Continue it with /ccm-work:run%s; do not delete .cc-artifacts/task-runner/active-run.json until the run is finished.' \
+  msg=$(printf '[ccm-work] Run in progress: `%s`%s%s%s%s. Continue it with /ccm-work:run%s; do not delete .cc-artifacts/task-runner/active-run.json until the run is finished.' \
     "$slug" "${branch:+ on branch \`$branch\`}" "$elsewhere" "${cards:+ — $cards}" "$phase" "${index:+ (cards in $index)}")
   jq -cn --arg m "$msg" \
     '{hookSpecificOutput:{hookEventName:"SessionStart",additionalContext:$m}}' 2>/dev/null

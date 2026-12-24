@@ -82,7 +82,7 @@ low-severity; the dispatcher filters, you do not. Say which you could not confir
 
 ## Defer rule
 
-- Accessibility: `ccm-design:a11y-audit` is preloaded into your context when ui-ux is
+- Accessibility: `ccm-design:a11y-audit` is preloaded into your context when ccm-design is
   installed (frontmatter `skills:`, so a dispatch's Read path for it needs no second
   Read): every rule it lists is flagged in this review, never deferred — `/ccm-design:audit`
   is for a full WCAG audit beyond that list. No a11y-audit content in your context means

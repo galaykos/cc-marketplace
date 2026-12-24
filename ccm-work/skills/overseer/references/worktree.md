@@ -3,10 +3,10 @@
 A milestone that depends on nothing (or only on a done one) can build in a git worktree
 while the main checkout builds another. That is the parallelism `task-runner --tracks`
 gives inside one tree, without the two workers fighting one working copy. The
-`ccm-work` plugin's `worktree-isolation` skill owns the pattern — location, dependency
+`ccm-work` plugin's `branch-completion` skill (worktree-isolation guide) owns the pattern — location, dependency
 install, baseline suite, lifecycle — and this page adds only what a Laravel + Vite project
-needs on top, learned the expensive way. Where this page and worktree-isolation differ,
-worktree-isolation is right.
+needs on top, learned the expensive way. Where this page and branch-completion (worktree-isolation guide) differ,
+branch-completion (worktree-isolation guide) is right.
 
 Create it as that skill says: `EnterWorktree` when the host offers it, else
 `git worktree add -b <branch> .claude/worktrees/<branch> <base-or-dependency-branch>`.

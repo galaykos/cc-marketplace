@@ -67,7 +67,7 @@ both directions:
 Minimum code that solves the stated problem:
 
 - Nothing speculative: no config knobs, extension points, or "flexibility"
-  the request didn't ask for — the yagni-check skill carries the full
+  the request didn't ask for — the low-cognitive-load skill (yagni-check guide) carries the full
   checklist; this is its inline reflex.
 - No abstractions for single-use code; the default is the third occurrence,
   and a real second caller earns the abstraction only when the duplication
@@ -83,7 +83,7 @@ Transform the request before starting, not after finishing:
 
 - "Add validation" → "these five invalid inputs get rejected with 422 —
   test proves it."
-- "Fix the bug" → "this reproduction fails now, passes after" (the tdd skill
+- "Fix the bug" → "this reproduction fails now, passes after" (the testing-best-practices skill (tdd guide)
   in the ccm-work plugin carries the red-green mechanics).
 - "Refactor X" → "full suite green before AND after, diff shows no behavior
   change."

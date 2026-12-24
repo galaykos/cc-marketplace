@@ -27,7 +27,7 @@ completion clause on this branch only, for this session only; deletes the `gate-
 `bg/bg-<HEAD>.json` an earlier run left, which that clause would trust for HEAD;
 creates `rv/`, `rt/`, `bg/`, `nc/` and `reductions/`, each arming one record check by
 existing; and writes this session's `build` arc phase sentinel through `parts/task-runner/scripts/phase.sh`, which runs
-ccm-work's writer or, without taskmaster, writes the same file itself, so the reminder hooks that
+the phase-file writer, so the reminder hooks that
 own an earlier phase stand down. A second call for the same index on
 the same branch resumes the run rather than discarding its records (`--fresh` starts
 over); from another session, it moves `session_id` to that session. Started on the default branch, a

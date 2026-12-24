@@ -121,3 +121,22 @@ runnable example and the collapse-to-idiom note for every pattern above plus non
 (Repository, Null Object, DI); open it when the idiom form or a non-GoF entry is in question.
 For diagrams or a fuller applicability checklist, the GoF write-ups live at
 https://refactoring.guru/design-patterns
+
+## The user asked which pattern fits
+
+Only then: a worker, a card or a review that reads this guide for its rules skips this section.
+
+With no problem named, ask for it in one paragraph first: what keeps changing or breaking, not the pattern in
+mind. Then answer with:
+
+1. The problem, restated in one sentence — without naming a pattern.
+2. The simplest non-pattern solution that could work.
+3. This guide's **Gate** (three checks): state each verdict. If any fails, stop at the simple
+   solution — do not reach the map.
+4. A pattern recommendation ONLY if the gate passed AND it clearly beats the simple solution —
+   name the trade-offs (indirection, new concepts for readers, testing surface).
+5. If no pattern is warranted, say so explicitly.
+
+6. When the problem maps to real code in this repo, ask via AskUserQuestion:
+   "Implement the recommended approach now (Recommended)" / "Skip — advice
+   only". Headless: advice only.

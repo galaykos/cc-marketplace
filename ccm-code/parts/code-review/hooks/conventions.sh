@@ -337,7 +337,7 @@ EOF_E
 
   [ -n "$found" ] || [ -n "$ci" ] || [ -n "$std" ] || exit 0
 
-  msg="[code-review] This project defines its own conventions. Read these before writing more code — the files, not a summary of them:"
+  msg="[ccm-code] This project defines its own conventions. Read these before writing more code — the files, not a summary of them:"
   [ -n "$found" ] && msg="$msg$(printf '\n  configs:%s' "$found")"
   [ -n "$std" ] && msg="$msg$(printf '\n  standards:%s (a source for naming, structure and idiom only, never for comment volume or docblock style)' "$std")"
   [ -n "$ci" ] && msg="$msg$(printf '\n  CI runs: %s' "$ci")"

@@ -52,7 +52,7 @@ anything already committed mid-session escapes the review entirely.
 - **Git repo:** diff against the point this work started. The base is the first that
   applies: a range the caller passes (neither caller in this marketplace passes one:
   `/ccm-work:finish` runs this skill among its review passes, and ccm-work's
-  `review-exchange` skill before a review request; a run by hand after `/ccm-work:run` can
+  `branch-completion` skill (review-exchange guide) before a review request; a run by hand after `/ccm-work:run` can
   pass its `<start_sha>..HEAD`); else, when a task-runner run, registered or just closed, names the
   current branch, its `start_sha`: the `branch=` and `start_sha=` lines of
   `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/run-state.sh" status --closed`, or, when it prints neither, the same two fields of

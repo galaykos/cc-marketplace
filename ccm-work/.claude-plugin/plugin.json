@@ -1,6 +1,6 @@
 {
   "name": "ccm-work",
-  "version": "0.1.2160",
+  "version": "0.1.2172",
   "description": "Plan, run and finish work: clarify a task, write a spec and task cards, run them with checks, debug, test, research, and finish the branch. Also runs whole products milestone by milestone.",
   "author": {
     "name": "Ivan-WG",
@@ -16,7 +16,7 @@
     "cc_boost": {
       "type": "boolean",
       "title": "Boost hooks (CC_BOOST)",
-      "description": "Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. The environment variable CC_BOOST overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "description": "Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. The environment variable CC_BOOST overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin. Here it covers these parts: taskmaster, task-runner.",
       "default": true
     },
     "cc_brief_lint": {
@@ -82,7 +82,7 @@
     "cc_remind": {
       "type": "boolean",
       "title": "Reminder hooks (CC_REMIND)",
-      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin. Here it covers these parts: taskmaster, task-runner, approaches, debugging, testing.",
       "default": true
     },
     "cc_skill_log": {

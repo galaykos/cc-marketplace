@@ -286,7 +286,7 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '40' ]; then
-      msg='api-design: read the current official docs before writing code against this API or SDK; if you cannot reach them, ask the user for a URL or file'
+      msg='ccm-code: read the current official docs before writing code against this API or SDK; if you cannot reach them, ask the user for a URL or file'
       printf '%s (%s).\n' "$msg" '/ccm-code:check'
     fi
     sweep_stale_markers

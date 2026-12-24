@@ -6,7 +6,7 @@ card's state change broke an assumption another card relied on (a status with no
 writers of one snapshot, a poll that enqueued a job on every tick), and a sibling file already
 held the helper a card rewrote. Cards copy their rows from these sections; they do not invent them.
 
-Written by the plan check in `commands/task.md` step 6 (code-architecture `plan-before-code`
+Written by the plan check in `commands/task.md` step 6 (ccm-work `plan-before-code`
 when installed, inline otherwise). The planner derives them from grill Step 0's facts (the main thread's, or the scout report)
 and the decisions. They are not new questions for the user.
 

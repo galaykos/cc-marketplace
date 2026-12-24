@@ -1,26 +1,15 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 ccm-work:context-scout	agent	understand	pre-question-codebase-scan	a taskmaster interrogation starts in a large or unfamiliar codebase and no grounding scan has run for it	-
 ccm-work:spec-adversary	agent	decide	spec-hole-adversary	a frozen taskmaster spec exists and has not been red-teamed	-
 ccm-work:task-cards	skill	plan	spec-to-task-cards	a frozen taskmaster spec exists and no card index has been written for it: single-prompt, one-sitting cards in a dependency-aware index with parallel groups	ccm-work:plan-before-code
-# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
 ccm-work:remind	hook	shape	requirements-clarification	prompt head carries a making verb (build|create|add|implement|develop|rewrite|refactor|fix|update|change|write) that is not create or add governing only a PR, commit, or git-marked branch, push, merge, tag or release, outside a paste or harness frame	-
 ccm-work:ultra	hook	any	ultra-task-boost-directive	prompt head matches ultra-?(task|goal) with no negation and no active-banner echo	-
-# generated:end
 ccm-work:clarify-gate	hook	any	pre-edit-clarification-gate	off by default; when armed, the first Write/Edit/MultiEdit of a session after ccm-work:remind saw a work-shaped prompt, once per session (no ledger is read)	ccm-work:grill
 ccm-work:preview-guard	hook	any	mockup-preview-consent	an Artifact call publishes an .html file under .cc-artifacts/taskmaster/mockups (an older project's taskmaster-docs/mockups), every time (the path is read, never the content or the server)	ccm-work:visual-decisions
 ccm-work:shape-guard	hook	shape	brainstorm-shape-write-guard	a Write/Edit/MultiEdit targets a project file outside .cc-artifacts/, .claude/ and an older project's taskmaster-docs/ while a ccm-work:brainstorm shape sentinel is live for this session	-
 ccm-work:task	command	shape	task-to-spec-pipeline	invoked as /ccm-work:task [ultra|goal|goal-lean] [task]: grill, visual decisions, spec, red-team and cards, no implementation code	-
 ccm-work:taskmaster	command	shape	task-to-spec-pipeline	invoked as /ccm-work:taskmaster, the alias of /ccm-work:task	ccm-work:task
 ccm-work:brainstorm	command	shape	idea-to-design-doc	invoked as /ccm-work:brainstorm [idea], or reached from /ccm-work:task given an idea with no capability list: an approved design doc or a no-go record, nothing else written	-
-# intake speaks beside remind on one prompt (remind says when to ask, intake what to ask) and yields to a running grill.
-# lane-cofire-ok: ccm-work:remind ccm-work:intake
 ccm-work:intake	hook	shape	requirements-clarification	a prompt head (first 400 characters, outside a paste, fence, IDE context or harness frame) asks to build or redesign a site, landing page, app or design system (a page, screen or dashboard only when redesigned or rebuilt, the home or marketing one, a whole one, or in a fresh folder or from scratch): the intake set, once per session; then the first AskUserQuestion batch after such a prompt in the transcript, every question a technical pick and none on intent: sent back once, its re-ask noted once	ccm-work:grill
-# remind names the grill at prompt time and the grill runs its rounds after; they speak in turn, never over one another.
-# lane-cofire-ok: ccm-work:remind ccm-work:grill
 ccm-work:grill	skill	shape	requirements-clarification	a task request is vague, large or open to several readings and no plan, spec or code exists yet: question rounds against an ambiguity ledger	-
 ccm-work:erd	skill	shape	schema-erd-approval	a grill or brainstorm round touches persistent data (two-plus entities, a relation change, a schema shape to settle) and no migration exists yet	-
 ccm-work:visual-decisions	skill	shape	visual-choice-mockups	a clarification choice is visual or structural (layout variants, user flows, topology, data shapes) and is put to the user as ASCII, an HTML mockup or a payload table	-

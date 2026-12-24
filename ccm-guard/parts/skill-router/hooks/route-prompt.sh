@@ -150,7 +150,7 @@ cc_prompt_question() {
   ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
   scrub=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g')
   head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
-  printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit|\[skill-router\]' && exit 0
+  printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit|\[ccm-guard\]' && exit 0
   # Without a Claude Code word a React hook, a Vite plugin or a DB trigger is work; ctx keeps what backticks quote, so a quoted hooks.json counts.
   about_machinery() {
     local hit
@@ -183,12 +183,12 @@ cc_prompt_question() {
   sid=$(printf '%s' "$input" | jq -r '.session_id // "nosession"' 2>/dev/null)
   key=$(printf '%s' "$sid" | cksum | cut -d' ' -f1)
   seen="${TMPDIR:-/tmp}/cc-route-catalog-$key"
-  line='[skill-router] If the user named a tool and a listed command fits the ask better, ask once which to use. If none was named and one clearly fits, name it in one line after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
+  line='[ccm-guard] If the user named a tool and a listed command fits the ask better, ask once which to use. If none was named and one clearly fits, name it in one line after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
   # The first work-shaped prompt keeps the general line; the look marker is its own, so a later look judgement still speaks after it.
   if [ -z "$work" ] || [ -e "$seen" ]; then
     seen="${TMPDIR:-/tmp}/cc-route-pivot-$key"
     [ -n "$pivot" ] && [ ! -e "$seen" ] || exit 0
-    line='[skill-router] The user is judging the look or asking for visual craft. If they named a tool and a listed design or craft command fits better, ask once which to use. If none was named and one clearly fits, name it once, in one line, after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
+    line='[ccm-guard] The user is judging the look or asking for visual craft. If they named a tool and a listed design or craft command fits better, ask once which to use. If none was named and one clearly fits, name it once, in one line, after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
   fi
   # A /loop or ScheduleWakeup re-fire is answered like the slash command that set it; the payload does not mark it, so cc_prompt_scheduled reads the transcript, only once the check would otherwise speak.
   cc_prompt_scheduled "$prompt" "$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)" && exit 0

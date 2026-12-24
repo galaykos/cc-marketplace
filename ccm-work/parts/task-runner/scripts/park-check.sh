@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # park-check.sh --index <00-INDEX.md> — at run close, reads the card table's Status column: prints `unclassified:` for a parked card whose status does not open `parked` + one of card-status.sh --reasons (evidence, misspec, needs-user, split, guard); `split-orphan:` for a split naming no child, itself, or a number with no card row, or, when every milestone has a Cards: line, a child on none of them; `status:` for a cell card-status.sh --list --words finds no status word in (merged, complete, ✅, doneish, empty), with the card-status.sh call that fixes it (exit 1 on any of these); and `skipped:` for each skipped card, closed but not delivered, for the closing report to name (exit unaffected). Exit 0 clean, 3 when the index has no card table, its card table has no numbered rows, or card-status.sh fails.
-# Misses: a reason that is untrue (`evidence` written over a forecast), a card left pending instead of parked, a card skipped that should have been parked, a split whose children do not add up to the parent, a card row in a second card table (taskmaster's index-lint.sh FAILs that table).
+# Misses: a reason that is untrue (`evidence` written over a forecast), a card left pending instead of parked, a card skipped that should have been parked, a split whose children do not add up to the parent, a card row in a second card table (ccm-work's parts/taskmaster/scripts/index-lint.sh FAILs that table).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/park-check.sh
 set -uo pipefail
 

@@ -57,7 +57,7 @@ Each track-worker is a leaf subagent. Its dispatch prompt carries:
   inside each track (not under `Verify: range`: § An index that already carries it),
 - under ultra, the `model` and `effort` (Agent tool: only when it lists `effort`, CLI 2.1.292+) from the index
   marker — read BOTH, tier from `Ultra:` when present ELSE from `Goal:` (a lone `Goal:`
-  still escalates; an index from taskmaster before 0.61.0 may carry `Goal:` alone; `Goal: true (boost=off)` sets
+  still escalates; an older index may carry `Goal:` alone; `Goal: true (boost=off)` sets
   no tier and fires no red-team, bar the range teeth lens (§ An index that already carries
   `Verify: range`) — autonomy only), resolved per
   task-execution/SKILL.md's rule and passed as `agent()` parameters, never as prompt prose.

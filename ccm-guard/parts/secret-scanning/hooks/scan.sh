@@ -333,7 +333,7 @@ EOF_M
     text=$1; hit=""; pat_fk=""
     [ -n "$text" ] || return 0
     if [ -z "$pat_loaded" ]; then
-      load_patterns "$pat_file" || deny "secret-scanning: blocked this write because the pattern file $pat_file is unusable ($pat_bad). Reinstall or update the plugin. CC_SECRET_SCAN=off turns this check off."
+      load_patterns "$pat_file" || deny "ccm-guard: blocked this write because the pattern file $pat_file is unusable ($pat_bad). Reinstall or update the plugin. CC_SECRET_SCAN=off turns this check off."
       pat_pin; pat_loaded=1
     fi
     for k in "${!pat_re[@]}"; do
@@ -375,7 +375,7 @@ EOF_M
 $effects
 EOF_E
     [ -n "$found" ] || exit 0
-    jq -cn --arg c "secret-scanning: a Bash command just wrote what looks like a secret to disk:$found
+    jq -cn --arg c "ccm-guard: a Bash command just wrote what looks like a secret to disk:$found
 Move each value to an environment variable or secret store before it is committed; for a test fixture, end it in EXAMPLE or use a placeholder word${keyhit:+; $key_fix}. CC_SECRET_SCAN=off turns this check off." \
       --arg ev "$event" '{hookSpecificOutput:{hookEventName:$ev,additionalContext:$c}}' 2>/dev/null
     exit 0
@@ -407,7 +407,7 @@ EOF_C
       i=1
       while [ "$i" -le "$n" ]; do
         case "${ctext[$i]}" in
-          *'[REDACTED:'*) deny "secret-scanning: this command writes the redaction marker [REDACTED:…] to ${ctgt[$i]}. That would replace the real secret on disk: leave the value out, or edit only the lines around it with the Edit tool. $MARKER_OFF" ;;
+          *'[REDACTED:'*) deny "ccm-guard: this command writes the redaction marker [REDACTED:…] to ${ctgt[$i]}. That would replace the real secret on disk: leave the value out, or edit only the lines around it with the Edit tool. $MARKER_OFF" ;;
         esac
         i=$((i + 1))
       done
@@ -428,7 +428,7 @@ EOF_C
       ] | join("\n")' 2>/dev/null) || exit 0
     file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // .tool_input.pathInProject // .tool_input.notebook_path // empty' 2>/dev/null)
     case "$masking:$text" in
-      1:*'[REDACTED:'*) deny "secret-scanning: this $tool writes the redaction marker [REDACTED:…]${file:+ to $file}. It may have come from a prompt or attached file secret-scanning masked; written back, it replaces the real value on disk, so leave the value out of the edit. If the text quotes the marker on purpose, ask the user: $MARKER_OFF" ;;
+      1:*'[REDACTED:'*) deny "ccm-guard: this $tool writes the redaction marker [REDACTED:…]${file:+ to $file}. It may have come from a prompt or attached file ccm-guard masked; written back, it replaces the real value on disk, so leave the value out of the edit. If the text quotes the marker on purpose, ask the user: $MARKER_OFF" ;;
     esac
     scan_for_secret "$text"
   fi
@@ -436,7 +436,7 @@ EOF_C
 
   fix="for a test fixture, end the value in EXAMPLE or use a placeholder word (example, placeholder, changeme, dummy, xxxx)"
   case "$hit_m" in -----BEGIN*) fix=$key_fix ;; esac
-  reason="secret-scanning: blocked a write containing ${hit}. Put the value in an environment variable or secret store and reference it by name; $fix."
+  reason="ccm-guard: blocked a write containing ${hit}. Put the value in an environment variable or secret store and reference it by name; $fix."
   [ -n "$file" ] && reason="$reason (file: $file)"
   reason="$reason CC_SECRET_SCAN=off turns this check off."
   deny "$reason"

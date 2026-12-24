@@ -1,25 +1,11 @@
-# lane declaration — who owns which territory, at which phase, and who outranks them.
-# artifact	kind	phase	owns	definite_trigger	yields_to
-# kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
-# yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
-# Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 ccm-work:opinion-lens	agent	decide	persona-opinion-shard	dispatched by approach-deliberation's blind panel, four in parallel, one persona each	-
 ccm-work:consultant	agent	decide	unanchored-second-opinion	dispatched by /ccm-work:consult with a facts-only brief that omits the session hypothesis; read-only tools, never writes	-
 ccm-work:consult	skill	decide	key-moment-second-opinion	stuck after two failed fix cycles, or an irreversible action is imminent — a blind consultant at or above the session tier returns Take, Risks, one Alternative	ccm-work:systematic-debugging
-#
-# ONE skill owns change-shape-deliberation; 22c3239 merged opinion-round into it, so the
-# skill's double-run guard (the .cc-artifacts/approaches/deliberated.json marker), not a lane
-# edge, keeps a second round out. Its two commands share the territory under the blessing below.
 ccm-work:approach-deliberation	skill	decide	change-shape-deliberation	a non-trivial change with two-plus viable shapes, or a refactor/rewrite/migrate request, AND no deliberation marker exists for this task	-
 ccm-work:compact-recovery	hook	any	post-compaction-decision-recall	SessionStart fires with source=compact AND .cc-artifacts/approaches/deliberated.json exists (copied once from an older project's .claude/approaches/)	-
-# generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
 ccm-work:remind	hook	decide	build-vs-buy-advice	prompt head carries a making verb AND a commodity-capability noun (auth, queue, cache, parser, rate-limiter, ...) within 40 chars of one clause, AND no our/existing/current gateway|provider|processor|vendor|sdk	ccm-work:approach-deliberation
 ccm-work:consult-remind	hook	any	irreversible-command-or-repeated-attempt	prompt head matches (tried everything|third time) OR an irreversible command token (rm -rf|reset --hard|drop table|migrate:fresh|delete all|force.push)	-
-# generated:end
 ccm-work:approach-deliberation	skill	decide	build-vs-buy-advice	a commodity capability is about to be hand-written and no take/wrap/write verdict exists yet	-
-# compare and opinions are the two mechanisms of one skill, the inline slate and the blind panel; the skill's
-# .cc-artifacts/approaches/deliberated.json marker stops the second from running for a task the first decided.
-# lane-cofire-ok: ccm-work:compare ccm-work:opinions
 ccm-work:compare	command	decide	change-shape-deliberation	invoked as /ccm-work:compare [task]: the inline slate, never the blind panel	ccm-work:approach-deliberation
 ccm-work:opinions	command	decide	change-shape-deliberation	invoked as /ccm-work:opinions [task]: the blind panel, past the skill's size gate	ccm-work:approach-deliberation
 ccm-work:approach-deliberation	skill	decide	design-pattern-fit	a design pattern (Factory, Strategy, Observer, Decorator, another GoF name) is being weighed or named for a structuring problem	-

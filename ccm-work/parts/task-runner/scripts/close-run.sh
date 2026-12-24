@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # close-run.sh [--session <id>] [--check] — closes the registered run at run.md step 4: counts the cards through card-status.sh, runs coverage-close.sh and park-check.sh, checks the suite receipt (check-receipt.sh check --name suite) and bg/bg-<HEAD>.json, or the reduction recorded for either, then writes gate-pass.json (closed_by close-run.sh, the counts, coverage and its not_delivered criteria), renames active-run.json to closed-run.json, clears the session's phase and prints run-cost.sh's line with the lines the closing report copies. --check, before the review and the gates, checks the index alone and changes nothing. Exit 0 closed (again: refreshed), 1 not closable yet (each line printed, a pass at HEAD removed, a closed-run.json active again), 2 usage, no run, or another branch's or session's.
-# Misses: a card marked done whose work is not done, a suite command that is not the whole suite, a suite still running, a behavioral gate running in a sandbox's own PID namespace, a gate-pass.json written by hand with closed_by (rv-consent.sh notes the write), the range review and the per-card records (candor's clause 4 reads them), C6's out-of-scope list.
+# Misses: a card marked done whose work is not done, a suite command that is not the whole suite, a suite still running, a behavioral gate running in a sandbox's own PID namespace, a gate-pass.json written by hand with closed_by (rv-consent.sh notes the write), the range review and the per-card records (ccm-guard's clause 4 reads them), C6's out-of-scope list.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/close-run.sh
 set -uo pipefail
 
@@ -46,7 +46,7 @@ reduced() {
 }
 # holds <sha>: HEAD's history holds that commit.
 holds() { case "$1" in '' | *[!0-9a-f]*) return 1 ;; esac; git -C "$ROOT" merge-base --is-ancestor "$1" "$HEAD" 2>/dev/null; }
-# newer <a> <b>: a is newer than b; -nt reads whole seconds under bash 3.2, so find decides a tie, as candor's gate.sh does.
+# newer <a> <b>: a is newer than b; -nt reads whole seconds under bash 3.2, so find decides a tie, as ccm-guard's gate.sh does.
 newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
 
 SESSION=""; CHECK=0
@@ -70,7 +70,7 @@ OWNER=${CLAUDE_CODE_SESSION_ID:-$SESSION}
 case "$OWNER" in *[!A-Za-z0-9._-]*) OWNER="" ;; esac
 [ -n "$SESSION" ] || SESSION=$OWNER
 
-# The run to close: active-run.json, else this session's closed-run.json: its gate pass at HEAD or absent (candor's clause 4 still
+# The run to close: active-run.json, else this session's closed-run.json: its gate pass at HEAD or absent (ccm-guard's clause 4 still
 #   holds that run), or at a commit HEAD has moved on from (a fix after a send-back, a retried card, an amended commit). Closed
 #   by this script it is closed again; renamed by hand, it is closed here. The file's time and start_sha stay.
 SRC=$SENT; again=0; hand=0
@@ -279,7 +279,7 @@ cost=""; crc=127
 
 printf '%s: closed the run %s at %s%s: %s/gate-pass.json written, the run file is %s/closed-run.json.\n' "$PROG" "$SLUG" "$H12" \
   "$([ "$again" = 0 ] || [ "$hand" = 1 ] || printf ' again')" "$TREL" "$TREL"
-printf 'Copy the lines below into the closing report as printed; candor'"'"'s Stop gate (0.18.4+) checks that the report names each undelivered criterion and skipped card.\n\n'
+printf 'Copy the lines below into the closing report as printed; ccm-guard'"'"'s Stop gate checks that the report names each undelivered criterion and skipped card.\n\n'
 if [ -n "$IDX_REL" ]; then
   printf 'Cards: %s in %s — %s done, %s parked, %s skipped.\n' "$total" "$IDX_REL" "$ndone" "$nparked" "$nskipped"
   case "$cov_state" in

@@ -32,24 +32,24 @@ cc_option() {
 
 verdict() { # prints the stop's JSON from $missing, $again, $rmiss and $rdrop: a block, a line for the person, or nothing
   local dropped="" reason="" lead sm
-  [ -z "$again" ] || dropped="ask-ledger: after one block the reply still does not say what happened to $again; it will not ask again, so treat those as unverified."
+  [ -z "$again" ] || dropped="ccm-guard: after one block the reply still does not say what happened to $again; it will not ask again, so treat those as unverified."
   [ -z "$rdrop" ] || dropped="$dropped${dropped:+
 }$rdrop"
   if [ -z "$missing" ] && [ -z "$rmiss" ]; then [ -z "$dropped" ] || jq -cn --arg m "$dropped" '{systemMessage:$m}'; return 0; fi
-  [ -z "$rmiss" ] || reason='ask-ledger: your first reply to this request does not restate the ask. Put this line before any question or work, then stop again:
+  [ -z "$rmiss" ] || reason='ccm-guard: your first reply to this request does not restate the ask. Put this line before any question or work, then stop again:
   `Reading: <the ask in one sentence, naming what you inferred and what you will not do yet>`
 '
   if [ -n "$missing" ]; then
     # The verdict leads the retry: it is the last thing the user reads, and name lines alone made users re-ask.
     lead="Restate the answer's one-line verdict first"
     [ -z "$rmiss" ] || lead="After the Reading line, restate the answer's one-line verdict"
-    reason="$reason$(printf 'ask-ledger: your final reply does not say what happened to %s, which the request named. %s, then one line per name, then stop again:\n  `<name>: as named` | `<name>: substituted → what, why` | `<name>: omitted → why` | `<name>: pending → what remains`\n  A substitution you never raised is "substituted", not "as named".' "$missing" "$lead")
+    reason="$reason$(printf 'ccm-guard: your final reply does not say what happened to %s, which the request named. %s, then one line per name, then stop again:\n  `<name>: as named` | `<name>: substituted → what, why` | `<name>: omitted → why` | `<name>: pending → what remains`\n  A substitution you never raised is "substituted", not "as named".' "$missing" "$lead")
 "
   fi
-  reason="${reason}ask-ledger: CC_ASK_LEDGER=off turns this check off."
+  reason="${reason}ccm-guard: CC_ASK_LEDGER=off turns this check off."
   [ -z "$rmiss" ] || reason="$reason Setting cc_ask_ledger_reading to false in /config drops only the Reading line."
-  sm="ask-ledger sent the turn back: the reply does not say what happened to $missing."
-  [ -z "$rmiss" ] || sm="ask-ledger sent the turn back: the first reply does not restate the ask in a Reading line${missing:+, nor say what happened to $missing}."
+  sm="ccm-guard sent the turn back: the reply does not say what happened to $missing."
+  [ -z "$rmiss" ] || sm="ccm-guard sent the turn back: the first reply does not restate the ask in a Reading line${missing:+, nor say what happened to $missing}."
   jq -cn --arg r "$reason" --arg m "$sm${dropped:+
 $dropped}" '{decision:"block",reason:$r,systemMessage:$m}'
 }
@@ -87,7 +87,7 @@ $dropped}" '{decision:"block",reason:$r,systemMessage:$m}'
       printf 'done\n' > "$dir/reading"
     elif [ "$rstate" = asked ]; then
       printf 'done\n' > "$dir/reading"
-      rdrop="ask-ledger: after one block the first reply still has no Reading line; it will not ask again this session."
+      rdrop="ccm-guard: after one block the first reply still has no Reading line; it will not ask again this session."
     else
       printf 'asked %s\n' "$roff" > "$dir/reading" && rmiss=1
     fi

@@ -194,7 +194,7 @@ skills_args() {
     esac
   done
   [ -n "$hit" ] || return 0
-  deny "stack-scan denied this skills.sh install: $hit installs machine-wide or a repository's whole skill set, and the vercel-skills-scout skill installs one picked skill per command, project-level (npx -y skills add <owner>/<repo> --skill '<listed name>' -y). Drop the flag and install the picked skill by name; a user who wants a global or whole-repo install runs the command themselves."
+  deny "ccm-code denied this skills.sh install: $hit installs machine-wide or a repository's whole skill set, and the vercel-skills-scout skill installs one picked skill per command, project-level (npx -y skills add <owner>/<repo> --skill '<listed name>' -y). Drop the flag and install the picked skill by name; a user who wants a global or whole-repo install runs the command themselves."
 }
 
 plugin_args() { # the words after `claude plugin`
@@ -204,7 +204,7 @@ plugin_args() { # the words after `claude plugin`
   for t in "$@"; do
     case "$t" in -s*|--scope|--scope=*|-h|--help) return 0 ;; esac
   done
-  ask "stack-scan: claude plugin $verb without --scope acts at the CLI's default, $def. Approve only if that is the scope you mean; otherwise add --scope local (this repository only), --scope project (committed for the team) or --scope user."
+  ask "ccm-code: claude plugin $verb without --scope acts at the CLI's default, $def. Approve only if that is the scope you mean; otherwise add --scope local (this repository only), --scope project (committed for the team) or --scope user."
 }
 
 audit_args() { # the words after `npm`
@@ -212,7 +212,7 @@ audit_args() { # the words after `npm`
   local t
   for t in "$@"; do
     case "$t" in
-      --force|-f) ask "stack-scan: npm audit fix --force applies semver-major upgrades across the dependency tree in one step, breaking changes included. Approve only to take every major at once; otherwise run npm audit fix without --force and take each major on its own (stack-scan's package-hygiene skill)."; return 0 ;;
+      --force|-f) ask "ccm-code: npm audit fix --force applies semver-major upgrades across the dependency tree in one step, breaking changes included. Approve only to take every major at once; otherwise run npm audit fix without --force and take each major on its own (ccm-code's package-hygiene skill)."; return 0 ;;
     esac
   done
 }

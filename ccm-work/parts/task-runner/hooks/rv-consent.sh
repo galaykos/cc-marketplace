@@ -131,7 +131,7 @@ tr_state_dir() {
     fmsg=$(printf 'a hand-written %s. The completion gate counts this record as evidence that its step ran, and %s. A step that cannot run is recorded with review-skip.sh or reduction-record.sh --reason, or negative-control.sh --skip, which the completion report must name.' "$forged" "$via")
   fi
   if [ "$discretionary" -eq 0 ]; then
-    msg="task-runner: noted, not asked — $fmsg"
+    msg="ccm-work: noted, not asked — $fmsg"
     jq -cn --arg m "$msg" \
       '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null
     exit 0
@@ -205,7 +205,7 @@ Also }a hand-written nc-skip-$ncs.json, which files no nc-$ncs reduction: record
   fi
   # A note for every run since 0.64.0: the ask idled hands-off runs 1.5-9.5 h (rationale/session-retro-2026-11-05.md, issue 2),
   # and a reduction is disclosed in the completion report either way.
-  msg=$(printf 'task-runner: noted, not asked — reducing %s %s. Reason: %s\n\nThe reduction is recorded and the run continues; %s' "$what" "$card" "$reason" "$how")
+  msg=$(printf 'ccm-work: noted, not asked — reducing %s %s. Reason: %s\n\nThe reduction is recorded and the run continues; %s' "$what" "$card" "$reason" "$how")
   [ -z "$fmsg" ] || msg="$msg
 
 Also $fmsg"

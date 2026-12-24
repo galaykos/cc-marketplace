@@ -48,7 +48,7 @@ cc_option() {
   rmdir "$pending" 2>/dev/null
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-clarify-gated-*' -type d -mmin +1440 -exec rmdir {} + 2>/dev/null
 
-  jq -cn --arg r '[taskmaster] First code write on a work-shaped prompt with no clarification round. Before re-applying this edit: run one batched AskUserQuestion round on the open unknowns — or, if the task is genuinely trivial, this is a hands-off goal run or AskUserQuestion is unavailable, state the assumptions you are proceeding on in one line. This gate fires once per session (opt-in via CC_CLARIFY_GATE=block).' \
+  jq -cn --arg r '[ccm-work] First code write on a work-shaped prompt with no clarification round. Before re-applying this edit: run one batched AskUserQuestion round on the open unknowns — or, if the task is genuinely trivial, this is a hands-off goal run or AskUserQuestion is unavailable, state the assumptions you are proceeding on in one line. This gate fires once per session (opt-in via CC_CLARIFY_GATE=block).' \
     '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
 } 2>/dev/null
 exit 0

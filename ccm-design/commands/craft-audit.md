@@ -309,8 +309,9 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
 
     Standing: recorded. craft-layer ships no writer — both its agents are read-only —
     so route accepted fixes to `ccm-work:task-executor` when installed, else `ccm-design:ui-ux-engineer`
-    for markup/style/component work, else apply inline. Findings owned by a delegate go to that
-    delegate's worker (`ccm-design:a11y-engineer`, `ccm-work:task-executor`). Before dispatching,
+    for markup/style/component work, else apply inline. Accessibility findings go to
+    `ccm-design:a11y-engineer`; performance findings to `ccm-work:task-executor` when installed, else inline, with the absolute path of
+    ccm-code's `performance-tuning` skill and a request for a before and an after number for each fix, or "not measured" and why. Before dispatching,
     check each agent-graded finding against the file it cites; fix what holds, and list what you
     rejected with the reason. Each fix dispatch
     names, per finding, the skill that owns it; a craft finding also carries the absolute

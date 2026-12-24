@@ -67,7 +67,7 @@ strings agree.
 
 ## Residual: no cross-plugin activation guard
 
-`taskmaster`, `task-runner` and `craft-layer` install independently, declare no
+The boosts of `ccm-work` and `ccm-design` install independently, declare no
 dependencies on each other, and share no writable location — each hook is a separate
 process holding only its own `$CLAUDE_PLUGIN_ROOT`. A prompt naming two boost tokens
 injects both directives and **nothing can stop it**. `ultra-craft` carries a one-line

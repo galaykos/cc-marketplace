@@ -58,7 +58,7 @@ you hold it.
 
 Same doctrine as grill's Step 0: learn what the repo answers BEFORE asking anything. Read it
 yourself, or dispatch context-scout when it is large or unfamiliar, with the brain map's
-absolute path and any `brain map is behind HEAD` line; reuse the stack-scan inventory when
+absolute path and any `brain map is behind HEAD` line; reuse the ccm-code inventory when
 installed. Reading it yourself, gather what Step 0 lists: reuse candidates, the visual surface
 and, when there is one, the theme tokens. An idea conversation that
 ignores the existing codebase produces designs the codebase rejects on contact.

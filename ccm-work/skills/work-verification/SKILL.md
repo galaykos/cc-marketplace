@@ -28,7 +28,7 @@ basis for a completion claim is: you ran the exact command, and you are looking 
 demonstrates the criterion was met.
 
 This rule has mechanical teeth. Standing: **gate, with ccm-guard installed** — clause 3 of
-ccm-guard's Stop gate (`plugins/candor/hooks/gate.sh`) blocks a turn which claims completion after editing files with no command
+ccm-guard's Stop gate (`parts/candor/hooks/gate.sh`) blocks a turn which claims completion after editing files with no command
 executed after the last edit. Its escape is honesty: prose naming what is unverified
 ("not tested — run X to verify") passes. Residuals it names itself: silence evades it, and any
 post-edit execution satisfies it — proving the RIGHT verification ran stays with you.

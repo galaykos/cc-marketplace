@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# receipt-fresh.sh --name <check> [--root <dir>] [--cmd <expected command>] — reads task-runner's .cc-artifacts/task-runner/receipt.json (else .claude/task-runner/'s); never runs task-runner. Fresh (exit 0): same HEAD, exit 0, the expected command if given, its own log ending `exit 0`, an unchanged digest of tracked changes, untracked files and root .env* files.
+# receipt-fresh.sh --name <check> [--root <dir>] [--cmd <expected command>] — reads ccm-work's .cc-artifacts/task-runner/receipt.json (else .claude/task-runner/'s); never runs task-runner. Fresh (exit 0): same HEAD, exit 0, the expected command if given, its own log ending `exit 0`, an unchanged digest of tracked changes, untracked files and root .env* files.
 # Misses: skip-worktree/assume-unchanged files, other gitignored files, untracked files inside submodules, nested non-submodule repos, a receipt written by hand.
 # Why, limits, history: rationale/derivations/plugin-git-workflow.md § plugins/git-workflow/scripts/receipt-fresh.sh
 set -uo pipefail
@@ -22,7 +22,7 @@ case "$name" in
   *[!a-zA-Z0-9._-]*) usage "--name takes letters, digits, '.', '_' and '-' only: $name" ;;
 esac
 
-# Byte-for-byte copy of task-runner's check-receipt.sh tree_digest; scripts/smoke/receipt-contract-tests.sh fails when the two differ.
+# Byte-for-byte copy of ccm-work's parts/task-runner/scripts/check-receipt.sh tree_digest; scripts/smoke/receipt-contract-tests.sh fails when the two differ.
 tree_digest() {
   local diff=(diff --binary --no-color --no-ext-diff --no-textconv --no-renames --submodule=diff --ignore-submodules=none)
   local idx tmp f p mode out rc n=0 paths=() hashed=() hashes=()

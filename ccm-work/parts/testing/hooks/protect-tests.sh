@@ -561,13 +561,13 @@ EOF_C
     [ -e "$dir/.gitignore" ] || printf '*\n' > "$dir/.gitignore"
     grep -qxF "$file" "$state" && exit 0
     printf '%s\n' "$file" >> "$state" || exit 0
-    msg="testing: noted, not asked — this edit to $base $weak. Is the test wrong, or the code? Keep the assertion and fix the code unless the expected behaviour really changed. CC_PROTECT_TESTS=off turns this check off."
+    msg="ccm-work: noted, not asked — this edit to $base $weak. Is the test wrong, or the code? Keep the assertion and fix the code unless the expected behaviour really changed. CC_PROTECT_TESTS=off turns this check off."
     # A note in every permission mode since 0.19.0: git restores the old assertion, and the ask stalled interactive runs left alone.
     jq -cn --arg m "$msg" '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null
     exit 0
   fi
 
-  reason="testing: blocked $hit in $base, which would let the suite pass without running those tests. Fix the code instead, or if the skip is right, put the reason on the same line, e.g. \`it.skip('…')  // skip: flaky on CI, see #1421\`. CC_PROTECT_TESTS=off turns this check off."
+  reason="ccm-work: blocked $hit in $base, which would let the suite pass without running those tests. Fix the code instead, or if the skip is right, put the reason on the same line, e.g. \`it.skip('…')  // skip: flaky on CI, see #1421\`. CC_PROTECT_TESTS=off turns this check off."
 
   jq -cn --arg r "$reason" \
     '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}' 2>/dev/null

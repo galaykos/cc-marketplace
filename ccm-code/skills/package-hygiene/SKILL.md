@@ -1,6 +1,6 @@
 ---
 name: package-hygiene
-description: Use when editing composer.json or package.json, adding/updating/removing a dependency, bumping versions, resolving a lockfile conflict, or triaging `npm audit`/`composer audit` output — semver strategy, lockfile discipline, upgrade lanes. Add-at-all is build-vs-buy; docs first is api-docs-first.
+description: Use when editing composer.json or package.json, adding/updating/removing a dependency, bumping versions, resolving a lockfile conflict, or triaging `npm audit`/`composer audit` output — semver strategy, lockfile discipline, upgrade lanes. Add-at-all is approach-deliberation; docs first is api-docs-first.
 ---
 
 # Package Hygiene (composer + npm)
