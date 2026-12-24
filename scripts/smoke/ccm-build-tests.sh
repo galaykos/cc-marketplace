@@ -146,6 +146,30 @@ for g in "$work"/skills/*/references/*/guide.md "$code"/skills/*/references/*/gu
 done
 [ -z "$miss" ] && ok || bad "all folded stamps are reachable" "$miss"
 
+# dispatch-prompts.md finds the preamble through skill-path.sh, with no old plugin in this cache.
+cmd=$(grep -oE 'skill-path\.sh [a-z-]+ delegation-contracts' "$work/skills/overseer/references/dispatch-prompts.md" | head -1)
+out=$(cd "$P" && bash "$work/parts/overseer/scripts/"$cmd 2>/dev/null); [ -f "${out%/SKILL.md}/references/discipline-preamble.md" ] && ok || bad "the preamble command resolves" "$cmd → $out"
+# A program whose scan lists only old plugins still owes its skills; one gated on the old plugins' paths is paid.
+old_program() { # old_program <pinned path>...: accept's own words
+  local r="$T/prog$RANDOM" s; s="$r/.cc-artifacts/overseer"; mkdir -p "$r"; git init -q -b main "$r"
+  printf '{"require":{"laravel/framework":"^12.0"}}\n' > "$r/composer.json"; git -C "$r" add -A; git -C "$r" -c user.email=t@example.org -c user.name=t commit -qm i
+  (cd "$r" && export OVERSEER_ROOT="$r" && p() { bash "$work/parts/overseer/scripts/program.sh" "$@"; }
+    p init --goal g --slug g; p milestone add --id m1 --title T --branch main --kind library --size S
+    printf 'phase\tinstalled\tmissing\tfallback\nbuild\tlaravel,web-dev,testing\t-\t-\n' > "$s/capabilities.tsv"
+    mkdir -p "$s/milestones/m1"
+    { printf 'Milestone: m1\nVerify: range\n\n## Acceptance\n- x\n\n## Scope\n- y\n\nRead %s\n' "$code/skills/api-design/SKILL.md"; printf 'Read %s\n' "$@"; } > "$s/milestones/m1/brief.md"
+    p dispatch check "$s/milestones/m1/brief.md" --kind brief --milestone m1
+    p milestone set --id m1 --status briefed; p milestone set --id m1 --status building
+    for k in tests run-log; do printf 'ok\n' > "$r/$k.txt"; p evidence add --id m1 --kind $k --note n --file "$r/$k.txt"; done
+    printf 'ACCEPT\n'; p accept --id m1; printf 'rc=%s\n' $?; printf 'CLOSE\n'; p close) 2>&1
+}
+for o in laravel:laravel-best-practices testing:testing-best-practices; do d="$CLAUDE_CONFIG_DIR/plugins/cache/cc-plugins-marketplace/${o%%:*}/1.0.0/skills/${o#*:}"; mkdir -p "$d"; printf x > "$d/SKILL.md"; done
+c="$CLAUDE_CONFIG_DIR/plugins/cache/cc-plugins-marketplace"
+out=$(old_program); case "${out#*ACCEPT}" in *'NOT accepted'*stack*testing-best-practices*rc=2*) ok ;; *) bad "an old scan does not switch the skill check off" "$out" ;; esac
+out=$(old_program "$c/laravel/1.0.0/skills/laravel-best-practices/SKILL.md" "$c/testing/1.0.0/skills/testing-best-practices/SKILL.md")
+case "${out#*ACCEPT}" in *rc=0*'skills pinned: api-design laravel-best-practices testing-best-practices'*) ok ;; *) bad "old pins still count" "$out" ;; esac
+rm -rf "$c/laravel" "$c/testing"
+
 # A data-model milestone owes a SQL rule: the MariaDB guide pays it, a prompt with no pin does not.
 O="$T/over"; mkdir -p "$O"; git init -q "$O"; prog="$work/parts/overseer/scripts/program.sh"
 groups() { (dir="$O/none"; root="$O"; eval "$(sed -n '/^KINDS_FILE=/p; /^kind_required()/,/^}/p; /^pins_in()/,/^}/p; /^plugin_installed()/,/^}/p; /^pinned_groups_status()/,/^}/p' "$prog" | sed "s#\$(dirname \"\$0\")#$(dirname "$prog")#")"; pinned_groups_status "$@"); }

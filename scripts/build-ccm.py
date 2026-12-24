@@ -335,7 +335,7 @@ PATCHES = {
     ("taskmaster", "skills/ultra/references/dispatch-tiers.md"): [
         ("`code-architecture/agents/system-architect.md` and\n`code-architecture/agents/architecture-reviewer.md` — the spec and card phases never\ndispatch them;", "`agents/architecture-reviewer.md` — the spec and card phases never\ndispatch it;")],
     ("overseer", "skills/overseer/references/capability-map.md"): [
-        (", skill `plugin-scout`", ""), ("(approach-deliberation, build-vs-buy)", "(approach-deliberation, with its build-vs-buy guide)"),
+        (", skill `plugin-scout`", ""), ("or any `ccm-code`/`ccm-code` plugin skill.", "or one of `ccm-code`'s `laravel-`, `inertia-`, `nextjs-`, `react-native-` and\n`vite-best-practices`; its other skills do not count."), ("(approach-deliberation, build-vs-buy)", "(approach-deliberation, with its build-vs-buy guide)"),
         (" (or `/ccm-code:vercel-skills-scout\n  --full` when ccm-code is installed)", "")],
     ("task-runner", "skills/task-execution/references/run-close.md"): [
         ("Pass `--to` only when git-workflow is 0.13.3 or later (`version` in its\n`.claude-plugin/plugin.json`); with an older one, invoke `/ccm-work:finish`\nwithout it. ", "")],
@@ -351,7 +351,7 @@ PATCHES = {
     ("code-architecture", "commands/work.md"): [(" (without ccm-work: the `needs a spec` steps)", ""), (" Without ccm-work, act as spec.", "")],
     ("api-design", "commands/scaffold.md"): [("`backend-engineer`\n   (laravel) if installed", "`ccm-code:backend-engineer`")],
     ("overseer", "skills/overseer/references/dispatch-prompts.md"): [
-        ("\nwithout the boost, taskmaster ≥0.42.1 with task-runner ≥0.32.0)", "\nwithout the boost)"),
+        ("skill-path.sh task-runner", "skill-path.sh ccm-work"), ("\nwithout the boost, taskmaster ≥0.42.1 with task-runner ≥0.32.0)", "\nwithout the boost)"),
         (" On an older pipeline `goal` is the only autonomous\ntoken and the boost cost is a `decisions.md` row.", "")],
     ("resilience", "commands/review.md"): [
         ("| observability | `observability-design` |", "| observability | `resilience-design`, its `references/observability-design/guide.md` |"),
@@ -410,8 +410,13 @@ PATCHES = {
     ("task-runner", "types/index.d.ts"): [("'task-runner': {", "'ccm-work': {")],
     ("session-hud", "settings.json"): [("plugins/session-hud-root", "plugins/ccm-guard-hud-root")],
     ("overseer", "scripts/program.sh"): [(" (taskmaster ≥0.42.1, task-runner ≥0.32.0); on an older pipeline record in decisions.md that autonomy bought the code red-team", ""), (" (taskmaster ≥0.42.1).", "."),
-        ("/$plugin/[^/ ]+/skills/(", "/$plugin/([^/ ]+/)?skills/("), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
-        ("/(laravel|web-dev)/[^/ ]+/skills/[A-Za-z0-9_-]+/", "/ccm-code/([^/ ]+/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/"),
+        ("/$plugin/[^/ ]+/skills/(", "/[a-z0-9-]+/([^/ ]+/)?skills/("), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
+        ("/(laravel|web-dev)/[^/ ]+/skills/[A-Za-z0-9_-]+/", "/(ccm-code|laravel|web-dev)/([^/ ]+/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/"),
+        # A program begun on the old plugins: its scan lists none of the four and its prompts pin the old folders, and both still count.
+        ('printf \'%s\\n\' "$avail" | grep -qx unknown; } && return 0', 'printf \'%s\\n\' "$avail" | grep -qx unknown || ! printf \'%s\\n\' "$avail" | grep -q "^ccm-"; } && return 0'),
+        ("never pinned: $(comm -23 <(printf '%s\\n' \"$avail\") <(printf '%s\\n' \"$used\") | tr '\\n' ' ')\"",
+         "never pinned: $(comm -23 <(printf '%s\\n' \"$avail\") <(printf '%s\\n' \"$used\") | tr '\\n' ' ')· skills pinned: $(cat \"$dir\"/milestones/*/dispatch/*.md \"$dir\"/milestones/*/brief.md 2>/dev/null"
+         " | grep -oE '/skills/[a-z0-9-]+/(SKILL|references/[a-z0-9-]+/guide)\\.md' | sed -E 's#^/skills/##; s#/SKILL\\.md$##; s#^.*/references/([a-z0-9-]+)/guide\\.md$#\\1#' | sort -u | tr '\\n' ' ')\""),
         ('skill-path.sh" task-runner delegation', 'skill-path.sh" ccm-work delegation')],
 }
 
@@ -642,6 +647,7 @@ def lint(out):
                     bad.append(f"{new}/{rel}: {m.group(0)!r} is a guide now, not a skill")
             for rx, why in ((OLD_VERSION, "compares an old plugin's version"), (OLD_CHECK, "asks for an old plugin")):
                 bad += [f"{new}/{rel}: {' '.join(m.group(0).split())!r} {why}" for m in rx.finditer(text)]
+            bad += [f"{new}/{rel}: {m.group(0)!r} names an old plugin" for m in re.finditer(rf"skill-path\.sh\"?\s+({ALT})\b", text)]
             for m in re.finditer(r"\b(system-architect|performance-engineer|observability-engineer)\b", text):
                 bad.append(f"{new}/{rel}: {m.group(0)} is not in the four")
         config = json.loads((out / new / "hooks/hooks.json").read_text())
