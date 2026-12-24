@@ -449,11 +449,21 @@ EOF_TARGETS
     return 0
   }
 
+  skill_file() { # $1 plugin root or empty, $2 skill — prints nothing without a root or a file
+    [ -n "$1" ] && command -v pr_skill_file >/dev/null 2>&1 && pr_skill_file "$1" "$2"
+  }
+
   nudges=""
   emit_nudge() { # $1 skill, $2 owning_plugin, $3 its root or empty, $4 subject — accumulates; delivered once below.
     # Qualified, as a bare name loads a project's own .claude/skills copy; with a SKILL.md path to Read, as a subagent has no Skill tool.
-    local sp=""
-    [ -n "$3" ] && [ -f "$3/skills/$1/SKILL.md" ] && sp=" (or Read $3/skills/$1/SKILL.md)"
+    local sp="" f
+    f=$(skill_file "$3" "$1")
+    case "$f" in
+      */guide.md)
+        nudges="${nudges}$(printf '[skill-router] Read the `%s` guide of `%s:%s` for %s and check your change against it: %s' "$1" "$2" "$(pr_guide_host "$f")" "$4" "$f")"$'\n'
+        return 0 ;;
+      ?*) sp=" (or Read $f)" ;;
+    esac
     nudges="${nudges}$(printf '[skill-router] Load the `%s:%s` skill for %s%s and check your change against it.' "$2" "$1" "$4" "$sp")"$'\n'
   }
 
@@ -480,7 +490,7 @@ EOF_TARGETS
   # A skill already in this context (a Skill call's base-directory line, a Read of its SKILL.md, a qualified Skill call) or already nudged there: one fixed-string grep over the whole transcript, only while a candidate exists, as a tail read misses a session-start load.
   loaded=""
   scan_loaded() {
-    local pats="" r s sk pl pr subj f tps=()
+    local pats="" r s sk pl pr subj f sf tps=()
     [ -n "$cands" ] || return 0
     # A subagent never saw the main context, so it reads only its own transcript, subagents/agent-<id>.jsonl beside the main one (SubagentStart's
     # documented id already reads agent-<id>); in the main session's root the shared state file still dedupes it, in another worktree or repo nothing does.
@@ -497,18 +507,22 @@ EOF_TARGETS
     [ "${#tps[@]}" -gt 0 ] || return 0
     while IFS=$'\t' read -r r s sk pl pr subj; do
       [ -n "$sk" ] || continue
-      pats="${pats}\"skill\":\"$pl:$sk\""$'\n'"[skill-router] Load the \`$pl:$sk\`"$'\n'
-      [ "$pr" != - ] && pats="${pats}Base directory for this skill: $pr/skills/$sk\\n"$'\n'"\"file_path\":\"$pr/skills/$sk/SKILL.md\""$'\n'
+      [ "$pr" != - ] || pr=""
+      sf=$(skill_file "$pr" "$sk")
+      pats="${pats}\"skill\":\"$pl:$sk\""$'\n'"[skill-router] Load the \`$pl:$sk\`"$'\n'"[skill-router] Read the \`$sk\` guide of \`$pl:"$'\n'
+      [ -n "$pr" ] && pats="${pats}Base directory for this skill: $pr/skills/$sk\\n"$'\n'"\"file_path\":\"${sf:-$pr/skills/$sk/SKILL.md}\""$'\n'
     done <<< "$cands"
     loaded=$(printf '%s' "$pats" | grep -ohF -f /dev/stdin -- "${tps[@]}" 2>/dev/null | sort -u)
   }
   is_loaded() { # $1 skill, $2 owning_plugin, $3 its root or empty
+    local f
     [ -n "$loaded" ] || return 1
-    printf '%s\n' "$loaded" | grep -qxF -e "\"skill\":\"$2:$1\"" -e "Base directory for this skill: $3/skills/$1\\n" -e "\"file_path\":\"$3/skills/$1/SKILL.md\""
+    f=$(skill_file "$3" "$1")
+    printf '%s\n' "$loaded" | grep -qxF -e "\"skill\":\"$2:$1\"" -e "Base directory for this skill: $3/skills/$1\\n" -e "\"file_path\":\"${f:-$3/skills/$1/SKILL.md}\""
   }
   # A nudge the transcript holds that this root's state lacks: kept under another git root, or never written (an unwritable state dir).
   is_nudged() { # $1 skill, $2 owning_plugin
-    [ -n "$loaded" ] && printf '%s\n' "$loaded" | grep -qxF -e "[skill-router] Load the \`$2:$1\`"
+    [ -n "$loaded" ] && printf '%s\n' "$loaded" | grep -qxF -e "[skill-router] Load the \`$2:$1\`" -e "[skill-router] Read the \`$1\` guide of \`$2:"
   }
 
   nudge_high_matches() {

@@ -337,12 +337,11 @@ PATCHES = {
 
 
 def router_columns(text):
-    """rules.tsv and the primed-skill rows name the skill and its plugin in separate columns."""
+    """rules.tsv names the skill and its plugin in separate columns; a folded skill keeps its name, which the hooks resolve to its guide."""
     out = []
     for line in text.split("\n"):
         cols = line.split("\t")
         if not line.startswith("#") and len(cols) >= 5 and cols[3] in NEW_OF:
-            cols[2] = FOLDED.get((cols[3], cols[2]), (cols[2],))[0]
             cols[3] = NEW_OF[cols[3]]
             line = "\t".join(cols)
         out.append(line)
@@ -350,7 +349,7 @@ def router_columns(text):
 
 
 def primed(text):
-    return re.sub(rf"\badd ([a-z0-9-]+) ({ALT})\b", lambda m: f"add {FOLDED.get((m.group(2), m.group(1)), (m.group(1),))[0]} {NEW_OF[m.group(2)]}", text)
+    return re.sub(rf"\badd ([a-z0-9-]+) ({ALT})\b", lambda m: f"add {m.group(1)} {NEW_OF[m.group(2)]}", text)
 
 
 def capability_map(text):

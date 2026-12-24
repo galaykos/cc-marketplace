@@ -62,6 +62,37 @@ out=$(run "$guard" PostToolUse skill-router/hooks/route.sh "$(pay PostToolUse '{
 path=$(printf '%s' "$out" | grep -oE '/[^ )"]*laravel-best-practices/SKILL\.md' | head -1)
 case "$out" in *'ccm-code:laravel-best-practices'*) [ -f "$path" ] && ok || bad "router names a real path" "$out" ;; *) bad "router reaches ccm-code" "$out" ;; esac
 
+# A folded skill reaches Claude as its guide: once per library, for MariaDB only, and a guide already read is not named again.
+edit_of() { pay PostToolUse '{"transcript_path":"'"$P/$1.jsonl"'","tool_name":"Edit","tool_input":{"file_path":"'"$2"'","old_string":"a","new_string":"b"},"tool_response":{"success":true}}'; }
+guide_in() { local g; g=$(printf '%s' "$1" | jq -r '.hookSpecificOutput.additionalContext // empty' | grep -oE "/[^ ]*/references/$2/guide\\.md" | head -1); [ -n "$g" ] && [ -f "$g" ]; }
+got=""
+for pair in component-libraries:@radix-ui/react-dialog mui-best-practices:@mui/material primereact-best-practices:primereact/button astryx-best-practices:@astryxdesign/core; do
+  want=${pair%%:*}; printf 'import X from "%s"\nexport default () => <X/>\n' "${pair#*:}" > "$P/$want.tsx"
+  out=$(run "$guard" PostToolUse skill-router/hooks/route.sh "$(edit_of lib "$P/$want.tsx")")
+  if [ "$want" = component-libraries ]; then case "$out" in *'ccm-design:component-libraries`'*) ;; *) got="$got $want" ;; esac
+  else guide_in "$out" "$want" || got="$got $want"; fi
+done
+[ -z "$got" ] && ok || bad "each library is nudged once with its guide" "missing:$got"
+out=$(run "$guard" PostToolUse skill-router/hooks/route.sh "$(pay PostToolUse '{"tool_name":"Bash","tool_input":{"command":"npx shadcn@latest add @magicui/marquee"},"tool_response":{"stdout":""}}')")
+guide_in "$out" aceternity-best-practices && ok || bad "a Magic UI install names the Aceternity guide" "$out"
+Q="$T/mariadb"; mkdir -p "$Q/.claude"; cp "$P/.claude/settings.local.json" "$Q/.claude/"; git init -q "$Q"; printf 'select 1;\n' > "$Q/q.sql"
+sql_case() { # sql_case <image> <yes|no>
+  local start work_note edit miss=""
+  printf 'services:\n  db:\n    image: %s\n' "$1" > "$Q/compose.yml"
+  start=$(cd "$Q" && P=$Q run "$guard" SessionStart skill-router/hooks/prime.sh "$(P=$Q pay SessionStart '{"source":"startup"}')")
+  edit=$(cd "$Q" && P=$Q run "$guard" PostToolUse skill-router/hooks/route.sh "$(P=$Q edit_of "$2" "$Q/q.sql")")
+  work_note=$(cd "$Q" && P=$Q run "$guard" SubagentStart skill-router/hooks/subagent-skills.sh "$(P=$Q pay SubagentStart '{"agent_type":"ccm-code:database-engineer","agent_id":"d1"}')")
+  case "$start$edit$work_note" in *sql-best-practices*) ;; *) miss="$miss no-sql-rules" ;; esac
+  for o in "$start" "$edit" "$work_note"; do case "$o" in */mariadb-best-practices/guide.md*) [ "$2" = yes ] || miss="$miss unwanted" ;; *) [ "$2" = no ] || miss="$miss missing" ;; esac; done
+  [ -z "$miss" ] && ok || bad "MariaDB guide reaches edit, start and worker ($1)" "$miss | $start | $edit | $work_note"
+}
+sql_case mariadb:11 yes; sql_case postgres:17 no
+g=$(ls "$design"/skills/component-libraries/references/mui-best-practices/guide.md)
+printf '%s\n' '{"type":"user","timestamp":"2026-01-01T00:00:00Z","message":{"content":"go"}}' '{"type":"assistant","timestamp":"2026-01-01T00:00:01Z","message":{"content":[{"type":"tool_use","id":"t1","name":"Read","input":{"file_path":"'"$g"'"}}]}}' > "$P/read.jsonl"
+out=$(run "$guard" PostToolUse skill-router/hooks/route.sh "$(edit_of read "$P/mui-best-practices.tsx")")
+used=$(run "$guard" Stop skill-router/hooks/skills-used.sh "$(pay Stop '{"transcript_path":"'"$P/read.jsonl"'"}')")
+case "$out|$used" in *'mui-best-practices` guide'*) bad "a read guide counts as loaded" "$out" ;; *'ccm-design:component-libraries (mui-best-practices guide)'*) ok ;; *) bad "a read guide counts as loaded" "$used" ;; esac
+
 out=$(run "$guard" SubagentStart skill-router/hooks/subagent-skills.sh "$(pay SubagentStart '{"agent_type":"ccm-code:backend-engineer","agent_id":"a1"}')")
 path=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.additionalContext // empty' | grep -oE '^/.*SKILL\.md$' | head -1)
 [ -n "$path" ] && [ -f "$path" ] && ok || bad "a worker gets real skill paths" "$out"

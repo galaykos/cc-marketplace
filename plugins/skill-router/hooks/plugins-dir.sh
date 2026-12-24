@@ -100,6 +100,21 @@ pr_plugin_root() {
   printf '%s\n' "$base/$pick"
 }
 
+# $1 content root, $2 skill → its SKILL.md, else the guide a merged plugin ships it as (skills/<host>/references/<skill>/guide.md); status 1 when neither exists.
+pr_skill_file() {
+  local g
+  for g in "$1/skills/$2/SKILL.md" "$1"/skills/*/references/"$2"/guide.md; do
+    [ -f "$g" ] && { printf '%s\n' "$g"; return 0; }
+  done
+  return 1
+}
+
+# $1 a guide path from pr_skill_file → the skill that hosts it.
+pr_guide_host() {
+  local h="${1%/references/*}"
+  printf '%s\n' "${h##*/}"
+}
+
 # Prints one line per installed plugin: `<plugin-name>\t<content-root>`.
 pr_plugin_roots() {
   [ -n "${PLUGINS_DIR:-}" ] || return 0
