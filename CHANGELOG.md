@@ -4,6 +4,15 @@ All notable changes to this marketplace are documented here. The version below
 is the marketplace `metadata.version`; individual plugins carry their own
 version in their `plugin.json`.
 
+## [0.130.0] - 2026-12-24
+
+- **The four `ccm-*` plugins no longer lose what the old ones do.** A comparison of both sets found text and lookups that still
+  asked for the old plugins. MUI, PrimeReact, Astryx, Aceternity and MariaDB rules surface again; the observability and events
+  reviews open their rubric; steps no longer take a fallback because an old plugin or version is missing; a program begun on the
+  old plugins keeps its skill check; messages name plugins and paths that exist. The SOLID, YAGNI, pattern and rollout steps, the
+  list of outside tools and a table of every option are back. `scripts/build-ccm.py` refuses a build where one of these returns.
+  Gate: `scripts/smoke/ccm-build-tests.sh`. skill-router 0.36.2, overseer 0.17.3, taskmaster 0.69.5.
+
 ## [0.129.0] - 2026-12-24
 
 - **ccm-work, ccm-code, ccm-design and ccm-guard are in this marketplace.** Install them as `ccm-work@cc-plugins-marketplace`

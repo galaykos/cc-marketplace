@@ -2,6 +2,10 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.36.2 — 2026-12-24
+
+- The hooks also find a skill that a merged plugin ships as a guide (`skills/<host>/references/<skill>/guide.md`), and reading one counts as loading it. No change for the plugins here, which ship none. Standing: gate (`ccm-build-tests.sh`).
+
 ## 0.36.1 — 2026-12-22
 
 - A comment in `rules.tsv` says that code-architecture's `coding-entry` names `low-cognitive-load` by path; it no longer loads it. No routing change. Standing: recorded.

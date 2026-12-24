@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """build-ccm.py [--out DIR] [--tests]: builds the four ccm-* plugins and their own marketplace (name: ccm) from plugins/, by default into dist/ccm.
 Skills, commands and agents land at each new plugin's root; every old plugin's hooks and scripts keep their layout under parts/<old name>/.
-Fails on a leftover old name, a path or ccm-x:name that resolves to nothing, or a rewrite whose anchor is gone. Misses: an old name in plain prose
-("the taskmaster pipeline"), and the path of a test harness, which does not ship.
+Fails on a leftover old name, version or install check, a folded skill called a skill, a path, README section or ccm-x:name that resolves to nothing, or a
+rewrite whose anchor is gone. Misses: an old name in plain prose ("the taskmaster pipeline"), and the path of a test harness, which does not ship.
 """
 import argparse, json, os, posixpath, re, shutil, subprocess, sys
 from pathlib import Path
@@ -305,7 +305,9 @@ def rewrite(old, rel, new_rel, text):
     text = TOKEN.sub(token, text)
     text = re.sub(rf"(?<![\w.@/-])({ALT}):(?=<)", lambda m: NEW_OF[m.group(1)] + ":", text)
     text = re.sub(rf"(?<![\w-])({ALT})@{MAIN_MARKET}", lambda m: f"{NEW_OF[m.group(1)]}@{MAIN_MARKET}", text)
-    if "__tests__" in rel:
+    if "__tests__" in rel:  # an assertion quotes the message the rules below rewrite
+        text = re.sub(rf"(?<![\w/.@$-])({ALT}): (?=\S)", lambda m: NEW_OF[m.group(1)] + ": ", OWNED.sub(owned, text))
+        text = re.sub(rf"\b({ALT})(?= (?:sent the turn|let the turn|is not enabled|is enabled|is installed\)))", lambda m: NEW_OF[m.group(1)], text)
         text = re.sub(rf"(?<![\w/.-])({ALT})@", lambda m: NEW_OF[m.group(1)] + "@", text)
         text = re.sub(rf"(?<=/)({ALT})(?=/(?:\d|\*|\$v|skills/|agents/))", lambda m: NEW_OF[m.group(1)], text) if "/cache" in text else text
     if script and "__tests__" not in rel:

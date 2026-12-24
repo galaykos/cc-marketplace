@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.69.5 — 2026-12-24
+
+- `skills-stamp-lint.sh` no longer warns about a skill that a merged plugin ships as a guide. No change for the plugins here, which ship none. Standing: gate (`ccm-build-tests.sh`).
+
 ## 0.69.4 — 2026-12-23
 
 - **Words a `grep` loop looks for are not commands or paths.** A card whose verify line searches a README for `"npm test"` or `"data/list.sqlite"` failed both card checks. Standing: gate (`verify-teeth-lint.test.sh`, `card-paths-lint.test.sh`).
