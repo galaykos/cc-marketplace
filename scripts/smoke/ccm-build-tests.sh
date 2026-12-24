@@ -18,6 +18,19 @@ want=$(jq -Sc '[.plugins[] | {name, description, source: {source: "git-subdir", 
 got=$(jq -Sc '[.plugins[] | select(.name | startswith("ccm-"))]' .claude-plugin/marketplace.json)
 [ "$got" = "$want" ] && ok || bad "marketplace.json lists the four as built" "$got"
 out=$(grep -rnE '@ccm($|[^a-z-])' "$T"/ccm/ccm-* | head -3); [ -z "$out" ] && grep -q 'ccm-guard@cc-plugins-marketplace' "$T/ccm/ccm-work/parts/task-runner/scripts/register-run.sh" && ok || bad "install lines name the main marketplace" "$out"
+# stale <name> <file in plugins/> <line>: the build refuses a source whose line would ship a stale name, and says which file.
+stale() {
+  local tree="$T/stale" say
+  [ -d "$tree" ] || { mkdir -p "$tree/scripts"; cp -R plugins "$tree/plugins"; cp scripts/build-ccm.py "$tree/scripts/"; }
+  cp "plugins/$2" "$tree/plugins/$2"; printf '\n%s\n' "$3" >> "$tree/plugins/$2"
+  say=$(python3 -B "$tree/scripts/build-ccm.py" --out "$T/stale-out" 2>&1) && bad "$1" "it built" || case "$say" in *"${2##*/}"*) ok ;; *) bad "$1" "$say" ;; esac
+  cp "plugins/$2" "$tree/plugins/$2"
+}
+stale "a dropped agent's name fails the build" testing/skills/testing-best-practices/SKILL.md 'Hand it to the performance-engineer.'
+miss=""; for f in resilience-review review; do for g in observability-design event-driven; do
+  grep -q "$g" "$T/ccm/ccm-code/commands/$f.md" && [ -f "$T/ccm/ccm-code/skills/resilience-design/references/$g/guide.md" ] || miss="$miss $f:$g"; done
+  grep -q 'skills/resilience-design/references/<guide>/guide.md' "$T/ccm/ccm-code/commands/$f.md" || miss="$miss $f:path"; done
+[ -z "$miss" ] && ok || bad "review rubrics open existing files" "$miss"
 # --out replaces an earlier build and nothing else: another marketplace, or a checkout of the published one, is refused untouched.
 for name in other-market ccm; do
   keep="$T/keep-$name"; mkdir -p "$keep/.claude-plugin"; printf '{"name":"%s"}\n' "$name" > "$keep/.claude-plugin/marketplace.json"; : > "$keep/mine"

@@ -207,6 +207,29 @@ BARE = re.compile(rf"(?:(`?)({ALT})\1((?:'s)?\s+`))?(?<![\w/.$}}<>*@-])(?:({ALT}
 OWNER = re.compile(rf"(?<!\bthe )(?<![\w/.:@<$-])(`?)({ALT})(`?)(?='s\b(?!\s+root\b)|,? (?:absent|not installed)\b)|(?<=[\w`] \()({ALT})(?=\))")
 
 
+# "the X skill", `X`, X: a folded skill named without its plugin. event-driven and the like are plain English too, so those count only in backticks or before "skill".
+PLAIN_ENGLISH = {"event-driven", "build-vs-buy", "tdd"}
+GUIDE_WORD = re.compile(rf"(?<![\w/:.@,-])(?:(`)(?P<ticked>{(NAME_ALT := '|'.join(sorted(FOLDED_NAMES, key=len, reverse=True)))})`|(?<!`)(?P<bare>{NAME_ALT})(?![\w/,`-]))(\s+skill\b)?(?!\s+(?:skill|guide)\b)")
+HOST_OF = {name: (NEW_OF[old], host) for (old, name), (host, _) in FOLDED.items()}
+
+
+def name_guides(new_rel, text):
+    """In the host's own folder a folded skill is "the X guide", its bare name kept; elsewhere it is its host's: "`resilience-design` skill (event-driven guide)"."""
+    def sub(m):
+        tick, name, skill = m.group(1) or "", m["ticked"] or m["bare"], m.group(4) or ""
+        if name in PLAIN_ENGLISH and not (tick or skill):
+            return m.group(0)
+        host = HOST_OF[name][1]
+        if new_rel.startswith(f"skills/{host}/"):
+            if not (tick or skill):
+                return name
+            before = text[:m.start()]
+            article = "" if skill or re.search(r"(?:\bthe|'s)\s$", before) else "The " if before.endswith("\n\n") else "the "
+            return f"{article}{tick}{name}{tick} guide"
+        return f"{tick}{host}{tick}{skill} ({name} guide)"
+    return "\n".join(l if re.match(r"(bestpractices-skill|skills):", l) else l for l in GUIDE_WORD.sub(sub, text).split("\n"))
+
+
 def rewrite_prose(old, rel, text):
     """A path or owner written without the root variable: `scripts/x.sh` sits under parts/<old>, and X's skill is now the new plugin's."""
     def path(m):
@@ -219,7 +242,8 @@ def rewrite_prose(old, rel, text):
         return f"{tick}{NEW_OF[owner]}{tick}{gap}{out}" if owner else out
     text = BARE.sub(path, text)
     text = OWNER.sub(lambda m: NEW_OF[m.group(4)] if m.group(4) else m.group(1) + NEW_OF[m.group(2)] + m.group(3), text)
-    return re.sub(r"(ccm-\w+)('s [^()\n.;]{1,30}?(?:,| —)) (when|with) \1\s+(?:is )?installed", r"\1\2 when installed", text)
+    text = re.sub(r"(ccm-\w+)('s [^()\n.;]{1,30}?(?:,| —)) (when|with) \1\s+(?:is )?installed", r"\1\2 when installed", text)
+    return text if rel.startswith("agents/") else name_guides(map_rel(old, rel) or rel, text)  # an agent looks its rubric up by name, guide included
 
 
 def rewrite(old, rel, new_rel, text):
@@ -299,11 +323,36 @@ PATCHES = {
         ("~/.claude/plugins/cache/*/design-kit/<version>/", "~/.claude/plugins/cache/*/ccm-design/<version>/parts/design-kit/")],
     ("task-runner", "skills/delegation-contracts/references/role-floors.md"): [
         ("2. `" + ROOT_VAR + "/skills/delegation-contracts/references/role-floors.md`\n", "2. `" + ROOT_VAR + "/../ccm-work/skills/delegation-contracts/references/role-floors.md`\n"),
-        ("'*/task-runner/*/skills/", "'*/ccm-work/*/skills/")],
+        ("'*/task-runner/*/skills/", "'*/ccm-work/*/skills/"), ("ccm-work:system-design        opus\n", ""),
+        ("`system-architect` has no dispatcher file anywhere; it is auto-dispatched by the main\nthread from its `Use PROACTIVELY` description, and `code-reviewer` / `architecture-reviewer`\nare likewise auto-dispatchable outside task-runner. No skill", "`code-reviewer` and `architecture-reviewer` are auto-dispatched by the main thread from\ntheir `Use PROACTIVELY` descriptions outside task-runner. No skill")],
+    ("taskmaster", "skills/ultra/references/dispatch-tiers.md"): [
+        ("`code-architecture/agents/system-architect.md` and\n`code-architecture/agents/architecture-reviewer.md` — the spec and card phases never\ndispatch them;", "`agents/architecture-reviewer.md` — the spec and card phases never\ndispatch it;")],
     ("overseer", "skills/overseer/references/capability-map.md"): [
-        (", skill `plugin-scout`", ""),
+        (", skill `plugin-scout`", ""), ("(approach-deliberation, build-vs-buy)", "(approach-deliberation, with its build-vs-buy guide)"),
         (" (or `/ccm-code:vercel-skills-scout\n  --full` when ccm-code is installed)", "")],
-    ("code-review", "commands/review.md"): [("`/resilience:*`", "`/ccm-code:resilience-review`")],
+    ("resilience", "commands/review.md"): [
+        ("| observability | `observability-design` |", "| observability | `resilience-design`, its `references/observability-design/guide.md` |"),
+        ("| events | `event-driven` |", "| events | `resilience-design`, its `references/event-driven/guide.md` |"),
+        ("load that one skill from this plugin and nothing\n   else.", "load that one skill from this plugin and nothing\n   else; for a rubric that is a guide, Read `" + ROOT_VAR + "/skills/resilience-design/references/<guide>/guide.md`."),
+        ("load\n   `observability-design`;", "add\n   the `observability-design` guide;"), ("load\n   `event-driven`. Name", "add\n   the `event-driven` guide. Name")],
+    ("code-review", "commands/review.md"): [("`/resilience:*`", "`/ccm-code:resilience-review`"),
+        ("observability-design for a log, metric, trace or health check,", "resilience-design's observability-design guide for a log, metric, trace or health check,"),
+        ("event-driven for a broker, queue consumer or event schema;", "its event-driven guide for a broker, queue consumer or event schema (`" + ROOT_VAR + "/skills/resilience-design/references/<guide>/guide.md`);")],
+    ("database", "agents/database-engineer.md"): [("dialect's skill (`mariadb-best-practices`)", "dialect's guide (`" + ROOT_VAR + "/skills/sql-best-practices/references/mariadb-best-practices/guide.md`)")],
+    ("craft-layer", "skills/asset-sourcing/references/component-sourcing.md"): [
+        ("property of the installed plugin set, discoverable at\n`ccm-design:<registry>-best-practices` (shadcn: `ccm-design:shadcn-best-practices`), and each such skill owns its\nown conventions.",
+         "property of this plugin: `ccm-design:shadcn-best-practices`, `ccm-design:reui-best-practices` and the guides in\n`ccm-design:component-libraries`, each owning its own conventions.")],
+    ("ui-ux", "agents/ui-ux-reviewer.md"): [
+        ("(this plugin's own: the three above). For another plugin's skill (the `ui-libraries:` ones in\nstep 1), Glob `*/*/skills/<name>/SKILL.md`", "(this plugin's own), or `" + ROOT_VAR + "/skills/component-libraries/references/<name>/guide.md` for the library\nguides of step 1. For another plugin's skill, Glob `*/*/skills/<name>/SKILL.md`"),
+        ("ReUI, Aceternity and Astryx → their `ui-libraries:` skills; a library with no sibling skill →", "ReUI → `ccm-design:reui-best-practices`; Aceternity and Astryx → the guides `aceternity-best-practices` and\n   `astryx-best-practices` of `ccm-design:component-libraries`; any other library →")],
+    ("ui-ux", "agents/ui-ux-engineer.md"): [("The other library skills\n(`ui-libraries:` aceternity, reui, astryx, primereact) are injected", "`reui-best-practices` and the\naceternity, astryx and primereact guides of `ccm-design:component-libraries` are injected")],
+    ("ui-libraries", "skills/component-libraries/references/library-map.md"): [
+        ("sibling skill `", "here, `"), ("PrimeReact has its own skill in this plugin,", "PrimeReact has its own guide in this skill,"),
+        ("sibling skills in this plugin, `reui", "the skill `reui")],
+    ("stack-scan", "skills/package-hygiene/SKILL.md"): [("Add-at-all is build-vs-buy;", "Add-at-all is approach-deliberation;")],
+    ("devops", "skills/devops-practices/SKILL.md"): [("belongs to resilience.", "belongs to resilience-design.")],
+    ("task-runner", "skills/delegation-contracts/SKILL.md"): [
+        ("plugins/*/skills/<name>/SKILL.md` (dev). On miss:\n   skip, never error.", "plugins/*/skills/<name>/SKILL.md` (dev). A name marked\n   `(X guide)`, or a miss, is the file `skills/*/references/X/guide.md` in the same places. On miss:\n   skip, never error.")],
     ("code-review", "hooks/review-debt.sh"): [("*reviewer|security:*|code-review:*)", "*reviewer|ccm-code:security-engineer|ccm-code:analyzer-expert)")],
     ("task-runner", "skills/task-execution/references/reviewer-routing.md"): [("`code-review.code-reviewer`", "`ccm-code.code-reviewer`")],
     ("candor", "hooks/activate.sh"): [('skill="$root/skills/', 'skill="$root/../../skills/')],
@@ -559,6 +608,14 @@ def lint(out):
                 bad.append(f"{new}: {f.parent.name} body {len(body.encode())} B, description {size} characters (limits 16000, 500)")
         both = {f.stem for f in (out / new).glob("commands/*.md")} & {f.parent.name for f in (out / new).glob("skills/*/SKILL.md")}
         bad += [f"{new}: {n} is both a command and a skill" for n in sorted(both)]
+        for f in sorted((out / new).rglob("*.md")):
+            rel, text = f.relative_to(out / new).as_posix(), f.read_text()
+            for m in () if rel.startswith("agents/") else GUIDE_WORD.finditer(text):
+                name = m["ticked"] or m["bare"]
+                if m["ticked"] or m.group(4) or not (name in PLAIN_ENGLISH or rel.startswith(f"skills/{HOST_OF[name][1]}/")):
+                    bad.append(f"{new}/{rel}: {m.group(0)!r} is a guide now, not a skill")
+            for m in re.finditer(r"\b(system-architect|performance-engineer|observability-engineer)\b", text):
+                bad.append(f"{new}/{rel}: {m.group(0)} is not in the four")
         config = json.loads((out / new / "hooks/hooks.json").read_text())
         for groups in config["hooks"].values():
             for hook in (h for g in groups for h in g["hooks"]):
