@@ -72,16 +72,16 @@ if grep -Eiq -- "$fw_re" < <(printf '%s' "$files"); then
   esac
 fi
 
-# sibling_plugin <skill> [plugin] — prints the sibling plugin shipping skills/<skill>/SKILL.md, status 1 when none; reads a source checkout or the installed cache (one level deeper); a cached-but-disabled plugin counts.
+# sibling_plugin <skill> [plugin] — prints the sibling plugin shipping skills/<skill>/SKILL.md, or that skill as a guide (skills/<host>/references/<skill>/guide.md), status 1 when none; reads a source checkout or the installed cache (one level deeper); a cached-but-disabled plugin counts.
 sibling_plugin() {
   local r sk p=${2:-*}
   r=$(cd "${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/..}" 2>/dev/null && pwd) || return 1
   if [ "${r##*/}" = taskmaster ]; then
-    for sk in "$r"/../$p/skills/"$1"/SKILL.md; do
+    for sk in "$r"/../$p/skills/"$1"/SKILL.md "$r"/../$p/skills/*/references/"$1"/guide.md; do
       [ -f "$sk" ] && { sk=${sk%/skills/*}; printf '%s\n' "${sk##*/}"; return 0; }
     done
   else
-    for sk in "$r"/../../$p/*/skills/"$1"/SKILL.md; do
+    for sk in "$r"/../../$p/*/skills/"$1"/SKILL.md "$r"/../../$p/*/skills/*/references/"$1"/guide.md; do
       [ -f "$sk" ] && { sk=${sk%/skills/*}; sk=${sk%/*}; printf '%s\n' "${sk##*/}"; return 0; }
     done
   fi

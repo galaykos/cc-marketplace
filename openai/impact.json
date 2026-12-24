@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "8c7d9ed019f61bdc83695949185426595ecc2093810e67db151ef772d31ce3d0",
-    "reason": "marketplace.json lists the ccm-* rebuilds, which build.py leaves out; gates and the ccm build follow."
+    "digest": "e55e18ac5f6d8f87f6d9b6b0476bafd7aa701ead001fdf7c782db5776f2bf33a",
+    "reason": "build-ccm.py, its test, README and rationale; the port is built from plugins/, not from the ccm build."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -86,8 +86,8 @@
   },
   "overseer": {
     "decision": "claude-only",
-    "digest": "57ff7be658b97d8000302971627b2279827530f95da7aace158a8da7ccb5c52f",
-    "reason": "capability map and scan for Claude plugins."
+    "digest": "001ae9e5f2f5412e189a548e4010428026363b6e3879cf78944852ef91e2b951",
+    "reason": "skill-path.sh finds guides; the port does not ship it."
   },
   "plugin-updater": {
     "decision": "claude-only",
@@ -116,8 +116,8 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "0357d6a6c690ea945f25c733811bd8301b9b28fca1acb7af8dd091c538fb1941",
-    "reason": "a comment in rules.tsv; HOST_ONLY plugin."
+    "digest": "708e257e1cd54ae9550cbf30d6392bcbb0d5dd26ef5fc0094098c310753cbd81",
+    "reason": "hooks find a skill shipped as a guide; HOST_ONLY plugin."
   },
   "stack-scan": {
     "decision": "claude-only",
@@ -130,9 +130,9 @@
     "reason": "dispatch-lint.sh reads a Claude transcript; three wording edits in panels the port does not ship."
   },
   "taskmaster": {
-    "decision": "shared",
-    "digest": "d2246e81ef2020ce30ef4122014510e1cf46fc2780530b8b9a7e570b24a90f64",
-    "reason": "verify-teeth-lint.sh and card-read.sh are copied as is."
+    "decision": "claude-only",
+    "digest": "f12a03ed0c2200ee1c33393e10772363cb1957b4a75f59010799545d4f861bc7",
+    "reason": "skills-stamp-lint.sh finds guides; the port does not ship it."
   },
   "testing": {
     "decision": "shared",

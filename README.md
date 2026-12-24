@@ -162,9 +162,13 @@ What differs from the old set:
 - **Names.** The part after the colon stays, except where two commands would clash: the security, API, DevOps and
   resilience reviews are `security-audit`, `api-review`, `devops-review` and `resilience-review`; task-runner's plan is
   `dry-run`; craft-layer's audit and motion are `craft-audit` and `motion-kit`.
-- **17 skills are guides inside a neighbouring skill**, with their full text: they no longer cost a line in every session.
-- **Left out:** all-plugins, the plugin suggester, four commands that only opened one of those guides, and three agents
-  (system-architect, performance-engineer, observability-engineer); their work goes to a skill or to task-executor.
+- **17 skills are guides inside a neighbouring skill**, with their full text: they no longer cost a line in every session. The
+  router, the card check and the reviews name them by path.
+- **Left out:** all-plugins, the plugin suggester, and three agents (system-architect, performance-engineer,
+  observability-engineer), whose work goes to a skill or to task-executor with the rubric's path. The commands for a SOLID or YAGNI
+  audit, a pattern and a rollout plan became a section of their guide: ask for one by name. The suggester's list of outside tools
+  is now in ccm-code's `vercel-skills-scout`.
+- **Options** are listed in each plugin's README. One saved for an old plugin does not carry over; set it again.
 - **Always-loaded text**, by `claude plugin details` on 2026-12-22: about 9,800 tokens against 11,600.
 
 To compare the two on real work, run the same task in both folders, then

@@ -92,9 +92,12 @@ sr_repo_skills() {
   }
 
   # Qualified names: a bare Skill(name) loads a project's own .claude/skills copy of the same name, so a shadowed name draws one more line.
-  skills=""; shadowed=""
+  skills=""; shadowed=""; guides=""
   add() { # $1 skill, $2 owning_plugin
     installed "$2" || return 0
+    local f=""
+    command -v pr_skill_file >/dev/null 2>&1 && f=$(pr_skill_file "$(pr_plugin_root "$2")" "$1")
+    case "$f" in */guide.md) guides="$guides, $f"; set -- "$(pr_guide_host "$f")" "$2" ;; esac
     case " $skills " in *" $2:$1 "*) return 0 ;; esac
     skills="$skills $2:$1"
     [ -f "$root/.claude/skills/$1/SKILL.md" ] && shadowed="$shadowed, $1"
@@ -105,6 +108,7 @@ sr_repo_skills() {
   [ -n "$skills" ] || exit 0
   csv=$(printf '%s' "$skills" | tr ' ' ',' | sed 's/,/, /g')
   printf '[skill-router] Skills that match this repo: %s. Load each one before you work on what it covers.\n' "$csv"
+  [ -z "$guides" ] || printf '[skill-router] Read these guides too, for the same reason: %s\n' "${guides#, }"
   [ -z "$shadowed" ] || printf '[skill-router] Load %s by the plugin:skill name above: a bare name loads the project copy in .claude/skills instead.\n' "${shadowed#, }"
 } 2>/dev/null
 exit 0

@@ -188,8 +188,8 @@ EOF
     [ -n "$owner" ] || continue
     pr_plugin_installed "$owner" || continue
     oroot=$(pr_plugin_root "$owner")
-    [ -n "$oroot" ] && [ -f "$oroot/skills/$sk/SKILL.md" ] || continue
-    line=$'\n'"$oroot/skills/$sk/SKILL.md"
+    [ -n "$oroot" ] && f=$(pr_skill_file "$oroot" "$sk") || continue
+    line=$'\n'"$f"
     case "$msg" in *"$line"*) continue ;; esac
     [ $(( ${#msg} + ${#line} )) -le "$CAP" ] || break
     msg="$msg$line"; kept=$((kept + 1))
