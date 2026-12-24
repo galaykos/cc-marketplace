@@ -30,6 +30,11 @@ stale "a dropped agent's name fails the build" testing/skills/testing-best-pract
 stale "an old version floor fails the build" testing/skills/testing-best-practices/SKILL.md 'Hands-off needs task-runner ≥0.11.0.'
 stale "an old install check fails the build" testing/skills/testing-best-practices/SKILL.md 'When Taskmaster is installed, ask it.'
 grep -q 'ccm-work grill first when installed' "$T/ccm/ccm-work/skills/approach-deliberation/SKILL.md" && ok || bad "an install check names the new plugin" "$(grep -n 'grill first' "$T/ccm/ccm-work/skills/approach-deliberation/SKILL.md")"
+stale "an old name in a message fails the build" candor/hooks/gate.sh "msg=\"Run task-runner's scripts/gone.sh first\""
+stale "an old label in a hook fails the build" candor/hooks/gate.sh 'msg="session: candor is enabled here"'
+out=$(grep -ohE "ccm-work('\"'\"'s|'s|:) (parts|skills|commands)/[a-z/.-]+[a-z]" "$T/ccm/ccm-guard/parts/candor/hooks/gate.sh" | sed "s/^[^ ]* //" | sort -u)
+miss=""; for f in $out; do [ -e "$T/ccm/ccm-work/$f" ] || miss="$miss $f"; done
+[ -z "$miss" ] && [ "$(printf '%s\n' "$out" | wc -l)" -ge 6 ] && ok || bad "gate messages name existing paths" "missing:$miss of $out"
 miss=""; for f in resilience-review review; do for g in observability-design event-driven; do
   grep -q "$g" "$T/ccm/ccm-code/commands/$f.md" && [ -f "$T/ccm/ccm-code/skills/resilience-design/references/$g/guide.md" ] || miss="$miss $f:$g"; done
   grep -q 'skills/resilience-design/references/<guide>/guide.md' "$T/ccm/ccm-code/commands/$f.md" || miss="$miss $f:path"; done
@@ -121,7 +126,7 @@ printf '%s\n' "$out" | grep -qE $'^build\tccm-work,ccm-code,ccm-design\t-' && ok
 
 bash "$work/parts/task-runner/scripts/register-run.sh" --slug demo --session s1 >"$T/reg" 2>&1 </dev/null || true
 if grep -q '^registered' "$T/reg"; then
-  grep -q 'candor is not enabled' "$T/reg" && bad "register-run sees ccm-guard" "$(cat "$T/reg")" || ok
+  grep -q 'ccm-guard is not enabled' "$T/reg" && bad "register-run sees ccm-guard" "$(cat "$T/reg")" || ok
   out=$(run "$guard" SessionStart skill-router/hooks/compact-capsule.sh "$(pay SessionStart '{"source":"compact"}')")
   case "$out" in *'registered task-runner run'*) ok ;; *) bad "the compaction note finds the run" "$out" ;; esac
   mkdir -p .cc-artifacts/task-runner/rv

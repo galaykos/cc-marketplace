@@ -250,6 +250,20 @@ def rewrite_prose(old, rel, text):
     return text if rel.startswith("agents/") else name_guides(map_rel(old, rel) or rel, text)  # an agent looks its rubric up by name, guide included
 
 
+# In a script: "X's scripts/y.sh" (the apostrophe may be spelled '"'"' or '\'' inside a quoted string), and the label a hook opens its message with.
+OWNED = re.compile(rf"(?<![\w/.:@$-])({ALT})('\"'\"'|'\\\\''|')s ([\w./-]+)")
+LABEL = re.compile(rf"([\"'`(]|ℹ |\\n)({ALT}): (?=\S)")
+
+
+def owned(m):
+    old, quote, target = m.groups()
+    path = target.rstrip(".,;:")
+    for folder in ("", "scripts/", "commands/"):
+        if (SRC / old / (folder + path)).exists():
+            return f"{NEW_OF[old]}{quote}s {map_rel(old, folder + path) or path}{target[len(path):]}"
+    return f"{NEW_OF[old]}{quote}s {target}"
+
+
 def rewrite(old, rel, new_rel, text):
     script = Path(rel).suffix in (".sh", ".py", ".mjs", ".js", ".ts", ".tsx")
     prose = Path(rel).suffix == ".md"
@@ -271,6 +285,12 @@ def rewrite(old, rel, new_rel, text):
     if "__tests__" in rel:
         text = re.sub(rf"(?<![\w/.-])({ALT})@", lambda m: NEW_OF[m.group(1)] + "@", text)
         text = re.sub(rf"(?<=/)({ALT})(?=/(?:\d|\*|\$v|skills/|agents/))", lambda m: NEW_OF[m.group(1)], text) if "/cache" in text else text
+    if script and "__tests__" not in rel:
+        text = OWNED.sub(owned, text)
+        if rel.startswith("hooks/"):
+            text = LABEL.sub(lambda m: f"{m.group(1)}{NEW_OF[m.group(2)]}: ", text)
+    text = re.sub(rf"\[({ALT})\] ", lambda m: f"[{NEW_OF[m.group(1)]}] ", text)  # everywhere, so a script that looks for the label still finds it
+    text = re.sub(rf"\\\[({ALT})\\\]", lambda m: f"\\[{NEW_OF[m.group(1)]}\\]", text)
     text = re.sub(rf'startswith\("({ALT})@"\)', lambda m: f'startswith("{NEW_OF[m.group(1)]}@")', text)
     if prose:
         text = PLUGIN_WORD.sub(lambda m: m.group(1) + NEW_OF[m.group(2)] + m.group(3), text)
@@ -295,7 +315,20 @@ SHARED_PATCHES = [
     ('[ -n "$p" ] && [ -f "$p/$f" ] && { at="$p/$f"; break; }', '[ -n "$p" ] && [ -f "$p/parts/task-runner/$f" ] && { at="$p/parts/task-runner/$f"; break; }'),
 ]
 PATCHES = {
-    ("task-runner", "scripts/review-skip.sh"): [("enabled code-review ||", "enabled ccm-code ||"), ("enabled ui-ux ||", "enabled ccm-design ||")],
+    ("candor", "hooks/gate.sh"): [(" with scripts/", " with ccm-work: parts/task-runner/scripts/"), ("(run.md step 4)", "(ccm-work: commands/run.md step 4)"),
+        ("candor sent the turn back", "ccm-guard sent the turn back"), ("candor let the turn end", "ccm-guard let the turn end")],
+    ("skill-router", "hooks/compact-capsule.sh"): [("only when candor is installed", "only when it is installed")],
+    ("skill-router", "hooks/compact.ts"): [("(skill-router read it)", "(ccm-guard read it)")],
+    ("stack-scan", "hooks/pins-core.ts"): [("read by stack-scan when", "read by ccm-code when")],
+    ("web-dev", "hooks/expo-prebuild-guard.sh"): [("(web-dev react-native-best-practices,", "(ccm-code:react-native-best-practices,")],
+    ("ui-libraries", "hooks/package-command-guard.sh"): [("(ui-libraries astryx-best-practices)", "(the astryx-best-practices guide of ccm-design:component-libraries)"),
+        ("(ui-libraries primereact-best-practices, section 9)", "(the primereact-best-practices guide of ccm-design:component-libraries, section 9)")],
+    ("craft-layer", "hooks/ultra-craft.sh"): [("Apply the craft-layer 'ultra-craft' skill", "Apply the ccm-design 'ultra-craft' skill")],
+    ("taskmaster", "hooks/ultra.sh"): [("Apply the taskmaster 'ultra' skill", "Apply the ccm-work 'ultra' skill")],
+    ("task-runner", "hooks/ultra-assess.sh"): [("Apply the task-runner ultra-assess contract", "Apply the ccm-work ultra-assess contract")],
+    ("task-runner", "scripts/close-run.sh"): [("Stop gate (0.18.4+) checks", "Stop gate checks")],
+    ("taskmaster", "scripts/index-lint.sh"): [("; task-runner reads", "; ccm-work reads")],
+    ("task-runner", "scripts/review-skip.sh"): [('owed="code-review is enabled here', 'owed="ccm-code is enabled here'), ('owed="ui-ux is enabled here', 'owed="ccm-design is enabled here'), ("enabled code-review ||", "enabled ccm-code ||"), ("enabled ui-ux ||", "enabled ccm-design ||")],
     ("taskmaster", "hooks/remind.sh"): [("  cc_sibling_state() {\n", '  cc_sibling_state() {\n    [ -d "${CLAUDE_PLUGIN_ROOT:-/nonexistent}/../$1" ] && { echo yes; return 0; }\n')],
     ("plugin-updater", "scripts/plugin_updates.py"): [('PLUGIN = "plugin-updater"', 'PLUGIN = "ccm-guard"')],
     ("code-architecture", "skills/drift-review/SKILL.md"): [
@@ -381,15 +414,16 @@ PATCHES = {
     ("task-runner", "skills/task-execution/references/reviewer-routing.md"): [("`code-review.code-reviewer`", "`ccm-code.code-reviewer`"),
         (" (ui-ux ≥0.26.3, web-dev ≥0.9.3); prime it", "; prime it"), ("falling back to `code-reviewer`, or an older install.", "falling back to `code-reviewer`.")],
     ("candor", "hooks/activate.sh"): [('skill="$root/skills/', 'skill="$root/../../skills/')],
-    ("candor", "hooks/mode.sh"): [('skill="$root/skills/', 'skill="$root/../../skills/')],
+    ("ask-ledger", "hooks/gate.sh"): [("ask-ledger sent the turn back", "ccm-guard sent the turn back")],
+    ("candor", "hooks/mode.sh"): [("the candor /config option", "the ccm-guard /config option"), ('skill="$root/skills/', 'skill="$root/../../skills/')],
     ("candor", "scripts/level.sh"): [('/../.." && pwd -P)', '/../../../.." && pwd -P)'), ('= candor ] &&', '= ccm-guard ] &&'), ('host_id="candor@', 'host_id="ccm-guard@')],
     ("taskmaster", "scripts/skills-stamp-lint.sh"): [
         ('|| return 1\n  if [ "$' + '{r##*/}" = taskmaster ]; then', '|| return 1\n  r=$' + '{r%/parts/*}\n  if [ "$' + '{r##*/}" = ccm-work ]; then')],
     ("taskmaster", "scripts/preview.sh"): [('serve="$(cd "$(dirname "$0")/.." && pwd)/skills/', 'serve="$(cd "$(dirname "$0")/../../.." && pwd)/skills/')],
     ("taskmaster", "scripts/preview-check.sh"): [('(assets / "skills"', '(assets.parents[1] / "skills"')],
-    ("taskmaster", "hooks/lint-on-write.sh"): [("$plugin/skills/", "$plugin/../../skills/")],
+    ("taskmaster", "hooks/lint-on-write.sh"): [("task-runner, candor and overseer read only that form", "ccm-work and ccm-guard read only that form"), ("$plugin/skills/", "$plugin/../../skills/")],
     ("task-runner", "hooks/brief-check.sh"): [("($root/skills/", "($root/../../skills/")],
-    ("task-runner", "scripts/register-run.sh"): [('.n == "candor"', '.n == "ccm-guard"'), ('.n == "task-runner"', '.n == "ccm-work"'),
+    ("task-runner", "scripts/register-run.sh"): [("%s: candor is not enabled here", "%s: ccm-guard is not enabled here"), ('.n == "candor"', '.n == "ccm-guard"'), ('.n == "task-runner"', '.n == "ccm-work"'),
         ('"$here/../../candor/hooks/gate.sh"', '"$here/../../../../ccm-guard/parts/candor/hooks/gate.sh"'), ("on candor@inline", "on ccm-guard@inline")],
     ("craft-layer", "hooks/look-first.sh"): [("$plugin/skills/", "$plugin/../../skills/")],
     ("craft-layer", "hooks/render-nudge.sh"): [("$plugin/skills/", "$plugin/../../skills/")],
@@ -409,7 +443,7 @@ PATCHES = {
     ("task-runner", "hooks/board.ts"): [("plugin: 'task-runner'", "plugin: 'ccm-work'")],
     ("task-runner", "types/index.d.ts"): [("'task-runner': {", "'ccm-work': {")],
     ("session-hud", "settings.json"): [("plugins/session-hud-root", "plugins/ccm-guard-hud-root")],
-    ("overseer", "scripts/program.sh"): [(" (taskmaster ≥0.42.1, task-runner ≥0.32.0); on an older pipeline record in decisions.md that autonomy bought the code red-team", ""), (" (taskmaster ≥0.42.1).", "."),
+    ("overseer", "scripts/program.sh"): [("the pipeline commands (taskmaster, task-runner, craft)", "the pipeline commands (ccm-work, ccm-design)"), ("— taskmaster, task-runner and craft commands are", "— ccm-work and ccm-design commands are"), (" (taskmaster ≥0.42.1, task-runner ≥0.32.0); on an older pipeline record in decisions.md that autonomy bought the code red-team", ""), (" (taskmaster ≥0.42.1).", "."),
         ("/$plugin/[^/ ]+/skills/(", "/[a-z0-9-]+/([^/ ]+/)?skills/("), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
         ("/(laravel|web-dev)/[^/ ]+/skills/[A-Za-z0-9_-]+/", "/(ccm-code|laravel|web-dev)/([^/ ]+/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/"),
         # A program begun on the old plugins: its scan lists none of the four and its prompts pin the old folders, and both still count.
@@ -630,6 +664,18 @@ def lint(out):
                 if "__tests__" not in m.group(0) and not (f.parent / m.group(0)).exists() and not (skill / m.group(0)).exists() \
                         and any((SRC / old / m.group(0)).exists() for old in NEW_OF):
                     bad.append(f"{new}/{rel}: {m.group(0)} moved under parts/")
+        for f in sorted((out / new).glob("parts/*/**/*")):
+            if f.suffix not in (".sh", ".py", ".ts", ".tsx", ".mjs", ".js") or "/vendor/" in f.as_posix() or "__tests__" in f.as_posix():
+                continue
+            rel = f.relative_to(out / new).as_posix()
+            text = "\n".join("" if re.match(r"\s*(#|//|\*|/\*)", line) else line for line in f.read_text().split("\n"))
+            for rx, why in ((OWNED, "names an old plugin"), (LABEL, "opens with an old plugin's name"), (OLD_VERSION, "compares an old plugin's version"),
+                            (re.compile(rf"\b({ALT}) is (?:not )?(?:installed|enabled)\b"), "asks for an old plugin")):
+                if rx is not LABEL or "/hooks/" in rel:
+                    bad += [f"{new}/{rel}: {m.group(0)!r} {why}" for m in rx.finditer(text)]
+            for m in re.finditer(r"\b(ccm-(?:work|code|design|guard))(?:'\"'\"'s|'\\\\''s|'s|:) ((?:parts|skills|commands|agents|scripts|hooks)/[\w./-]*\w)", text):
+                if not (out / m.group(1) / m.group(2)).exists():
+                    bad.append(f"{new}/{rel}: {m.group(1)} has no {m.group(2)}")
         for f in (out / new).glob("skills/*/SKILL.md"):
             text = f.read_text()
             body = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S)
