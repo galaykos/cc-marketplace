@@ -160,12 +160,12 @@ session_root_check() {
   return 2
 }
 # pinned_groups_status <kind> <files...>: one "ok|missing|uninstalled <group>" line per group; a pin counts only when its path EXISTS.
-# pins_in <files...>: every existing …/SKILL.md path in the files, or …/references/<skill>/guide.md, as a merged plugin ships some skills; a second, lenient pass allows spaces inside a path.
+# pins_in <files...>: every existing …/SKILL.md path in the files; a second, lenient pass allows spaces inside a path.
 pins_in() {
-  local f p file='(SKILL|references/[a-z0-9-]+/guide)\.md'
+  local f p
   for f in "$@"; do
     [ -f "$f" ] || continue
-    { grep -oE '/[^ `"'"'"'<>)]*/'"$file" "$f"; grep -oE '/[^`"'"'"'<>):]*/'"$file" "$f"; } 2>/dev/null | sort -u \
+    { grep -oE '/[^ `"'"'"'<>)]*/SKILL\.md' "$f"; grep -oE '/[^`"'"'"'<>):]*/SKILL\.md' "$f"; } 2>/dev/null | sort -u \
       | while IFS= read -r p; do [ -n "$p" ] && [ -f "$p" ] && printf '%s\n' "$p"; done
   done | sort -u
 }
@@ -175,7 +175,7 @@ pins_in() {
 plugin_installed() {
   local avail sk="${2:-*}"
   # $sk unquoted: the default `*` must glob; a named skill is path-safe (kinds.tsv tokens)
-  ls -d "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/$sk/SKILL.md "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/*/references/$sk/guide.md 2>/dev/null | grep -q . || return 1
+  ls -d "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/$sk/SKILL.md >/dev/null 2>&1 || return 1
   [ -f "$dir/capabilities.tsv" ] || return 0
   avail=$(grep -v '^#' "$dir/capabilities.tsv" | awk -F'\t' 'NR>1 && $2!="-" {print $2}' | tr ',' '\n' | sed '/^$/d' | sort -u)
   { [ -z "$avail" ] || printf '%s\n' "$avail" | grep -qx unknown; } && return 0
@@ -199,7 +199,7 @@ pinned_groups_status() {
       if [ "$plugin" = project ]; then
         printf '%s\n' "$pins" | grep -qE "/\.claude/skills/$skill/SKILL\.md$" && hit=1; [ -f "$root/.claude/skills/$skill/SKILL.md" ] && inst=1
       else
-        printf '%s\n' "$pins" | grep -qE "/$plugin/[^/ ]+/skills/($skill/SKILL|[a-z0-9-]+/references/$skill/guide)\.md$" && hit=1
+        printf '%s\n' "$pins" | grep -qE "/$plugin/[^/ ]+/skills/$skill/SKILL\.md$" && hit=1
         plugin_installed "$plugin" "$skill" && inst=1
       fi
     done

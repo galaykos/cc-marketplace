@@ -61,6 +61,7 @@ FOLDED = {
     ("ui-libraries", "primereact-best-practices"): ("component-libraries", "PrimeReact, or a v10 to v11 migration"),
 }
 FOLDED_NAMES = {name for _, name in FOLDED}
+NAME_ALT = "|".join(sorted(FOLDED_NAMES, key=len, reverse=True))
 # Entries the new set leaves out, and where a mention of one goes instead (None: the line that names it is patched below).
 DROPPED = {
     ("approaches", "pattern"): "approach-deliberation", ("approaches", "rollout"): "approach-deliberation",
@@ -157,8 +158,12 @@ ALT = "|".join(sorted(NEW_OF, key=len, reverse=True))
 WHEN_INSTALLED = r"(?=\s+plugins?\b|\s+(?:is|are)(?:\s+not)?\s+(?:installed|enabled|absent)\b|(?:\s+[\w`-]+){0,3},?\s+when\s+(?:that\s+plugin\s+is\s+)?installed\b|\s+(?:not\s+)?installed\b)"
 PLUGIN_WORD = re.compile(rf"(?<![\w/.:@-])(`?)({ALT})(`?){WHEN_INSTALLED}")
 # What the build refuses afterwards: an old plugin's version compared, or an old plugin asked for.
-OLD_VERSION = re.compile(rf"\b({ALT})`?\s+(?:(?:is|before|since|from)\s+|(?:≥|>=)\s*)+v?\d+\.\d+")
-OLD_CHECK = re.compile(rf"(?<![\w/.:@-])`?({ALT})`?{WHEN_INSTALLED}|\bwithout\s+`?({ALT})`?(?=[\s,;:.)])", re.I)
+OLD_VERSION = re.compile(rf"\b({ALT}|ccm-(?:work|code|design|guard))\b(?:[`*'’)(,]|\s|≥|>=?|<=?|\b(?:s|plugin|cards|is|at|least|before|since|from|older|newer|than|prior|to|version|v)\b){{1,8}}v?0\.\d+(?:\.\d+|\+)", re.I)
+OWN_WORD = "|".join(n for n in NEW_OF if "-" in n or n in ("taskmaster", "candor", "hindsight", "overseer"))  # "no testing" is English
+OLD_CHECK = re.compile(rf"(?<![\w/.:@-])`?({ALT})`?(?:{WHEN_INSTALLED}|\s+(?:is|are)(?:\s+(?:not|already))?\s+(?:available|present|loaded|missing)\b|\s+if\s+installed\b)"
+                       rf"|\b(?:without|if you have)\s+`?({ALT})`?(?=[\s,;:.)?])|\bno\s+`?({OWN_WORD})`?(?=[/\s,;:.)?])(?!\s+docs)", re.I)
+# A folded skill sent for as a skill, whatever the rewriter did.
+OLD_SKILL = re.compile(rf"`({NAME_ALT})`(?!\s+guide)|\b({NAME_ALT})\s+skill\b|\bskills/({NAME_ALT})/SKILL|\bSkill\(\W?({NAME_ALT})\b", re.I)
 
 
 def map_rel(old, rel):
@@ -236,7 +241,7 @@ OWNER = re.compile(rf"(?<!\bthe )(?<![\w/.:@<$-])(`?)({ALT})(`?)(?='s\b(?!\s+roo
 
 # "the X skill", `X`, X: a folded skill named without its plugin. event-driven and the like are plain English too, so those count only in backticks or before "skill".
 PLAIN_ENGLISH = {"event-driven", "build-vs-buy", "tdd"}
-GUIDE_WORD = re.compile(rf"(?<![\w/:.@,-])(?:(`)(?P<ticked>{(NAME_ALT := '|'.join(sorted(FOLDED_NAMES, key=len, reverse=True)))})`|(?<!`)(?P<bare>{NAME_ALT})(?![\w/,`-]))(\s+skill\b)?(?!\s+(?:skill|guide)\b)")
+GUIDE_WORD = re.compile(rf"(?<![\w/:.@,-])(?:(`)(?P<ticked>{NAME_ALT})`|(?<!`)(?P<bare>{NAME_ALT})(?![\w/,`-]))(\s+skill\b)?(?!\s+(?:skill|guide)\b)")
 HOST_OF = {name: (NEW_OF[old], host) for (old, name), (host, _) in FOLDED.items()}
 
 
@@ -275,7 +280,8 @@ def rewrite_prose(old, rel, text):
 
 # In a script: "X's scripts/y.sh" (the apostrophe may be spelled '"'"' or '\'' inside a quoted string), and the label a hook opens its message with.
 OWNED = re.compile(rf"(?<![\w/.:@$-])({ALT})('\"'\"'|'\\\\''|')s ([\w./-]+)")
-LABEL = re.compile(rf"([\"'`(]|ℹ |\\n)({ALT}): (?=\S)")
+OPENS = r"(?=: \S| (?:intake:|brief check|dispatch check|scope-lock:|blocked|denied|sent the turn|let the turn|kept|redacted|left an))"
+LABEL = re.compile(rf"([\"'`(}}]|ℹ |\\n)({ALT}){OPENS}")
 
 
 def owned(m):
@@ -306,14 +312,13 @@ def rewrite(old, rel, new_rel, text):
     text = re.sub(rf"(?<![\w.@/-])({ALT}):(?=<)", lambda m: NEW_OF[m.group(1)] + ":", text)
     text = re.sub(rf"(?<![\w-])({ALT})@{MAIN_MARKET}", lambda m: f"{NEW_OF[m.group(1)]}@{MAIN_MARKET}", text)
     if "__tests__" in rel:  # an assertion quotes the message the rules below rewrite
-        text = re.sub(rf"(?<![\w/.@$-])({ALT}): (?=\S)", lambda m: NEW_OF[m.group(1)] + ": ", OWNED.sub(owned, text))
-        text = re.sub(rf"\b({ALT})(?= (?:sent the turn|let the turn|is not enabled|is enabled|is installed\)))", lambda m: NEW_OF[m.group(1)], text)
+        text = re.sub(rf"(?<![\w/.@$-])({ALT})(?:{OPENS}|(?= is (?:not )?enabled| is installed\)))", lambda m: NEW_OF[m.group(1)], OWNED.sub(owned, text))
         text = re.sub(rf"(?<![\w/.-])({ALT})@", lambda m: NEW_OF[m.group(1)] + "@", text)
         text = re.sub(rf"(?<=/)({ALT})(?=/(?:\d|\*|\$v|skills/|agents/))", lambda m: NEW_OF[m.group(1)], text) if "/cache" in text else text
     if script and "__tests__" not in rel:
         text = OWNED.sub(owned, text)
         if rel.startswith("hooks/"):
-            text = LABEL.sub(lambda m: f"{m.group(1)}{NEW_OF[m.group(2)]}: ", text)
+            text = LABEL.sub(lambda m: m.group(1) + NEW_OF[m.group(2)], text)
     text = re.sub(rf"\[({ALT})\] ", lambda m: f"[{NEW_OF[m.group(1)]}] ", text)  # everywhere, so a script that looks for the label still finds it
     text = re.sub(rf"\\\[({ALT})\\\]", lambda m: f"\\[{NEW_OF[m.group(1)]}\\]", text)
     text = re.sub(rf'startswith\("({ALT})@"\)', lambda m: f'startswith("{NEW_OF[m.group(1)]}@")', text)
@@ -342,8 +347,7 @@ SHARED_PATCHES = [
     ('[ -n "$p" ] && [ -f "$p/$f" ] && { at="$p/$f"; break; }', '[ -n "$p" ] && [ -f "$p/parts/task-runner/$f" ] && { at="$p/parts/task-runner/$f"; break; }'),
 ]
 PATCHES = {
-    ("candor", "hooks/gate.sh"): [(" with scripts/", " with ccm-work: parts/task-runner/scripts/"), ("(run.md step 4)", "(ccm-work: commands/run.md step 4)"),
-        ("candor sent the turn back", "ccm-guard sent the turn back"), ("candor let the turn end", "ccm-guard let the turn end")],
+    ("candor", "hooks/gate.sh"): [(" with scripts/", " with ccm-work: parts/task-runner/scripts/"), ("(run.md step 4)", "(ccm-work: commands/run.md step 4)")],
     ("skill-router", "hooks/compact-capsule.sh"): [("only when candor is installed", "only when it is installed")],
     ("skill-router", "hooks/compact.ts"): [("(skill-router read it)", "(ccm-guard read it)")],
     ("stack-scan", "hooks/pins-core.ts"): [("read by stack-scan when", "read by ccm-code when")],
@@ -357,7 +361,7 @@ PATCHES = {
     ("taskmaster", "scripts/index-lint.sh"): [("; task-runner reads", "; ccm-work reads")],
     ("task-runner", "scripts/review-skip.sh"): [('owed="code-review is enabled here', 'owed="ccm-code is enabled here'), ('owed="ui-ux is enabled here', 'owed="ccm-design is enabled here'), ("enabled code-review ||", "enabled ccm-code ||"), ("enabled ui-ux ||", "enabled ccm-design ||")],
     ("taskmaster", "hooks/remind.sh"): [("  cc_sibling_state() {\n", '  cc_sibling_state() {\n    [ -d "${CLAUDE_PLUGIN_ROOT:-/nonexistent}/../$1" ] && { echo yes; return 0; }\n')],
-    ("plugin-updater", "scripts/plugin_updates.py"): [('PLUGIN = "plugin-updater"', 'PLUGIN = "ccm-guard"')],
+    ("plugin-updater", "scripts/plugin_updates.py"): [('f"plugin-updater: the', 'f"ccm-guard: the'), ('PLUGIN = "plugin-updater"', 'PLUGIN = "ccm-guard"')],
     ("code-architecture", "skills/drift-review/SKILL.md"): [
         ('`bash "<installPath>/scripts/run-state.sh" status --closed`, `<installPath>` from task-runner\'s row for\n'
          "  this project in `claude plugin list --json`, or, with no such row, no such script there, or one that\n  refuses `--closed` (task-runner before 0.69.2), the same two fields of",
@@ -367,10 +371,10 @@ PATCHES = {
          "`claude plugin list --json` (this project's entry, else the user-scope one), else the newest\n"
          "`${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/*/testing/*/` that has the script, and run\n`bash \"<installPath>/scripts/red-proof.sh\"",
          "A script makes this mechanical. Run\n`bash \"" + ROOT_VAR + "/parts/testing/scripts/red-proof.sh\"")],
-    ("ui-ux", "skills/shadcn-theming/SKILL.md"): [
+    ("ui-ux", "skills/shadcn-theming/SKILL.md"): [("No taskmaster →", "No ccm-work →"),
         ("in a source checkout, else the\n   `installPath` of its row in `claude plugin list --json`)", "in a source checkout, else `parts/taskmaster`\n   under the `installPath` of ccm-work's row in `claude plugin list --json`)")],
     ("taskmaster", "skills/grill/SKILL.md"): [("The cheapest bug is the one killed as a wrong assumption before a line existed.\n", "")],  # the longer paths need the room
-    ("taskmaster", "skills/grill/references/amendments.md"): [("two directories above the\nloaded coverage-check skill's.", "`parts/taskmaster` under the folder\ntwo above the loaded coverage-check skill's.")],
+    ("taskmaster", "skills/grill/references/amendments.md"): [('"<task-runner root>/scripts/', '"<plugin root>/parts/task-runner/scripts/'), ("two directories above the\nloaded coverage-check skill's.", "`parts/taskmaster` under the folder\ntwo above the loaded coverage-check skill's.")],
     ("ui-ux", "skills/theming-system/SKILL.md"): [
         ("craft-layer's\n`skills/motion-tiers/references/type-system.md` (find craft-layer's root as step 4 of\n`" + ROOT_VAR + "/commands/audit.md` does). Read it there; with craft-layer absent, say the\n"
          "contract was not consulted rather than rebuilding it.", "\n`" + ROOT_VAR + "/skills/motion-tiers/references/type-system.md`. Read it there rather than rebuilding it.")],
@@ -390,14 +394,15 @@ PATCHES = {
         ("~/.claude/plugins/cache/*/design-kit/<version>/", "~/.claude/plugins/cache/*/ccm-design/<version>/parts/design-kit/")],
     ("task-runner", "skills/delegation-contracts/references/role-floors.md"): [
         ("2. `" + ROOT_VAR + "/skills/delegation-contracts/references/role-floors.md`\n", "2. `" + ROOT_VAR + "/../ccm-work/skills/delegation-contracts/references/role-floors.md`\n"),
-        ("It lives in `task-runner`,", "It lives in `ccm-work`,"), ("'*/task-runner/*/skills/", "'*/ccm-work/*/skills/"), ("ccm-work:system-design        opus\n", ""),
+        ("It lives in `task-runner`,", "It lives in `ccm-work`,"), ("'*/task-runner/*/skills/", "'*/ccm-work/*/skills/"), ("ccm-work:system-design        opus\n", ""), ("task-runner 0.44.0 to 0.59.0 closed that gap", "An older release closed that gap"), (" 0.60.0 removed\nit:", " It was\nremoved:"),
         ("`system-architect` has no dispatcher file anywhere; it is auto-dispatched by the main\nthread from its `Use PROACTIVELY` description, and `code-reviewer` / `architecture-reviewer`\nare likewise auto-dispatchable outside task-runner. No skill", "`code-reviewer` and `architecture-reviewer` are auto-dispatched by the main thread from\ntheir `Use PROACTIVELY` descriptions outside task-runner. No skill")],
     ("taskmaster", "skills/ultra/references/dispatch-tiers.md"): [
         ("`code-architecture/agents/system-architect.md` and\n`code-architecture/agents/architecture-reviewer.md` — the spec and card phases never\ndispatch them;", "`agents/architecture-reviewer.md` — the spec and card phases never\ndispatch it;")],
     ("overseer", "skills/overseer/references/capability-map.md"): [
         (", skill `plugin-scout`", ""), ("or any `ccm-code`/`ccm-code` plugin skill.", "or one of `ccm-code`'s `laravel-`, `inertia-`, `nextjs-`, `react-native-` and\n`vite-best-practices`; its other skills do not count."), ("(approach-deliberation, build-vs-buy)", "(approach-deliberation, with its build-vs-buy guide)"),
         (" (or `/ccm-code:vercel-skills-scout\n  --full` when ccm-code is installed)", "")],
-    ("task-runner", "skills/task-execution/references/run-close.md"): [
+    ("overseer", "skills/overseer/SKILL.md"): [("Size S, or no taskmaster: cards", "Size S: cards")],
+    ("task-runner", "skills/task-execution/references/run-close.md"): [("or no taskmaster index)", "or no card index)"),
         ("Pass `--to` only when git-workflow is 0.13.3 or later (`version` in its\n`.claude-plugin/plugin.json`); with an older one, invoke `/ccm-work:finish`\nwithout it. ", "")],
     ("task-runner", "skills/task-execution/references/run-start.md"): [("taskmaster's writer or, without ccm-work, writes the same file itself,", "the phase-file writer,")],
     ("task-runner", "skills/track-orchestration/SKILL.md"): [("an index from taskmaster before 0.61.0 may", "an older index may")],
@@ -411,7 +416,7 @@ PATCHES = {
     ("code-architecture", "commands/work.md"): [(" (without ccm-work: the `needs a spec` steps)", ""), (" Without ccm-work, act as spec.", "")],
     ("api-design", "commands/scaffold.md"): [("`backend-engineer`\n   (laravel) if installed", "`ccm-code:backend-engineer`")],
     ("overseer", "skills/overseer/references/dispatch-prompts.md"): [
-        ("skill-path.sh task-runner", "skill-path.sh ccm-work"), ("\nwithout the boost, taskmaster ≥0.42.1 with task-runner ≥0.32.0)", "\nwithout the boost)"),
+        ("skill-path.sh task-runner", "skill-path.sh ccm-work"), ("(no taskmaster/task-runner installed", "(no pipeline"), ("up <!-- removed-ok -->\nto database 0.4.2).", "in an\nold release)."), ("\nwithout the boost, taskmaster ≥0.42.1 with task-runner ≥0.32.0)", "\nwithout the boost)"),
         (" On an older pipeline `goal` is the only autonomous\ntoken and the boost cost is a `decisions.md` row.", "")],
     ("task-runner", "skills/task-execution/references/routing.md"): [
         ("`asset`: the card's `<skill>` stamps carry the domain rules.", "`asset`: the card's `<skill>` stamps carry the domain rules.\n"
@@ -441,6 +446,15 @@ PATCHES = {
         ("The plugin README has the\n  thresholds", "`hook-limits.md` has the\n  thresholds")],
     ("design-kit", "scripts/dk-usage.sh"): [("The last lines are the README's kill trigger", "The last lines are a kill trigger"), ("kill trigger (README, Measured):", "kill trigger:")],
     ("craft-layer", "skills/creative-direction/references/ambition-tiers.md"): [("the gap the README names: commissioned", "this gap: commissioned")],
+    ("database", "skills/sql-best-practices/SKILL.md"): [("MariaDB → mariadb-best-practices; slow-query profiling", "Slow-query profiling"), ("then this skill, plus mariadb-best-practices for MariaDB)", "then this skill, plus its MariaDB guide)")],
+    ("taskmaster", "scripts/card-shape-lint.sh"): [(" since taskmaster 0.45.0", "")],
+    ("git-workflow", "skills/branch-completion/references/marketplace-scratch.tsv"): [("the repo-wide sentinel before taskmaster 0.56.0;", "the old repo-wide sentinel;")],
+    ("task-runner", "skills/task-execution/references/range-verification.md"): [("`<task-runner root>/scripts/`", "`<plugin root>/parts/task-runner/scripts/`"), ("bash <task-runner root>/scripts/", "bash <plugin root>/parts/task-runner/scripts/")],
+    ("code-review", "skills/code-smells/SKILL.md"): [("skill in\n  code-architecture owns", "skill in\n  ccm-work owns"), ("skill in code-architecture owns", "skill in ccm-work owns"), ("code-architecture skills; security-relevant", "ccm-work skills; security-relevant")],
+    ("code-review", "skills/reuse-hygiene/SKILL.md"): [("speculative generality is `code-architecture`\n", "speculative generality is `ccm-work`'s\n"), ("is `code-architecture` plan-before-code", "is `ccm-work`'s plan-before-code")],
+    ("code-review", "skills/comment-discipline/SKILL.md"): [("extraction are `code-architecture`,", "extraction are `ccm-work`'s,")],
+    ("code-architecture", "skills/work-verification/SKILL.md"): [("`plugins/candor/hooks/gate.sh`", "`parts/candor/hooks/gate.sh`")],
+    ("task-runner", "skills/verification-panels/references/dispatch-tier.md"): [("`taskmaster`, `task-runner` and `craft-layer` install independently, declare no\ndependencies on each other, and share", "The boosts of `ccm-work` and `ccm-design` install independently, declare no\ndependencies on each other, and share")],
     ("resilience", "skills/performance-tuning/SKILL.md"): [
         ("`ccm-work:task-executor`, the worker that measures\n  before and after; this skill", "`ccm-work:task-executor` if installed, else inline. Give it this skill's absolute\n  path and ask for " + MEASURED + "; this skill")],
     ("craft-layer", "commands/audit.md"): [
@@ -459,7 +473,7 @@ PATCHES = {
     ("code-review", "commands/review.md"): [("`/resilience:*`", "`/ccm-code:resilience-review`"),
         ("observability-design for a log, metric, trace or health check,", "resilience-design's observability-design guide for a log, metric, trace or health check,"),
         ("names code-architecture when", "names ccm-work when"),
-        ("event-driven for a broker, queue consumer or event schema;", "its event-driven guide for a broker, queue consumer or event schema (`" + ROOT_VAR + "/skills/resilience-design/references/<guide>/guide.md`);")],
+        ("event-driven for a broker, queue consumer or event schema;", "resilience-design's event-driven guide for a broker, queue consumer or event schema (`" + ROOT_VAR + "/skills/resilience-design/references/<guide>/guide.md`);")],
     ("database", "agents/database-engineer.md"): [("dialect's skill (`mariadb-best-practices`)", "dialect's guide (`" + ROOT_VAR + "/skills/sql-best-practices/references/mariadb-best-practices/guide.md`)")],
     ("craft-layer", "skills/asset-sourcing/references/component-sourcing.md"): [
         ("property of the installed plugin set, discoverable at\n`ccm-design:<registry>-best-practices` (shadcn: `ccm-design:shadcn-best-practices`), and each such skill owns its\nown conventions.",
@@ -469,7 +483,7 @@ PATCHES = {
         ("ReUI, Aceternity and Astryx → their `ui-libraries:` skills; a library with no sibling skill →", "ReUI → `ccm-design:reui-best-practices`; Aceternity and Astryx → the guides `aceternity-best-practices` and\n   `astryx-best-practices` of `ccm-design:component-libraries`; any other library →")],
     ("ui-ux", "agents/ui-ux-engineer.md"): [("The other library skills\n(`ui-libraries:` aceternity, reui, astryx, primereact) are injected", "`reui-best-practices` and the\naceternity, astryx and primereact guides of `ccm-design:component-libraries` are injected")],
     ("ui-libraries", "skills/component-libraries/references/library-map.md"): [
-        ("sibling skill `", "here, `"), ("PrimeReact has its own skill in this plugin,", "PrimeReact has its own guide in this skill,"),
+        ("## PrimeReact 11 — now a sibling skill", "## PrimeReact 11"), ("sibling skill `", "here, `"), ("PrimeReact has its own skill in this plugin,", "PrimeReact has its own guide in this skill,"),
         ("sibling skills in this plugin, `reui", "the skill `reui")],
     ("stack-scan", "skills/package-hygiene/SKILL.md"): [("Add-at-all is build-vs-buy;", "Add-at-all is approach-deliberation;")],
     ("devops", "skills/devops-practices/SKILL.md"): [("belongs to resilience.", "belongs to resilience-design.")],
@@ -477,9 +491,8 @@ PATCHES = {
         ("plugins/*/skills/<name>/SKILL.md` (dev). On miss:\n   skip, never error.", "plugins/*/skills/<name>/SKILL.md` (dev). A name marked\n   `(X guide)`, or a miss, is the file `skills/*/references/X/guide.md` in the same places. On miss:\n   skip, never error.")],
     ("code-review", "hooks/review-debt.sh"): [("*reviewer|security:*|code-review:*)", "*reviewer|ccm-code:security-engineer|ccm-code:analyzer-expert)")],
     ("task-runner", "skills/task-execution/references/reviewer-routing.md"): [("`code-review.code-reviewer`", "`ccm-code.code-reviewer`"),
-        (" (ui-ux ≥0.26.3, web-dev ≥0.9.3); prime it", "; prime it"), ("falling back to `code-reviewer`, or an older install.", "falling back to `code-reviewer`.")],
+        (" (ui-ux ≥0.26.3, web-dev ≥0.9.3); prime it", "; prime it"), (" (taskmaster 0.63.0 cards)", ""), ("falling back to `code-reviewer`, or an older install.", "falling back to `code-reviewer`.")],
     ("candor", "hooks/activate.sh"): [('skill="$root/skills/', 'skill="$root/../../skills/')],
-    ("ask-ledger", "hooks/gate.sh"): [("ask-ledger sent the turn back", "ccm-guard sent the turn back")],
     ("candor", "hooks/mode.sh"): [("the candor /config option", "the ccm-guard /config option"), ('skill="$root/skills/', 'skill="$root/../../skills/')],
     ("candor", "scripts/level.sh"): [('/../.." && pwd -P)', '/../../../.." && pwd -P)'), ('= candor ] &&', '= ccm-guard ] &&'), ('host_id="candor@', 'host_id="ccm-guard@')],
     ("taskmaster", "scripts/skills-stamp-lint.sh"): [
@@ -509,8 +522,10 @@ PATCHES = {
     ("task-runner", "types/index.d.ts"): [("'task-runner': {", "'ccm-work': {")],
     ("session-hud", "settings.json"): [("plugins/session-hud-root", "plugins/ccm-guard-hud-root")],
     ("overseer", "scripts/program.sh"): [("the pipeline commands (taskmaster, task-runner, craft)", "the pipeline commands (ccm-work, ccm-design)"), ("— taskmaster, task-runner and craft commands are", "— ccm-work and ccm-design commands are"), (" (taskmaster ≥0.42.1, task-runner ≥0.32.0); on an older pipeline record in decisions.md that autonomy bought the code red-team", ""), (" (taskmaster ≥0.42.1).", "."),
-        ("/$plugin/[^/ ]+/skills/(", "/[a-z0-9-]+/([^/ ]+/)?skills/("), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
-        ("/(laravel|web-dev)/[^/ ]+/skills/[A-Za-z0-9_-]+/", "/(ccm-code|laravel|web-dev)/([^/ ]+/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/"),
+        ('"/$plugin/[^/ ]+/skills/$skill/SKILL\\.md$"', f'"/({"|".join([*GROUPS, *NEW_OF])})/([^/ .][^/ ]*/)?skills/($skill/SKILL|[a-z0-9-]+/references/$skill/guide)\\.md$"'),
+        ("    { grep -oE '/[^ ", "    { grep -oE '/[^ `\"'\"'\"'<>)]*/skills/[a-z0-9-]+/references/[a-z0-9-]+/guide\\.md' \"$f\"; grep -oE '/[^`\"'\"'\"'<>):]*/skills/[a-z0-9-]+/references/[a-z0-9-]+/guide\\.md' \"$f\"; grep -oE '/[^ "),
+        ('ls -d "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/$sk/SKILL.md >/dev/null 2>&1 || return 1', 'ls -d "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/$sk/SKILL.md "$HOME"/.claude/plugins/cache/*/"$1"/*/skills/*/references/$sk/guide.md 2>/dev/null | grep -q . || return 1'), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
+        ("/(laravel|web-dev)/[^/ ]+/skills/[A-Za-z0-9_-]+/", "/(ccm-code|laravel|web-dev)/([^/ .][^/ ]*/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/"),
         # A program begun on the old plugins: its scan lists none of the four and its prompts pin the old folders, and both still count.
         ('printf \'%s\\n\' "$avail" | grep -qx unknown; } && return 0', 'printf \'%s\\n\' "$avail" | grep -qx unknown || ! printf \'%s\\n\' "$avail" | grep -q "^ccm-"; } && return 0'),
         ("never pinned: $(comm -23 <(printf '%s\\n' \"$avail\") <(printf '%s\\n' \"$used\") | tr '\\n' ' ')\"",
@@ -586,7 +601,7 @@ def set_description(text, old_part, new_part, where):
 
 def build_plugin(new, olds, out, tests):
     plugin = out / new
-    hooks, options, switch_of, modules, guides = {}, {}, {}, [], {}
+    hooks, options, modules, guides = {}, {}, [], {}
     for old in olds:
         for f, rel in files_of(old, tests):
             new_rel = "settings.json" if (old, rel) == ("session-hud", "settings.json") else map_rel(old, rel)
@@ -604,6 +619,8 @@ def build_plugin(new, olds, out, tests):
                     text = router_columns(text)
                 if (old, rel) in {("skill-router", "hooks/prime.sh"), ("skill-router", "hooks/subagent-skills.sh")}:
                     text = primed(text)
+                if rel == "lane.tsv":  # its comments speak to this repository's checks
+                    text = "\n".join(line for line in text.split("\n") if not line.startswith("#"))
                 if (old, rel) == ("overseer", "scripts/capability-scan.sh"):
                     text = capability_map(text)
                 if new_rel.endswith("/guide.md"):
@@ -615,9 +632,10 @@ def build_plugin(new, olds, out, tests):
         manifest = json.loads((SRC / old / ".claude-plugin/plugin.json").read_text())
         for key, value in manifest.get("userConfig", {}).items():
             options.setdefault(key, json.loads(rewrite(old, "plugin.json", "plugin.json", json.dumps(value, ensure_ascii=False))))
-            switch_of.setdefault(key, []).append(old)
         part_hooks(old, hooks, modules)
-    for key, parts in switch_of.items():
+    for key in options:  # the parts that read the switch, not only those that declare it
+        reads = re.compile(rf"\b{key.upper()}\b")
+        parts = [old for old in olds if any(reads.search(f.read_text()) for f in (SRC / old / "hooks").glob("*") if f.suffix in TEXT - {".json", ".md"})]
         if len(parts) > 1:
             options[key]["description"] += f" Here it covers these parts: {', '.join(parts)}."
     for host, rows in guides.items():
@@ -717,6 +735,7 @@ def readme_part(old, heading):
     if not out:
         fail(f"{old}/README.md: no section {heading!r}")
     out[0] = "## " + heading.lstrip("# ")
+    out = [re.sub(r" \(CHANGELOG [\d.]+\)|; the CHANGELOG's [\d.]+ entry has the numbers|, and this README omitted it until [\d.]+", "", line) for line in out]
     return rewrite(old, "README.md", "README.md", "\n".join(out).rstrip() + "\n")
 
 
@@ -799,7 +818,8 @@ def lint(out):
             rel = f.relative_to(out / new).as_posix()
             text = "\n".join("" if re.match(r"\s*(#|//|\*|/\*)", line) else line for line in f.read_text().split("\n"))
             for rx, why in ((OWNED, "names an old plugin"), (LABEL, "opens with an old plugin's name"), (OLD_VERSION, "compares an old plugin's version"),
-                            (re.compile(rf"\b({ALT}) is (?:not )?(?:installed|enabled)\b"), "asks for an old plugin")):
+                            (re.compile(rf"\b({ALT}) (?:is )?(?:not )?(?:installed|enabled)\b", re.I), "asks for an old plugin"),
+                            (re.compile(r"\b(system-architect|performance-engineer|observability-engineer|plugin-scout)\b"), "is not in the four")):
                 if rx is not LABEL or "/hooks/" in rel:
                     bad += [f"{new}/{rel}: {m.group(0)!r} {why}" for m in rx.finditer(text)]
             for m in re.finditer(r"\b(ccm-(?:work|code|design|guard))(?:'\"'\"'s|'\\\\''s|'s|:) ((?:parts|skills|commands|agents|scripts|hooks)/[\w./-]*\w)", text):
@@ -816,6 +836,9 @@ def lint(out):
         bad += [f"{new}: {n} is both a command and a skill" for n in sorted(both)]
         for f in sorted((out / new).rglob("*.md")):
             rel, text = f.relative_to(out / new).as_posix(), f.read_text()
+            for m in OLD_SKILL.finditer(text):
+                if not (rel.startswith("agents/") and m.group(1)):
+                    bad.append(f"{new}/{rel}: {m.group(0)!r} is a guide now, not a skill")
             for m in () if rel.startswith("agents/") else GUIDE_WORD.finditer(text):
                 name = m["ticked"] or m["bare"]
                 if m["ticked"] or m.group(4) or not (name in PLAIN_ENGLISH or rel.startswith(f"skills/{HOST_OF[name][1]}/")):

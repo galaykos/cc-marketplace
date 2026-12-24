@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "d0286074d0ffe1bc9ac69f78139eeba7945a273e9b091da772ce6111aa3c2105",
+    "digest": "3689f78e76160517fac0e961aaae2e65b5b72c15d35669ac7404081729aa1cc6",
     "reason": "build-ccm.py, its test, README and rationale; the port is built from plugins/, not from the ccm build."
   },
   "all-plugins": {
@@ -86,8 +86,8 @@
   },
   "overseer": {
     "decision": "claude-only",
-    "digest": "c1d0462c350cf2aeeaab63eb98e40eaf9ce7658a455745da7c98d48b6831616c",
-    "reason": "skill-path.sh and program.sh find guides; the port ships neither."
+    "digest": "001ae9e5f2f5412e189a548e4010428026363b6e3879cf78944852ef91e2b951",
+    "reason": "skill-path.sh finds guides; the port does not ship it."
   },
   "plugin-updater": {
     "decision": "claude-only",

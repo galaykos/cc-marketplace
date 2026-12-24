@@ -2,7 +2,7 @@
 
 ## 0.17.3 — 2026-12-24
 
-- `skill-path.sh` prints, and `program.sh` accepts as a pin, a skill that a merged plugin ships as a guide. No change for the plugins here, which ship none. Standing: gate (`ccm-build-tests.sh`).
+- `skill-path.sh` prints the path of a skill that a merged plugin ships as a guide. No change for the plugins here, which ship none. Standing: gate (`ccm-build-tests.sh`).
 
 ## 0.17.2 — 2026-12-22
 
