@@ -227,7 +227,7 @@ no_gate_line() {
   fi
   case "$on" in
     off)
-      printf '%s: candor is not enabled here, so nothing checks this run'"'"'s close; install it with `claude plugin install ccm-guard@ccm --scope local`, or enable it where it is installed (`claude plugin enable`)\n' "$PROG" >&2 ;;
+      printf '%s: candor is not enabled here, so nothing checks this run'"'"'s close; install it with `claude plugin install ccm-guard@cc-plugins-marketplace --scope local`, or enable it where it is installed (`claude plugin enable`)\n' "$PROG" >&2 ;;
     "on "*)
       for k in "$cfg/settings.json" "$managed_mac" "$managed"; do [ ! -f "$k" ] || files+=("$k"); done
       # The variable wins over the saved /config option, as in candor's own cc_option; an option is saved per plugin id.

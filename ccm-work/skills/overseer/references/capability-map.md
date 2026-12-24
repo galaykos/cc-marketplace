@@ -19,7 +19,7 @@ invoke is `unreachable`, and the remedy is `/reload-plugins` (interactive) or a 
 session (headless) before any milestone is registered — anything softer quietly
 hand-dispatches work an installed plugin owns. Standing: agent-graded.
 
-| Phase | Preferred (ccm) | Also counts | Fallback when nothing is installed |
+| Phase | Preferred (cc-plugins-marketplace) | Also counts | Fallback when nothing is installed |
 | --- | --- | --- | --- |
 | understand | `ccm-code` (`/ccm-code:report`), `ccm-work` (`/brain`, the map) | — | read manifests and lockfiles yourself; `find` the routes, pages, models, tests |
 | shape | `ccm-work` (grill, visual-decisions, erd, experience-walkthrough), `ccm-work` (compare, opinions), `ccm-design` (theme, build) | official `frontend-design` | write the spec yourself from the brief: goal, criteria, non-goals, ASCII wireframe; no mockup server |
@@ -38,7 +38,7 @@ Rules:
   `capabilities.tsv`; the charter names each fallback so the user can install the plugin
   and resume at full strength.
 - **Offer installs once.** Interactive: one AskUserQuestion listing the missing preferred
-  plugins with `/plugin install <name>@ccm`, commands the user types: the model can start
+  plugins with `/plugin install <name>@cc-plugins-marketplace`, commands the user types: the model can start
   neither. Hands-off: record the commands in the charter, use
   the fallback, move on. Never run an install unasked, and remind that `/reload-plugins`
   is needed before a fresh install is active.

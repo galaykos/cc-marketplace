@@ -78,7 +78,7 @@ else
   [ "$cli" -eq 0 ] && echo "# claude CLI not found: installed-state unknown; settings files only" >&2
   [ -n "$proj_skills" ] && printf '# project skills (.claude/skills): %s\n' "$proj_skills"
   miss_all=$(printf '%s' "$rows" | cut -f3 | tr ',' '\n' | grep -v '^-$' | sort -u | tr '\n' ' ')
-  [ -n "$miss_all" ] && printf '# install: /plugin install <name>@ccm  (missing: %s) then /reload-plugins\n' "$miss_all"
+  [ -n "$miss_all" ] && printf '# install: /plugin install <name>@cc-plugins-marketplace  (missing: %s) then /reload-plugins\n' "$miss_all"
   if [ -n "$ci" ]; then printf '# ci (base: %s):\n%s' "$base" "$(printf '%s' "$ci" | sed 's/^/#   /')"; echo; else echo "# ci: no workflow files found — suggest one in the charter"; fi
 fi
 exit 0
