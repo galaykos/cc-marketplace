@@ -35,6 +35,23 @@ stale "an old label in a hook fails the build" candor/hooks/gate.sh 'msg="sessio
 out=$(grep -ohE "ccm-work('\"'\"'s|'s|:) (parts|skills|commands)/[a-z/.-]+[a-z]" "$T/ccm/ccm-guard/parts/candor/hooks/gate.sh" | sed "s/^[^ ]* //" | sort -u)
 miss=""; for f in $out; do [ -e "$T/ccm/ccm-work/$f" ] || miss="$miss $f"; done
 [ -z "$miss" ] && [ "$(printf '%s\n' "$out" | wc -l)" -ge 6 ] && ok || bad "gate messages name existing paths" "missing:$miss of $out"
+miss=""
+for s in 'approach-deliberation/references/pattern-selection|name the trade-offs|Implement the recommended' 'approach-deliberation/references/rollout-planning|`Compatibility window:`|whether it has been exercised' \
+  'low-cognitive-load/references/solid-principles|why it violates the principle|Apply these fixes now' 'low-cognitive-load/references/yagni-check|−M dependencies|deletions/simplifications now'; do
+  IFS='|' read -r g one two <<<"$s"; g="$T/ccm/ccm-work/skills/$g/guide.md"
+  grep -qF -- "$one" "$g" && grep -qF -- "$two" "$g" && grep -q '^Only then: ' "$g" && ! grep -qE '\$ARGUMENTS|from this plugin against' "$g" || miss="$miss ${g%/guide.md}"
+done
+grep -q 'offer a decision record: `plan-before-code`' "$T/ccm/ccm-work/skills/system-design/SKILL.md" || miss="$miss system-design"
+[ -z "$miss" ] && ok || bad "dropped steps are in their guides" "$miss"
+miss=""; for f in ccm-code/commands/resilience-review.md ccm-code/skills/performance-tuning/SKILL.md ccm-design/commands/craft-audit.md ccm-work/skills/task-execution/references/routing.md; do
+  tr '\n' ' ' < "$T/ccm/$f" | tr -s ' ' | grep -q 'a before and an after number for each fix, or "not measured" and why' || miss="$miss $f"; done
+[ -z "$miss" ] && ok || bad "measured work carries its rubric" "$miss"
+miss=""; d="$T/ccm/ccm-code/skills/vercel-skills-scout"
+grep -qF "$(grep -oE 'Its engine, .rtk-engine., is under BUSL-1.1: [^*]*' plugins/stack-scan/skills/plugin-scout/references/outside-tools.md)" "$d/references/outside-tools.md" || miss="$miss rtk-licence"
+for want in 'laravel/boost' 'context7' 'Remotion needs a paid company licence'; do grep -qF "$want" "$d/references/official-complements.md" || miss="$miss $want"; done
+grep -q 'references/official-complements.md' "$d/SKILL.md" && grep -q 'Print the commands, never run them' "$d/SKILL.md" || miss="$miss skill"
+[ -z "$miss" ] && ok || bad "the outside tools list ships" "$miss"
+[ -z "$(grep -rl 'plugin-scout' "$T/ccm" --include='*.md')" ] && ok || bad "no text names plugin-scout" "$(grep -rl 'plugin-scout' "$T/ccm" --include='*.md')"
 miss=""; for f in resilience-review review; do for g in observability-design event-driven; do
   grep -q "$g" "$T/ccm/ccm-code/commands/$f.md" && [ -f "$T/ccm/ccm-code/skills/resilience-design/references/$g/guide.md" ] || miss="$miss $f:$g"; done
   grep -q 'skills/resilience-design/references/<guide>/guide.md' "$T/ccm/ccm-code/commands/$f.md" || miss="$miss $f:path"; done

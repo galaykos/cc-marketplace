@@ -69,6 +69,27 @@ DROPPED = {
     ("resilience", "performance-engineer"): "ccm-work:task-executor", ("resilience", "observability-engineer"): "ccm-work:task-executor",
     ("stack-scan", "suggest"): "vercel-skills-scout", ("stack-scan", "plugin-scout"): "installed-versions",
 }
+# (old plugin, dropped command) -> (its guide, when its steps apply, the command's words that make no sense in a guide). The build appends the steps, so they follow the command file.
+STEPS = {
+    ("approaches", "pattern"): ("pattern-selection", "The user asked which pattern fits", [
+        ("Invoke the pattern-selection skill from this plugin, then respond to $ARGUMENTS (if empty, ask\nfor the problem in one paragraph first: what keeps changing or breaking, not the pattern in\nmind) with:",
+         "With no problem named, ask for it in one paragraph first: what keeps changing or breaking, not the pattern in\nmind. Then answer with:"),
+        ("3. The skill's **Gate**", "3. This guide's **Gate**")]),
+    ("approaches", "rollout"): ("rollout-planning", "The user asked for a rollout plan", [
+        ("from $ARGUMENTS. If empty, ask the user what is", "from the request. If it names none, ask the user what is"),
+        ("Apply the rollout-planning skill from this plugin:", "Apply this guide:"), ("the skill's skip bucket", "this guide's skip bucket")]),
+    ("code-architecture", "solid"): ("solid-principles", "The user asked for a SOLID audit", [
+        ("Invoke the solid-principles skill from this plugin against $ARGUMENTS (a file, module, or design\ndescription), or the current uncommitted diff if no argument is given. Steps:",
+         "Audit the file, module or design the user named, or the current uncommitted diff when they named none:"),
+        ("1. Invoke the solid-principles skill and apply its detection cues", "1. Apply this guide's detection cues")]),
+    ("code-architecture", "yagni"): ("yagni-check", "The user asked for a YAGNI audit", [
+        ("Invoke the yagni-check skill from this plugin against $ARGUMENTS (a file, module, or design\ndescription), or the current uncommitted diff if no argument is given. Steps:",
+         "Audit the file, module or design the user named, or the current uncommitted diff when they named none:"),
+        ("1. Invoke the yagni-check skill and apply its red-flag list", "1. Apply this guide's red-flag list")]),
+}
+MEASURED = 'a before and an after number for each fix, or "not measured" and why'
+# Files of a dropped skill that ship under another one.
+MOVED = {("stack-scan", f"skills/plugin-scout/references/{name}.md"): f"skills/vercel-skills-scout/references/{name}.md" for name in ("official-complements", "outside-tools")}
 DROPPED_FILES = {("stack-scan", "scripts/sync-plan.sh")}
 DESCRIPTIONS = {  # host skill -> (old text, new text); "" appends
     "approach-deliberation": ("", " Also build vs buy, design patterns, rollout plans."),
@@ -142,6 +163,8 @@ OLD_CHECK = re.compile(rf"(?<![\w/.:@-])`?({ALT})`?{WHEN_INSTALLED}|\bwithout\s+
 
 def map_rel(old, rel):
     """New path inside the new plugin for a file or directory of an old one; None when it is left out."""
+    if (old, rel) in MOVED:
+        return MOVED[(old, rel)]
     parts = rel.split("/")
     if parts[0] == "skills" and len(parts) > 1:
         key, rest = (old, parts[1]), parts[2:]
@@ -295,6 +318,8 @@ def rewrite(old, rel, new_rel, text):
     if prose:
         text = PLUGIN_WORD.sub(lambda m: m.group(1) + NEW_OF[m.group(2)] + m.group(3), text)
         text = re.sub(rf"\b([Ww]ithout\s+`?)({ALT})(?=`?[\s,;:.)])", lambda m: m.group(1) + NEW_OF[m.group(2)], text)
+    if (old, rel) in MOVED:  # its other backticked names are outside plugins, one of them also called code-review
+        text = re.sub(rf"`({ALT})`(?! \((?:official|host))", lambda m: m.group(0) if m.group(1) == "code-review" else f"`{NEW_OF[m.group(1)]}`", text)
     if (old, rel) == ("overseer", "skills/overseer/references/capability-map.md"):
         text = re.sub(rf"`({ALT})`", lambda m: f"`{NEW_OF[m.group(1)]}`", text)
     text = text.replace("*/*/skills/<name>/SKILL.md" + "`", "*/*/skills/<name>/SKILL.md` (else `*/*/skills/*/references/<name>/guide.md`)")
@@ -386,7 +411,41 @@ PATCHES = {
     ("overseer", "skills/overseer/references/dispatch-prompts.md"): [
         ("skill-path.sh task-runner", "skill-path.sh ccm-work"), ("\nwithout the boost, taskmaster ≥0.42.1 with task-runner ≥0.32.0)", "\nwithout the boost)"),
         (" On an older pipeline `goal` is the only autonomous\ntoken and the boost cost is a `decisions.md` row.", "")],
+    ("task-runner", "skills/task-execution/references/routing.md"): [
+        ("`asset`: the card's `<skill>` stamps carry the domain rules.", "`asset`: the card's `<skill>` stamps carry the domain rules.\n"
+         "`performance`, `observability`: prime ccm-code's `skills/performance-tuning/SKILL.md` or\n`skills/resilience-design/references/observability-design/guide.md` by absolute path. A performance card returns\n" + MEASURED + ".")],
+    ("stack-scan", "skills/vercel-skills-scout/SKILL.md"): [
+        ("Or when this marketplace has no plugin covering a need.", "Or which outside tools fit the stack: language servers, MCP servers, Laravel Boost and the like."),
+        (" (deliberate divergence from\nthe sibling `plugin-scout` skill's `--yes`)", ""), ("Same rules as the `plugin-scout` skill: read-only,", "Read-only,"),
+        ("`/ccm-code:vercel-skills-scout --skills <query>`", "`/ccm-code:vercel-skills-scout <query>`"),
+        ("\n## Install\n", "\n## Tools outside skills.sh\n\nAfter the table, read `references/official-complements.md` and `references/outside-tools.md` and print, under\n"
+         "`Beyond this marketplace`, each row whose signal is in the project (cite the file and key) and each `core` row. Opt-in\nrows and rows a request earns print only when the user asks. "
+         "Every row carries its install command, its licence note\nand its overlap sentence. Print the commands, never run them, and do not make these rows picks below.\n\n## Install\n")],
+    ("stack-scan", "skills/vercel-skills-scout/references/mechanics.md"): [
+        ("The sibling `plugin-scout` skill auto-installs its tier-1 picks under `--yes` because those\nplugins are curated in this marketplace and baseline-tested. skills.sh", "skills.sh")],
+    ("stack-scan", "skills/plugin-scout/references/official-complements.md"): [
+        ("- Print the block **after** tier 3, titled `Beyond this marketplace`, once per\n  run. A row prints when its Signal column fires (same evidence rule as tier 1:\n  the file plus the key) or when the Signal is `core`.",
+         "- Print the block after the skills table, titled `Beyond this marketplace`, once per\n  run. A row prints when its Signal column fires (cite the file plus the key) or\n  when the Signal is `core`. An opt-in row prints only when the user asks."),
+        (" — this scout installs\n  `cc-plugins-marketplace` plugins only, and `--yes` never touches this block.\n  The form", ". The form"),
+        ("this scout recommends marketplace plugins only; nothing here", "nothing here"), ("duplicate `code-review`;", "duplicate `ccm-code`;"),
+        ("ships only `scripts/plan-audit.sh`", "ships only `parts/devops/scripts/plan-audit.sh`"),
+        ("`ccm-work` is a markdown map", "`ccm-work:brain` is a markdown map"), ("`ccm-work` + `ccm-work`\n  + `ccm-work`;", "`ccm-work`;"),
+        (" Pick\n  one: both are named `code-review`, and Claude Code runs the hooks of only the one\n  that loads first. The other's `hooks.json` hooks do not run and its hooks module does\n  not load; `/plugin` says so from 2.1.296. When ours is the one left out, the user\n"
+         "  loses the review offer after code edits, the review-debt nudge before a commit or\n  merge, and the write-time comment guard that refuses commented-out code.", " Pick\n  one."),
+        (", and\n`references/signals.md` routes their keys here.", "."), ("; `signals.md` routes them to\n`ccm-code:api-docs-first`", "; use\n`ccm-code:api-docs-first`")],
+    ("stack-scan", "skills/plugin-scout/references/outside-tools.md"): [
+        ("follows the tier-1 evidence\n  rule (the file plus the key)", "needs evidence\n  (the file plus the key)"), (" — not under `--yes`, not under `--full`", "")],
+    ("resilience", "skills/performance-tuning/SKILL.md"): [
+        ("`ccm-work:task-executor`, the worker that measures\n  before and after; this skill", "`ccm-work:task-executor` if installed, else inline. Give it this skill's absolute\n  path and ask for " + MEASURED + "; this skill")],
+    ("craft-layer", "commands/audit.md"): [
+        ("Findings owned by a delegate go to that\n    delegate's worker (`ccm-design:a11y-engineer`, `ccm-work:task-executor`).", "Accessibility findings go to\n    `ccm-design:a11y-engineer`; performance findings to `ccm-work:task-executor` when installed, else inline, with the absolute path of\n"
+         "    ccm-code's `performance-tuning` skill and a request for " + MEASURED + ".")],
+    ("code-architecture", "skills/system-design/SKILL.md"): [
+        ("boundary move, one schema change, one integration swap per step.", "boundary move, one schema change, one integration swap per step.\n\n"
+         "When a service or data boundary moves (a service added, split or merged; a store, table, queue or topic changing\nowner), offer a decision record: `plan-before-code` § Decision records.")],
     ("resilience", "commands/review.md"): [
+        ("grouped by\n   rubric: observability findings → `ccm-work:task-executor`, performance\n   findings → `ccm-work:task-executor`, everything else →\n   `ccm-work:task-executor` if installed → inline.",
+         "grouped by\n   rubric: `ccm-work:task-executor` if installed → inline. Give each group the absolute path of its rubric,\n   observability's being `" + ROOT_VAR + "/skills/resilience-design/references/observability-design/guide.md`, and ask\n   the performance group for " + MEASURED + "."),
         ("| observability | `observability-design` |", "| observability | `resilience-design`, its `references/observability-design/guide.md` |"),
         ("| events | `event-driven` |", "| events | `resilience-design`, its `references/event-driven/guide.md` |"),
         ("load that one skill from this plugin and nothing\n   else.", "load that one skill from this plugin and nothing\n   else; for a rubric that is a guide, Read `" + ROOT_VAR + "/skills/resilience-design/references/<guide>/guide.md`."),
@@ -477,6 +536,21 @@ def capability_map(text):
     return re.sub(r"(?m)^((?:MAP=')?[a-z]+\|)([a-z,-]+)(?=\|)", lambda m: m.group(1) + names(m), text)
 
 
+def with_steps(old, rel, text):
+    """A folded skill whose own command is dropped takes the command's steps, under a heading that keeps other readers out."""
+    for (plugin, command), (skill, when, changes) in STEPS.items():
+        if (plugin, f"skills/{skill}/SKILL.md") != (old, rel):
+            continue
+        source = f"commands/{command}.md"
+        body = re.sub(r"\A---\n.*?\n---\n+", "", (SRC / old / source).read_text(), count=1, flags=re.S)
+        for old_text, new_text in changes:
+            body = replace_required(body, old_text, new_text, f"{old}/{source}")
+        if "$ARGUMENTS" in body:
+            fail(f"{old}/{source}: $ARGUMENTS means nothing in a guide")
+        text = f"{text.rstrip()}\n\n## {when}\n\nOnly then: a worker, a card or a review that reads this guide for its rules skips this section.\n\n{body}"
+    return text
+
+
 def files_of(old, tests):
     for f in sorted((SRC / old).rglob("*")):
         rel = f.relative_to(SRC / old).as_posix()
@@ -519,7 +593,7 @@ def build_plugin(new, olds, out, tests):
             if f.suffix not in TEXT or "/vendor/" in "/" + rel or rel.endswith(".min.js"):
                 shutil.copyfile(f, to)
             else:
-                text = rewrite(old, rel, new_rel, f.read_text())
+                text = rewrite(old, rel, new_rel, with_steps(old, rel, f.read_text()))
                 if (old, rel) == ("skill-router", "rules.tsv"):
                     text = router_columns(text)
                 if (old, rel) in {("skill-router", "hooks/prime.sh"), ("skill-router", "hooks/subagent-skills.sh")}:
@@ -694,7 +768,7 @@ def lint(out):
             for rx, why in ((OLD_VERSION, "compares an old plugin's version"), (OLD_CHECK, "asks for an old plugin")):
                 bad += [f"{new}/{rel}: {' '.join(m.group(0).split())!r} {why}" for m in rx.finditer(text)]
             bad += [f"{new}/{rel}: {m.group(0)!r} names an old plugin" for m in re.finditer(rf"skill-path\.sh\"?\s+({ALT})\b", text)]
-            for m in re.finditer(r"\b(system-architect|performance-engineer|observability-engineer)\b", text):
+            for m in re.finditer(r"\b(system-architect|performance-engineer|observability-engineer|plugin-scout)\b", text):
                 bad.append(f"{new}/{rel}: {m.group(0)} is not in the four")
         config = json.loads((out / new / "hooks/hooks.json").read_text())
         for groups in config["hooks"].values():
