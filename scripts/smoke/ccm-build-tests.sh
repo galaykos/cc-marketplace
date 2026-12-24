@@ -120,6 +120,23 @@ case "$out" in *unreachable-skill*) bad "a card's ccm-code stamp is reachable" "
 out=$(cd "$P" && bash "$work/parts/taskmaster/scripts/skills-stamp-lint.sh" --line ccm-code:no-such-skill --files app/x.php 2>&1 </dev/null)
 case "$out" in *unreachable-skill*) ok ;; *) bad "control: an unknown stamp is named" "$out" ;; esac
 
+miss=""
+for g in "$work"/skills/*/references/*/guide.md "$code"/skills/*/references/*/guide.md "$design"/skills/*/references/*/guide.md; do
+  s=${g%/guide.md}; s=${s##*/}; o=${g%/skills/*}; o=${o%/*}; o=${o##*/}
+  for stamp in "$s" "$o:$s"; do
+    out=$(cd "$P" && bash "$work/parts/taskmaster/scripts/skills-stamp-lint.sh" --line "$stamp" --files app/x.php 2>&1 </dev/null); case "$out" in *unreachable-skill*) miss="$miss $stamp" ;; esac
+  done
+  [ "$(cd "$P" && bash "$work/parts/overseer/scripts/skill-path.sh" "$o" "$s" 2>/dev/null)" = "$g" ] || miss="$miss path:$s"
+done
+[ -z "$miss" ] && ok || bad "all folded stamps are reachable" "$miss"
+
+# A data-model milestone owes a SQL rule: the MariaDB guide pays it, a prompt with no pin does not.
+O="$T/over"; mkdir -p "$O"; git init -q "$O"; prog="$work/parts/overseer/scripts/program.sh"
+groups() { (dir="$O/none"; root="$O"; eval "$(sed -n '/^KINDS_FILE=/p; /^kind_required()/,/^}/p; /^pins_in()/,/^}/p; /^plugin_installed()/,/^}/p; /^pinned_groups_status()/,/^}/p' "$prog" | sed "s#\$(dirname \"\$0\")#$(dirname "$prog")#")"; pinned_groups_status "$@"); }
+printf 'Read %s\n' "$code/skills/sql-best-practices/references/mariadb-best-practices/guide.md" > "$O/pin.md"; printf 'Read nothing\n' > "$O/nopin.md"
+a=$(groups data-model "$O/pin.md" | grep sql-best); b=$(groups data-model "$O/nopin.md" | grep sql-best)
+case "$a|$b" in "ok "*"|missing "*) ok ;; *) bad "a pinned guide satisfies its group" "$a | $b" ;; esac
+
 mkdir -p .cc-artifacts/overseer; printf '{}\n' > .cc-artifacts/overseer/program.json
 out=$(run "$work" PreToolUse overseer/hooks/model-gate.sh "$(pay PreToolUse '{"tool_name":"Agent","tool_input":{"prompt":"MODEL: opus\nx","subagent_type":"ccm-code:code-reviewer"}}')")
 case "$out" in *'could not be read'*) bad "model-gate reads a ccm-code agent" "$out" ;; *) ok ;; esac

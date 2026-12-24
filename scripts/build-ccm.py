@@ -60,6 +60,7 @@ FOLDED = {
     ("ui-libraries", "mui-best-practices"): ("component-libraries", "Material UI (@mui/*)"),
     ("ui-libraries", "primereact-best-practices"): ("component-libraries", "PrimeReact, or a v10 to v11 migration"),
 }
+FOLDED_NAMES = {name for _, name in FOLDED}
 # Entries the new set leaves out, and where a mention of one goes instead (None: the line that names it is patched below).
 DROPPED = {
     ("approaches", "pattern"): "approach-deliberation", ("approaches", "rollout"): "approach-deliberation",
@@ -231,7 +232,11 @@ def rewrite(old, rel, new_rel, text):
 
     def token(m):
         slash, plugin, name = m.groups()
-        return m.group(0) if (plugin, name) not in NAMES else slash + new_token(plugin, name, prose, bool(slash))
+        if (plugin, name) not in NAMES:
+            return m.group(0)
+        if rel == "kinds.tsv":  # program.sh matches a pin by skill name, a folded one as its guide
+            return f"{NEW_OF[plugin]}:{name}"
+        return slash + new_token(plugin, name, prose, bool(slash))
     text = TOKEN.sub(token, text)
     text = re.sub(rf"(?<![\w.@/-])({ALT}):(?=<)", lambda m: NEW_OF[m.group(1)] + ":", text)
     text = re.sub(rf"(?<![\w-])({ALT})@{MAIN_MARKET}", lambda m: f"{NEW_OF[m.group(1)]}@{MAIN_MARKET}", text)
@@ -330,7 +335,7 @@ PATCHES = {
     ("task-runner", "hooks/board.ts"): [("plugin: 'task-runner'", "plugin: 'ccm-work'")],
     ("task-runner", "types/index.d.ts"): [("'task-runner': {", "'ccm-work': {")],
     ("session-hud", "settings.json"): [("plugins/session-hud-root", "plugins/ccm-guard-hud-root")],
-    ("overseer", "scripts/program.sh"): [("/$plugin/[^/ ]+/skills/$skill/", "/$plugin/([^/ ]+/)?skills/$skill/"), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
+    ("overseer", "scripts/program.sh"): [("/$plugin/[^/ ]+/skills/(", "/$plugin/([^/ ]+/)?skills/("), ("plugin_installed laravel", "plugin_installed ccm-code"), ("plugin_installed web-dev", "plugin_installed ccm-code"),
         ("/(laravel|web-dev)/[^/ ]+/skills/[A-Za-z0-9_-]+/", "/ccm-code/([^/ ]+/)?skills/(laravel|inertia|nextjs|react-native|vite)-best-practices/"),
         ('skill-path.sh" task-runner delegation', 'skill-path.sh" ccm-work delegation')],
 }
@@ -528,7 +533,7 @@ def lint(out):
                 if (m.group(2), m.group(3)) in NAMES:
                     bad.append(f"{new}/{rel}: old name {m.group(0)}")
             for m in re.finditer(r"(?<![\w-])(ccm-(?:work|code|design|guard)):([a-z][a-z0-9-]*)", text):
-                if m.group(2) not in known[m.group(1)]:
+                if m.group(2) not in known[m.group(1)] and not (f.name == "kinds.tsv" and m.group(2) in FOLDED_NAMES):
                     bad.append(f"{new}/{rel}: {m.group(0)} resolves to nothing")
             for m in re.finditer(re.escape(var) + r"/([\w./-]+)", text):
                 path = m.group(1).rstrip("/.,;:")
