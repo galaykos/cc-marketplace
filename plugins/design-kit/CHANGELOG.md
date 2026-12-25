@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.26.2 — 2026-12-25
+
+- Nothing changes when you use it: one test waited too little for the gallery to load on a slow machine. Standing: gate (`viewer.test.sh`).
+
 ## 0.26.1 — 2026-12-22
 
 - **Artifacts get an improvement step.** For a page other people will see, Claude looks at it rendered and improves its weakest part, two rounds at most. Standing: recorded.

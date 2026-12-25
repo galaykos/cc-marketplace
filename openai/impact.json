@@ -61,8 +61,8 @@
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "8ee69dc9fad3d67d7454265606965bc8ca36096d00f0a1dde317c918b3cd6347",
-    "reason": "One wait condition in viewer.test.sh; no shipped file changed."
+    "digest": "c430e60f7aa9932854ea8f425d5e9268dbe497998fd68ed4fd0cc309e13d9ea9",
+    "reason": "One wait condition in viewer.test.sh and its version entry; no shipped behaviour changed."
   },
   "devops": {
     "decision": "claude-only",
