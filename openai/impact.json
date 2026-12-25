@@ -61,8 +61,8 @@
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "d12076795ac1c03140d46ac52fbe9a51f0ac04882457a3e3fcd1f7119af52059",
-    "reason": "Skill prompts and references outside RESOURCES; build output is identical."
+    "digest": "8ee69dc9fad3d67d7454265606965bc8ca36096d00f0a1dde317c918b3cd6347",
+    "reason": "One wait condition in viewer.test.sh; no shipped file changed."
   },
   "devops": {
     "decision": "claude-only",

@@ -1388,7 +1388,7 @@ def gallery(b):
     eq("a thumbnail is a page in its null origin", lambda: browser_lib.Frame(tab, b.chrome.children[tab.sid][0]).evaluate("self.origin"), "null")  # the first: Chrome paints no thumbnail below the window
     tab.evaluate("window.mark = 1")
     page("decks/new.html", title="a new deck")
-    eq("the gallery reloads on a save, under its own policy", lambda: (tab.wait("!window.mark && document.body.textContent.includes('a new deck')", 8), logged(b, tab))[1], [])
+    eq("the gallery reloads on a save, under its own policy", lambda: (tab.wait("!window.mark && document.readyState !== 'loading' && document.body.textContent.includes('a new deck')", 8), logged(b, tab))[1], [])
     tab.evaluate("document.querySelector('a.card[href^=\"/motion/a\"]').click(); 1")
     eq("a card opens its page in the viewer", lambda: (tab.wait("document.body.dataset.page", 8), tab.frame().evaluate(H1))[0], OWN + "index.html")
 
