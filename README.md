@@ -205,7 +205,7 @@ install line for the missing half:
 
 ## After you install
 
-[practice.md](practice.md) shows what to type: example prompts, which plugin to reach for when, how to create and run task cards, the common workflows, and the hooks you will notice with their off switches.
+[practice.md](practice.md) shows what to type: example prompts, which command to reach for when, how to create and run task cards, the common workflows, and the hooks you will notice with their off switches. It uses the names of the four `ccm-*` plugins; its last section gives the old name for each.
 
 ### Is any of this actually working?
 

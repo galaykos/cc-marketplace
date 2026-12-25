@@ -848,8 +848,8 @@ def hint_of(path):
 def readme(new, olds, plugin, hooks, options):
     lines = [f"# {new}", "", ABOUT[new], "", "## Install", "", "```", f"/plugin install {new} --marketplace galaykos/cc-marketplace", "```", "",
              f"With the marketplace already added: `/plugin install {new}@{MAIN_MARKET}`. Do not keep one of the old plugins listed below enabled beside it: every hook would run twice.", "",
-             "Claude Code lists skills in about 1% of the context window and drops the descriptions of the ones you use least when they do not fit. With all four plugins on a "
-             "200k window, set `\"skillListingBudgetFraction\": 0.08` in `settings.json`, or Claude cannot tell when a skill applies. `/doctor` shows the result.", "",
+             "On a 200k context window Claude Code keeps every skill's name in view but drops the descriptions of the ones you use least. If a skill you expect does not load, set "
+             "`\"skillListingBudgetFraction\": 0.08` in `settings.json` to keep them all, for about 8,000 tokens of context. `/doctor` shows the result.", "",
              "Outside auto mode Claude Code asks before it reads a plugin's guide or reference file, and `claude -p` refuses the read. This rule in `~/.claude/settings.json` allows it:", "",
              "```json", f'{{ "permissions": {{ "allow": ["Read(~/.claude/plugins/cache/{MAIN_MARKET}/**)"] }} }}', "```", "",
              "Built by `scripts/build-ccm.py` from: " + ", ".join(olds) + ". Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.", ""]

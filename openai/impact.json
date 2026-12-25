@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "e129a0e0a8952f226535c1f2176de1bcc2d44a2d6e50d5a25b96af99f1d16d4b",
-    "reason": "The ccm-* build, its edits and its harness are not in the Codex port; plugins/ is unchanged."
+    "digest": "da44b6f024977fe5d5ed73b3dec9c2d5e566d49c9d8b4288fb3461b6868c0bc5",
+    "reason": "practice.md and the ccm-* README text are not in the Codex port."
   },
   "all-plugins": {
     "decision": "claude-only",
