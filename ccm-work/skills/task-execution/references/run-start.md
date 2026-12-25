@@ -9,13 +9,30 @@ Load the tasks and their order/dependencies; show the run plan (order, parallel
 groups, verify command per task) before executing. **The plan is DISPLAYED, not an
 approval gate** — continue into the first task in the SAME turn that shows it, with
 the tool call in the same message. Inside a live run a turn ends through a TOOL, never
-through prose: need a decision → ask it with `AskUserQuestion` (which is not a stop; headless, park the task `needs-user`);
+through prose: a question for the user → the section below;
 blocked → park the task with a reason. Prose that announces the next task and then
 ends the turn ("starting card 01 now") binds nothing — the run reads live, is dead,
 and the user waits on a turn that already ended. The one exception is waiting on workers:
 in an interactive session they run in the background, so when nothing else can move until
 one reports, say in a line what you wait for and end the turn. Its completion notification
 starts the next one, and ccm-guard's completion clause allows that stop.
+
+## Questions wait, cards go on
+
+A question only the user can answer stops its card, not the run. Park the card and take the next one that does
+not depend on it:
+`bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/card-status.sh" --index <00-INDEX.md> --card NN --to parked --reason needs-user --detail "<question>? <option> (recommended) / <option>"`.
+The task board shows the question at once, and the user can answer it there while you work.
+
+- Ask with `AskUserQuestion` (which is not a stop) right away only when the answer changes a card already done or
+  running, or when no other card can start. Then ask every parked question with it, four to a call.
+- An answer that arrives while you work: add it to the card as one dated line, set the card `--to pending` and run
+  it in its turn.
+- A dependent marked `blocked` goes back to `pending` with the card it waited on.
+- Questions still open when the last other card is done are asked before the close (`references/run-close.md`).
+- Headless or hands-off: the card stays parked and the report carries the question.
+
+Standing: agent-graded.
 
 ## Registration
 

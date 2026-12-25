@@ -16,6 +16,8 @@ Then invoke the `overseer` skill from this plugin and continue the program recor
 1. Reconcile state with git per the skill's `references/state.md` § Resume — does each milestone's
    branch exist, is it merged, is a task-runner index still open for it. The board's
    `model:` tier binds every dispatch this session writes; it is not re-chosen on resume.
+   Read `charter.md`, `decisions.md` and the `findings.md` of the last closed milestone: after a clean
+   start they are all that is left of the earlier conversation.
 2. Pick the milestone: `$ARGUMENTS` when it names an id, else
    `"${CLAUDE_PLUGIN_ROOT}/parts/overseer/scripts/program.sh" next`.
 3. When the board shows `0/0 done` (a program with no milestones), the roadmap step never

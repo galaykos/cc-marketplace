@@ -198,8 +198,9 @@ tested in the marketplace repository; **recorded** for running it and for that o
 
 Parking is a decision, not a default. Record why the branch stays open and
 what is missing, so the next session is not reverse-engineering intent from a
-diff. A kept branch keeps its worktree; no written reason = a zombie with
-paperwork pending.
+diff: `python3 "${CLAUDE_PLUGIN_ROOT}/parts/later/scripts/later.py" add "<branch>: <what is missing>" --when "<tag, date or PR>"`
+names it at the session start once that has come. A kept branch keeps its worktree; no written
+reason = a zombie with paperwork pending.
 
 ## Discard protocol
 

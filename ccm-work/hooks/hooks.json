@@ -184,6 +184,16 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/parts/later/hooks/note.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
             "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/card-lint-observe.sh\"",
             "timeout": 10
           },
@@ -261,6 +271,16 @@
       }
     ],
     "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/parts/later/hooks/due.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "matcher": "startup|resume|clear",
         "hooks": [

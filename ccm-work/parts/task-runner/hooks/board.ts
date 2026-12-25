@@ -3,7 +3,7 @@
 // Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/board.ts
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
-import { cardsOf, programOf, runOf } from './board-core'
+import { cardsOf, programOf, runOf, viewOf } from './board-core'
 import { boardView } from './board-view'
 import { countOutcome, hostOf, isSupported, stateRoot, switchOn } from './cc-kit'
 import type { Host } from './cc-kit'
@@ -36,7 +36,8 @@ const MAX_RETRIES = 3
 // registered: active-run.json as last read, all a tick looks at while the pane is closed; null asks for a read. Its text,
 // not its mtime: a resume in a new session rewrites the owner and puts the old mtime back.
 // openedFor: the run the pane was last opened for unasked, so a pane the person closed stays closed.
-type Own = { reading: Promise<void> | null; queued: Promise<void> | null; isTicking: boolean; root: string; seen: string; registered: string | null; openedFor: string; failures: number }
+// asked: the cards' questions as of the last read; null before the first, whose questions are old news.
+type Own = { reading: Promise<void> | null; queued: Promise<void> | null; isTicking: boolean; root: string; seen: string; registered: string | null; openedFor: string; failures: number; asked: Set<string> | null }
 
 const mtime = (host: Host, path: string) => host.stat(path).then(stat => stat.mtimeMs, () => null)
 
@@ -150,9 +151,30 @@ async function read($: EngineInterface, own: Own): Promise<void> {
     await $.state.set(BOARD, board)
   }
 
+  await tellQuestions($, own, board)
+
   if (board.run?.owner === 'this-session' && own.openedFor !== board.run.slug) {
     own.openedFor = board.run.slug
     await openUnasked($)
+  }
+}
+
+// The run goes on past a question, so the person hears of it once, wherever they are.
+async function tellQuestions($: EngineInterface, own: Own, board: TaskBoard): Promise<void> {
+  // A card list that could not be read is no answer to what was asked.
+  if (board.run?.cards.length === 0) {
+    return
+  }
+
+  const questions = viewOf(board).waiting.filter(one => one.key.startsWith('card ')).map(one => one.text)
+  const known = own.asked
+
+  own.asked = new Set(questions)
+
+  if (known !== null && board.run?.owner === 'this-session') {
+    for (const text of questions.filter(one => !known.has(one))) {
+      await $.ui.notify(`Waits on you: ${text}`, { title: 'ccm-work' }).catch(() => undefined)
+    }
   }
 }
 
@@ -172,9 +194,10 @@ async function openUnasked($: EngineInterface): Promise<void> {
 async function tick($: EngineInterface, own: Own): Promise<void> {
   const host = hostOf($)
   const hasRunMoved = (await textAt(host, `${own.root}/${ACTIVE_RUN}`)) !== own.registered
-  const isOpen = (await paneOf($)) !== undefined
+  const { run } = await held($)
+  const isWatched = run?.owner === 'this-session' || (await paneOf($)) !== undefined
 
-  if (hasRunMoved || (isOpen && (await stampOf(host, own.root, (await held($)).run?.indexPath ?? '')) !== own.seen)) {
+  if (hasRunMoved || (isWatched && (await stampOf(host, own.root, run?.indexPath ?? '')) !== own.seen)) {
     await refresh($, own)
   }
 }
@@ -203,7 +226,7 @@ async function fillPrompt($: EngineInterface, text: string): Promise<void> {
 }
 
 export function register(on: On, options: PluginOptions) {
-  const own: Own = { reading: null, queued: null, isTicking: false, root: '', seen: '', registered: null, openedFor: '', failures: 0 }
+  const own: Own = { reading: null, queued: null, isTicking: false, root: '', seen: '', registered: null, openedFor: '', failures: 0, asked: null }
 
   on('session.start', async ($, e, next) => {
     const r = await next(e)

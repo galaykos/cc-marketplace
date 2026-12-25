@@ -57,7 +57,7 @@ it the branch-finish question always resolves to "Stop here" (`skills/task-execu
    (exit 1 refuses a park with no reason or detail, a skip with no detail, an unknown card, a split parent reopened early;
    never hand-edit past a refusal).
 4. **Close** — when every card is done, parked or skipped, `skills/task-execution/references/run-close.md`, in order:
-   `close-run.sh --check`, the whole-range review, the red-team round a range or boosted run owes, both completion gates
+   the questions cards are parked on, `close-run.sh --check`, the whole-range review, the red-team round a range or boosted run owes, both completion gates
    (the full suite and the behavioral-gate), one `close-run.sh` call, the completion report. Either gate red, other than a recorded exit, and the run is not complete.
 5. **Handoff** — on a green report, one question about the branch, or the retry offer when cards parked:
    `skills/task-execution/references/run-close.md` § Handoff.

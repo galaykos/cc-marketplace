@@ -186,8 +186,9 @@ Name which kind of fix shipped; never let one impersonate the other:
   experiments → diagnosis → fix → verification output — the callers left
   unfixed or unlistable, and any missing regression seam.
 - **Symptom fix**: pressure relieved, cause still at large — list what was
-  ruled out and what investigation remains. Legitimate under fire, dishonest
-  when unlabeled.
+  ruled out and what investigation remains, and put that on the later list:
+  `python3 "${CLAUDE_PLUGIN_ROOT}/parts/later/scripts/later.py" add "<what remains>" --when "<tag, date or PR>"`.
+  Legitimate under fire, dishonest when unlabeled.
 
 ## Anti-patterns
 

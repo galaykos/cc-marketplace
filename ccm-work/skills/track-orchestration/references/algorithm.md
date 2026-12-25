@@ -151,8 +151,8 @@ The prompt to each track-worker contains, in order:
 
 1. After the wave loop, run every remaining **serial** milestone inline in the main tree,
    in dependency order (normal per-card execution, the per-card dispatch/routing procedure is available here).
-2. First `close-run.sh --check` and the whole-range review with `RV-RANGE: <HEAD12>` (task-execution
-   `references/run-close.md`, its first two sections), its fixes committed. Under an `Ultra:`/`Goal:` marker
+2. First ask the questions that waited, then `close-run.sh --check` and the whole-range review with `RV-RANGE: <HEAD12>`
+   (task-execution `references/run-close.md`, down to § The whole-range review), its fixes committed. Under an `Ultra:`/`Goal:` marker
    (not `boost=off`) the code-redteam panel comes next, its fixes committed too. Then run **one** full project
    check suite on the merged run branch, through
    `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/check-receipt.sh" run --name suite -- bash -c '<whole suite>'` (the close reads its receipt), AND the behavioral-gate

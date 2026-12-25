@@ -1,6 +1,6 @@
 {
   "name": "ccm-work",
-  "version": "0.1.2178",
+  "version": "0.1.2181",
   "description": "Plan, run and finish work: clarify a task, write a spec and task cards, run them with checks, debug, test, research, and finish the branch. Also runs whole products milestone by milestone.",
   "author": {
     "name": "Ivan-WG",
@@ -55,6 +55,12 @@
       "description": "On a prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard only when redesigned or rebuilt, the home or marketing page, a whole one, or in a fresh folder or from scratch), name the taste-and-intent questions to ask first, and send back once a first question batch that asks only technical picks: on or off. The environment variable CC_INTAKE overrides this.",
       "default": true
     },
+    "cc_later": {
+      "type": "boolean",
+      "title": "Later list (CC_LATER)",
+      "description": "Remember a comment that puts work off until a tag, a date or a PR, and say at the session start when it is due: on or off. The environment variable CC_LATER overrides this.",
+      "default": true
+    },
     "cc_merge_checks": {
       "type": "boolean",
       "title": "PR merge CI check (CC_MERGE_CHECKS)",
@@ -77,6 +83,12 @@
       "type": "boolean",
       "title": "Fake-green guard (CC_PROTECT_TESTS)",
       "description": "Refuse an edit that adds a skip or only marker to a test, or empties a test file: on or off. The environment variable CC_PROTECT_TESTS overrides this.",
+      "default": true
+    },
+    "cc_relay": {
+      "type": "boolean",
+      "title": "Clean start per milestone (CC_RELAY)",
+      "description": "Start the next milestone of a program in a cleared conversation without anyone typing, and go on with a hands-off milestone that stops half way: on or off. The environment variable CC_RELAY overrides this.",
       "default": true
     },
     "cc_remind": {

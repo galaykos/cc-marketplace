@@ -1,6 +1,6 @@
 ---
 name: where-we-stand
-description: Use when the user asks whether the work is done or what is left before merging — "are we done", "what's left", "anything left before I merge", "which PRs do I merge", "is the repo clean", "all worktrees deleted?" — and before telling them a branch is ready.
+description: Use when the user asks whether the work is done or what is left before merging — "are we done", "what's left", "anything left before I merge", "which PRs do I merge", "is the repo clean", "all worktrees deleted?" — and before telling them a branch is ready. Also when work is put off for later, or the user asks what was: "remind me after the release", "what did we put off".
 ---
 
 ## Read the repository, not only the diff
@@ -29,6 +29,19 @@ Say so, and never report the PRs as fine. Ahead and behind are as of the last fe
 - The script reads state, not code: still read the branch's own diff for unfinished work (a stub, a
   doc naming something that does not exist) and report it beside the Left list.
 - Checks you did not run (tests, a build) stay unchecked: name them, do not imply them.
+
+## The later list
+
+Work put off until a release, a date or a merged PR goes on one list per repository. ccm-work names a
+row at the session start once its tag exists, its date has come or its PR is merged. A comment that
+says so (`TODO: drop once v2.0 is tagged`) goes on it by itself, and the row leaves with
+the comment. For anything else:
+
+    python3 "${CLAUDE_PLUGIN_ROOT}/parts/later/scripts/later.py" add "<what>" --when "after v2.0"
+
+`--who you` marks what only the user can do; `list` shows the rows, `done <id>` closes one. A
+condition with no tag, date or PR in it is listed and never called due: say so to the user. The script
+prints "Put off" from the same list; those rows are not this branch's work.
 
 ## Never clean up on your own
 

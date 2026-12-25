@@ -196,6 +196,7 @@ if [ "$CHECK" = 1 ]; then
   else printf '%s: the run %s has no taskmaster index, so there is nothing to check here.\n' "$PROG" "$SLUG"; fi
   [ "$cov_state" != not-checked ] || [ -z "$cov_note" ] || printf 'Coverage: not checked — %s.\n' "$cov_note"
   [ -z "$nd_lines" ] || { printf 'Not delivered so far:\n'; printf '%s\n' "$nd_lines" | sed '/^$/d; s/^/- /'; }
+  asks=$(printf '%s' "$park_lines" | grep -iE '^Parked: [^ ]+ — parked *\(needs-user') && printf 'Waiting on the user (ask before the review unless nobody is there):\n%s\n' "$(printf '%s\n' "$asks" | sed 's/^Parked: /- card /')"
   [ -z "$blockers" ]; exit
 fi
 

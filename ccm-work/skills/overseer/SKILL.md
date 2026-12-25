@@ -128,9 +128,12 @@ walking skeleton — one route, one page, one test, in the browser — never a d
    shipped: a mismatch is a fix or a recorded amendment.
 6. **Finish.** Offer `/ccm-work:finish`, which asks where the branch goes. Declined,
    hands-off or headless: keep the branch and record the command. Merging to the base branch is the user's act, never yours.
-7. **Next.** `program.sh next`. Hands-off: deliver it, and the one after, until `next`
-   prints none. Interactive: ask
-   once per milestone — continue now, or `/ccm-work:resume` in a fresh session.
+7. **Next.** `accept` named it. First put what the next session needs into `decisions.md` and the
+   milestone's `findings.md`: a clean start keeps the program's files and drops this conversation.
+   Hands-off: `program.sh relay --id <next>` as the last call, then end the turn; the milestone
+   starts by itself in a clean conversation. Interactive: ask once per milestone — a clean
+   conversation (the same call), here, or `/ccm-work:resume` later. When `relay` says that this session
+   cannot do it: hands-off, deliver the next one here, until `next` prints none.
 
 ### Close
 

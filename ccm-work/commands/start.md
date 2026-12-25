@@ -11,7 +11,7 @@ trailing `--hands-off`, `--program`, `--model <tier>` and `--budget-tokens <n>` 
 text; pass the tier to `program.sh init --model` (default `opus`: no seat runs above opus;
 `auto`: the user chose to let judgment seats inherit the session model) and the budget to
 `program.sh init --budget-tokens` (after it, `dispatch check` refuses every dispatch once this
-session has spent that many tokens since the program began; **gate**, fail-open with a WARN when
+session, with those that handed over to it, has spent that many tokens since the program began; **gate**, fail-open with a WARN when
 this session's transcript cannot be read). `--hands-off` with no
 budget draws a WARN from `init`: relay it, and suggest a budget once. Then:
 
@@ -49,11 +49,15 @@ budget draws a WARN from `init`: relay it, and suggest a budget once. Then:
    is briefed to taskmaster (M and up) or may go to one worker (S). The rigour profile is
    scored from the brief at Deliver step 2, not here, unless the roadmap already shows a
    surface (`--rigour adversarial` on an auth milestone).
-5. Enter the skill's **Deliver** loop on the first milestone in this session: a roadmap alone
-   gives the user nothing to try. After each Finish, `program.sh next` — under `--hands-off`
-   deliver every runnable milestone in this session; interactive, ask once per milestone
-   whether to continue now or resume in a fresh session.
-   Under `--hands-off`, before m1, print this line once for the user to run (a command
+5. Go on to the first milestone: a roadmap alone gives the user nothing to try. Interactive: enter
+   the skill's **Deliver** loop in this session, and after each Finish ask what `accept`'s `next:`
+   line says. Under `--hands-off`: put everything agreed in this conversation into the charter and
+   `decisions.md`, then run
+   `"${CLAUDE_PLUGIN_ROOT}/parts/overseer/scripts/program.sh" relay --id <first milestone>` as the last call
+   and end the turn. Claude Code then clears this conversation and starts the milestone in a clean
+   one, and each `accept` leads to the same call for the next, so nobody has to type.
+   `relay` says so where that cannot work (`claude -p`, the desktop app, `CC_RELAY=off`): then
+   deliver every runnable milestone in this session and, before m1, print this line once for the user to run (a command
    cannot set a goal; headless: `claude -p --permission-mode auto "/goal …"`, since a `-p` run in the default mode is denied its edits), with `<N>` twice the milestone count:
    `/goal "${CLAUDE_PLUGIN_ROOT}/parts/overseer/scripts/program.sh" next prints none (run it and show its output at the end of every turn), or stop after <N> turns`.
    The host's `/goal` evaluator starts another turn until that holds, so the program no longer

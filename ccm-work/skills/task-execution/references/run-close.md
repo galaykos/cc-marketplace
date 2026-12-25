@@ -4,6 +4,13 @@ When every card is done, parked or skipped, follow this page in order. Scripts a
 expands no variables, so `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SESSION_ID}` here mean the plugin root and session id
 `commands/run.md` names.
 
+## First: the questions that waited
+
+A card parked `needs-user`, with the user there: ask every such question (`AskUserQuestion`, four to a call), add each
+answer to its card as one dated line, set the card and those `blocked` by it `--to pending` and run them. Then start this
+page. A question the user leaves open stays parked. Headless or hands-off: skip this and name the questions in the report.
+`close-run.sh --check` below lists the ones still open.
+
 ## Before the review: the dry run
 
 First `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/close-run.sh" --check --session "${CLAUDE_SESSION_ID}"`, which reads the index
@@ -123,7 +130,9 @@ the script is agent-graded; ccm-guard's check for its `closed_by` closes that ga
 ## The report
 
 Then print the completion report: the table (task / status / verify command / evidence), close-run.sh's lines, the
-follow-up backlog, and every recorded reduction by id and reason. When cards touched UI, the report also carries one Screens table (screen · width · before · after · not observed) per `skills/task-execution/references/ui-walk.md`, whose walk is also the `--evidence` for that no-runner record.
+follow-up backlog, and every recorded reduction by id and reason. A backlog item that must wait for a release, a date or a
+PR goes on the later list too, which names it at the session start when it is due:
+`python3 "${CLAUDE_PLUGIN_ROOT}/parts/later/scripts/later.py" add "<what>" --when "after v2.0" --from "<slug>"` (`--who you` when it is the user's to do). When cards touched UI, the report also carries one Screens table (screen · width · before · after · not observed) per `skills/task-execution/references/ui-walk.md`, whose walk is also the `--evidence` for that no-runner record.
 The rename, not a delete: the stop after the report is where ccm-guard's clause 4 reads
 the records (reviewer, control, range, disclosure), and it retires `closed-run.json`
 when they hold. The review observer and the skip-consent note still treat it as the run,

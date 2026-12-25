@@ -10,7 +10,7 @@ Plan, run and finish work: clarify a task, write a spec and task cards, run them
 
 With the marketplace already added: `/plugin install ccm-work@cc-plugins-marketplace`. Do not keep one of the old plugins listed below enabled beside it: every hook would run twice.
 
-Claude Code lists skills in about 1% of the context window and drops the descriptions of the ones you use least when they do not fit. With all four plugins on a 200k window, set `"skillListingBudgetFraction": 0.08` in `settings.json`, or Claude cannot tell when a skill applies. `/doctor` shows the result.
+On a 200k context window Claude Code keeps every skill's name in view but drops the descriptions of the ones you use least. If a skill you expect does not load, set `"skillListingBudgetFraction": 0.08` in `settings.json` to keep them all, for about 8,000 tokens of context. `/doctor` shows the result.
 
 Outside auto mode Claude Code asks before it reads a plugin's guide or reference file, and `claude -p` refuses the read. This rule in `~/.claude/settings.json` allows it:
 
@@ -122,7 +122,7 @@ These were skills of their own and now open from the skill beside them. Ask in p
 
 ## Hooks
 
-37 hooks on 7 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
+39 hooks on 7 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
 
 | What | When | Turn it off with |
 |---|---|---|
@@ -151,10 +151,12 @@ Set one under `/config`, or with its environment variable, which wins. An option
 | `cc_dispatch_lint` | `CC_DISPATCH_LINT` | `on` | Check a design, visual or copy subagent prompt for the user's words, the audience, a reference, a checkable done-when and over-constraint; the first failing one in a session is sent back once, the next gets a note: on or off. |
 | `cc_drift` | `CC_DRIFT` | `on` | Nudge when a turn touches files well beyond the request, outside a task-runner run: on or off. |
 | `cc_intake` | `CC_INTAKE` | `on` | On a prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard only when redesigned or rebuilt, the home or marketing page, a whole one, or in a fresh folder or from scratch), name the taste-and-intent questions to ask first, and send back once a first question batch that asks only technical picks: on or off. |
+| `cc_later` | `CC_LATER` | `on` | Remember a comment that puts work off until a tag, a date or a PR, and say at the session start when it is due: on or off. |
 | `cc_merge_checks` | `CC_MERGE_CHECKS` | `on` | Ask before gh pr merge while the pull request's checks are pending or failing: on or off. |
 | `cc_preview_guard` | `CC_PREVIEW_GUARD` | `on` | Ask before a page from the mockups folder is published as a remote artifact instead of served locally: on or off. |
 | `cc_probe_guard` | `CC_PROBE_GUARD` | `on` | Note a git commit whose staged lines add a [DEBUG- probe tag: on or off. |
 | `cc_protect_tests` | `CC_PROTECT_TESTS` | `on` | Refuse an edit that adds a skip or only marker to a test, or empties a test file: on or off. |
+| `cc_relay` | `CC_RELAY` | `on` | Start the next milestone of a program in a cleared conversation without anyone typing, and go on with a hands-off milestone that stops half way: on or off. |
 | `cc_remind` | `CC_REMIND` | `on` | Reminder hooks that add guidance to the session: on or off. Here it covers these parts: taskmaster, task-runner, approaches, debugging, testing. |
 | `cc_skill_log` | `CC_SKILL_LOG` | `on` | Log each skill invocation to a machine-local ledger under ~/.claude/hindsight: on or off. |
 | `cc_spawn_cap` | `CC_SPAWN_CAP` | `20` | Notify once a session's subagent dispatches pass this count, then at every doubling: a number or off. Inside a registered run the first notice comes at this count or 3 per card in the run's index, whichever is higher. |

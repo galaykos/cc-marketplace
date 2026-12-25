@@ -170,7 +170,7 @@ A forecast ("too large", "infeasible") parks nothing. Preamble clause 10 binds y
 - A **split**: check the children's files are disjoint, append each as the next-numbered card and, where the
   index has milestones, to the parent's milestone `Cards:` line, mark the parent `parked (split: <numbers>)`, re-run it against its unchanged verify once they close. A third level of splits parks `needs-user`.
 - **The spec was wrong too** (a mis-specified card of a set that has one): taking a criterion away, all or part of it,
-  or going against a user decision is theirs: ask before touching the card, or hands-off or headless park it `needs-user` as it is.
+  or going against a user decision is theirs: park it `needs-user` as it is (`references/run-start.md` § Questions wait).
   Else fix the card and, before it runs, load `ccm-work:coverage-check` and follow the amendments page it names: a
   dated line in the spec, its lint, the cards and coverage row it reaches. No spec,
   or no such page: the card's fix is all. Standing: recorded.

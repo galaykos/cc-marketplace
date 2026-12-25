@@ -34,6 +34,8 @@ range review then found critical.
 
 ## At close (once per run)
 
+Before it, the questions that waited (`run-close.md`, its first section).
+
 1. The whole-range review, exactly as on a plain run: `/ccm-code:review <start>..HEAD`
    with `RV-RANGE: <head>`. Critical/high findings that hold against the code go back through the fix loop
    (three cycles); a rejected one is named in the report with the reason.

@@ -120,6 +120,12 @@ state that no longer matches (`status` and `next` WARN). Undo the edit, or recor
 one with `program.sh reseal --reason "<why>"` (a decisions.md row). A program without the file
 is sealed by its first write (**gate**; a checksum forged with the state passes).
 
+`program.sh relay --id mN` leaves a note for this session under `~/.claude/ccm-work/relay/`; when the turn
+ends, `parts/overseer/hooks/relay.ts` clears the conversation and types `/ccm-work:resume mN`. In a hands-off
+program it also asks a milestone that stops half way to go on, up to five times over about an hour without a new
+status or evidence. Whatever the person types, and Esc, ends both until the next `relay`.
+`spent` holds what each session that relayed had used, so `budget_tokens` counts the whole chain.
+
 `hands_off` is set by `init --hands-off --reason "<why>"`; `accept` refuses a hands-off
 program until `decisions.md` carries at least one ASSUMED row (**gate**).
 

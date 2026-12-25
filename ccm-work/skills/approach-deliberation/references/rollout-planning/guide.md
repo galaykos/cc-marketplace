@@ -33,7 +33,9 @@ If unsure which bucket a change is in, it touches data or users — plan it.
   not a kill switch — it's decoration.
 - **Every flag gets a removal date.** Flag debt is real debt: dead branches,
   untested combinations, config nobody dares touch. Write the removal date into
-  the flag definition when you create it, not "after things settle."
+  the flag definition when you create it, not "after things settle": a comment that names
+  the date, tag or PR (`TODO: remove after v2.1`). ccm-work keeps such a comment on its
+  later list and names it at the session start once it is due.
 - **Naming:** `<area>_<behavior>`, boolean reads as the new behavior when true —
   `pricing_use_v2_calculation`, not `new_stuff` or `temp_fix_2`.
 

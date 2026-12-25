@@ -8,7 +8,8 @@
 #                                            # refuses when this Claude session was opened in another project (exit 2) unless --foreign-session says why
 #                                            # --model (default opus): the tier every dispatch may use — opus: nothing above opus; auto: judgment
 #                                            # seats (reader, reviewer) may run at the session model (MODEL: inherit), workers stay at opus
-#   program.sh budget --tokens <n>|off       # dispatch check refuses every dispatch once this session has spent <n> tokens since the program began;
+#   program.sh relay --id mN                 # start mN in a clean conversation once this turn ends (hooks/relay.ts does it); exit 2 where the session cannot
+#   program.sh budget --tokens <n>|off       # dispatch check refuses every dispatch once this session, with those that relayed to it, has spent <n> tokens;
 #                                            # passes with a WARN when this session's spend cannot be read (no session id or transcript)
 #   program.sh reseal --reason "<why>"       # after a deliberate edit of program.json outside program.sh: re-records its checksum, with a decisions.md row
 #   program.sh status [--json]
@@ -192,7 +193,8 @@ pinned_groups_status() {
         # laravel/web-dev stand in only for a project on that stack: a Unity tree owes neither, wherever they are installed
         { ls "$root"/.claude/skills/*/SKILL.md >/dev/null 2>&1 ||
           { grep -qs '"laravel/framework"' "$root/composer.json" && plugin_installed ccm-code; } ||
-          { [ -f "$root/package.json" ] && plugin_installed ccm-code; }; } && inst=1
+          { grep -qsE '"(next|react|react-dom|react-native|expo|vite|@inertiajs/[a-z0-9]+)"[[:space:]]*:' "$root/package.json" "$root"/*/package.json "$root"/apps/*/package.json "$root"/packages/*/package.json &&
+            plugin_installed ccm-code; }; } && inst=1
         continue
       fi
       plugin="${alt%%:*}"; skill="${alt#*:}"
@@ -255,7 +257,7 @@ cc_process_cost() {
   local since="${1:-}" sid="${CLAUDE_CODE_SESSION_ID:-}" t="" f out
   command -v jq >/dev/null 2>&1 || { echo "Process cost: unknown — jq not found"; return 0; }
   case "$sid" in '' | *[!A-Za-z0-9_-]*) echo "Process cost: unknown — no session id (CLAUDE_CODE_SESSION_ID)"; return 0 ;; esac
-  for f in "${HOME:-}"/.claude/projects/*/"$sid".jsonl; do [ -f "$f" ] && { t=$f; break; }; done
+  for f in "${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}"/projects/*/"$sid".jsonl; do [ -f "$f" ] && { t=$f; break; }; done
   [ -n "$t" ] || { echo "Process cost: unknown — no transcript for session $sid"; return 0; }
   out=$(set -- "$t"
     for f in "${t%.jsonl}"/subagents/agent-*.jsonl "${t%.jsonl}"/subagents/workflows/*/agent-*.jsonl; do [ -f "$f" ] && set -- "$@" "$f"; done
@@ -288,6 +290,12 @@ cc_process_cost() {
   printf '%s\n' "$out"
   return 0
 }
+# relay_file: where hooks/relay.ts listens for this session's note; the file is there only while it does.
+relay_file() { printf '%s/ccm-work/relay/%s' "${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}" "${CLAUDE_CODE_SESSION_ID:-none}"; }
+# tokens_in <process cost line>: its token total as a number, nothing when the line has none.
+tokens_in() { printf '%s' "$1" | grep -oE '[0-9]+(\.[0-9]+)?[kM]? tokens' | head -n 1 | awk '{ n = $1 + 0; if ($1 ~ /M$/) n *= 1000000; else if ($1 ~ /k$/) n *= 1000; printf "%d", n }'; }
+# spent_before: the tokens recorded for the sessions that relayed before this one.
+spent_before() { jq -r --arg s "${CLAUDE_CODE_SESSION_ID:-}" '[(.spent // {}) | to_entries[] | select(.key != $s) | .value] | add // 0' "$state"; }
 NEXT_FILTER='. as $p | [.milestones[] | select(.status!="done" and .status!="parked") | select(all((.depends // [])[]; . as $d | any($p.milestones[]; .id==$d and .status=="done")))] | .[0]'
 
 cmd="${1:-}"; shift || true
@@ -328,7 +336,7 @@ case "$cmd" in
     if [ "${1:-}" = "--json" ]; then cat "$state"; exit 0; fi
     assumed=$(grep -c '^| [^|]* | ASSUMED: ' "$dir/decisions.md" 2>/dev/null || true)
     jq -r --arg assumed "${assumed:-0}" '"program: " + .goal + "  [" + .slug + "]  base: " + .base_branch + "  model: " + (.model // "opus") + (if .hands_off then "  hands-off (" + (.hands_off_reason // "no reason recorded") + ")" else "" end),
-           "milestones: " + ([.milestones[]|select(.status=="done")]|length|tostring) + "/" + (.milestones|length|tostring) + " done  ·  assumed decisions: " + $assumed + (if .budget_tokens then "  ·  token budget: " + (.budget_tokens|tostring) + " per session" else "" end),
+           "milestones: " + ([.milestones[]|select(.status=="done")]|length|tostring) + "/" + (.milestones|length|tostring) + " done  ·  assumed decisions: " + $assumed + (if .budget_tokens then "  ·  token budget: " + (.budget_tokens|tostring) + " (this session and those that relayed to it)" else "" end),
            "",
            "id\tstatus\tkind\tsize\trigour\tbranch\tdepends\tevidence\twall\ttitle",
            (.milestones[] | [.id, .status, (.kind // "feature"), (.size // "M"), (.rigour // "" | if .=="" then "-" else . end), .branch, ((.depends // [])|join(",")|if .=="" then "-" else . end),
@@ -607,6 +615,10 @@ case "$cmd" in
     # Name the next step here, at the decision point, not only in the skill text read hours earlier.
     nx=$(jq -r "$NEXT_FILTER"' | if . == null then "none" else .id + " (" + .title + ")" end' "$state")
     if [ "$nx" = none ]; then echo "next: none runnable — program.sh close (or park/unblock what remains)"
+    elif [ -f "$(relay_file)" ]; then
+      go="program.sh relay --id ${nx%% *} as the last call, then end the turn"
+      if jq -e '.hands_off' "$state" >/dev/null 2>&1; then echo "next: $nx — hands-off: finish the branch step, write what the next session needs into the program's files, then $go: it starts by itself in a clean conversation"
+      else echo "next: $nx — ask once: in a clean conversation ($go), here, or later with /ccm-work:resume"; fi
     elif jq -e '.hands_off' "$state" >/dev/null 2>&1; then echo "next: $nx — hands-off: deliver it in this session; stopping here is a decisions.md row"
     else echo "next: $nx — ask once: continue now, or /ccm-work:resume in a fresh session"; fi;;
 
@@ -664,6 +676,28 @@ case "$cmd" in
     if [ -n "$row" ]; then printf '| %s | %s | %s | %s |\n' "$(now)" "program.json edited outside program.sh, resealed" "-" "$why" >> "$dir/decisions.md"; echo "state resealed: $state.sum (decisions.md records why)"
     else echo "state sealed: $state.sum (it had no checksum yet)"; fi;;
 
+  relay)
+    # What an earlier call left is taken back first, so a refusal below leaves nothing that starts.
+    note=$(relay_file); [ ! -f "$note" ] || : > "$note"
+    need_state; seal_gate
+    [ "${1:-}" = "--id" ] && [ -n "${2:-}" ] && [ $# -eq 2 ] || usage
+    id=$2; has_ms "$id" || { echo "program.sh: no milestone $id" >&2; exit 2; }
+    st=$(jq -r --arg id "$id" '.milestones[]|select(.id==$id)|.status' "$state")
+    case "$st" in done | parked) echo "program.sh: $id is $st — relay to the one program.sh next names" >&2; exit 2 ;; esac
+    open=$(jq -r --arg id "$id" '. as $p | [.milestones[] | select(.id == $id) | (.depends // [])[] | . as $d | select(any($p.milestones[]; .id == $d and .status == "done") | not)] | join(", ")' "$state")
+    [ -z "$open" ] || { echo "program.sh: $id waits on $open — relay to the one program.sh next names" >&2; exit 2; }
+    cannot="program.sh: this session cannot start $id in a clean conversation (claude -p, the desktop app, an older Claude Code or CC_RELAY=off) — hands-off: deliver it here; else the user types /ccm-work:resume $id in a fresh session"
+    [ -f "$note" ] || { echo "$cannot" >&2; exit 2; }
+    cl=$(cc_process_cost "$(jq -r '.created_at' "$state")"); sp=$(tokens_in "$cl"); bud=$(jq -r '.budget_tokens // empty' "$state")
+    if [ -n "$sp" ]; then
+      write --arg s "$CLAUDE_CODE_SESSION_ID" --argjson n "$sp" '.spent[$s] = $n'
+      sp=$((sp + $(spent_before)))
+      [ -z "$bud" ] || [ "$sp" -lt "$bud" ] || { echo "program.sh: token budget $bud spent ($sp tokens) — start nothing else: report where the program stands, and that the user can raise it (program.sh budget --tokens <n>)" >&2; exit 2; }
+    elif [ -n "$bud" ]; then echo "program.sh: WARN token budget $bud set, but this session's spend is unreadable: $cl" >&2; fi
+    { jq -cn --arg next "$id" --arg program "$state" --argjson hands "$(jq '.hands_off // false' "$state")" '{next:$next,program:$program,hands_off:$hands,at:(now|floor)}' > "$note.$$" && mv "$note.$$" "$note"; } 2>/dev/null \
+      || { rm -f "$note.$$" 2>/dev/null; echo "$cannot; its note could not be written: $note" >&2; exit 2; }
+    echo "$id starts in a clean conversation when this turn ends. End it now: only the program's files go along.";;
+
   budget)
     need_state
     [ "${1:-}" = "--tokens" ] && [ -n "${2:-}" ] || usage
@@ -684,7 +718,9 @@ case "$cmd" in
     bud=$( [ -s "$state" ] && jq -r '.budget_tokens // empty' "$state" 2>/dev/null )
     if [ -n "$bud" ]; then
       cl=$(cc_process_cost "$(jq -r '.created_at' "$state")")
-      sp=$(printf '%s' "$cl" | grep -oE '[0-9]+(\.[0-9]+)?[kM]? tokens' | head -n 1 | awk '{ n = $1 + 0; if ($1 ~ /M$/) n *= 1000000; else if ($1 ~ /k$/) n *= 1000; printf "%d", n }')
+      sp=$(tokens_in "$cl")
+      was=$(spent_before)
+      [ -z "$sp" ] || [ "$was" = 0 ] || { sp=$((sp + was)); cl="$cl; $was tokens in the sessions before it"; }
       if [ -z "$sp" ]; then warn="$warn
   token budget $bud set, but this session's spend is unreadable: $cl"
       elif [ "$sp" -ge "$bud" ]; then

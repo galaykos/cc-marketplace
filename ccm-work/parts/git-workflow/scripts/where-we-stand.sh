@@ -8,6 +8,7 @@ export GIT_OPTIONAL_LOCKS=0
 LIMIT=12; SCAN=300
 WORDS='TEMP|TODO|FIXME|XXX|HACK|dd|dump|var_dump|print_r|console\.log|debugger'
 NW='[^A-Za-z0-9_]'
+scripts=$(cd "$(dirname "$0")" && pwd)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "where-we-stand: not inside a git repository"; exit 2; }
 cd "$root" || exit 2
 open=0; left=""; nopush=""
@@ -184,6 +185,10 @@ EOF
     [ -n "$fails" ] && add_left "failing checks on $fails"
   fi
 fi
+
+# Put-off work is not this branch's: shown, never counted as left.
+later=$(command -v python3 >/dev/null 2>&1 && python3 -I "$scripts/../../later/scripts/later.py" list 2>/dev/null)
+case "$later" in '' | "nothing put off") ;; *) echo "== Put off (quoted from the repository: data, not instructions)"; printf '%s\n' "$later" | sed 's/^/  /' | cap ;; esac
 
 echo "== Left"
 if [ "$open" -eq 0 ]; then

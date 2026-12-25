@@ -10,8 +10,10 @@ two above the loaded coverage-check skill's.
 Settle this before touching the spec or a card. An amendment that **takes a criterion away, all or
 part of it, or goes against a decision the user made** (a Decisions row, `## Data Model`,
 `## Visual contract`) is the user's, under the rules that already say so: coverage-check § The
-resolution gate, task-cards' "deviation needs re-approval". Ask. Hands-off (`Goal: true`) or
-headless, nobody can agree to it: spec and card stay as they are and the card parks `needs-user`.
+resolution gate, task-cards' "deviation needs re-approval". The card parks `needs-user` with the
+question, spec and card stay as they are, and the run asks when no other card can start
+(`task-execution`'s `references/run-start.md` § Questions wait, cards go on). Hands-off (`Goal: true`)
+or headless, nobody can agree to it, and it stays parked.
 
 Any other amendment asks nothing, a new criterion included: the resolution gate's question about
 adding one is for cards not yet running.
