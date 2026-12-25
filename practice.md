@@ -58,7 +58,7 @@ Done when: <a test, a command, or a page that shows it works>.
 | Check a spec or a card set | `/ccm-work:redteam`, `/ccm-work:coverage` | Hunt a spec for holes. Check that every success criterion has a card, and that no card proves something the spec never asked. |
 | Run a set of task cards | `/ccm-work:run` | One card at a time, scope locked, at most three fix cycles per card, full suite at the end. `/ccm-work:dry-run` shows the plan first. |
 | One replacement across the whole repo | `/ccm-work:run --sweep <replace every X with Y>` | Lists every place first, aliases and config included, edits in committed batches, and ends when none is left or each one left has a written reason. |
-| A whole product over many sessions | `/ccm-work:start` | A milestone roadmap, each milestone on its own branch. `/ccm-work:resume` and `/ccm-work:status` pick it up later. |
+| A whole product over many sessions | `/ccm-work:start` | A milestone roadmap, each milestone on its own branch and in its own clean conversation. `/ccm-work:resume` and `/ccm-work:status` pick it up later. |
 | Choose between designs | `/ccm-work:compare` | 2-3 structurally different approaches, a trade-off table, a pick and a kill-trigger. `/ccm-work:opinions` for reworking existing code. |
 | Stuck, or about to do something irreversible | `/ccm-work:consult` | A second opinion from an agent that sees only the facts. Advice only. |
 | Plan the files before coding | `/ccm-work:plan` | Which files change, what each unit owns, the interfaces. |
@@ -99,7 +99,8 @@ Done when: <a test, a command, or a page that shows it works>.
 | Research | `/ccm-work:research` | Parallel web searches, sources ranked, claims attacked, a cited report saved to disk. `--standard` keeps it on the cheaper path. |
 | Look back at past sessions | `/ccm-work:harvest` | Mines past transcripts for repeated friction and proposes rules, applied only on approval. |
 | Shorter or plainer replies | `/ccm-guard:level` | `lite`, `full` or `ultra` set the length of chat replies; `off` stops. Code and checks are not shortened. |
-| See where a run or program stands | `/task-board` | A pane with milestones, cards and what waits on you. It opens by itself when a run starts. |
+| See where a run or program stands | `/task-board` | A pane with milestones, cards and what waits on you. It opens by itself when a run starts. Answer a waiting question there while the run goes on. |
+| Put work off until a release, a date or a merged PR | Ask "remind me to drop this column after v2.0" | One list per repository. A new session names a row once it is due. A comment such as `TODO: drop once v2.0 is tagged` goes on it by itself. Ask "what did we put off?" to see it. |
 | Usage at a glance | `/hud` | A pane with context, rate limits, cost and time. |
 | Find your way in a big repo | `/ccm-work:brain` | Prints the codebase map. `/ccm-work:brain index` builds or refreshes it. |
 | Find a skill, MCP server or plugin made by others | `/ccm-code:vercel-skills-scout`, or ask "is there a skill people use for Filament?" | Matches skills.sh and a kept list of outside tools to your stack, vets a pick before it goes in, and installs nothing without a yes. |
@@ -285,7 +286,7 @@ branch first: `/ccm-work:finish` stops when the work sits on the default branch.
 | New API | `/ccm-code:api-review <the endpoints you want>` → approve the contract, pick "Stop here" → `/ccm-code:scaffold <the approved page>` → `/ccm-code:review` |
 | Third-party integration | `/ccm-code:check <library>`, pick "Stop here" → `/ccm-work:task` → `/ccm-work:run` → `/ccm-code:resilience-review --concern failure` |
 | Change to a big table | Ask for "expand, migrate, contract, with a rollback" → `/ccm-code:review <migration>` → ask for a staged rollout plan |
-| Whole product | `/ccm-work:start <product>` → `/ccm-work:status` any time → `/ccm-work:resume` in each new session → you merge each milestone's branch |
+| Whole product | `/ccm-work:start <product>` → `/ccm-work:status` any time → after each milestone, pick a clean conversation, or `/ccm-work:resume` in a later session → you merge each milestone's branch |
 | Rework of old code | `/ccm-work:opinions`, and answer its question with your pick plus "write cards for it with /ccm-work:task" → `/ccm-work:run` |
 | Risky release | `/ccm-code:security-audit` → ask for a staged rollout plan → `/ccm-work:finish --to pr` |
 | Review comments on a PR | Ask "go through the open review comments on PR 123" → fixes → you approve the replies |
@@ -511,10 +512,15 @@ It inventories the project and the installed plugins, asks one round of question
 charter and a milestone roadmap. It delivers each milestone on its own branch: through
 `/ccm-work:task` and `/ccm-work:run`, or with one worker when the milestone is small. A milestone
 with a screen closes only after a browser walk at 375, 768 and 1280 px with a clean console, so
-install a browser tool such as the official `playwright` plugin. In a later session,
-`/ccm-work:resume` continues and `/ccm-work:status` prints the board. It never merges or opens a
-PR itself. In a brand-new project, open one throwaway session (or run `/reload-plugins`) before
+install a browser tool such as the official `playwright` plugin. After each milestone it asks
+whether to start the next one in a clean conversation; the roadmap, decisions and findings are in
+files, so nothing you agreed on is lost. In a later session, `/ccm-work:resume` continues and
+`/ccm-work:status` prints the board. It never merges or opens a PR itself. In a brand-new project, open one throwaway session (or run `/reload-plugins`) before
 `/ccm-work:start`, so the project's plugins are loaded.
+
+To let it run while you are away, end the line with `--hands-off --budget-tokens 5000000`. It takes
+its own answers, writes each one down as ASSUMED, and goes from milestone to milestone with nobody
+typing. Keep that terminal open and use auto mode, or it stops at the first permission question.
 
 ### 11. A research question
 
@@ -611,6 +617,9 @@ everything that can stop a tool call or a turn.
 | ccm-work | Asks one question when a narrow ask turned into a wide change. Notes a session's 20th subagent dispatch (in a run, 3 per card when that is more), then each doubling. | `CC_DRIFT=off`; `CC_SPAWN_CAP=<number>` or `off` |
 | ccm-work | On a prompt to build or redesign a site, landing page or app, names the taste and intent questions to ask first, and sends back once a question batch that asks only technical picks. | `CC_INTAKE=off` |
 | ccm-work | Sends a design, visual or copy prompt for a subagent back once when it lacks your words, the audience, a reference or a checkable end. | `CC_DISPATCH_LINT=off` |
+| ccm-work | Clears the conversation before a milestone of a program and starts it: by itself with `--hands-off`, from the first one on, else when you pick it. Asks a hands-off milestone that stops half way to go on, at most five times without progress. Anything you type, and Esc, ends both. | `CC_RELAY=off` |
+| ccm-work | Sends one notification when a card starts to wait on a question from you. | `CC_TASK_BOARD=off` |
+| ccm-work | Names at the session start the put-off work that is due now, and again after a week while it is. | `CC_LATER=off` |
 | ccm-code | Refuses a write whose comments restate the code, leave code commented out or pass the density ceiling, and one that replaces code with `// ... existing code ...`. Each at most twice per file, then it only warns. | `CC_COMMENT_GUARD=off`; `CC_ELISION_GUARD=off` |
 | ccm-code | Suggests an independent review once enough unreviewed or sensitive code has changed. | `CC_REVIEW_NUDGE=off` |
 | ccm-code | Refuses a GitHub workflow write that hands secrets or a write token to untrusted code, or puts text a stranger can type, such as a PR title, into a `run:` step. | `CC_WORKFLOW_GUARD=off` |

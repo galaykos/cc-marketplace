@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "da44b6f024977fe5d5ed73b3dec9c2d5e566d49c9d8b4288fb3461b6868c0bc5",
-    "reason": "practice.md and the ccm-* README text are not in the Codex port."
+    "digest": "b6fa9b41b2e9de16dbb36bcc49fc089b63a2a94a6897f195fadaff3ac9a2057d",
+    "reason": "The three features live in scripts/ccm-edits, which only the ccm-* Claude Code build applies: hook modules, SessionStart and PostToolUse hooks. The Codex build reads plugins/, which is unchanged."
   },
   "all-plugins": {
     "decision": "claude-only",

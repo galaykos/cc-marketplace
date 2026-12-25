@@ -4,6 +4,22 @@ All notable changes to this marketplace are documented here. The version below
 is the marketplace `metadata.version`; individual plugins carry their own
 version in their `plugin.json`.
 
+## [0.132.0] - 2026-12-25
+
+- **Three new features in `ccm-work`**, in the `ccm-*` build only:
+  - **Each milestone starts in a clean conversation.** After a milestone, `/ccm-work:start --hands-off` clears the conversation and starts
+    the next one with nobody typing; otherwise Claude offers it. A hands-off milestone that stops half way is asked to go on, and a
+    token budget counts every session of the program. Needs a terminal and Claude Code 2.1.333; elsewhere it works as before.
+    `CC_RELAY=off`.
+  - **A question stops its card, not the run.** That card waits, the task board shows the question, you get a notification, and the
+    cards that do not depend on it go on. What is still open is asked together before the run closes.
+  - **Put-off work comes back when it is due.** A comment such as `TODO: drop once v2.0 is tagged` goes on a list, and a new session names
+    it once that release (or a later one) is tagged, its date has come or its PR is merged. `CC_LATER=off`.
+- `ccm-work`: a program could not close a milestone in a plain Node project while `ccm-code` was installed, because it asked for a
+  framework skill that no such project has.
+- `practice.md` uses the names of the `ccm-*` plugins.
+  Gates: `scripts/ccm-edits/tests/90-features.sh` with two mod tests. `scripts/build-ccm.py` can now add new files.
+
 ## [0.131.0] - 2026-12-25
 
 - **A full review of the four `ccm-*` plugins, more than 150 fixes.** They are in the `ccm-*` build only (`scripts/ccm-edits/`); the old
