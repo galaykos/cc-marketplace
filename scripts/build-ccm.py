@@ -111,7 +111,7 @@ DESCRIPTIONS = {  # host skill -> its description, the words that reach each of 
         'asked to write the test first (TDD, red-green-refactor).'),
     "resilience-design": ('Use when code calls something that can be down, slow or called twice — a third-party API, a webhook, a queue, a database, a background job: '
         'timeout, retry, backoff, circuit breaker, fallback. Also when publishing or consuming events (Kafka, RabbitMQ, SQS, outbox, saga, dead '
-        'letters), and when nobody can see what production does: logging, metrics, tracing, health checks, alerts, error tracking.'),
+        'letters), and when nobody can see what production does: logging, metrics, tracing, health checks, alerts.'),
     "security-review": ('Use when reviewing or fixing web application code for security — whether one user or tenant can reach another\'s data (policies, IDOR, '
         'multi-tenancy), injection, SSRF, XSS, mass assignment, file uploads, CSRF, secrets, session cookies, dependency audit — in PHP/Laravel or '
         'JS/Vue. Also when a customer wants their data deleted or exported, or code stores personal data, consent or retention periods (GDPR, CCPA). '
@@ -784,10 +784,10 @@ def option_rows(options):
 
 
 # Claude Code's own commands (code.claude.com/docs/en/commands, 2026-12-25) that share a name with one of ours.
-HOST_COMMANDS = set("artifacts code-review debug design init motion plan resume review run slides status theme verify".split())
+HOST_COMMANDS = set("artifacts code-review debug design init motion plan resume review run security-review slides status theme verify".split())
 GUIDE_EXAMPLE = {"ccm-work": "/ccm-work:low-cognitive-load YAGNI audit of app/Services", "ccm-code": "/ccm-code:security-review GDPR check of the export job",
                  "ccm-design": "/ccm-design:component-libraries MUI review of src/components"}
-MORE_COMMANDS = {"ccm-guard": [("/hud", "Show or hide the session HUD pane: context, rate limits, cost")]}
+MORE_COMMANDS = {"ccm-work": [("/task-board", "Show or hide the pane with milestones, cards and what waits on you")], "ccm-guard": [("/hud", "Show or hide the session HUD pane: context, rate limits, cost")]}
 # Switches a script reads from the environment alone.
 MORE_OPTIONS = {
     "ccm-work": [("CC_AUTOPROCEED", "off", "`on` lets a deliberation take its own pick without asking."),

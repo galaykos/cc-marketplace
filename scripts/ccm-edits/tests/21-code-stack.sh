@@ -9,12 +9,12 @@ case "$out" in *"commit SHA: acme/three@v2"$'\n'*) ok ;; *) bad "workflow-audit:
 # CB-2: stages, flags and scratch are not images; compose pins are checked unless the service builds the image.
 mkdir -p "$T/cb-scan"
 printf 'FROM php:8.5-fpm AS base\nFROM base AS dev\nFROM --platform=$BUILDPLATFORM node:latest AS assets\nFROM scratch\n' > "$T/cb-scan/Dockerfile"
-printf 'services:\n  app:\n    build: .\n    image: my-app\n  db:\n    image: mysql\n  cache:\n    image: "redis:8.12" # pinned\n' > "$T/cb-scan/compose.yaml"
+printf 'services:\n  app:\n    build: .\n    image: my-app\n  db:\n    image: mysql\n  cache:\n    image: "redis:8.12" # pinned\n  api:\n    image: ${API_IMAGE}\n' > "$T/cb-scan/compose.yaml"
 out=$(bash "$code/parts/stack-scan/scripts/scan.sh" "$T/cb-scan")
 case "$out" in *"image 'base'"*|*"image '--platform"*|*"image 'scratch'"*) bad "scan: a stage, a FROM flag or scratch is not an unpinned image" "$out" ;; *) ok ;; esac
 case "$out" in *"Dockerfile uses unpinned image 'node:latest'"*) ok ;; *) bad "scan: the image after --platform is read" "$out" ;; esac
 case "$out" in *"compose.yaml uses unpinned image 'mysql'"*) ok ;; *) bad "scan: an unpinned compose image is flagged" "$out" ;; esac
-case "$out" in *"image 'my-app'"*|*"image 'redis"*|*"# pinned"*) bad "scan: a built or pinned compose image is not flagged" "$out" ;; *) ok ;; esac
+case "$out" in *"image 'my-app'"*|*"image '\${API_IMAGE"*|*"image 'redis"*|*"# pinned"*) bad "scan: a built or pinned compose image is not flagged" "$out" ;; *) ok ;; esac
 
 # CB-30: every added type is a finding when deleted; a stateless one beside it is not.
 types="aws_kms_key aws_redshift_cluster aws_opensearch_domain aws_docdb_cluster aws_neptune_cluster aws_elasticache_replication_group google_bigquery_dataset google_bigquery_table google_spanner_database azurerm_cosmosdb_account azurerm_key_vault"

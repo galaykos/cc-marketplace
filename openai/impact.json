@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "250b01563ac78adfbaa4daf092137d0b9975f172023bb1de91a1ebd5da5941e0",
+    "digest": "332cbf5701f341463c59dc0a14ad387567d95df4384f213158ab6676efc403fb",
     "reason": "The ccm-* build, its edits and its harness are not in the Codex port; plugins/ is unchanged."
   },
   "all-plugins": {

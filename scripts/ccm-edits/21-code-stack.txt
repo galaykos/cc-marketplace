@@ -585,12 +585,6 @@ the MariaDB guide already says so
 <end>
 @@ ccm-code/skills/sql-best-practices/references/mariadb-best-practices/guide.md
 <old>
-`references/galera.md` before advising
-<new>
-`references/mariadb-best-practices/references/galera.md` (from this skill's folder)
-before advising
-<end>
-<old>
 `.sql` file alone; this skill only when it says MariaDB)
 <new>
 `.sql` file alone; this guide only when it says MariaDB)

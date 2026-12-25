@@ -66,9 +66,9 @@ db_page '<details><summary>More</summary><p>Hidden words that nobody sees until 
 db_page '<div style="position:relative;height:40px"><p style="position:absolute;margin:0">First block of words</p><p style="position:absolute;margin:0">Other block of words</p></div>' > "$P/db-art/.cc-artifacts/design-kit/artifacts/.src/real/index.html"
 for s in shut real; do db_dk db-art bundle ".cc-artifacts/design-kit/artifacts/.src/$s/index.html" --name "$s" >/dev/null; done
 out=$(db_dk db-art check .cc-artifacts/design-kit/artifacts/shut.html); rc=$?
-case "$rc:$out" in 4:*) ;; 0:*) ok ;; *) bad "check: a closed details covers nothing" "rc=$rc $out" ;; esac
+case "$rc:$out" in 4:*'no Chromium-family browser found'*) ;; 0:*) ok ;; *) bad "check: a closed details covers nothing" "rc=$rc $out" ;; esac
 out=$(db_dk db-art check .cc-artifacts/design-kit/artifacts/real.html); rc=$?
-case "$rc:$out" in 4:*) ;; 1:*E2.overlap*) ok ;; *) bad "check: a real overlap is still found" "rc=$rc $out" ;; esac
+case "$rc:$out" in 4:*'no Chromium-family browser found'*) ;; 1:*E2.overlap*) ok ;; *) bad "check: a real overlap is still found" "rc=$rc $out" ;; esac
 db_dk db-art serve --stop >/dev/null
 
 # DB-20, 21, 22: gradient words are not split, a wrapper marks focus on the control inside it, a number on screen keeps its value and an undefined option is no NaN.
@@ -105,6 +105,11 @@ try { splitText(h, { trigger: 'manual' }); } catch { h.replaced = true; } if (h.
 const shown = (el) => el.childNodes[0].childNodes[1];
 const top = new El({ text: '1,250' }); counter(top, { locale: 'en', from: undefined, startOnView: undefined }); if (shown(top).log.join() !== '1,250') fails.push('a number on screen shows ' + shown(top).log);
 const low = new El({ text: '980', top: 5000 }); counter(low, { locale: 'en', from: undefined, startOnView: undefined }); if (shown(low).log.join() !== '0') fails.push('a number below the fold starts at ' + shown(low).log);
+const zero = new El({ text: '0' }); counter(zero, { locale: 'en', to: 1250 }); if (shown(zero).log.join() !== '0') fails.push('a counter that starts at its own from value shows ' + shown(zero).log);
 console.log(fails.join('; ')); process.exit(fails.length ? 1 : 0);
 EOF
 out=$(node "$T/db-kit.mjs" "$design" 2>&1) && ok || bad "motion kit: gradient split, focus inside a wrapper, counters on screen" "$out"
+miss=""; for f in magnetic tilt; do f="$design/parts/craft-layer/template/motion-kit/core/$f.js"; grep -q '^import .*hasKeyboardFocus.* from ' "$f" && grep -q '!hasKeyboardFocus(el)' "$f" || miss="$miss $f"; done
+[ -z "$miss" ] && ok || bad "a pointer leaving keeps the mark of a focused control" "$miss"
+db_new db-ign; printf '.cc-artifacts/\n__design-kit__/\n' > "$P/db-ign/.gitignore"; mkdir -p "$P/db-ign/.cc-artifacts/design-kit"; db_dk db-ign decision --latest >/dev/null
+[ "$(cat "$P/db-ign/.gitignore")" = $'.cc-artifacts/\n__design-kit__/' ] && ok || bad "a read leaves a complete .gitignore alone" "$(cat "$P/db-ign/.gitignore")"

@@ -7,8 +7,9 @@ g_n=0
 g_say() { local s=$1 p=$2 id="g-$$-$RANDOM-$RANDOM"; shift 2; g_hook "$s" "$(jq -cn --arg p "$p" --arg c "$P" --arg i "$id" '{hook_event_name:"UserPromptSubmit",session_id:$i,transcript_path:("/nowhere/"+$i+".jsonl"),cwd:$c,prompt:$p}')" "$@"; }
 g_names() { g_say "$guard/parts/ask-ledger/hooks/ledger.sh" "$1" | jq -r '.hookSpecificOutput.additionalContext' | sed -n 's/.*the request names \(.*\)\. Your final reply.*/\1/p'; }
 
-out="$(g_names 'add dark mode that should look like Linear and a Contact Us form for Acme Coffee')|$(g_names 'build an app like Tinder but with Stripe')|$(g_names 'write a client for Stripe, PayPal and Adyen')|$(g_names "I'd like Paddle, build the checkout")"
-[ "$out" = 'Contact Us, Acme Coffee|Stripe|Stripe, PayPal, Adyen|Paddle' ] && ok || bad "the ledger skips comparisons and keeps a two-word name whole" "$out"
+out="$(g_names 'add dark mode that should look like Linear and a Contact Us form for Acme Coffee')|$(g_names 'build an app like Tinder but with Stripe')|$(g_names 'write a client for Stripe, PayPal and Adyen')|$(g_names "I'd like Paddle, build the checkout")|$(g_names 'build an app like Airbnb with Supabase and Stripe')"
+[ "$out" = 'Contact Us, Acme Coffee|Stripe|Stripe, PayPal, Adyen|Paddle|Supabase, Stripe' ] && ok || bad "the ledger skips comparisons and keeps a two-word name whole" "$out"
+out="$(g_names 'fix the API README')$(g_names 'add the banner by Friday December 5')$(g_names 'fix the PR Claude made')"; [ -z "$out" ] && ok || bad "two words that are no names do not make one" "$out"
 mkdir -p "$P/g-ledger" && printf 'zebrafish\nquokka\n' > "$P/g-ledger/words.txt" && git -C "$P" add -N g-ledger/words.txt
 out="$(g_names 'fix the Zebrafish Quokka page')|$(g_names 'fix the Zebrafish Wombat page')|$(g_names 'rename it to "Zebrafish Quokka"')"
 [ "$out" = '|Zebrafish Wombat|Zebrafish Quokka' ] && ok || bad "a joined name the repo has word by word is not new" "$out"
@@ -29,6 +30,8 @@ R1="$work/parts/taskmaster/hooks/remind.sh"; IN="$work/parts/taskmaster/hooks/in
 out=$(g_say "$R1" 'build a landing page for my bakery'); case "$out" in *'or an intake line came with it, ask in rounds'*'the user types /ccm-work:start'*) ok ;; *) bad "the reminder agrees with the intake line" "$out" ;; esac
 out="$(g_say "$R1" 'build a rate limiter for checkout' | grep -c 'a library or service may already do')$(g_say "$R1" 'add a wishlist to the shop' | grep -c 'a library or service may already do')$(g_say "$R1" 'write a page for our existing payment provider' | grep -c 'a library or service may already do')$(g_say "$work/parts/approaches/hooks/remind.sh" 'build a rate limiter for checkout' | grep -c .)$(g_say "$work/parts/approaches/hooks/remind.sh" 'hand-roll a csv parser' | grep -c '^ccm-work: before writing')"
 [ "$out" = 10001 ] && ok || bad "the commodity advice rides the winning reminder, once" "$out"
+out="$(g_say "$R1" 'ultra-task build a rate limiter')"; case "$out" in *'small, clear ask'*) bad "a boosted ask keeps the library advice alone" "$out" ;; *'a library or service may already do'*) ok ;; *) bad "a boosted ask keeps the library advice alone" "$out" ;; esac
+out=$(g_say "$work/parts/approaches/hooks/remind.sh" '<hc from="c">x</hc>'$'\n''implement a session cache'); [ -z "$out" ] && ok || bad "the user's words after a relay draw the advice from one hook" "$out"
 out="$(g_say "$R1" 'ultra-goal build a todo app')$(g_say "$IN" 'ultra-goal build a todo app')"
 case "$out" in *'small, clear ask'* | *'ask in rounds'*) bad "a hands-off run is not told to ask" "$out" ;; *'Do not ask'*'goal ledger'*) ok ;; *) bad "a hands-off run is not told to ask" "$out" ;; esac
 g_ask() { printf '%s\n' "$(jq -cn --arg p "$1" '{type:"user",message:{role:"user",content:$p}}')" > "$g/ask.jsonl"; rm -rf "$g"/tmp/cc-intake-*
@@ -71,6 +74,10 @@ for f in "$IN" "$design/parts/craft-layer/hooks/look-first.sh" "$design/parts/cr
 - landing page for a typo fix
 - site with my broken header
 - website for my client is down
+- site for my client 404s on /about
+- app for my client times out
+- new app for my dad freezes on login
+- website for my store: rename the cart
 - app for our drivers keeps logging me out
 - the site for our saas
 - site for our docs returns 404
@@ -89,8 +96,8 @@ done
 
 RP="$guard/parts/skill-router/hooks/route-prompt.sh"; miss=""
 for p in 'hook up mailchimp to the signup form' 'get rid of the pointless comments' 'swap the logo' 'can you move this to postgres' 'bump axios to 1.9' 'rename OrderService to CheckoutService' 'please delete the old banner' 'fix the useAuth hook'; do [ -n "$(g_say "$RP" "$p")" ] || miss="$miss[silent: $p]"; done
-for p in 'the update is live' 'rename is done' 'what changed' 'move on' 'swap in progress' 'the change log' 'fix the ccm-guard hook that blocks my commit'; do [ -z "$(g_say "$RP" "$p")" ] || miss="$miss[spoke: $p]"; done
-for f in "$R1" "$work/parts/debugging/hooks/remind.sh" "$work/parts/approaches/hooks/remind.sh" "$CR1" "$code/parts/api-design/hooks/remind.sh"; do [ -z "$(g_say "$f" 'fix the ccm-work reminder hook: it is still failing for the third time, tried everything, write an oauth cache')" ] || miss="$miss[${f#"$T"/}]"; done
+for p in 'the update is live' 'rename is done' 'what changed' 'move on' 'swap in progress' 'the change log' 'please update me when it is done' 'move forward with option 2' 'change nothing, just tell me what you think' 'fix the ccm-guard hook that blocks my commit'; do [ -z "$(g_say "$RP" "$p")" ] || miss="$miss[spoke: $p]"; done
+for f in "$R1" "$work/parts/debugging/hooks/remind.sh" "$work/parts/approaches/hooks/remind.sh" "$CR1" "$code/parts/api-design/hooks/remind.sh"; do [ -z "$(g_say "$f" 'fix the ccm-work hook: it is still failing for the third time, tried everything, write an oauth cache')" ] || miss="$miss[${f#"$T"/}]"; done
 [ -z "$miss" ] && ok || bad "the command line opens on change verbs, and no reminder on work on these plugins" "$miss"
 
 out=$(python3 -I -c 'import importlib.util,sys; s=importlib.util.spec_from_file_location("u",sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.report_line({"completed":1,"updated":3}))' "$guard/parts/plugin-updater/scripts/plugin_updates.py" 2>&1)

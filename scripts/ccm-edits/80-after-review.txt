@@ -1,0 +1,40 @@
+# Faults the review of these edits found in text no other file here touches.
+@@ ccm-work/skills/track-orchestration/references/algorithm.md
+<old>
+   Under an `Ultra:`/`Goal:` marker (not `boost=off`) the code-redteam pass also runs here at the resolved `model`
+   and `effort`, passed in as `agent()` parameters (per its skill) — it never reads the index
+<new>
+   Pass the code-redteam panel the resolved `model` and `effort` as `agent()` parameters (per its skill) — it never reads the index
+<end>
+@@ ccm-work/skills/task-execution/references/boost-execution.md
+<old>
+the code-redteam pass does NOT run,
+<new>
+the code-redteam panel does not run (a range run's one teeth round at close still does),
+<end>
+@@ ccm-work/skills/task-execution/SKILL.md
+<old>
+no escalation, no red-team)
+<new>
+no escalation, no panel)
+<end>
+@@ ccm-code/commands/review.md
+<old>
+`.github/workflows/`,
+`Dockerfile*`, `compose*.y*ml` → devops-practices, plus docker-best-practices for the
+container files;
+<new>
+`.github/workflows/`,
+`.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, Kubernetes manifests, Helm charts, `*.tf`, deploy or secret
+config, `Dockerfile*`, `docker-compose*.y*ml`, `compose*.y*ml` → devops-practices, with the Terraform and
+GitHub Actions audits of `${CLAUDE_PLUGIN_ROOT}/commands/devops-review.md` step 3, plus docker-best-practices
+for the container files;
+<end>
+@@ ccm-design/skills/design-research/references/mining-method.md
+<old>
+`fetch`, `browser (escalated ← <status>)`,
+`file`,
+<new>
+`fetch`, `browser (escalated ← <status>)`,
+`browser (observed, …)` for a JS-rendered page nothing refused, `file`,
+<end>

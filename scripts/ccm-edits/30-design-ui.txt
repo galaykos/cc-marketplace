@@ -88,7 +88,7 @@ carries what is true across all of them, and `references/library-map.md` says wh
 to go for the rest.
 <new>
 The UI layer is not one library or one framework, and this skill does not pick one.
-The guides listed at the end carry the idioms of MUI, PrimeReact, Astryx and Aceternity UI
+The guides listed above carry the idioms of MUI, PrimeReact, Astryx and Aceternity UI
 (Magic UI and React Bits too). This skill carries what is true across all libraries, and
 `references/library-map.md` says where to go for the rest.
 <end>
@@ -102,7 +102,7 @@ unlisted one — is this skill plus the docs URL there.
 <new>
 ## Routing: which guide or skill owns what
 
-The Notes column of `references/library-map.md` names it: the guides below for Aceternity,
+The Notes column of `references/library-map.md` names it: the guides above for Aceternity,
 Astryx, MUI and PrimeReact, `ccm-design:reui-best-practices` for ReUI,
 `ccm-design:shadcn-best-practices` for shadcn and `ccm-design:tailwind-best-practices` for
 daisyUI. Everything else — every other Vue and Svelte library, every unlisted one — is this

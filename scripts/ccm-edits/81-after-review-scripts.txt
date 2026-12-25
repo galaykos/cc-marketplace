@@ -1,0 +1,132 @@
+# Faults the review found in the script fixes of the files above: false blocks, nudges that fired too early, and rows that reached too far.
+@@ ccm-code/parts/stack-scan/scripts/scan.sh
+<old>
+    [[ "$how" == pulled && ( "$img" == *:latest || "$img" != *:* ) ]] \
+<new>
+    [[ "$how" == pulled && "$img" != \$* && ( "$img" == *:latest || "$img" != *:* ) ]] \
+<end>
+@@ ccm-design/parts/craft-layer/hooks/look-first.sh
+<old>
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+<new>
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression redirects redirected freezes hangs hanging times loops scrolls stutters overlaps uses rename remove replace swap move delete change update upgrade translate merge review explain analysis fix", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+<end>
+<old>
+      for (j = i + 3; j <= m; j++) if (u[j] in state) return 0
+<new>
+      for (j = i + 3; j <= m; j++) if ((u[j] in state) || u[j] ~ /^[45][0-9][0-9]s?$/) return 0
+<end>
+@@ ccm-design/parts/craft-layer/hooks/render-nudge.sh
+<old>
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+<new>
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression redirects redirected freezes hangs hanging times loops scrolls stutters overlaps uses rename remove replace swap move delete change update upgrade translate merge review explain analysis fix", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+<end>
+<old>
+      for (j = i + 3; j <= m; j++) if (u[j] in state) return 0
+<new>
+      for (j = i + 3; j <= m; j++) if ((u[j] in state) || u[j] ~ /^[45][0-9][0-9]s?$/) return 0
+<end>
+@@ ccm-design/parts/craft-layer/template/motion-kit/core/counter.js
+<old>
+  let fmt = formatter(o, target);
+<new>
+  let fmt = formatter(o, target);
+  const text = (el.textContent ?? '').trim();
+  const shownAlready = startOnView && text !== '' && text !== fmt.format(from) && onScreen(el);
+<end>
+<old>
+  const o = { ...options, from, startOnView };
+  const shownAlready = startOnView && (el.textContent ?? '').trim() !== '' && onScreen(el);
+<new>
+  const o = { ...options, from, startOnView };
+<end>
+@@ ccm-design/parts/design-kit/scripts/dk.sh
+<old>
+  if git -C "$root" check-ignore -q "$rel/x" 2>/dev/null && git -C "$root" check-ignore -q "__design-kit__/x" 2>/dev/null && git -C "$root" check-ignore -q "%5F_design-kit__/x" 2>/dev/null; then return 0; fi
+<new>
+  if git -C "$root" check-ignore -q "$rel/x" 2>/dev/null && git -C "$root" check-ignore -q "__design-kit__/x" 2>/dev/null && { ! ls next.config.* >/dev/null 2>&1 || git -C "$root" check-ignore -q "%5F_design-kit__/x" 2>/dev/null; }; then return 0; fi
+<end>
+@@ ccm-guard/parts/ask-ledger/hooks/ledger.sh
+<old>
+      [ "$scanned" -lt 24 ] || return 1
+<new>
+      [ "$scanned" -lt 48 ] || return 1
+<end>
+<old>
+  stop='^(I|Claude|OK|Also|Then|Now|Please|Note|The|A|An|And|But|Or|If|It|We|You|They|He|She|This|That|These|Those|My|Our|Your|Its|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|README|TODO|Milestone|(PR|CI|MVP|API|UI|UX|MCP)s?)$'
+<new>
+  stop='(I|Claude|OK|Also|Then|Now|Please|Note|The|A|An|And|But|Or|If|It|We|You|They|He|She|This|That|These|Those|My|Our|Your|Its|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|README|TODO|Milestone|(PR|CI|MVP|API|UI|UX|MCP)s?)'; stop="^$stop( $stop)*\$"
+<end>
+<old>
+  bare=$(printf '%s\n' "$scrub" | sed -E "s/([[:space:]])([Aa][Nn][Dd]|[Tt][Hh][Ee][Nn]|[Bb][Uu][Tt])([[:space:]])/\\1$cm\\2\\3/g; s/(^|[^A-Za-z])[Oo][Rr]([[:space:]][^,;:.!?$cm]*)?([^A-Za-z]|\$)/\\1\\3/g; s/(^|[^A-Za-z])(((looks?|feels?|works?|acts?|behaves?|just|something|anything|styled|apps?|sites?|websites?|pages?|tools?|vibe) +)like|like +(on|in|how)|similar +to|inspired +by|in +the +style +of)[[:space:]][^,;:.!?$cm]*/\\1/g; s/$cm//g; s/(^|[^A-Za-z0-9_])[A-Z][A-Z0-9_]*\\.[a-z][a-z0-9]*/\\1/g")
+<new>
+  bare=$(printf '%s\n' "$scrub" | sed -E "s/([[:space:]])([Aa][Nn][Dd]|[Tt][Hh][Ee][Nn]|[Bb][Uu][Tt]|[Ww][Ii][Tt][Hh]|[Uu][Ss][Ii][Nn][Gg])([[:space:]])/\\1$cm\\2\\3/g; s/(^|[^A-Za-z])[Oo][Rr]([[:space:]][^,;:.!?$cm]*)?([^A-Za-z]|\$)/\\1\\3/g; s/(^|[^A-Za-z])(((looks?|feels?|works?|acts?|behaves?|just|something|anything|styled|apps?|sites?|websites?|pages?|tools?|vibe) +)like|like +(on|in|how)|similar +to|inspired +by|in +the +style +of)[[:space:]][^,;:.!?$cm]*/\\1/g; s/$cm//g; s/(^|[^A-Za-z0-9_])[A-Z][A-Z0-9_]*\\.[a-z][a-z0-9]*/\\1/g")
+<end>
+@@ ccm-guard/parts/skill-router/hooks/prime.sh
+<old>
+has()     { find "$SR_ROOT" -maxdepth 3 -name "$1" -print -quit 2>/dev/null | grep -q . ; }
+has_dir() { find "$SR_ROOT" -maxdepth 3 -type d -name "$1" -print -quit 2>/dev/null | grep -q . ; }
+<new>
+has()     { find "$SR_ROOT" -maxdepth 3 \( -name node_modules -o -name vendor -o -name .git \) -prune -o -name "$1" -print -quit 2>/dev/null | grep -q . ; }
+has_dir() { find "$SR_ROOT" -maxdepth 3 \( -name node_modules -o -name vendor -o -name .git \) -prune -o -type d -name "$1" -print -quit 2>/dev/null | grep -q . ; }
+<end>
+@@ ccm-guard/parts/skill-router/hooks/route-prompt.sh
+<old>
+  [ -n "$work" ] || { asks_change && work=1; }
+<new>
+  [ -n "$work$pivot" ] || { asks_change && work=1; }
+<end>
+<old>
+              && w[i + 1] !~ /^(\||is|are|was|were|has|have|had|will|did|does|went|looks?|seems?|works?|worked|failed|fails|broke|done|of|on|in|and|or)$/) exit 10 }' >/dev/null
+<new>
+              && w[i + 1] !~ /^(\||is|are|was|were|has|have|had|will|did|does|went|looks?|seems?|works?|worked|failed|fails|broke|done|of|on|in|and|or|me|us|nothing|forward|ahead|past|yourself)$/) exit 10 }' >/dev/null
+<end>
+@@ ccm-guard/parts/skill-router/rules.tsv
+<old>
+glob	**/charts/**	devops-practices	ccm-code	high	@base~\.(ya?ml|tpl)$
+<new>
+glob	**/charts/**	devops-practices	ccm-code	high	@path~(^|/)charts/[^/]+/(Chart|values[^/]*|templates/.*)\.(ya?ml|tpl)$
+<end>
+<old>
+command	\b((composer|npm|pnpm|yarn|bun)[[:space:]]+(update|upgrade|up|add|require|remove|uninstall)\b|(npm|pnpm|bun)[[:space:]]+(i|install)[[:space:]]+(-[^[:space:]]+[[:space:]]+)*[^-[:space:];&|])	package-hygiene	ccm-code	high
+<new>
+command	\b((composer|npm|pnpm|yarn|bun)[[:space:]]+(update|upgrade|up|add|require|remove|uninstall)\b|(npm|pnpm|bun)[[:space:]]+(i|install)[[:space:]]+((-w|-C|--(prefix|workspace|filter|dir|registry))[[:space:]]+[^[:space:]]+[[:space:]]+|-[DEOPSg][[:space:]]+|--(save[a-z-]*|dev|exact|global|force|silent|legacy-peer-deps|ignore-scripts|no-[a-z-]+)[[:space:]]+)*@?[A-Za-z])	package-hygiene	ccm-code	high
+<end>
+<old>
+glob	compose*.yaml	docker-best-practices	ccm-code	high
+<new>
+glob	compose*.yaml	docker-best-practices	ccm-code	high	@base~^compose[.-]
+<end>
+<old>
+glob	**/pages/api/**	api-design	ccm-code	high
+<new>
+glob	**/pages/api/**	api-design	ccm-code	high	?package.json~"(next|astro)"
+<end>
+<old>
+glob	*.cy.*	testing-best-practices	ccm-work	high
+<new>
+glob	*.cy.*	testing-best-practices	ccm-work	high	@base~\.cy\.[cm]?[jt]sx?$
+<end>
+@@ ccm-work/parts/approaches/hooks/remind.sh
+<old>
+  case "$cc_phase_now:$prompt" in
+    :'<hc from='* | understand:'<hc from='* | shape:'<hc from='*) ;;
+    :* | understand:* | shape:*) [ -f "${CLAUDE_PLUGIN_ROOT:-}/../taskmaster/hooks/remind.sh" ] && printf '%s' "$head" | grep -qiE '\b(build|implement|write|create)\b' && exit 0 ;;
+  esac
+<new>
+  mine=$head
+  case "$prompt" in '<hc from='*) mine=$(printf '%s' "$prompt" | cc_prompt_unrelay | tr '\n' ' ' | cut -c1-400) ;; esac
+  case "$cc_phase_now" in '' | understand | shape) [ -f "${CLAUDE_PLUGIN_ROOT:-}/../taskmaster/hooks/remind.sh" ] && printf '%s' "$mine" | grep -qiE '\b(build|implement|write|create)\b' && exit 0 ;; esac
+<end>
+@@ ccm-work/parts/taskmaster/hooks/intake.sh
+<old>
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+<new>
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression redirects redirected freezes hangs hanging times loops scrolls stutters overlaps uses rename remove replace swap move delete change update upgrade translate merge review explain analysis fix", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+<end>
+<old>
+      for (j = i + 3; j <= m; j++) if (u[j] in state) return 0
+<new>
+      for (j = i + 3; j <= m; j++) if ((u[j] in state) || u[j] ~ /^[45][0-9][0-9]s?$/) return 0
+<end>

@@ -109,7 +109,7 @@ description: Use when a /ccm-work:task run EXPLICITLY asks for Extreme Boost ("u
 <old>
 description: Use when a session is stuck after repeated failed fix attempts, or before an irreversible action (destructive command, schema drop, force-push, history rewrite) — a blind consultant at or above the session tier returns an independent take, risks, one alternative. Advice only — never blocks.
 <new>
-description: Use when a session is stuck after repeated failed fix attempts, before an irreversible action (destructive command, schema drop, force-push, history rewrite), or when the user asks for a second opinion — a blind consultant at or above the session tier returns an independent take, risks, one alternative. Advice only — never blocks.
+description: Use when a session is stuck after repeated failed fix attempts, before an irreversible action (destructive command, schema drop, force-push, history rewrite), or when the user wants a second opinion on a fix that keeps failing or on a risky step — a blind consultant at or above the session tier returns an independent take, risks, one alternative. Advice only — never blocks.
 <end>
 @@ ccm-code/commands/review.md
 <old>
