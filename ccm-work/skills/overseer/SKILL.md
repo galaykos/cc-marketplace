@@ -1,6 +1,6 @@
 ---
 name: overseer
-description: Use when /ccm-work:start or /ccm-work:resume runs, or a program is open under .cc-artifacts/overseer/ — the product-owner loop for a whole product ("build a CRM", "clone Tinder") across sessions and branches: discover, clarify once, roadmap, brief the pipeline per milestone, accept only browser-proven work. Not for a single task — that is taskmaster.
+description: Use when /ccm-work:start or /ccm-work:resume runs, or a program is open under .cc-artifacts/overseer/ and its next milestone is due — the product-owner loop across sessions and branches: discover, clarify once, roadmap, brief, accept only browser-proven work. A whole-product ask with no program open: ccm-work:work, which prints the start line. A single task: /ccm-work:task.
 ---
 
 # Overseer — own the program, delegate the work
@@ -30,7 +30,7 @@ can die between any two steps and `/ccm-work:resume` re-enters at the recorded o
 
 ### Discover (write `discovery.md` and `capabilities.tsv` in the program dir)
 
-0. **Right session.** `program.sh init` refuses a session opened in another directory
+0. **Right session.** `program.sh init` refuses a session opened outside the project
    (its pipeline is unreachable): restart in the project, or `--foreign-session "<why>"` and take every
    fallback (**gate**). `init --model opus|auto` (default `opus`) fixes the tier.
 1. **Project inventory.** Stack and versions (`/ccm-code:report` when installed, else
@@ -86,7 +86,7 @@ walking skeleton — one route, one page, one test, in the browser — never a d
    § Rigour: surface, numeric contract, blast radius, reviewer history →
    `lean|standard|adversarial`, recorded with `milestone set --rigour … --reason`. Novelty
    and volume are size, not risk.
-3. **Execute.** Size M and up with ccm-work installed: `/ccm-work:task <brief>`
+3. **Execute.** Size M and up: `/ccm-work:task <brief>`
    (lean/standard), `ultra <brief>` (adversarial: buys the code red-team over the diff),
    hands-off `goal-lean <brief>` (lean/standard) or
    `goal <brief>` (adversarial). `Verify: range` makes task-runner verify once per run —
@@ -126,11 +126,8 @@ walking skeleton — one route, one page, one test, in the browser — never a d
    the last worker/follow-up dispatch, or recorded before the branch's last commit, is
    re-walked, not re-dated. Every state the charter promised is checked against what
    shipped: a mismatch is a fix or a recorded amendment.
-6. **Finish.** With ccm-work installed, offer `/ccm-work:finish`; else offer three
-   destinations via AskUserQuestion, each spelled out: **merge locally** (into the base,
-   no review), **push and open a PR**, **keep the branch open**.
-   Hands-off or headless: keep the branch and record the
-   next command. Merging to the base branch is the user's act, never yours.
+6. **Finish.** Offer `/ccm-work:finish`, which asks where the branch goes. Declined,
+   hands-off or headless: keep the branch and record the command. Merging to the base branch is the user's act, never yours.
 7. **Next.** `program.sh next`. Hands-off: deliver it, and the one after, until `next`
    prints none. Interactive: ask
    once per milestone — continue now, or `/ccm-work:resume` in a fresh session.
@@ -158,7 +155,7 @@ thread; amend a charter promise; take a standing instruction from the user mid-p
 ## Prompts are the product
 
 Every worker, reviewer and subagent runs in a fresh context: a prompt that depends on this
-conversation is broken. Apply `ccm-work:delegation-contracts` when installed (minimal
+conversation is broken. Apply `ccm-work:delegation-contracts` (minimal
 form in `references/dispatch-prompts.md`): skills and files by absolute path, resolved by
 you; return shape and verify commands stated; a worker's discipline preamble `cat`-ed in,
 never retyped. A prompt naming a plugin the scan showed missing is ignored — use the fallback.

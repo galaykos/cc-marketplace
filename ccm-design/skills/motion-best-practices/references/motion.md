@@ -21,8 +21,8 @@ upper bounds.
 ## Packages and imports
 
 - Vanilla JS: `import { animate, scroll, inView, stagger, spring } from "motion"`.
-- Smallest bundle: `import { animate } from "motion/mini"` — the 2.3kb mini
-  `animate()` drives HTML/SVG styles through native browser APIs.
+- Smallest bundle: `import { animate } from "motion/mini"` — the 3.2kb mini
+  `animate()` (read 2026-12-25) drives HTML/SVG styles through native browser APIs.
 - React: `import { motion } from "motion/react"` — components, gestures, hooks.
 - React reduced bundle: `import { LazyMotion, domAnimation, m } from "motion/react"` —
   `m.*` components inside `<LazyMotion features={domAnimation}>` cut the initial

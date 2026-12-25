@@ -6,8 +6,7 @@ description: Use when grading PHP, TypeScript, JavaScript, React, Vue or CSS cod
 The rule this skill exists for: **grade against the project's configuration, never
 against a remembered checklist.** Four best-practice checklists for these exact
 stacks were measured at zero-to-negative delta against a blind control and then
-removed after baseline testing (`rationale/stack-skill-baselines.md`,
-`rationale/measured-zero-shapes.md`). What survives measurement is a decision
+removed after baseline testing. What survives measurement is a decision
 procedure whose ORDER is the content, and manifest-reading behaviour. That is all
 this skill carries.
 
@@ -185,8 +184,7 @@ not.
 
 ## Standing
 
-**Gate** for the detector's own contract — `scripts/__tests__/detect-analyzers.test.sh`
-runs on every PR through the repo-wide plugin-harness glob, and asserts that an
+**Gate** for the detector's own contract: tests in the marketplace repository assert that an
 analyzer-free project exits 1 rather than returning a checklist, that a dependency
 checker is reported with its baseline only when its rules file exists, and that a `ci` record
 that credits a tool comes only from a `run:` command word, a script it reaches, a mapped `uses:`

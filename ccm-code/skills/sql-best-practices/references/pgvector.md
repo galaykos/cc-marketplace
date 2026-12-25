@@ -1,11 +1,10 @@
 # pgvector — the rules that silently disable the index
 
-> Last verified: not fetched — written 2026-09-10 from training knowledge (model cutoff
-> June 2026) against https://github.com/pgvector/pgvector, assuming the 0.8.x line. No
-> live re-read was done; confirm a version-pinned claim against that README before
-> trusting it. Check the installed line first:
+> Last verified: 2026-12-25 — https://github.com/pgvector/pgvector (README, CHANGELOG and
+> source at 1.0.0 and 0.8.7). Check the installed line first:
 > `SELECT extversion FROM pg_extension WHERE extname = 'vector';` — managed Postgres
-> (RDS, Cloud SQL, Supabase) often lags upstream by a minor.
+> (RDS, Cloud SQL, Supabase) often lags upstream. 1.0.0 (2026-12-08) changed two defaults,
+> named where they apply below, and dropped Postgres 13 and 14.
 
 Standing: **recorded** — the sql skill (via the `/ccm-code:review` fan-in or the router) loads this file when a diff touches a
 `vector` column or `USING hnsw|ivfflat`; nothing scripts the rules below.
@@ -16,7 +15,7 @@ Standing: **recorded** — the sql skill (via the `/ccm-code:review` fan-in or t
   **cannot be indexed** (`column does not have dimensions`). The dimension is the
   embedding model's contract — a second model with a different width needs a new
   column, not a wider one.
-- Index ceilings (as of 0.8): `vector` indexes up to **2,000** dims, `halfvec` up to
+- Index ceilings (0.8 and 1.0): `vector` indexes up to **2,000** dims, `halfvec` up to
   4,000, `bit` up to 64,000, `sparsevec` up to 1,000 non-zero entries. A 3,072-dim
   embedding (e.g. `text-embedding-3-large` at full width) in `vector(3072)` stores fine
   and then fails at `CREATE INDEX`. Either request fewer dims from the model or index
@@ -45,12 +44,16 @@ Standing: **recorded** — the sql skill (via the `/ccm-code:review` fan-in or t
 - **An index serves exactly one operator.** An HNSW index built with `vector_l2_ops`
   is silently ignored by `ORDER BY embedding <=> $1`; the query still returns correct
   rows via a sequential scan, so nothing fails until the table is large. `vector_l2_ops`
-  is the **default opclass** — `USING hnsw (embedding)` with no opclass named builds an
-  L2 index, which is wrong for every cosine-shaped workload. Always name the opclass.
+  is the **default opclass for IVFFlat**: `USING ivfflat (embedding)` with no opclass
+  named builds an L2 index, which is wrong for every cosine-shaped workload. HNSW has no
+  default, so the same line with `hnsw` is an error. Always name the opclass.
 - The index fires only on `ORDER BY <column> <op> <param> [ASC] LIMIT k`. A distance
   predicate in `WHERE` (`embedding <=> $1 < 0.3`), `ORDER BY 1 - (embedding <=> $1)
   DESC`, or the operator wrapped in a function is a full scan. Compute similarity in the
   SELECT list; sort by the raw distance.
+- On 1.0 a distance filter in `WHERE` beside `ORDER BY … LIMIT` can also get slower, because
+  the iterative scan keeps looking. Put the `ORDER BY … LIMIT` in a `MATERIALIZED` CTE and
+  filter on the distance outside it.
 - `<#>` returns the inner product **negated** so ASC ordering works; multiply by −1 in
   the SELECT list for the real value. Inner product is only a sane ranking for
   unit-length vectors.
@@ -60,7 +63,8 @@ Standing: **recorded** — the sql skill (via the `/ccm-code:review` fan-in or t
 `vector_cosine_ops` normalises internally, so unnormalised vectors are correct, just
 slower. If the model emits unit vectors (OpenAI's do; many do not — check, do not assume),
 `<#>` with `vector_ip_ops` gives the same ranking cheaper. A zero vector has no
-direction: reject or NULL it at insert instead of letting it rank against everything.
+direction and is not indexed for cosine distance, and a NULL vector is never indexed, so
+those rows drop out of an indexed search: reject them at insert.
 
 ## HNSW vs IVFFlat — when each is the wrong choice
 
@@ -69,7 +73,7 @@ direction: reject or NULL it at insert instead of letting it rank against everyt
 | build | slow, memory-heavy (graph must fit `maintenance_work_mem` or the build crawls — the server logs a NOTICE when it stops fitting); parallel from 0.6 | fast, light |
 | needs data first | no — build empty, insert freely | **yes** — centroids are trained from the rows present at build time |
 | recall over time | stable | degrades as data drifts from the training centroids; `REINDEX` after major growth |
-| query tuning | `hnsw.ef_search` (default 40) | `ivfflat.probes` (default **1**) |
+| query tuning | `hnsw.ef_search` (default 40) | `ivfflat.probes` (default **1** up to 0.8, `sqrt(lists)` from 1.0) |
 
 - IVFFlat is wrong when the table is empty or small at build time (a migration that
   creates the index before the backfill trains centroids on nothing), and when the
@@ -78,14 +82,15 @@ direction: reject or NULL it at insert instead of letting it rank against everyt
 - HNSW build params: `m` (default 16) and `ef_construction` (default 64);
   `ef_construction` must be ≥ 2 × `m` or the build errors. Raise both for recall at
   the cost of build time and index size; they cannot be changed without a rebuild.
-- IVFFlat `lists`: rows / 1,000 up to ~1M rows, `sqrt(rows)` above. Query-time
-  `probes` at the default of 1 visits one cell — recall is poor until it is raised
-  (rule of thumb `sqrt(lists)`); `probes = lists` is an exact scan.
+- IVFFlat `lists`: rows / 1,000 up to ~1M rows, `sqrt(rows)` above. Up to
+  0.8 the default `probes` of 1 visits one cell, and recall is poor until it is raised
+  (rule of thumb `sqrt(lists)`, the default from 1.0); `probes = lists` is an exact scan.
 
 ## `ef_search`, `probes` and the result cap
 
-- **HNSW returns at most `hnsw.ef_search` rows.** `LIMIT 100` with the default 40
-  returns 40 rows and no error. Set it per transaction, sized to the largest LIMIT plus
+- **With iterative scans off, the default up to 0.8, HNSW returns at most
+  `hnsw.ef_search` rows.** `LIMIT 100` with the default 40 then returns 40 rows and no
+  error. Set it per transaction, sized to the largest LIMIT plus
   the filter loss below: `SET LOCAL hnsw.ef_search = 200;`.
 - The `SET` must reach the same connection as the query — a pooled connection with a
   session-level `SET` leaks the value to the next tenant's query. `SET LOCAL` inside the
@@ -94,17 +99,18 @@ direction: reject or NULL it at insert instead of letting it rank against everyt
 ## Filtering before vs after ANN — "the filter kills recall"
 
 `WHERE tenant_id = 7 ORDER BY embedding <=> $1 LIMIT 10` is the common RAG shape, and
-the planner has two bad options. Via the HNSW index it fetches `ef_search` nearest
-candidates across ALL tenants and applies the filter afterward — a tenant holding 1%
+the planner has two bad options. Via the HNSW index, with iterative scans off, it fetches
+`ef_search` nearest candidates across all tenants and applies the filter afterward — a tenant holding 1%
 of rows gets ~0 of 40 candidates back, so the query returns **fewer than 10 rows, or
 none**, with no error. Via the btree on `tenant_id` it does an exact scan of the
 tenant's rows — correct, and fine until a tenant is large. Answers, in order of reach:
 
-1. **Iterative scans (0.8.0+)** — `SET LOCAL hnsw.iterative_scan = relaxed_order;`
-   keeps walking the graph until the LIMIT is satisfied post-filter, bounded by
-   `hnsw.max_scan_tuples` (default 20,000). `strict_order` costs more; `off` is the
-   default, so a 0.8 server behaves like 0.7 until this is set. IVFFlat has the
-   matching `ivfflat.iterative_scan` and `ivfflat.max_probes`.
+1. **Iterative scans (0.8.0+)** keep walking the graph until the LIMIT is satisfied
+   post-filter, bounded by `hnsw.max_scan_tuples` (default 20,000) and by `work_mem` ×
+   `hnsw.scan_mem_multiplier`. From 1.0 they are on for HNSW (`strict_order`). On 0.8 the
+   default is `off`, so it behaves like 0.7 until you run
+   `SET LOCAL hnsw.iterative_scan = relaxed_order;` (`strict_order` costs more). IVFFlat has
+   the matching `ivfflat.iterative_scan`, still off by default in 1.0, and `ivfflat.max_probes`.
 2. **Partial index per selective filter** — `CREATE INDEX ... USING hnsw (...)
    WHERE tenant_id = 7` for a handful of large tenants or a `status = 'live'` flag; the
    filter is then inside the index. Does not scale to thousands of tenants.

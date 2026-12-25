@@ -49,7 +49,7 @@ the project root), and `--apply`, a flag rather than part of the path, when a he
    Then offer the reviewer as `/ccm-design:build` step 5 does; headless, name the review as not run.
 
 Standing: the scan is a **gate** for the inventory (React, Vue, Blade), `extract` candidates and their props,
-class strings, each directory's framework, the manifest read from the project root and `--inventory --top`
-(`scripts/__tests__/component-reuse.test.sh`); Svelte, `reuse`, `merge`, near-duplicates and `--min-size` are
+class strings, each directory's framework, the manifest read from the project root and `--inventory --top`,
+tested in the marketplace repository; Svelte, `reuse`, `merge`, near-duplicates and `--min-size` are
 **recorded**, no case runs them. The extraction is **agent-graded** against the project's own commands, whose
 exit codes are the evidence.

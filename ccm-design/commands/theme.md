@@ -13,8 +13,8 @@ accent swap.
 1. Resolve the STACK before anything else — detect, do not ask blind. Read
    `components.json` (cssVariables, baseColor), `package.json`/lockfile for
    `bootstrap` vs `tailwindcss`, any `.scss` importing `bootstrap/scss/bootstrap`,
-   the current `globals.css` token blocks, and the Tailwind major version; if
-   the ccm-code plugin is installed, reuse its inventory. Collect every
+   the current `globals.css` token blocks, and the Tailwind major version; when
+   `/ccm-code:report` already ran in this session, reuse its table. Collect every
    signal before deciding — not a first-match cascade, or a migration resolves
    to whichever rule you happened to check first. `components.json` +
    `tailwindcss` is ONE signal (shadcn is Tailwind-based), not two. Then:

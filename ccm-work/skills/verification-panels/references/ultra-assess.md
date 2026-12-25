@@ -129,7 +129,7 @@ Change the main-thread session model (the user sets that), or fan out an interac
 
 ## Residual: no cross-plugin activation guard
 
-Standing: unenforceable — three independently-installed plugins share no writable
+Standing: unenforceable — two independently-installed plugins share no writable
 state, so two boost tokens inject two directives. The off switch (`CC_BOOST=off`, or
 `ORCHESTRATION_BOOST=off`) is what IS implementable; full statement with the
 trigger-narrowing limits: `ccm-work:verification-panels`

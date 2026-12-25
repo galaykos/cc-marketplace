@@ -75,7 +75,7 @@ detect() {
     if [ -f composer.json ] && grep -Eq '"inertiajs/inertia-laravel"[[:space:]]*:' composer.json; then
       if has_dep @inertiajs/react; then stack=laravel-inertia-react; elif has_dep @inertiajs/vue3; then stack=laravel-inertia-vue; fi
     fi
-  elif ls next.config.* >/dev/null 2>&1 && [ -d app ]; then stack=next
+  elif ls next.config.* >/dev/null 2>&1 && { [ -d app ] || [ -d src/app ]; }; then stack=next
   elif ls nuxt.config.* >/dev/null 2>&1; then stack=nuxt
   elif ls vite.config.* >/dev/null 2>&1; then
     if has_dep vue; then stack=vite-vue; elif has_dep react; then stack=vite-react; else stack=vite; fi
@@ -121,7 +121,7 @@ tw_source() {  # tw_source <scratch dir>: the marked @source line in a Tailwind 
 # fill <path>: the inventory-driven body when components.json exists, else the heredoc on stdin
 app_css() {  # the first stylesheet the app's own entry imports — repo-relative, or empty
   local entry imp
-  for entry in src/main.tsx src/main.ts src/main.jsx src/main.js src/index.tsx src/index.jsx app/layout.tsx app/layout.jsx app/globals.css; do
+  for entry in src/main.tsx src/main.ts src/main.jsx src/main.js src/index.tsx src/index.jsx app/layout.tsx app/layout.jsx app/globals.css src/app/layout.tsx src/app/layout.jsx src/app/globals.css; do
     [ -f "$entry" ] || continue
     case "$entry" in *.css) echo "$entry"; return ;; esac
     imp=$(grep -oE "import ['\"][^'\"]+\.(css|scss|sass|less)['\"]" "$entry" | head -1 | sed -E "s/import ['\"](.*)['\"]/\1/")
@@ -139,7 +139,7 @@ fill() {
   if [ -f "$components" ]; then
     mkdir -p "$(dirname "$1")"
     css="$(app_css)"
-    python3 "$HERE/scaffold-fill.py" "$d_stack" "$slug" --components "$components" --brief "$brief" --lang "$d_lang" ${css:+--css "$css"} > "$1"
+    python3 "$HERE/scaffold-fill.py" "$d_stack" "$slug" --components "$components" --brief "$brief" --lang "$d_lang" --dir "$(dirname "$1")" ${css:+--css "$css"} > "$1"
     cat >/dev/null; echo "wrote=$1"; echo "filled=$components"
   else
     write "$1"
@@ -186,15 +186,18 @@ EOF
     tw_source src/__design-kit__
     echo "open=$d_dev_url/__design-kit__/$slug.html" ;;
   next)
-    fill "app/__design-kit__/$slug/page.tsx" <<EOF
+    # The App Router never serves a folder starting with _, so the first underscore is written %5F. A new root app/ would switch src/app off.
+    app=app; [ -d app ] || [ ! -d src/app ] || app=src/app
+    fill "$app/%5F_design-kit__/$slug/page.tsx" <<EOF
 /* $MARK */
 // Import the project's real components here — never restyle a copy.
 export default function DesignKitScratch() { return <main data-design-kit="$slug">Fill me with real components.</main>; }
 EOF
-    tw_source app/__design-kit__
+    tw_source "$app/%5F_design-kit__"
     echo "open=$d_dev_url/__design-kit__/$slug" ;;
   nuxt)
-    fill "pages/__design-kit__/$slug.vue" <<EOF
+    pages=pages; [ -d pages ] || [ ! -d app ] || pages=app/pages  # Nuxt 4 keeps its source in app/
+    fill "$pages/__design-kit__/$slug.vue" <<EOF
 <!-- $MARK -->
 <script setup>
 // Import the project's real components here — never restyle a copy.

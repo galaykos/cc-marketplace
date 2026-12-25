@@ -19,8 +19,8 @@ registry, so a registry floor would be inert; the tier is pinned in frontmatter 
 
 The dispatch injects: the product brief, the classified work-type archetype (+ its dials,
 from `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/archetypes.md`), the sameness-fingerprint
-(`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/sameness-fingerprint.md`), and the five-axis DRAW — plus,
-when the run log was absent, empty or malformed, the seed it came from. The caller drew and recorded it
+(`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/sameness-fingerprint.md`), and the five-axis DRAW
+with its seed and lens carry. The caller drew and recorded it
 (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/concept-deck.md` § How the draw is seeded): you have no shell
 and no Write, so you never derive, re-draw or record it, and every candidate works inside
 it. When a drawn option genuinely cannot serve a candidate, name the axis and the reason in
@@ -76,11 +76,10 @@ hue and type family are kept: no departure may replace them, so K lands on the o
    sourced — never reweight it, and never flip the score to highest-divergence-wins. But one
    rubric with one weighting applied to four candidates from one model has low effective
    variance: the same winner archetype every round. So when two candidates are still level
-   after that tie-break, ROTATE the lens that separates them, seeded from
-   `<project>/.cc-artifacts/craft-layer/run-log.md` (row count modulo the list below; a log absent,
-   empty or malformed → the carry left after the draw's fifth axis, modulo the list; your
-   dispatch passes it with the seed, and a dispatch without it means the seed divided by
-   32,256, whole-number. The seed itself would repeat axis 1's index):
+   after that tie-break, ROTATE the lens that separates them: the carry left after
+   the draw's fifth axis, modulo the list below. Your dispatch passes it with the seed; a dispatch
+   without it means the seed divided by 32,256, whole-number. The seed itself would repeat axis 1's
+   index:
    - **substance** — which candidate gives the page more to actually say.
    - **material honesty** — which is truer about what the product is made of and does.
    - **thesis carry** — how well the signature move carries the brief's central claim.

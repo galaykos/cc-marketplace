@@ -112,7 +112,8 @@ The prompt to each track-worker contains, in order:
 6. *"Before reporting any card done, run the per-card negative-control —
    `<abs-negative-control.sh> --verify "<the card's exact verify>" --target
    <card's declared impl file> --root <worktree-abs> --auto --record-dir <abs-main-repo-nc>
-   --card <cardId>` (a manual/visual verify
+   --card <cardId>` (exit 5 saying `--auto` found no edit: the same call with
+   `--mutate '<sed expression>'` in place of `--auto`; a manual/visual verify
    line, or a card that declares no single implementation file: `<abs-negative-control.sh>
    --skip "<why it cannot run>" --record-dir <abs-main-repo-nc> --card <cardId>` instead —
    never a silent skip). When done: `git -C <abs> add -A && git -C <abs> commit -m '<milestone>
@@ -150,13 +151,15 @@ The prompt to each track-worker contains, in order:
 
 1. After the wave loop, run every remaining **serial** milestone inline in the main tree,
    in dependency order (normal per-card execution, the per-card dispatch/routing procedure is available here).
-2. Run **one** full project check suite on the merged run branch, through
+2. First `close-run.sh --check` and the whole-range review with `RV-RANGE: <HEAD12>` (task-execution
+   `references/run-close.md`, its first two sections), its fixes committed. Under an `Ultra:`/`Goal:` marker
+   (not `boost=off`) the code-redteam panel comes next, its fixes committed too. Then run **one** full project
+   check suite on the merged run branch, through
    `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/check-receipt.sh" run --name suite -- bash -c '<whole suite>'` (the close reads its receipt), AND the behavioral-gate
    (`"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/behavioral-gate.sh" --isolate --changed <all merged tracks' files>`
    in background Bash with `timeout: 7200000`; Read `${CLAUDE_PLUGIN_ROOT}/skills/behavioral-gate/SKILL.md`,
    which the Skill tool cannot load) — the merged code is exercised here, not just re-linted.
-   Under an `Ultra:`/`Goal:` marker (not `boost=off`) the code-redteam pass also runs here at the resolved `model`
-   and `effort`, passed in as `agent()` parameters (per its skill) — it never reads the index
+   Pass the code-redteam panel the resolved `model` and `effort` as `agent()` parameters (per its skill) — it never reads the index
    itself, so an unpassed tier means it silently runs native.
    Under the index's exact `Verify: range` line the close is range-verification's § At close
    instead, its `RT-LENS: teeth-<HEAD12>` round included on a boosted, unboosted or `boost=off` index.

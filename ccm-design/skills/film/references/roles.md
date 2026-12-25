@@ -9,7 +9,7 @@ agent-graded.
 ## 1. Breakdown — effort medium, only with a reference video
 
 Prompt: "Reference video: `<path>`. Run
-`python3 "<plugin>/scripts/film.py" cuts <path>` for its cuts and shot lengths, then
+`python3 "<plugin>/parts/design-kit/scripts/film.py" cuts <path>` for its cuts and shot lengths, then
 `film.py sheet <path> --out <ws>/.frames/ref --every 0.1` and Read the sheets covering each cut
 (each sheet's `index.json` entry lists the exact time of every tile, row by row).
 Return: shot lengths (median and range), shot types, transitions, how type enters and leaves,
@@ -34,7 +34,7 @@ from the frame number, seed every random.
 
 Prompt: "You review one rendered film. Read only these: `<mp4>`, `<facts.json>`[, the reference
 contact sheets]. Open no other file. Run
-`python3 "<plugin>/scripts/film.py" sheet <mp4> --out <ws>/.frames/review-<n> --every 0.2 --per 20`
+`python3 "<plugin>/parts/design-kit/scripts/film.py" sheet <mp4> --out <ws>/.frames/review-<n> --every 0.2 --per 20`
 and Read every sheet. Every on-screen line must come from facts.json. List problems by severity
 (blocker / should-fix / polish) with timecodes from the tile times in the sheet index. Earlier rounds found:
 `<list>` — recheck each and say fixed or not. End with exactly `ship` or `another pass`."
@@ -46,7 +46,7 @@ rounds at most; still failing → stop and list what is left.
 ## Muted test — before delivery, effort medium
 
 Prompt: "You watch one film with the sound off. Run
-`python3 "<plugin>/scripts/film.py" sheet <mp4> --out <ws>/.frames/muted --every 0.5` and Read
+`python3 "<plugin>/parts/design-kit/scripts/film.py" sheet <mp4> --out <ws>/.frames/muted --every 0.5` and Read
 every sheet; open no other file. Return one line per 2 s of what happens on screen, then the
 film's point in one sentence."
 

@@ -37,5 +37,5 @@ what each would lose and let the user choose; `/ccm-work:clean-gone` handles bra
 upstream is gone. A worktree the script marks "made by a tool" (under `.claude/worktrees/` or
 `.codex/worktrees/`) is that tool's to remove: report it, never remove it.
 
-Standing: the script's output is a gate (`scripts/__tests__/where-we-stand.test.sh`); running it
-and reporting all of it is agent-graded.
+Standing: the script's output is a gate, tested in the marketplace repository; running it and
+reporting all of it is agent-graded.

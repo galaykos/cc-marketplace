@@ -149,8 +149,8 @@ the command for a colour decision with no mockup.
 ## Cleanup — yours to run, then verified
 
 **Standing: `gate` when it runs, `recorded` that it runs** — `parts/taskmaster/scripts/preview-cleanup.sh` exits
-non-zero while any scratch artifact survives (`scripts/__tests__/preview-cleanup.test.sh`
-over a fixture of every artifact shape), but no hook starts it: step 1 is yours.
+non-zero while any scratch artifact survives (tested over a fixture of every
+artifact shape), but no hook starts it: step 1 is yours.
 Residual: a scratch file renamed away from `__design-preview__` is invisible to it, so
 never rename one. A preview that leaves files behind is a failed run, whatever was picked.
 

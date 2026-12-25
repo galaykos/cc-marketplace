@@ -1,10 +1,9 @@
 # SVG / vector + 3D-model sourcing
 
-SOURCING decisions only — where a vector or model comes from, its format, and its licence. ALL
-perf / poly / texture / budget numbers live in Tier 3
-(`../../motion-tiers/references/tier-budgets.md` +
-`../../motion-tiers/references/webgl-3d.md`) and `../../threejs-best-practices/SKILL.md`.
-**No perf recipes here** — cite those.
+SOURCING decisions only — where a vector or model comes from, its format, and its licence. The
+bundle budget lives in `../../motion-tiers/references/tier-budgets.md`, the loading contract in
+`../../motion-tiers/references/webgl-3d.md`, draw calls and disposal in
+`../../threejs-best-practices/SKILL.md`. **No perf recipes here** — cite those.
 
 ## SVG / vector
 
@@ -24,7 +23,8 @@ perf / poly / texture / budget numbers live in Tier 3
 - **Where from (categorical)** — build-in-code (procedural / parametric), an open-source-lib model,
   an asset-marketplace model, or a commission — decide per the six-axis framework in
   `sourcing-decision.md`; the call is licence- and fidelity-driven.
-- **Budget + correctness** — poly / texture budgets, draw calls, disposal, and LOD are **owned by
-  Tier 3 / threejs** — cite them; never restate a number here.
+- **Budget + correctness** — the bundle budget, draw calls and disposal are **owned by Tier 3 /
+  threejs**: cite them, never restate a number here. No polygon or texture cap is written
+  anywhere: measure and record.
 - **Licence** — a sourced model is under the licence gate; a marketplace model usually carries a
   specific commercial / attribution licence — record it.

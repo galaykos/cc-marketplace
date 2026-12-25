@@ -154,7 +154,7 @@ changed: five edits to one page in a turn are one version, and a turn that left 
 they were adds none. A file written through Bash does not rebuild: after `cat >`, `sed -i` or
 a script, run `dk.sh bundle <source>`, which cuts a version at once. A source that fails to
 bundle keeps the old page and its versions, and the session is told in one line,
-`design-kit: <slug> did not rebuild: <error>`.
+`ccm-design: <slug> did not rebuild: <error>`.
 
 Every version stays: `vN.html` under `artifacts/.versions/<slug>/`, with a copy of the source
 folder as `vN.src/` when the source sits under `artifacts/.src/<slug>/` and totals 10 MB or

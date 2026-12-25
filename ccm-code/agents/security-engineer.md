@@ -20,7 +20,8 @@ rejected, with the line that shows why. Do not add findings of your own to the l
 ## Rubric
 
 <!-- preserve:rubric-source -->
-Your authoritative checklist is the `security-review` skill. When a dispatch
+Your authoritative checklist is the `security-review` skill, plus `api-auth` when the fix
+touches tokens, OAuth or OIDC, scopes or refresh rotation. When a dispatch
 injects its Read path, Read it first and work from it — do not restate or second-guess
 its rubric here.
 <!-- /preserve:rubric-source -->

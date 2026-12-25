@@ -1,13 +1,22 @@
 ---
 name: security-review
-description: Use when security-reviewing web application code — authorization vs authentication (policies, IDOR), injection, XSS, mass assignment, file uploads, CSRF, secrets, session/cookie transport, dependency audit — PHP/Laravel and JS/Vue specifics, exploitability-first triage. Also personal data, GDPR and CCPA.
+description: Use when reviewing or fixing web application code for security — whether one user or tenant can reach another's data (policies, IDOR, multi-tenancy), injection, SSRF, XSS, mass assignment, file uploads, CSRF, secrets, session cookies, dependency audit — in PHP/Laravel or JS/Vue. Also when a customer wants their data deleted or exported, or code stores personal data, consent or retention periods (GDPR, CCPA). Before any code exists: threat-modeling.
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| Personal data, consent, retention, GDPR or CCPA | `references/data-privacy/guide.md` |
 
 > **Name collision, deliberate.** Claude Code ships a built-in `security-review`
 > skill that reviews the pending changes on the current branch. This skill is a
 > different artifact with a different scope: an OWASP-mapped review body invoked as
 > `ccm-code:security-review`, stack-aware for PHP/Laravel and JS/Vue, and reachable
-> from `/ccm-code:security-audit` and the task-runner reviewer map. On a branch-diff scope
+> from `/ccm-code:security-audit` and ccm-work's reviewer map. On a branch-diff scope
 > `/ccm-code:security-audit` wraps the host skill — its generic pass is delegated, this body
 > supplies the mapping, the triage and the depth on top. <!-- host-ok -->
 
@@ -177,11 +186,3 @@ not just `auth` middleware:
   and alternate encodings all walk around a blocklist.
 - Prescribing WAF/CSP/headers as the fix for an injection or authz bug — those
   are depth layers, not repairs.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| Personal data, consent, retention, GDPR or CCPA | `references/data-privacy/guide.md` |

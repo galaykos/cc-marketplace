@@ -1,6 +1,6 @@
 ---
 name: indexer
-description: Spawned by /brain index to scan the codebase and (re)build the brain map in .cc-artifacts/brain/ — INDEX.md, per-area <area>.md, decisions.md. Incremental by default; never writes outside .cc-artifacts/brain/.
+description: Spawned by /ccm-work:brain index to scan the codebase and (re)build the brain map in .cc-artifacts/brain/ — INDEX.md, per-area <area>.md, decisions.md. Incremental by default; never writes outside .cc-artifacts/brain/.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: sonnet
 effort: high
@@ -16,7 +16,7 @@ two layers, plus one ledger area:
 - **`.cc-artifacts/brain/INDEX.md`** — a terse table of contents, ONE line per area. Injected
   into every session at SessionStart and hard-bounded (~30 lines / ~2 KB), so it must stay short.
 - **`.cc-artifacts/brain/<area>.md`** — one detail file per area, holding the depth. Loaded on
-  demand by `/brain <area>`; never auto-injected, so it can be as rich as the area warrants.
+  demand by `/ccm-work:brain <area>`; never auto-injected, so it can be as rich as the area warrants.
 - **`.cc-artifacts/brain/decisions.md`** — the reserved `decisions` area: an append-only ledger
   of shape picks copied from the ccm-work plugin's marker. Not derived from source; never
   re-picked.
@@ -97,7 +97,7 @@ it loses a fact someone approved. Standing: recorded — no script diffs the sec
 ```
 # decisions
 
-Shape choices recorded from `.cc-artifacts/approaches/deliberated.json` by `/brain index`.
+Shape choices recorded from `.cc-artifacts/approaches/deliberated.json` by `/ccm-work:brain index`.
 Append-only; the dedupe key is each entry's `at`.
 
 ## <YYYY-MM-DD> — <task slug>
@@ -143,7 +143,7 @@ Append-only; the dedupe key is each entry's `at`.
    `## Notes` over verbatim) and its `INDEX.md` line. Leave every other area and its detail
    file untouched.
 5. Changed files matching **no** area = new/unplaced. Do not invent a new area here — list them
-   and tell the user to run `/brain index --full` to re-taxonomize (full is the only mode that
+   and tell the user to run `/ccm-work:brain index --full` to re-taxonomize (full is the only mode that
    adds areas).
 6. Run the Decisions step, then refresh the `built:` hash on `INDEX.md`'s first line to
    current HEAD.

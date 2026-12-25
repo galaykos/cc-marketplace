@@ -46,7 +46,7 @@ effect-layer how-to.
 - Scroll progress comes from the existing scroll contract
   (`../../scroll-orchestration/SKILL.md`) — read the smoothed
   progress it already produces; do not start a second scroll/rAF loop for the shader
-  (one-writer-per-property, `motion-tiers/references/gotchas.md`).
+  (one-writer-per-property, `gotchas.md`).
 - Pointer: normalise to −1..1 in a single pointermove handler, lerp toward the target in
   the render loop for smoothing, and disable it on `pointer:coarse` where a hover pointer
   is absent.

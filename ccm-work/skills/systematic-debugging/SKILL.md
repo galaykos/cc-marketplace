@@ -158,7 +158,7 @@ Standing: gate where run; nothing makes it run.
 
 ## Three failed fixes → question the level
 
-The task-runner park rule, applied to diagnosis: after three fix cycles that
+The park rule of `task-execution`, applied to diagnosis: after three fix cycles that
 did not hold, stop. The problem is no longer the bug; it is your model of the
 bug. A blind fourth attempt is where corruption starts — deleted assertions,
 weakened checks, plausible-sounding fiction.
@@ -166,9 +166,8 @@ weakened checks, plausible-sounding fiction.
 Ask, in order: wrong layer (patching the caller when the callee lies)? wrong
 component (the "obviously broken" one is fine)? wrong assumption (the
 invariant nobody ever tested)? Re-enter Phase 1 with the failed fixes as new
-evidence, or escalate with a report of what was tried and ruled out. When the
-ccm-work plugin is installed, `/ccm-work:consult` is that escalation made
-cheap — it accepts a stuck-debug brief from the SECOND failed cycle, one
+evidence, or escalate with a report of what was tried and ruled out. `/ccm-work:consult`
+is that escalation made cheap — it accepts a stuck-debug brief from the SECOND failed cycle, one
 earlier than this hard stop, so consider it before the third attempt, not
 after. Running as a subagent (no Skill or Agent tool), hand that stuck-debug brief
 back to your caller instead; the consult is the caller's to run.

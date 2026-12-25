@@ -4,7 +4,7 @@
 > Galera semantics are stable across 10.x–12.x; the traps below are model-level,
 > not version-level.
 
-The SKILL's one paragraph says "certification failures are retryable." This file is
+The guide's one paragraph says "certification failures are retryable." This file is
 what that actually means operationally — the part where Galera-naive advice (written
 for a single primary) silently corrupts expectations.
 
@@ -30,7 +30,7 @@ for a single primary) silently corrupts expectations.
 - Symptom: cluster-wide commit latency spikes with no slow query anywhere on the node
   you are looking at. Check `wsrep_flow_control_paused` on EVERY node — the culprit is
   the one applying slowly (cold buffer pool, weaker hardware, a backup running).
-- A large transaction (the SKILL's chunked-backfill rule) is amplified: the write-set
+- A large transaction (the guide's chunked-backfill rule) is amplified: the write-set
   replicates whole, certifies whole, applies whole on every node. Batch in thousands,
   not millions.
 
@@ -71,11 +71,11 @@ for a single primary) silently corrupts expectations.
   replication — no cluster stall, but YOU guarantee the schema change is
   backward-compatible with in-flight write-sets (the expand→contract discipline in
   `sql-best-practices` is mandatory, not advisory, under RSU).
-- The SKILL's "schema changes need a strategy chosen, not defaulted" bullet means:
+- The guide's "schema changes need a strategy chosen, not defaulted" bullet means:
   name TOI or RSU in the migration plan, with the table size that justified it.
 
 ## When NOT to apply this file
 
 Not on a single-node MariaDB or primary-replica setup — GTID replication rules in the
-SKILL body cover those; Galera vocabulary there is noise. Detect first:
+guide cover those; Galera vocabulary there is noise. Detect first:
 `SHOW STATUS LIKE 'wsrep_cluster_size'` > 0 means Galera is live.

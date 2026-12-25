@@ -62,7 +62,7 @@ changes it is a row.
 `craft/content-source.md`'s Sources table**
 (`../../creative-direction/references/content-source.md`), carrying the origin,
 the date, and the `Method` that retrieved it — `fetch`, `browser (escalated ← <status>)`,
-`file`, `pasted`, or `fetch-failed` with its reason. That is the reference board's `Method`
+`browser (observed, …)` for a JS-rendered page nothing refused, `file`, `pasted`, or `fetch-failed` with its reason. That is the reference board's `Method`
 vocabulary, deliberately: one question, one column, no parallel machinery. A retrieval that
 returns 403, 5xx or an empty document ESCALATES before it is called unavailable — the ladder
 is `../../ultra-craft/references/research-mandate.md` § "When a fetch fails",
@@ -118,7 +118,7 @@ Motion row matters, record three things in that row's second column:
    scroll, probably". A match is evidence; no match is NOT absence — lazy chunks, bot walls
    and server-only markup hide libraries. Exit 1 is a refused or shell homepage: record it.
    This file is read, not loaded, so `${CLAUDE_PLUGIN_ROOT}` is not expanded here and is unset in
-   Bash: substitute the ccm-design plugin root, the directory holding `skills/` and `scripts/`,
+   Bash: substitute the ccm-design plugin root, the directory holding `skills/` and `parts/`,
    three levels above this file's `references/`.
 2. **A reduced-motion capture** — the page loaded with `prefers-reduced-motion: reduce`,
    screenshotted after load, so the brief knows what the reference owes a user who opted out.
@@ -129,7 +129,7 @@ Items 2 and 3 need a browser, and the rule is research-mandate's: drive the one 
 environment already has, never install one for this. No browser → write `browser
 unavailable` and mark the Motion row unobserved. Standing: `recorded` — no script checks
 that a Motion row carries the three; the script's own output is tested
-(`scripts/__tests__/technique-fingerprint.test.sh`).
+in the marketplace repository.
 
 **Watching a PUBLIC third-party reference is observation, not escalation.** Research may
 load, scroll, hover and record any public page a lane names, whoever owns it — a competitor,
@@ -167,8 +167,7 @@ Record as adjectives and references — NOT hex or px. Values are generated down
   the brief which convergent element is load-bearing and why. The concept's departures then
   land on other axes (type, graphic system, colour behaviour), never on that element.
   Standing: `recorded` — neither the audit nor a script reads the brief's reason back.
-  Where they diverge, that is a genuine decision to make (and a candidate to
-  the real-component rung of `ccm-work:visual-decisions`).
+  Where they diverge, that is a genuine decision to make: preview it as § 4 says.
 - Separate the two payloads: colour/type/spacing/radius/motion-feel adjectives go to the
   theme brief; layout/component/state/motion patterns go to the build task.
 - Keep them describing ONE product — reconcile any contradiction before writing.
@@ -183,6 +182,7 @@ Record as adjectives and references — NOT hex or px. Values are generated down
 ## 4. Hand off
 
 - Fill `brief-templates.md` — the theme brief and the build task.
-- Preview only undecided forks via the real-component rung of `ccm-work:visual-decisions`.
+- Preview only undecided forks, on the real-component rung of `ccm-work:visual-decisions`, or as
+  inline ASCII options when ccm-work is not installed.
 - Let `/ccm-design:theme` generate the palette and `/ccm-design:build` apply `design-tokens`;
   this method never emits token values itself.

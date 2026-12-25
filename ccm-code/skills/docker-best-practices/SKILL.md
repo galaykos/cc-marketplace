@@ -32,7 +32,7 @@ pinning from each other.
 
 ## Base image choice
 
-Exact minor tags: `php:8.5-fpm`, `node:24.24-alpine`, `postgres:18.4`. `latest`
+Exact minor tags: `php:8.5-fpm`, `node:24.24-alpine`, `postgres:18.7`. `latest`
 and bare majors make builds nondeterministic. Slim/alpine trade-offs are
 real, not aesthetic: alpine is musl, not glibc — native Node modules may need
 recompiling or fail silently, PHP extension builds need `apk` package name
@@ -50,8 +50,8 @@ files are not root-owned on the host. Files that must be writable get
 
 ## HEALTHCHECK
 
-Stateful services define health: `mysqladmin ping`, `pg_isready`,
-`redis-cli ping`, or an app-level endpoint hit with `curl -f`. Compose
+Stateful services define health: `mysqladmin ping -h 127.0.0.1` (MySQL),
+`healthcheck.sh --connect --innodb_initialized` (MariaDB), `pg_isready`, `redis-cli ping`, or an app-level endpoint hit with `curl -f`. Compose
 dependents consume it via `depends_on: { condition: service_healthy }` —
 without the condition, `depends_on` is startup ordering, not readiness, and
 "works on second try" is the symptom. Dev health intervals belong at a few seconds
@@ -84,7 +84,7 @@ stop` takes 10 seconds, signals are broken — that is a test, run it.
 
 ## Compose profiles for optional services
 
-Services not needed every boot (minio, mailpit, admin UIs, one-off seeders)
+Services not needed every boot (a local S3 server, mailpit, admin UIs, one-off seeders)
 get `profiles: ["extras"]` so `docker compose up` stays lean and
 `--profile extras` opts in. Personal port remaps and resource tweaks live in
 `compose.override.yml`, gitignored — the committed file is the contract.

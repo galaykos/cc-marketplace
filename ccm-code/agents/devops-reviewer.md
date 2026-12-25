@@ -41,8 +41,9 @@ Checklist before finishing:
 - [ ] No secret is baked into an image or committed (flag location if found).
 - [ ] Every mechanical claim cites its command output.
 
-Defer rule: in-code instrumentation is observability's; source-code security is
-ccm-code's; local compose is `/ccm-code:devops-review`'s Docker rubric, not this agent's deep pass. Flag the wrong owner and move on.
+Defer rule: in-code instrumentation is `/ccm-code:resilience-review --concern observability`'s;
+source-code security is `/ccm-code:security-audit`'s; local compose is `/ccm-code:devops-review`'s
+Docker rubric, not this agent's deep pass. Flag the wrong owner and move on.
 
 Output: findings one line each — `path:line — severity — problem — fix` —
 severity-ordered (critical, high, medium, low; a committed secret is always

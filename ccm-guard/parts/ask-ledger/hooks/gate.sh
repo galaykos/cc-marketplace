@@ -1,6 +1,6 @@
 #!/bin/bash
 # gate.sh — Stop: sends the turn back (JSON block on stdout) when a name ledger.sh ledgered has no line in the final reply naming it with `as named`, `substituted`, `omitted` or `pending` (unfinished: it leaves the ledger too), or when no reply since the session's first work-shaped prompt has a `Reading:` line; once per name per ask and once per session for Reading: the next stop still lacking it drops it and passes, telling the person in one systemMessage line; accounted names leave the ledger. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger); Reading alone: CC_ASK_LEDGER_READING=off, read by ledger.sh. Fails open.
-# Misses: whether "as named" or the Reading sentence is true (the model's word, agent-graded), whether Reading comes before the questions, and a later turn quietly undoing an accounted name it does not name again. Silent with no ledger, no final message, or, for names only, while the payload's background_tasks lists a subagent, a teammate or a running shell naming a check (owed names wait for a later stop); a check named otherwise is missed.
+# Misses: whether "as named" or the Reading sentence is true (the model's word, agent-graded), whether Reading comes before the questions, and a later turn quietly undoing an accounted name it does not name again. Silent with no ledger, no final message, for Reading with no readable transcript, or, for names only, while the payload's background_tasks lists a subagent, a teammate or a running shell naming a check (owed names wait for a later stop); a check named otherwise is missed.
 # Why, limits, history: rationale/derivations/plugin-ask-ledger.md § plugins/ask-ledger/hooks/gate.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -85,6 +85,8 @@ $dropped}" '{decision:"block",reason:$r,systemMessage:$m}'
       | jq -rR 'fromjson? | select(.type=="assistant") | .message.content | if type=="string" then . else ([.[]? | select(.type=="text") | .text] | join("\n")) end' \
       | grep -qiE "$rre"; }; then
       printf 'done\n' > "$dir/reading"
+    # With no transcript to read (claude -p --no-session-persistence), what an earlier reply opened with is unknown.
+    elif [ ! -f "$tp" ] || [ ! -r "$tp" ]; then :
     elif [ "$rstate" = asked ]; then
       printf 'done\n' > "$dir/reading"
       rdrop="ccm-guard: after one block the first reply still has no Reading line; it will not ask again this session."

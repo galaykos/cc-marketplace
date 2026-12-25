@@ -1,6 +1,6 @@
 import { createSpring } from './spring.js';
 import { addPointerEffect } from './pointer.js';
-import { adaptive, focusParity, noop, preserveStyle } from './env.js';
+import { adaptive, focusParity, hasKeyboardFocus, noop, preserveStyle } from './env.js';
 
 /**
  * @typedef {object} TiltOptions
@@ -61,7 +61,7 @@ export function tilt(el, options = {}) {
         if (inside !== hover) {
           hover = inside;
           if (inside) el.setAttribute('data-tilt', 'active');
-          else if (document.activeElement !== el) el.removeAttribute('data-tilt');
+          else if (!hasKeyboardFocus(el)) el.removeAttribute('data-tilt');
         }
         const now = performance.now();
         rx.retarget(inside ? (0.5 - ny) * 2 * max : 0, now);

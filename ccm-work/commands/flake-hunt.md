@@ -45,7 +45,7 @@ failure this command exists to end:
 - **broken** — failed every run. Not flaky. Read the failure.
 
 Then apply, on a pick: dispatch the fix list down
-`ccm-work:test-engineer → ccm-work:task-executor if installed → inline`.
+`ccm-work:test-engineer → ccm-work:task-executor → inline`.
 
 Two things must appear in the report even when nothing is found, because their
 absence is what turns a clean run into a false assurance: the N used (a 1-in-50

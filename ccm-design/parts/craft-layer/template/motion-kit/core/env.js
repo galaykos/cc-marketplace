@@ -183,28 +183,39 @@ export function preserveAttributes(el, names) {
 }
 
 /**
- * Marks keyboard focus with the same attribute hover sets, so one CSS rule styles both.
+ * True while the element, or a control inside it, holds keyboard focus.
+ * @param {HTMLElement} el
+ */
+export function hasKeyboardFocus(el) {
+  try {
+    return el.matches(':focus-visible') || el.querySelector(':focus-visible') !== null;
+  } catch {
+    // :focus-visible unsupported: treat every focus as keyboard focus
+    return el.contains(document.activeElement);
+  }
+}
+
+/**
+ * Marks keyboard focus, on the element or a control inside it, with the same attribute hover sets,
+ * so one CSS rule styles both.
  * @param {HTMLElement} el
  * @param {string} attr
  * @returns {() => void}
  */
 export function focusParity(el, attr) {
   const on = () => {
-    let visible = true;
-    try {
-      visible = el.matches(':focus-visible');
-    } catch {
-      // :focus-visible unsupported: treat every focus as keyboard focus
-    }
-    if (visible) el.setAttribute(attr, 'active');
+    if (hasKeyboardFocus(el)) el.setAttribute(attr, 'active');
   };
-  const off = () => el.removeAttribute(attr);
-  el.addEventListener('focus', on);
-  el.addEventListener('blur', off);
+  /** @param {FocusEvent} e */
+  const off = (e) => {
+    if (!el.contains(/** @type {Node | null} */ (e.relatedTarget))) el.removeAttribute(attr);
+  };
+  el.addEventListener('focusin', on);
+  el.addEventListener('focusout', off);
   return () => {
-    el.removeEventListener('focus', on);
-    el.removeEventListener('blur', off);
-    off();
+    el.removeEventListener('focusin', on);
+    el.removeEventListener('focusout', off);
+    el.removeAttribute(attr);
   };
 }
 

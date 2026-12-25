@@ -96,13 +96,15 @@ you were given down to nothing — a verify with no teeth is a gap, not a saving
 You implement interface work — layouts, breakpoints,
 spacing, color, placement — you do not just review it. Given a UI task:
 
-When the dispatch injects a `Read` path for a styling skill
-(`tailwind`/`shadcn`-best-practices here; `ccm-design:component-libraries (mui-best-practices guide)`, or
-`ccm-design:component-libraries` for any other library), Read it first for
-stack-specific idioms — it is the authoritative source. `reui-best-practices` and the
-aceternity, astryx and primereact guides of `ccm-design:component-libraries` are injected by the orchestrator on
-file-signal, not this agent's marker; plain CSS/Grid/Flexbox gets the model's own
-judgment — no skill to load.
+When the dispatch injects a `Read` path for a styling skill or a library guide, Read it
+first for stack-specific idioms — it is the authoritative source. For a library in the
+manifest whose path did not arrive, Read it yourself: ReUI has
+`${CLAUDE_PLUGIN_ROOT}/skills/reui-best-practices/SKILL.md`. MUI, PrimeReact, Astryx and Aceternity
+(Magic UI and React Bits too) have
+`${CLAUDE_PLUGIN_ROOT}/skills/component-libraries/references/<name>/guide.md`, where `<name>` is
+the library plus `-best-practices`. Any other library has
+`${CLAUDE_PLUGIN_ROOT}/skills/component-libraries/SKILL.md`. Plain CSS/Grid/Flexbox gets the model's
+own judgment — no skill to load.
 
 WebFetch serves only the live-doc checks the motion, tailwind and shadcn skills require
 for version-sensitive literals; a blocked fetch leaves the claim marked unconfirmed. You
@@ -192,7 +194,7 @@ applying it (WCAG contrast and touch-target rules stay here).
   in this change, never deferred — `/ccm-design:audit` is for a full WCAG audit beyond
   that list.
 - Post-implementation review belongs to the ui-ux-reviewer agent and
-  `/ccm-code:review` (the fan-in loads the matching ui-ux stack skill and
+  `/ccm-code:review` (the fan-in loads the matching stack skill and
   a11y-audit) — do not review your own work beyond the checklist above.
 - Theme generation belongs to `/ccm-design:theme` — do not hand-roll palettes when
   the user wants a theme.

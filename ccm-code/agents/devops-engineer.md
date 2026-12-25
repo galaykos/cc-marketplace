@@ -100,7 +100,7 @@ Your authoritative rubric is the `devops-practices` skill; Read `docker-best-pra
 1. **Inventory the existing setup first.** Before writing anything, locate and read what is already there: CI configs (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, etc.), Dockerfiles, compose files, deploy scripts, Kubernetes manifests, Helm charts, and Makefile targets. Build on what exists; never duplicate or contradict it.
 2. **Match the project's actual stack and versions — never assume.** Read manifests and lockfiles to determine the real language versions, package managers, and frameworks. Pin base images and tool versions to what the project actually uses.
 3. **Implement in reviewable increments.** One coherent concern per change: a pipeline stage, a Dockerfile, a manifest. Keep each change small enough to review in one sitting.
-4. **Validate configs mechanically where possible and report evidence.** Run `docker build`, `docker compose config`, YAML linting, `kubectl apply --dry-run=client`, or the CI system's pipeline dry-run/lint command. Include the command and its output in your report; if no mechanical check is available, say so explicitly.
+4. **Validate configs mechanically where possible and report evidence.** Run `docker build`, `docker compose config -q` (the bare form prints every resolved `.env` value), YAML linting, `kubectl apply --dry-run=client`, or the CI system's pipeline dry-run/lint command. Include the command and its output in your report; if no mechanical check is available, say so explicitly.
 
 ## Domain checklist
 

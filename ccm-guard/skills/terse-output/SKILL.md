@@ -64,7 +64,8 @@ Cut on sight, every level:
   since last turn. State the delta instead.
 - **framing-preamble** — "worth flagging", "one thing this settles", "note that",
   "things this pass surfaced". Delete the frame, keep the fact.
-- **request-echo** — restating the request before answering it.
+- **request-echo** — restating the request before answering it. The `Reading:` line ccm-guard asks
+  for on a session's first reply is no echo: write it, outside the budget.
 - **victory-lap** — self-grade, closing offer, "let me know if".
 - **orphan-sentence** — a second sentence carrying no new fact.
 

@@ -230,7 +230,7 @@ cc_prompt_question() {
   is_about_hooks() {
     printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)' || return 1
     ctx=$(printf '%s\n%s' "$head" "$ctx")
-    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin)[ -]hooks?|marketplace|skill-router)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin)[ -]hooks?|marketplace|skill-router|ccm-(work|code|design|guard))([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
     printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)|[A-Za-z] (Stop|Notification)[ -]hook([^A-Za-z]|$)'
   }
   is_own_echo() {
@@ -278,6 +278,10 @@ cc_prompt_question() {
   # sid before cc_phase_guard: its session check reads it.
   sid=$(printf '%s' "$input" | jq -r '.session_id // ""' 2>/dev/null)
   cc_phase_guard 'ccm-work:remind' || exit 0
+  # In the phases the taskmaster reminder speaks in, it carries this advice on a prompt with one of these verbs; a relay it leaves alone.
+  mine=$head
+  case "$prompt" in '<hc from='*) mine=$(printf '%s' "$prompt" | cc_prompt_unrelay | tr '\n' ' ' | cut -c1-400) ;; esac
+  case "$cc_phase_now" in '' | understand | shape) [ -f "${CLAUDE_PLUGIN_ROOT:-}/../taskmaster/hooks/remind.sh" ] && printf '%s' "$mine" | grep -qiE '\b(build|implement|write|create)\b' && exit 0 ;; esac
   if printf '%s' "$head" | grep -qiE '\b(build|implement|write|create)\b|roll[[:space:]-]*(my|our|your)?[[:space:]-]*own|from[[:space:]]scratch|hand[[:space:]-]*roll' && { bvb_v='\b(build|implement|write|create)\b|roll[[:space:]-]*(my|our|your)?[[:space:]-]*own|from[[:space:]]scratch|hand[[:space:]-]*roll'; bvb_n='\b(auth(entic\w*|ori[sz]\w*)?|login|session|oauth2?|jwt|password[[:space:]]hash|parser|tokeni[sz]er|date[[:space:]-]*(lib|library|math|parsing)|time[[:space:]]?zone|queu(e|e?ing)|job[[:space:]]queue|message[[:space:]]broker|cache|rate[[:space:]-]*limit(er|ing)?|state[[:space:]]machine|pdf|csv[[:space:]]parser|email[[:space:]]sending|smtp|payment|billing|encryption|crypto(graph\w*)?|hashing|search[[:space:]]engine|full[[:space:]-]*text[[:space:]]search|orm|scheduler|cron(job|tab)?|websocket|pub[[:space:]-]*sub|i18n|internationali[sz]ation|feature[[:space:]]flag|markdown[[:space:]]parser|diff(ing)?[[:space:]]algorithm|uuid|slug(ify)?)s?\b'; printf '%s' "$head" | grep -qiE "($bvb_v)[^.,;:!?]{0,40}($bvb_n)|($bvb_n)[^.,;:!?]{0,40}($bvb_v)" && ! printf '%s' "$head" | tr 'A-Z' 'a-z' | sed -E 's/(my|our|your)[[:space:]-]+own([^a-z]|$)/ /g' | grep -qE '\b(our|existing|current)([[:space:]]+[a-z0-9-]+){0,2}[[:space:]]+(gateway|provider|processor|vendor|sdk)s?\b'; }; then
     # A /loop or ScheduleWakeup re-fire repeats an earlier ask on a timer: the /loop that set it was a slash command, and nobody is there to answer.
     cc_prompt_scheduled "$prompt" "$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)" && exit 0
@@ -286,8 +290,8 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '30' ]; then
-      msg='build-vs-buy: before writing this by hand, check whether a library or service already does it; if one fits, use it'
-      printf '%s (%s).\n' "$msg" '/ccm-work:approach-deliberation'
+      msg='ccm-work: before writing this by hand, check whether a library or service already does it; if one fits, use it'
+      printf '%s (%s).\n' "$msg" '/ccm-work:approach-deliberation, its build-vs-buy guide'
     fi
     sweep_stale_markers
   fi

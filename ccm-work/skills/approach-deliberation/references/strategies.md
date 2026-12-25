@@ -99,8 +99,8 @@ when misapplied.
 | Tricky core algorithm | Bottom-up first |
 | Can't state what it does | Explain-first |
 
-Neighbors: red-green-refactor lives in the ccm-work plugin (TDD workflow);
-hypothesis-and-bisect debugging lives in the ccm-work plugin; deciding
+Neighbors: red-green-refactor is the tdd guide of `testing-best-practices`;
+hypothesis-and-bisect debugging is `systematic-debugging`; deciding
 BETWEEN candidate approaches is the approach-deliberation skill here — this
 catalog supplies the shapes those candidates take.
 

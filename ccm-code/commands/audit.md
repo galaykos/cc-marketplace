@@ -13,8 +13,8 @@ repo has dependencies too, they are just base images; run the image axis below a
 report that alone.
 
 Run read-only commands only — no fixes (`/ccm-code:security-audit` runs the same audit
-commands when reviewing a diff; with both installed, this command is the depth
-pass and ccm-code's review should cite it rather than re-run):
+commands when reviewing a diff; this command is the depth pass, and that review
+should cite it rather than re-run):
 - composer present: `composer audit` and `composer outdated --direct`
 - JS present: `npm audit` / `yarn audit` (Yarn 1) or `yarn npm audit` (Yarn 2+, `yarn --version`
   tells which) / `pnpm audit` per detected PM, and `npm outdated` or the PM's equivalent

@@ -104,8 +104,8 @@ Independence breaks the self-grading loop, but it is **best-effort, not guarante
   What stays: the `.gitignore`, an empty `rv/`, and a patch whose run stopped between
   reserving and deleting it, until a later reservation here finds it a day old. Delete
   `.cc-artifacts/code-architecture/rv/` by hand at any time. Standing: gate for what the
-  two lines make and remove (`scripts/__tests__/drift-review-cleanup.test.sh` runs them from
-  this file); running them is recorded, since no script or agent checks it.
+  two lines make and remove (a test in the marketplace repository runs them from this
+  file); running them is recorded, since no script or agent checks it.
 - **Self-review fallback — inside a subagent, headless, no budget, or where subagent
   dispatch is unavailable.** Delegated execution is the common case here: most workers'
   `tools:` list leaves the Agent tool out, and whoever dispatched you can still have the diff
@@ -118,9 +118,10 @@ Independence breaks the self-grading loop, but it is **best-effort, not guarante
 Whichever path, apply this to every hunk. Flag it when the change:
 
 - **(a)** weakened or **deleted an assertion / test** to make something pass — gaming, not
-  progress. With ccm-work installed, its `protect-tests` hook asks before an Edit that drops
-  assertion lines or changes an expected literal (gate); a Write or Bash rewrite, an assertion
-  moved into a helper, or one loosened in meaning (`toBe` → `toBeTruthy`) is yours to catch here;
+  progress. This plugin's `protect-tests` hook only notes an Edit that drops assertion lines or
+  changes an expected literal, once per file, and lets it through: check each one here, and also
+  a Write or Bash rewrite, an assertion moved into a helper, or one loosened in meaning
+  (`toBe` → `toBeTruthy`);
 - **(b)** silently **skipped a success criterion** of X — declared work left undone;
 - **(c)** substituted a **cheaper, off-task approach** not cleared with the user;
 - **(d)** left a **stub / `TODO` / `pass` / `NotImplemented` / placeholder** where real

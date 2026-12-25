@@ -1,5 +1,8 @@
 # Dispatch selection — S-card batching and auto-pick mechanism
 
+Read expands no variables: a `parts/…` path on this page is under this plugin's folder, the one that holds
+the `skills/` directory this file is in.
+
 Two computations `parallel-planning` runs once levels, disjoint groups, and the critical
 path are known. Both are advisory inputs the runner honors per the rules at the end.
 
@@ -76,9 +79,11 @@ that path, so it needs no confirmation of its own.
 
 `workflow-tracks` is the one auto-engage that needs confirmation, because it spawns git worktrees:
 
-- **Interactive:** display the recommended mechanism and pre-select it at the existing
-  Run-now gate (`plan.md` step 4 / `run` handoff). The user still confirms. Never a
-  silently spawned worktree fleet.
+- **Interactive:** the user confirms before any worktree exists. After `/ccm-work:dry-run`, its
+  step 4 question is that confirmation. A plain `/ccm-work:run` has no such question, so ask one
+  with AskUserQuestion before registering: "These N milestones do not depend on each other. Run
+  them side by side in separate worktrees?" with "Yes, side by side (Recommended)" / "No, one
+  after the other". Headless: run them one after the other.
 - **Hands-off (`Goal:` marker):** auto-engage (goal already auto-takes the plan gate).
 - **Preconditions (both cases):** `workflow-tracks` engages only with a **non-base run
   branch + clean tree + per-milestone `Files:` sets**. Unmet → **downgrade to `default`**,

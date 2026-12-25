@@ -30,6 +30,14 @@ recorded, noted to the user and never asked, with
 own line, `Skipped: range-<HEAD12> — <why>` (no ccm-code installed:
 `--exempt no-reviewer-installed`, which owes no line).
 
+## The red-team round
+
+Under `Verify: range`, or with no index and neither `--per-card` nor `--crew`, next run one round of the `code-redteam`
+skill over `<start_sha>..HEAD` with its test-teeth lens, the prompt opening `RT-LENS: teeth-<HEAD12>`. A boosted run owes
+the full panel here instead (`boost-execution.md`). It comes before the gates because its fixes are commits, which make the
+suite receipt and the behavioral-gate verdict stale; mark those commits with the new HEAD as above. A diff of docs and data
+files alone needs no round.
+
 ## Both completion gates
 
 Then run BOTH completion gates, never one alone:
@@ -86,11 +94,11 @@ the cards through `card-status.sh`, runs `coverage-close.sh` and `park-check.sh`
 suite receipt (`check-receipt.sh check --name suite`) and the behavioral-gate record for HEAD (or the reduction recorded for either),
 and only then writes `.cc-artifacts/task-runner/gate-pass.json` itself (the counts it read from the index, never yours),
 renames `active-run.json` to `closed-run.json`, clears this session's phase sentinel and runs `run-cost.sh`. Never
-write either file or rename the run file yourself: a hand-written one draws a note, and candor sends back a pass
+write either file or rename the run file yourself: a hand-written one draws a note, and ccm-guard's Stop gate sends back a pass
 close-run.sh did not write. Its exit:
 - **1, not closable yet**: no pass is written, one naming HEAD is removed, and a `closed-run.json` is active again. Fix each
   line it prints, then run it again (it re-runs coverage-close and park-check). `index:` — the index is gone, or its card
-  table has no numbered row. `status:` — a cell with no status word (`complete`, `merged`, `✅` in a run started before 0.68.10):
+  table has no numbered row. `status:` — a cell with no status word (`complete`, `merged`, `✅` in an index an older release wrote):
   write the card's true status with the `card-status.sh` call the line names; never copy it into `Not delivered:`.
   `open:` — finish, park or (the user dropped it) skip the card. `unclassified:` — a card parked on no stated reason: make
   its smallest step and run its verify now, then park it with what that showed, or close it. `split-orphan:` — an index
@@ -106,7 +114,7 @@ close-run.sh did not write. Its exit:
   closed but not delivered. Each parked card with its reason (group them by reason, task-execution § Hard cards). A
   `Reduced: bg-<HEAD12>` or `Reduced: suite-<HEAD12>` line when that exit was taken. Last, the `Process cost` line, what the run itself cost.
 
-Standing: **gate** (`scripts/__tests__/close-run.test.sh`) for what close-run.sh computes and refuses; with ccm-guard installed,
+Standing: **gate** for what close-run.sh computes and refuses; with ccm-guard installed,
 clause 4 sends back a stop whose gate pass close-run.sh did not write, whose counts differ from the index, or whose
 closing report leaves out a `Not delivered:` criterion or a skipped card (**gate**; a line naming them for another reason
 also passes). Whether criteria are delivered is not gated: a `missing:` line only has to be named. That this step calls
@@ -129,8 +137,7 @@ report is printed. A run may not report complete while any card is neither done,
 
 ## Handoff
 
-On a green completion report, if the ccm-work plugin is
-installed, ask ONE AskUserQuestion, "The run passed. What should happen to the
+On a green completion report, ask one AskUserQuestion, "The run passed. What should happen to the
 branch?", offering finish's destinations directly, each with what it does:
 "Open a PR (Recommended)" — push the branch and open a pull request for review;
 "Merge locally" — merge into the base branch here, no review; "Keep the branch" —

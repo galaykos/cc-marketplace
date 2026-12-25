@@ -1,11 +1,9 @@
 # Expo / EAS: the advice that INVERTED
 
-> Last verified: 2026-09-22 — https://docs.expo.dev/ — npm:expo@57
+> Last verified: 2026-12-25 — https://docs.expo.dev/ — npm:expo@58
 
 This file is deliberately short. It carries only the Expo facts where a competent
-answer given from general knowledge is now WRONG — not an idiom list, which is the
-shape `rationale/measured-zero-shapes.md` §1 records at zero delta twice (typescript
-and javascript, both 0), and which names this file as the shape's narrow survivor. Read the
+answer given from general knowledge is now wrong, not an idiom list. Read the
 installed `expo` version from `package.json` and the lockfile before applying any
 of it; every item below is version-conditional by nature.
 
@@ -62,8 +60,7 @@ every Gradle tweak, gone, with no warning that anything was lost. (The
 pre-57 default; below SDK 57 they are right, at 57+ the changelog is.) This plugin's
 `parts/web-dev/hooks/expo-prebuild-guard.sh` asks before a prebuild without `--no-clean` when the native
 dirs hold uncommitted or untracked files, or sit outside git; committed and clean, git restores
-them, so it stays silent. Standing: **gate** for its patterns (`scripts/__tests__/expo-prebuild-guard.test.sh`, run
-in CI); it does not see `npm run prebuild` or other wrappers.
+them, so it stays silent. Standing: **gate** for its patterns; it does not see `npm run prebuild` or other wrappers.
 
 Native changes therefore go through a **config plugin**, not through the native
 files. Before editing anything under `ios/` or `android/`, establish which regime
@@ -115,4 +112,6 @@ imported directly from `@react-navigation/*` packages will no longer work out of
 box alongside `expo-router`". A file mixing the two is an SDK 55 shape, not an import
 bug to chase symbol by symbol; the migration is a codemod,
 `npx expo-codemod sdk-56-expo-router-react-navigation-replace <src-dir>`. React
-Navigation on its own remains supported in Expo projects — only the mixture broke.
+Navigation on its own remains supported in Expo projects — only the mixture broke. SDK 58
+then removed a large part of the fork, so an import from `expo-router/react-navigation` can
+be gone too: check the router's migration guide for the installed SDK.

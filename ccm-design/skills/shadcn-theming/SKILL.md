@@ -73,7 +73,7 @@ your stack's components.
 
 ## Pin the format to the installed stack
 
-Read before generating — lock beats memory (stack-scan doctrine):
+Read before generating — the lockfile beats memory:
 
 - `components.json`: `cssVariables` must be true for token theming;
   `baseColor` names the neutral scale the project started from. Then take
@@ -103,7 +103,8 @@ detection rules, checked against the shadcn theming and Tailwind v4 docs.
   boundaries — check every pair, both modes, before showing anything. Standing:
   gate where run — `/ccm-design:theme` step 5 runs `parts/ui-ux/scripts/contrast.mjs` (exit 1 a pair
   fails, 2 not measured) on oklch, hex, rgb and hsl tokens; agent-graded for a
-  `var()`, `color-mix()` or Sass value, which it prints as not measured.
+  `var()`, `color-mix()` or Sass value, which it prints as not measured, and for muted text
+  on `muted` and the `sidebar-*` pairs, which it does not list.
 
 ## Dark mode is a second design, not an inversion
 
@@ -174,8 +175,8 @@ as variable names:
   mappings). Bootstrap instead takes Sass `$variables` BEFORE the import — a
   `--bs-*`-only theme leaves Sass-compiled components uncoloured.
 - Non-token colors found during the work are not silent fixes — after the
-  theme is applied, offer as a selectable choice: "Run the ui-ux review on
-  the flagged components now (Recommended)" / "Skip".
+  theme is applied, offer as a selectable choice: "Run the `ui-ux-reviewer`
+  agent on the flagged components now (Recommended)" / "Skip".
 - For sharing across projects, the same tokens can ship as a registry-style
   JSON theme object — offer it, don't force it.
 

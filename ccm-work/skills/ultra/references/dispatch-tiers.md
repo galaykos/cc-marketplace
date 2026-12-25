@@ -9,7 +9,7 @@ an **override you apply to the depth stages**, not a blanket the whole run wears
 `ccm-work:delegation-contracts` tiers *per stage, not per run*, and ultra defers to
 it. Flat-escalating every ultra subagent to `fable` breaks that, and so does declining
 to raise a reasoning role — so the ladder below is a FLOOR in one direction and a
-refusal in the other (derivation: `rationale/2026-09-26-taskmaster-prose-derivations.md`).
+refusal in the other.
 
 ## Role → tier ladder
 

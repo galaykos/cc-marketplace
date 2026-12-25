@@ -70,7 +70,7 @@ cap alone does not catch it, because the bytes are already spent by then.
 
 - **Reduced-motion:** the sequence's FINAL frame, plus the information the sequence conveys,
   carried in text or a static graphic beside it. The final state is what
-  `scroll-orchestration/SKILL.md` mandates for every scroll surface; the information is what
+  `../SKILL.md` mandates for every scroll surface; the information is what
   `moves-taxonomy.md` mandates for every signature. One frame satisfies the first and not the
   second, which is why both are named here.
 - **No JS / pre-decode:** the FIRST frame, shipped as a real eager `<img>`. It is the poster,
@@ -98,10 +98,10 @@ something they did not open. Where the concept genuinely needs a focus-trapping 
 opens on a user ACTION — a click or a key — and scroll may set that moment up but never
 triggers it.
 
-This rule is graded by `agents/craft-reviewer.md`'s scroll-act checklist item — read there, not
+This rule is graded by `../../../agents/craft-reviewer.md`'s scroll-act checklist item — read there, not
 merely asserted here. It is NOT enforced by
 `../../../parts/craft-layer/template/craft-gates/gates.spec.ts`, whose tab-stop assertion is scoped to
-`table, [role="grid"], [role="listbox"]` and would not see a scroll-triggered trap. Do not
+`[role="grid"], [role="listbox"]` and would not see a scroll-triggered trap. Do not
 treat a green gate run as evidence this rule held.
 
 - **Reduced-motion:** the panel is an inline section. No overlay, no dim, no hold.

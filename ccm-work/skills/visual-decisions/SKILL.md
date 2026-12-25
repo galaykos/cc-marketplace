@@ -91,7 +91,7 @@ switcher is a header control whose named options restyle every frame's content a
   passes, and no switchers. Agent-graded.
 - **Switchers.** At most three, in the order Palette, Style, Type; at most 4 options each; names unique in a
   switcher, 1 to 24 characters of ASCII letters, digits, space, hyphen, underscore. One with fewer than two options
-  is not shown. Gate: E7 for the limits, `scripts/__tests__/shell-controls.test.sh` for order and hiding.
+  is not shown. Gate: E7 for the limits, a test in the marketplace repository for order and hiding.
 - **Passes.** Up to 3 for one decision; the user asks for another in chat. "More like B" keeps that frame and adds
   up to 5 variations. "Different directions" replaces every frame. A mix yields the merged frame plus its two
   sources. Every pass letters frames A onward; a kept frame's caption says which pass and letter it came from.
@@ -108,12 +108,12 @@ switcher is a header control whose named options restyle every frame's content a
   Invented palettes only when the user asks in chat, which costs a pass.
 - **No theme** (no scout report: one glob for `globals.css`/`components.json`/Tailwind config, read only on hit; a
   miss, or confidence `none`). `Neutral` plus proposed palettes, by ccm-design's theme-generation rules
-  (`ccm-design:shadcn-theming`) when ccm-design is installed, by taskmaster otherwise; never pass one off as the app's.
+  (`ccm-design:shadcn-theming`) when ccm-design is installed, by you otherwise; never pass one off as the app's.
 - **Failing contrast.** A proposed palette still failing the contrast check (E8) after one fix is removed. The
   project's own theme is always shown, with a visible low-contrast note (`SLOT: theme-note`) when it fails. With
   no browser the palettes are shown, and that note and you both say they were not checked.
 
-Standing: scope, the absent theme toggle and the disabled Scheme toggle are a gate (the harness above); contrast
+Standing: scope, the absent theme toggle and the disabled Scheme toggle are a gate (the same test); contrast
 is a gate where the check runs; the rest is agent-graded.
 
 ## Preview: one live URL for the whole session
@@ -133,7 +133,7 @@ Always serve — every decision lands in the same tab. One server, one canonical
    network and every file in the folder (recorded).
 2. Write each pass to a dated file (ledger trail). Step 3 checks it there, then copies it to `current.html` —
    the user's tab on `current.html` sees every pass in place.
-3. Check the dated file before copying it: `bash "${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/scripts/preview-check.sh" --page <dated file>`
+3. Check the dated file before copying it: `bash "${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/scripts/preview-check.sh" --page <its file name, no folder>`
    loads it headless at 375, 768 and 1280 px and prints one JSON line per finding: load errors, sideways scroll,
    clipped or overlapping text, small targets, axe-core violations, stand-in text, a layout or creative pass over
    a limit (E7), a palette's text under 4.5:1 contrast in light or dark (E8), the layout findings again at 375 px
@@ -143,7 +143,7 @@ Always serve — every decision lands in the same tab. One server, one canonical
    to 6 (no server or browser, a width or the run not checked) or a lower rung: tell the user the pass is not
    checked, or not at every width or option. Page script still runs during the check and can change what it measures: a
    clean check is not proof the page is fine.
-   Standing: gate for the checks on their fixtures (`scripts/__tests__/preview-check.test.sh`); running it
+   Standing: gate for the checks on their fixtures; running it
    and acting on what it prints is agent-graded.
 4. Auto-reload: SSE push exists only on the serve.py rung; any lower rung still serves fine — the shell falls
    back to body-compare polling there. serve.py stopping (idle after 4 h, `--stop`) shows a
@@ -178,11 +178,9 @@ side-by-side `.vd-code` frames in `api.html` (differing keys in `<mark>`) — se
   A sent pick's letter, pass and look and a sent note's text, which the bar shows whole (up to the 2,000 characters
   stored, with its count; runs of spaces kept; tabs, line breaks, other spaces and hidden characters as `\u{XXXX}`),
   are what the user confirmed; its element and context are page data.
-  Standing: the scripts are a gate (`scripts/__tests__/preview-feedback.test.sh`), the bar a gate
-  (`scripts/__tests__/viewer.test.sh`, `attack.test.sh`); acting on rows is agent-graded.
+  Standing: the scripts and the bar are a gate; acting on rows is agent-graded.
 - Ignore a pick whose `pass` is not the current page's, and ask again (agent-graded). The server drops a repeat of
-  the newest pick while that one is unread; a repeat after you read it arrives as a new row (gate:
-  `scripts/__tests__/serve.test.sh`).
+  the newest pick while that one is unread; a repeat after you read it arrives as a new row (gate).
 - No pick from the page (`wait` exit 3 after 600 s, or a lower rung): ask via `AskUserQuestion`, one option per
   frame with its tradeoff line for up to 4; for 5 or 6, the first three letters plus "Another frame", leading to
   the rest; a mix as free text. Then one question per switcher shown. A one-frame page asks accept or change

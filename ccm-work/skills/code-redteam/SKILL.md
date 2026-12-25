@@ -1,6 +1,6 @@
 ---
 name: code-redteam
-description: Use during a boosted (ultra/goal) task-runner run only, when it produced code and the diff must be red-teamed before trust. N=3 blind refuter panel plus completeness-critic over the SHIPPED code, not just spec/cards. An ad-hoc diff → /ccm-code:review.
+description: Use when a /ccm-work:run run closes and its code must be red-teamed before trust: the test-teeth lens once on every range run (the default); on a boosted (ultra/goal) run the full panel, three blind refuters plus a completeness critic, at each milestone and at the end. It attacks the shipped code, not the spec or cards. An ad-hoc diff: /ccm-code:review.
 ---
 
 # Code Red-Team
@@ -44,7 +44,12 @@ deliverable the input-side red-team skipped.
 
 ## The N=3 refuter panel — diverse lenses
 
-Spawn exactly three blind refuters over the diff, independent (no refuter sees another's
+On a range run with no boost, the default, spawn one refuter with lens 3 below, its prompt
+opening `RT-LENS: teeth-<HEAD12>`, for one round (task-execution
+`references/range-verification.md` § At close). The three-lens panel, the critic and the
+repeat rounds are for a boosted run.
+
+On a boosted run, spawn exactly three blind refuters over the diff, independent (no refuter sees another's
 verdict), each handed the same diff but a DIFFERENT attack lens.
 
 **N is fixed** while `verification-panels` sizes N to radius — that skill's one blessed
@@ -56,7 +61,7 @@ degraded run (no dispatch mechanism at all — see § Inline fallback), never a 
 with `RT-CRITIC: <ref>`. `parts/task-runner/hooks/rv-observe.sh` records those dispatches; ccm-guard's Stop gate
 (clause 4) refuses a clean stop on a boosted run whose panel is short — three lenses and one critic,
 or a recorded degradation. A call counts as one agent: one carrying an `RT-LENS` line is that lens,
-so keep lens markers out of the critic's prompt (standing: recorded). The count itself: gate, `rv-hooks.test.sh` 2f'.
+so keep lens markers out of the critic's prompt (standing: recorded). The count itself: gate.
 
 **Tier — the caller supplies it.** This skill never reads `00-INDEX.md`; the caller
 (`task-execution`, or `track-orchestration` on the tracks path) passes the **already
@@ -145,7 +150,8 @@ does not count a panel for it):
 task-execution runs it at each milestone boundary with `--base <previous-boundary-ref>`
 (only the new milestone's diff), and once before the completion gate with the run-start
 ref as the whole-run backstop; track-orchestration runs it once on the merged branch. On a
-non-boosted run it is a deliberate no-op — there is no marker, so no code red-team fires.
+range run with no boost, `boost=off` included, it runs once, at close, with the test-teeth
+lens alone. On a per-card run with no boost it does not run: each card had its negative control.
 
 ## Anti-patterns
 

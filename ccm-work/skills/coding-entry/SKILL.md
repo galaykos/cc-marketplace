@@ -1,6 +1,6 @@
 ---
 name: coding-entry
-description: Use before the first edit of ad-hoc coding work typed straight into a session — loads the comment rules, primes the other house-rule and stack skills by path, and decides in one line whether the task proceeds inline or belongs in the taskmaster pipeline. Not for work that already has a spec or cards.
+description: Use before the first edit of ad-hoc coding work typed straight into a session — loads the comment rules, primes the other house-rule and stack skills by path, and decides in one line whether the task proceeds inline or belongs in the /ccm-work:task pipeline. Not for work that already has a spec or cards.
 ---
 
 ## The window this covers
@@ -11,7 +11,7 @@ edited. Neither covers the house rules for a coding request typed straight into 
 where the first line is written before anything says what they are.
 
 This skill owns that window and nothing else. It does not clarify requirements (grill
-owns that), write a spec or cards (ccm-work), or execute a list (ccm-work).
+owns that), write a spec or cards (`/ccm-work:task`), or execute a list (`/ccm-work:run`).
 
 ## Load, then prime — two different things
 
@@ -31,7 +31,7 @@ resolved absolute path, or by loading its qualified name. Four house-rule skills
 A one-line fix with no test change reaches none of them. Stack skills are primed the
 same way:
 
-    prime: laravel-best-practices — Read /abs/path/to/laravel/skills/laravel-best-practices/SKILL.md
+    prime: laravel-best-practices — Read /abs/path/to/ccm-code/skills/laravel-best-practices/SKILL.md
            before editing any .php file
 
 Everything but the comment rules is primed, never loaded. Loading the full set eagerly
@@ -65,7 +65,7 @@ row matches does the size question below apply.
 | one component, layout, or restyle | `/ccm-design:build` | it already resolves the stack skill and injects the Read paths into its worker |
 | a landing page, a marketing site, one crafted app surface | `/ccm-design:craft` | owns the direction → sections → build → audit chain |
 | an idea without a concrete capability list ("an app for X, not sure what it should do") | `/ccm-work:brainstorm` | owns shaping an idea into an approved design doc; checked before the whole-product row |
-| a whole product across sessions (a CRM, a SaaS, "clone X") | `/ccm-work:start` when installed, else `/ccm-work:task` | owns the milestone loop; craft and taskmaster are its per-milestone tools — the hand-off is the printed `route:` line the user runs, never a Skill-tool load |
+| a whole product across sessions (a CRM, a SaaS, "clone X") | `/ccm-work:start` | owns the milestone loop; craft and taskmaster are its per-milestone tools — the hand-off is the printed `route:` line the user runs, never a Skill-tool load |
 | a page decided section by section | `/ccm-design:sections` | owns the batched option rounds |
 | colours, tokens, a theme | `/ccm-design:theme` | owns the live-preview loop |
 | an error, a failing test, a symptom | `/ccm-work:debug` | owns root-cause-before-fix |
@@ -101,8 +101,8 @@ modelling) is where it should go anyway.
 
 Both errors are real. Skipping a spec that was needed gave the run with 2x this
 repository's comment density and 8x its tests-per-integration, every gate green. Running
-the pipeline on a small task buys a spec doc, an index, cards, and a review pass per card
-for a change one edit would have finished — the same volume problem seen from the other
+the pipeline on a small task buys a spec doc, an index, cards, and a range review and a
+red-team round at close, for a change one edit would have finished — the same volume problem seen from the other
 side. Tiebreak on blast radius, not on unease. **Reversible means the effect is
 reversible, not that the commit is** — `git revert` restores code, never a sent email, a
 deleted object, or a charged card; those are the risk clause, whatever the diff size.
@@ -152,8 +152,8 @@ handoff were read for nothing in a real session. Standing: recorded.
 
 ## Boundaries
 
-Standing: recorded — specs, cards and red-teams are `taskmaster`; scope lock and
-verify loops are `task-runner`; per-file routing stays `skill-router`; what the
+Standing: recorded — specs, cards and red-teams are `/ccm-work:task`; scope lock and
+verify loops are `/ccm-work:run`; per-file routing stays with ccm-guard's hooks; what the
 plan says is `plan-before-code`. This skill decides only whether to plan at all.
 
 ## Anti-patterns

@@ -29,8 +29,8 @@ Paths are relative to the project root; a folder ends in `/`.
 - ccm-design's `parts/ui-ux/hooks/contract-check.sh`: after an Edit or Write of a markup file in `scope`, names the
   lines the edit added that build a surface by hand (a `div`/`section` with `rounded` and `border`),
   use a raw Tailwind palette class (`bg-gray-100`), or an arbitrary hex or px value (`text-[13px]`).
-  Advisory; silent when the file is absent. **Standing: gate** for the patterns it greps
-  (`plugins/ui-ux/scripts/__tests__/contract-check.test.sh`); it misses classes split across lines
+  Advisory; silent when the file is absent. **Standing: gate** for the patterns it greps;
+  it misses classes split across lines
   or built at runtime, CSS files and Bash writes.
 - ccm-design's `ui-ux-engineer` and `ui-ux-reviewer`: build and review against it. **Agent-graded.**
 

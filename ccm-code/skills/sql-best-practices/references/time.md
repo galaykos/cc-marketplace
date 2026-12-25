@@ -45,7 +45,7 @@ represent — a calendar date and a recurring local time.
 - A `DATETIME` holding local wall-clock cannot represent the DST gap or fold:
   `2026-03-29 02:30` in Berlin does not exist and `2026-10-25 02:30` happens twice. The
   engine stores both without complaint; the meaning is lost at insert.
-- Sub-second precision is opt-in: `DATETIME(6)` — the mariadb skill already says so.
+- Sub-second precision is opt-in: `DATETIME(6)` — the MariaDB guide already says so.
 
 ## PostgreSQL: neither type stores a zone
 
@@ -97,7 +97,7 @@ for UTC columns and wrong for local ones. Decide which semantics the domain want
 - Seeded fixtures with `now()` make the seed depend on when it ran; a fixture that
   must be "30 days old" is `now() - interval '30 days'` at seed time and a test
   written against it flakes on the 31st day. Seed fixed instants; freeze the
-  application clock in tests (the ccm-work plugin's `references/clock.md`).
+  application clock in tests (`references/clock.md` of `ccm-work:testing-best-practices`).
 
 ## Range queries across a zone boundary
 

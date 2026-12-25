@@ -164,7 +164,8 @@ Staleness window: 30 days
 ```
 
 `Method` is the same retrieval-method vocabulary the reference board uses — `fetch`,
-`browser (escalated ← <status>)`, `file`, `pasted`, or `fetch-failed` with its reason — so a
+`browser (escalated ← <status>)`, `browser (observed, …)` for a JS-rendered page nothing refused,
+`file`, `pasted`, or `fetch-failed` with its reason — so a
 browser-retrieved row is distinguishable from a plain fetch on both artifacts. `fetch-failed`
 is not optional here: the every-source-owes-a-row rule above is what gives Lane C its teeth,
 and a source that never came back still owes a row saying so. `search-layer` is the one value

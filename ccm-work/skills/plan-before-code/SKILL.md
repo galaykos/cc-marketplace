@@ -20,7 +20,7 @@ expensive to change five files after the fact.
    contract implementation must satisfy. Where two units share
    state, name its one writer, every state's exit and the lock order; name the existing code
    each unit extends (grep first). In a taskmaster spec these become `## Shared state & invariants`
-   and `## Module map` (taskmaster grill `references/contracts.md`).
+   and `## Module map` (the `grill` skill's `references/contracts.md`).
 4. **Sequence the work**: which files have no dependencies on the others (write/test first),
    which depend on those. This becomes your task order — see Split into tasks.
 5. **Only then write code**, file by file, against the interfaces you defined. If reality forces
@@ -128,9 +128,8 @@ exists today vs what you found in the code. Render both as one artifact:
   free of charge.
 - Write it to `.cc-artifacts/taskmaster/mockups/modules.html` and serve it on the live preview URL
   pattern (port `${PREVIEW_PORT:-8123}`; its own slot, `diagram.html` is reserved for ccm-work's ERD, and two skills
-  writing one file clobber each other mid-decision. Auto-reload — see the
-  ccm-work plugin's visual-decisions skill when
-  installed; plain `file://` open works too). Get a yes on the target picture
+  writing one file clobber each other mid-decision. Auto-reload — see
+  `ccm-work:visual-decisions`; plain `file://` open works too). Get a yes on the target picture
   BEFORE writing the task sequence — redrawing an arrow is cheaper than
   re-planning six tasks.
 - Skip the artifact for non-structural changes; a diagram of a renamed method
@@ -191,8 +190,8 @@ a renamed interface moves neither: no offer, not even the question.
    <what gets easier, what gets harder, each rejected option and why it lost>
    ```
 
-Standing: gate for what step 1 prints (`scripts/__tests__/decision-record.test.sh` runs it from
-this file in repos holding `docs/adr/`, `docs/decisions/`, both, or neither); recorded for the
+Standing: gate for what step 1 prints (a test in the marketplace repository runs it from this
+file in repos holding `docs/adr/`, `docs/decisions/`, both, or neither); recorded for the
 boundary test, the question and the write, which nothing checks.
 
 ## Red flags that you skipped this step

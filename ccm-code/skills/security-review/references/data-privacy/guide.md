@@ -84,7 +84,7 @@ harder than designing them in.
 
 - Code-level security (injection, authz enforcement, encryption in transit/at rest) →
   `/ccm-code:security-audit`; this skill owns the regulatory data-handling, not the exploit.
-- Secret/credential handling → `secret-scanning`.
+- Secret/credential handling → `ccm-guard:secret-scanning`.
 - Where deletion touches schema and cascade design → `sql-best-practices`.
 
 ## Anti-patterns

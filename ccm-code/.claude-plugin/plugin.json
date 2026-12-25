@@ -1,6 +1,6 @@
 {
   "name": "ccm-code",
-  "version": "0.1.2172",
+  "version": "0.1.2178",
   "description": "Code review and stack rules: reviews any diff, and carries the security, resilience, API, database, DevOps, Laravel, React, Next.js and React Native rules a review or an edit needs, plus installed-version and dependency checks.",
   "author": {
     "name": "Ivan-WG",

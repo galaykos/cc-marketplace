@@ -3,7 +3,7 @@ description: Review code or a design for runtime-quality gaps. Covers failure mo
 argument-hint: [path-diff-or-design-doc] [--concern failure|errors|concurrency|observability|performance|events|all]
 ---
 
-Review the target in $ARGUMENTS against this plugin's rubrics — audit it, do not rewrite it.
+Review the target in $ARGUMENTS against the rubrics below — audit it, do not rewrite it.
 
 Parse `--concern <name>` (also `--concern=<name>`) out of $ARGUMENTS first; the remainder
 is the target. The names and the skill each loads:
@@ -34,8 +34,7 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
    Read the top-scored files with extra care in the deep pass.
    The score never blocks, never skips the triage below and never changes which rubrics
    step 3 loads; a non-zero exit prints its one line and the review goes on. Standing:
-   **recorded** for the extra care, which no check reads back; the scoring itself is a
-   **gate** where run, by `scripts/__tests__/diff-risk.test.sh` in CI.
+   **recorded** for the extra care, which no check reads back.
 
 2. Run a triage pass before the deep read. The short lane is a conjunction: a change that
    is single-file AND purely mechanical (a rename, a move, a format) AND clear of every
@@ -44,9 +43,9 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
    queries, caching or the render path, OR spans more than 5 files, OR exceeds 300
    changed lines (a NEW file counts its full length as changed).
 
-   **Hand up when the scope is not this plugin's alone.** If the resolved scope contains
-   files outside this plugin's surface (a file that touches none of the six surfaces the
-   `--concern` table names) and `/ccm-code:review` is installed, hand the
+   **Hand up when the scope is wider than these rubrics.** If the resolved scope contains
+   files outside them (a file that touches none of the six surfaces the
+   `--concern` table names), `/ccm-code:review` takes it: hand the
    WHOLE scope to it, with anything the user said about fixes, and stop. An explicit `--concern` skips this hand-up: the user picked
    the rubric, and the fan-in takes no such flag. It is the fan-in for overlapping review surfaces and loads
    every matching stack skill — including the rubrics here the diff selects — in one pass; running the
@@ -80,8 +79,8 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
    assert a win without a before/after number.
 
 5. Defer, do not duplicate. SQL statement and index idioms and framework-idiom review →
-   `/ccm-code:review`, the fan-in that loads ccm-code's sql skill and the laravel /
-   web-dev stack skills for whatever the diff touches; infra-layer observability wiring
+   `/ccm-code:review`, the fan-in that loads the SQL, Laravel, Next.js,
+   React Native and Vite skills for whatever the diff touches; infra-layer observability wiring
    (collectors, dashboards, deploy config) → `/ccm-code:devops-review`; the service-boundary
    decision behind an event → ccm-work's `system-design` skill. Recommend
    each; do not run it from here.

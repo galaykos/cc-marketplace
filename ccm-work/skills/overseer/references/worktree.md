@@ -1,7 +1,7 @@
 # Worktrees — running two milestones at once
 
 A milestone that depends on nothing (or only on a done one) can build in a git worktree
-while the main checkout builds another. That is the parallelism `task-runner --tracks`
+while the main checkout builds another. That is the parallelism `/ccm-work:run --tracks`
 gives inside one tree, without the two workers fighting one working copy. The
 `ccm-work` plugin's `branch-completion` skill (worktree-isolation guide) owns the pattern — location, dependency
 install, baseline suite, lifecycle — and this page adds only what a Laravel + Vite project

@@ -23,8 +23,8 @@
 > new that day — versions, licences and peers from npm, install routes from each project's own
 > page, README or registry JSON. Their Library MCP cells were not checked.
 
-Read on demand from `component-libraries`. A row with no sibling skill is governed
-by the SKILL.md rules plus its docs URL.
+Read on demand from `component-libraries`. A row that names no guide or skill is
+governed by the SKILL.md rules plus its docs URL.
 
 ## Headless (behaviour + a11y, no styles)
 
@@ -50,7 +50,7 @@ by the SKILL.md rules plus its docs URL.
 | HeroUI (ex-NextUI) | `@heroui/react` + `@heroui/styles` (v3); v2: `@heroui/react` alone plus a `heroui()` plugin in `tailwind.config` | v3: CSS variables (`--accent`, `--accent-foreground`, …) from `@import "@heroui/styles";` placed after `@import "tailwindcss";`; light/dark by `class` + `data-theme` on `<html>` | https://heroui.com/docs/react | `@heroui/react-mcp` (npm, repo heroui-inc/heroui-mcp); https://heroui.com/docs/react/getting-started/mcp-server | v3 (`3.2.6` at the stamp) needs React 19+ and Tailwind v4, is built on React Aria, and needs NO Provider. v2 (last `2.8.x`) used the `heroui()` Tailwind plugin and `HeroUIProvider` — v2 setup recited on a v3 install is the common mistake. |
 | Astryx | `@astryxdesign/core` (+ `theme-*`, `cli`) | `Theme` + `defineTheme()` light/dark tuples, `xstyle` (StyleX) | https://astryx.atmeta.com/docs/getting-started | hosted `https://astryx.atmeta.com/mcp` (answered an MCP `initialize` as `astryx` 2.0.0) | here, the `astryx-best-practices` guide; beta 0.x |
 | Reshaped | `reshaped` | theme CSS vars via its CLI | https://reshaped.so/docs/getting-started/overview | none found | — |
-| React-Bootstrap | `react-bootstrap` + `bootstrap` | Bootstrap SCSS variables / CSS vars | https://react-bootstrap.github.io | none found | no sibling skill |
+| React-Bootstrap | `react-bootstrap` + `bootstrap` | Bootstrap SCSS variables / CSS vars | https://react-bootstrap.github.io | none found | no guide |
 | PrimeReact | v11: `@primereact/ui`, `@primereact/core`, `@primeuix/themes`, `primereact`; v10: `primereact` alone plus `primereact/resources/*.css` imports | v11: `<PrimeReactProvider theme={{ preset: Aura }}>` — presets Aura, Material, Lara, Nora from `@primeuix/themes`, `definePreset` tokens rendered as `--p-*` CSS variables, per-instance `dt` prop | https://primereact.dev | `@primereact/mcp` (npm, repo primefaces/primereact-nextchapter) | v11 (Jul 2026, `11.1.0` at the stamp) is a rewrite under a paid-above-thresholds licence with a key — here, the `primereact-best-practices` guide. v10 (`10.9.9`, MIT) stays on npm's `v10-stable` tag. primereact.org 301s to primereact.dev |
 | Fluent UI, Primer, Blueprint | `@fluentui/react-components`, `@primer/react`, `@blueprintjs/core` | each ships a provider + tokens | vendor docs | Primer: `@primer/mcp` (npm, repo primer/react); Fluent UI, Blueprint: none found | corporate systems; stay inside them |
 

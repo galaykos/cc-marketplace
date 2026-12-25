@@ -3,7 +3,7 @@ description: Audit comments — restatement, section banners, commented-out code
 argument-hint: [path-or-diff]
 ---
 
-Review the target in $ARGUMENTS against this plugin's rubric — audit it, do not rewrite it.
+Review the target in $ARGUMENTS against the `comment-discipline` skill — audit it, do not rewrite it.
 
 1. Determine scope from $ARGUMENTS — a file, directory, diff/branch reference, or
    design document. If empty, default to recent changes (`git diff` against the merge
@@ -23,7 +23,7 @@ Review the target in $ARGUMENTS against this plugin's rubric — audit it, do no
    fan-in for overlapping review surfaces and loads every matching stack skill in one pass;
    running the per-stack commands separately is what produces the duplicate findings the
    fan-in exists to prevent, and leaves the stacks nobody happened to invoke unreviewed.
-   Deferring is not a smaller answer — the aggregator reaches this plugin's rubric too.
+   Deferring is not a smaller answer — the aggregator applies the comment rules too.
 
 3. Invoke the `comment-discipline` skill from this plugin and apply its checklist across the
    scope — cite the skill's rubric, do not restate it here.

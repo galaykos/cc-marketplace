@@ -11,8 +11,7 @@ Its exception the overseer uses is `.claude/worktrees/` (`worktree.md`).
 
 A program opened before 2026-11-14 lives in `.claude/overseer/`. Until the new directory
 exists the SessionStart hook reads it there; the first `program.sh` call
-copies the whole directory over once and leaves the original untouched (**gate**,
-`scripts/__tests__/program.test.sh`). From then on only `.cc-artifacts/overseer/` counts.
+copies the whole directory over once and leaves the original untouched (**gate**). From then on only `.cc-artifacts/overseer/` counts.
 A Read before that first call is not ledgered: `parts/overseer/hooks/track-read.sh` writes only the new
 directory.
 
@@ -129,7 +128,7 @@ program until `decisions.md` carries at least one ASSUMED row (**gate**).
 `/ccm-work:resume` trusts the file for intent and git for facts:
 
 1. `program.sh status` — the board. `0/0 done` and `next: none` means the roadmap step never
-   ran: go back to `/ccm-work:start`, which re-inits a program with no milestones.
+   ran: take the skill's Discover step with the recorded goal and go on from there.
 2. For the target milestone, check `git branch --list <branch>`: missing and status past
    `queued` → the branch was deleted; set `parked` with reason "branch missing" and ask
    (hands-off or headless: leave it parked, say so, and take `program.sh next`).

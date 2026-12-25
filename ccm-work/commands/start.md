@@ -16,7 +16,7 @@ this session's transcript cannot be read). `--hands-off` with no
 budget draws a WARN from `init`: relay it, and suggest a budget once. Then:
 
 1. Refuse to start when `"${CLAUDE_PLUGIN_ROOT}/parts/overseer/scripts/program.sh" status` reports a
-   program with milestones — print its board and route to `/ccm-work:resume` (or to
+   program with milestones — print its board and tell the user to type `/ccm-work:resume` (or run
    `program.sh close` when every milestone is done or parked). Two programs over
    one tree is two roadmaps fighting one working copy. Require a git repository; when
    there is none, ask via AskUserQuestion "Initialise git and commit a baseline now
@@ -27,8 +27,8 @@ budget draws a WARN from `init`: relay it, and suggest a budget once. Then:
    a program: a roadmap, a branch and an acceptance walk per slice would stretch it. For
    such an ask, say in one line why it reads as one spec, then ask via AskUserQuestion
    "Hand it to /ccm-work:task (Recommended)" / "Run it as a program anyway". On the first,
-   write nothing under `.cc-artifacts/overseer/` and invoke `/ccm-work:task <ask>` (Skill tool;
-   ccm-work not installed: say so and offer only the program). Headless or `--hands-off`:
+   write nothing under `.cc-artifacts/overseer/` and invoke `/ccm-work:task <ask>` (Skill
+   tool). Headless or `--hands-off`:
    do not start; print `/ccm-work:task goal-lean <ask>` and
    `/ccm-work:start <ask> --program` as the two ways on, and stop. When unsure, it is a
    program. Standing: agent-graded — no script sizes an ask.

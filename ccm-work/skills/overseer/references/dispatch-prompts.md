@@ -1,14 +1,12 @@
 # Dispatch prompts — the brief, the worker, the reviewer, the browser tester
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 A delegate sees your prompt, its own agent file and (Explore and Plan aside) the project's
-CLAUDE.md, never this conversation. When `ccm-work` is installed, `cat` its
-`delegation-contracts/references/discipline-preamble.md` (the
-`references/` beside `skill-path.sh ccm-work delegation-contracts`'s result) into the
-prompt — never retype it; a retyped preamble drifts clause by clause. When none resolves,
-`dispatch check` says the canonical file was not found and counts numbered clauses instead:
-write nine or more (scope lock, the exact verify, halt after three failed fixes, the tests
-for the change with the full suite left to the orchestrator, report a mis-specified card rather than reinterpret it, match the file's idiom, name
-what no test covers, the smallest change, a data-only return). Write each prompt to
+CLAUDE.md, never this conversation. `cat` this plugin's
+`skills/delegation-contracts/references/discipline-preamble.md` into a worker's prompt;
+never retype it, because a retyped preamble drifts clause by clause. Write each prompt to
 `milestones/<id>/dispatch/<n>.md` and run
 `program.sh dispatch check <file>` before spawning: it refuses a worker prompt in which any
 line of any preamble clause is missing or reworded (whitespace folded, so a reflow passes),
@@ -184,7 +182,7 @@ teeth lens.
 ## Worker (no pipeline, or a card dispatched directly)
 
 ```
-<the discipline preamble, cat-ed in verbatim, or the nine-clause fallback — top of this reference>
+<the discipline preamble, cat-ed in verbatim — top of this reference>
 You are implementing one card in <abs project root>. Cwd resets between commands: use
 absolute paths or `git -C`.
 CARD: <title>. DONE WHEN: <criteria copied from the brief>. A DONE WHEN line only a
@@ -215,7 +213,7 @@ parked items. No narrative. Your final message is data for the orchestrator.
 ```
 You are the <creative director | architect> for <surface> in <abs root>.
 You write no file; you return a document the orchestrator saves as milestones/<id>/direction.md.
-READ FIRST: <skill abs paths — craft-layer creative-direction, section-decisions,
+READ FIRST: <skill abs paths — ccm-design's creative-direction, section-decisions,
 motion-tiers, … or the stack's design skills>; the project's tokens/files: <abs paths>.
 RAW BRIEF (the user's words win): "<…>". Ambition: <…>. Dependencies allowed: <list>.
 SIZE THE ENGINE FIRST: any perf budget you write must sit above the floor of the

@@ -57,6 +57,14 @@ function* texts(root, cap = 5000) {
   }
 }
 
+// Inside a closed <details>, its summary aside: the boxes keep their size while nothing in them is drawn.
+function folded(node) {
+  for (let d = node.parentElement?.closest('details:not([open])'); d; d = d.parentElement?.closest('details:not([open])')) {
+    if (!d.querySelector(':scope > summary')?.contains(node)) return true;
+  }
+  return false;
+}
+
 function lineRects(t) {
   const r = document.createRange();
   r.selectNodeContents(t);
@@ -129,7 +137,7 @@ function overflow(st, out, where) {
   const width = b.right - b.left, esc = [], parked = [];
   for (const el of elements(scope).list) {
     if (esc.length >= 3) break;
-    if (el.closest(NOT_TEXT) || esc.some((e) => e.el.contains(el)) || parked.some((x) => x.contains(el))) continue;
+    if (el.closest(NOT_TEXT) || folded(el) || esc.some((e) => e.el.contains(el)) || parked.some((x) => x.contains(el))) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1 || (r.right <= b.right + 1 && r.width <= width + 1)) continue;
     // wholly past the right edge: an off-canvas drawer or slide, parked there on purpose
@@ -141,7 +149,7 @@ function overflow(st, out, where) {
   for (const t of texts(scope)) {
     if (esc.length >= 4) break;
     const p = t.parentElement;
-    if (esc.some((e) => e.el.contains(p)) || parked.some((x) => x.contains(p)) || getComputedStyle(p).overflowX !== 'visible' || held(p, st)) continue;
+    if (folded(t) || esc.some((e) => e.el.contains(p)) || parked.some((x) => x.contains(p)) || getComputedStyle(p).overflowX !== 'visible' || held(p, st)) continue;
     const rs = lineRects(t), right = Math.max(-Infinity, ...rs.map((q) => q.right));
     if (right > b.right + 1 && Math.min(...rs.map((q) => q.left)) < b.right) esc.push({ el: p, right, text: squash(t.data), content: true });
   }
@@ -167,6 +175,7 @@ function clipped(st, out, where) {
   const scope = st || document.body, seen = new Set();
   for (const t of texts(scope)) {
     if (seen.size >= 5) break;
+    if (folded(t)) continue;
     const p = t.parentElement;
     let c = p, cs = null;
     for (; c; c = c.parentElement) {
@@ -217,6 +226,7 @@ function pinned(el) {
 function overlap(st, out, where) {
   const scope = st || document.body, blocks = new Map();
   for (const t of texts(scope, 3000)) {
+    if (folded(t)) continue;
     // a range rect is the font's content area, up to 1.4 em tall: at line-height 1 neighbours touch while their glyphs do not, so compare a 0.8 em band
     const fs = parseFloat(getComputedStyle(t.parentElement).fontSize) || 16;
     const rs = lineRects(t).map((q) => {

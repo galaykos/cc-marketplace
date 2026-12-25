@@ -9,7 +9,7 @@ description: Use when a secret may be entering the codebase (writing config or .
 
 The hook denies a write when the incoming text matches a **high-confidence** provider
 pattern — chosen so real secrets trip it and placeholders do not. It sees the `Write`/
-`Edit` family and, since 0.9.0, `Bash`: a heredoc body or `echo`/`printf` arguments whose
+`Edit` family and `Bash`: a heredoc body or `echo`/`printf` arguments whose
 pipeline writes a file (`cat > f <<EOF`, `cat <<EOF | tee f`, `echo "K=…" >> .env.example`),
 denied with the same patterns and the same placeholder escape. The source of both is the
 plugin's `parts/secret-scanning/hooks/patterns.tsv`; the list below restates its rows by hand (nothing checks the two

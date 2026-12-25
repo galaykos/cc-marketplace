@@ -110,7 +110,7 @@ overflow into a second batch):
   accepts, reclassifies, defers or adds a criterion: its options, the recommended
   first, marked (Recommended).
 - **One shared question** for card edits (add, fold, point, tie or drop a card). In
-  `/ccm-work:task` with ccm-work installed and no run yet authorized it also
+  `/ccm-work:task` with no run yet authorized it also
   carries the run, asked even with no card edits: "Apply the recommended resolutions
   and start execution now?" → "Apply and run now (Recommended)" / "Apply, stop here" /
   "Walk through each"; the run starts after the card lints. Otherwise: "Apply the

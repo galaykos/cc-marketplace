@@ -5,8 +5,8 @@ anti-repeat nudge for colour; this one runs the same job for type, with one
 difference: type has hard, checkable constraints that colour does not, so this
 layer derives a **spec** rather than an adjective.
 
-**Why this exists.** Typography carries the largest single weight in the only
-published award rubric, and it is the field a build most often defaults into.
+**Why this exists.** Design carries the largest single weight in the only
+published award rubric, and type, a large part of it, is the field a build most often defaults into.
 The craft audit asks whether a typeface DECISION was made and recorded — but a
 check with no matching derivation turns a quality question into a paperwork
 question: a build can record "system stack" and pass while never having chosen

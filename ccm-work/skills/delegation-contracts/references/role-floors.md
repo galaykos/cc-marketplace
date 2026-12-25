@@ -1,5 +1,8 @@
 # Role-tier floors
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 Read on demand from delegation-contracts § Model and effort tiering. This file answers one
 question: **which agents must never run below the session model, and how a dispatcher
 computes that.**
@@ -74,13 +77,12 @@ which the Agent tool can only when it lists an `effort` parameter.
 It lives in `ccm-work`, which a consumer
 plugin may not have installed. Probe in order:
 
-1. `${CLAUDE_PLUGIN_ROOT}/skills/delegation-contracts/references/role-floors.md` (task-runner itself)
+1. `${CLAUDE_PLUGIN_ROOT}/skills/delegation-contracts/references/role-floors.md` (ccm-work itself)
 2. `${CLAUDE_PLUGIN_ROOT}/../ccm-work/skills/delegation-contracts/references/role-floors.md`
 3. `find ~/.claude/plugins/cache -path '*/ccm-work/*/skills/delegation-contracts/references/role-floors.md'`;
    of several, the one whose version directory is highest, compared numerically (0.69.10 is
    above 0.69.9), as delegation-contracts § Skill priming warns
-4. `plugins/task-runner/skills/delegation-contracts/references/role-floors.md`
-5. Miss → omit `model:` and log one line on the dispatch site's own output surface (a
+4. Miss → omit `model:` and log one line on the dispatch site's own output surface (a
    task-runner run report, else the run's status output):
    `role-floors.md unresolved — floors not applied`
 

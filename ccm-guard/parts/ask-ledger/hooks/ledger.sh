@@ -1,6 +1,6 @@
 #!/bin/bash
-# ledger.sh — UserPromptSubmit: on a work-shaped prompt, ledgers the names it introduces (quoted 1-3 word terms, mid-clause proper nouns with A+B+C split, digit-letter tokens, a rename's hyphenated target) that the repo's tracked tree lacks, deduped, 12 at most, for gate.sh; a name it names again is owed again, its earlier block forgotten; on the session's first work-shaped prompt also owes gate.sh a `Reading:` line from the first reply; says what the gate will ask. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger); the Reading line alone: CC_ASK_LEDGER_READING=off (cc_ask_ledger_reading). Fails open.
-# Skips all-caps file names (CLAUDE.md), capital-digit labels (M0), hex fragments (77eb), names after `or`, a filler word after a digit token (3D etc), Markdown headings (## Overview), the first word of a quoted (>) line. Misses: lowercase features, names in code spans or pastes, a name the ask adds to one the repo has, S3-style names; ledgers passing mentions; no repo filter outside git, for untracked-only names, or past 24 greps; a later task in the same session owes no Reading line.
+# ledger.sh — UserPromptSubmit: on a work-shaped prompt, ledgers the names it introduces (quoted 1-3 word terms, mid-clause proper nouns with A+B+C split and adjacent ones joined, three words at most, digit-letter tokens, a rename's hyphenated target) that the repo's tracked tree lacks, deduped, 12 at most, for gate.sh; a name it names again is owed again, its earlier block forgotten; on the session's first work-shaped prompt also owes gate.sh a `Reading:` line from the first reply; says what the gate will ask. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger); the Reading line alone: CC_ASK_LEDGER_READING=off (cc_ask_ledger_reading). Fails open.
+# Skips all-caps file names (CLAUDE.md), capital-digit labels (M0), hex fragments (77eb), names after `or`, `look like`, `similar to` or `inspired by`, a filler word after a digit token (3D etc), Markdown headings (## Overview), the first word of a quoted (>) line. Misses: lowercase features, names in code spans or pastes, a name the ask adds to one the repo has, S3-style names; ledgers passing mentions; no repo filter outside git, for untracked-only names, or past 24 greps; a later task in the same session owes no Reading line.
 # Why, limits, history: rationale/derivations/plugin-ask-ledger.md § plugins/ask-ledger/hooks/ledger.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -174,7 +174,7 @@ cc_prompt_question() {
   # What follows an `or` up to the next clause mark is an offered alternative; an all-caps word with an extension (CLAUDE.md) is a file the ask points at.
   # A following `and`/`then`/`but` clause is new work, not part of the offer: \002 marks where the cut must stop.
   cm=$(printf '\002')
-  bare=$(printf '%s\n' "$scrub" | sed -E "s/([[:space:]])([Aa][Nn][Dd]|[Tt][Hh][Ee][Nn]|[Bb][Uu][Tt])([[:space:]])/\\1$cm\\2\\3/g; s/(^|[^A-Za-z])[Oo][Rr]([[:space:]][^,;:.!?$cm]*)?([^A-Za-z]|\$)/\\1\\3/g; s/$cm//g; s/(^|[^A-Za-z0-9_])[A-Z][A-Z0-9_]*\\.[a-z][a-z0-9]*/\\1/g")
+  bare=$(printf '%s\n' "$scrub" | sed -E "s/([[:space:]])([Aa][Nn][Dd]|[Tt][Hh][Ee][Nn]|[Bb][Uu][Tt]|[Ww][Ii][Tt][Hh]|[Uu][Ss][Ii][Nn][Gg])([[:space:]])/\\1$cm\\2\\3/g; s/(^|[^A-Za-z])[Oo][Rr]([[:space:]][^,;:.!?$cm]*)?([^A-Za-z]|\$)/\\1\\3/g; s/(^|[^A-Za-z])(((looks?|feels?|works?|acts?|behaves?|just|something|anything|styled|apps?|sites?|websites?|pages?|tools?|vibe) +)like|like +(on|in|how)|similar +to|inspired +by|in +the +style +of)[[:space:]][^,;:.!?$cm]*/\\1/g; s/$cm//g; s/(^|[^A-Za-z0-9_])[A-Z][A-Z0-9_]*\\.[a-z][a-z0-9]*/\\1/g")
   found=$(
     printf '%s\n' "$scrub" | sed "s/\([A-Za-z]\)'\([A-Za-z]\)/\1$ap\2/g" \
       | grep -oE '"[^"]{2,40}"|'"'"'[^'"'"']{2,40}'"'" | sed 's/^["'"'"']//; s/["'"'"']$//' | tr "$ap" "'" | awk 'NF <= 3'
@@ -187,6 +187,7 @@ cc_prompt_question() {
       | sed -E 's/.*[[:space:]][Tt][Oo][[:space:]]+//'
     # A capital and digits only (M0, P1) is a plan label; A+B+C is three names.
     printf '%s\n' "$bare" | awk '
+      function flush() { if (name != "") print name; name = ""; words = 0 }
       # A Markdown heading is a section title (## Overview); a quote marker (>) is not the clause opener, the quoted word after it is.
       /^[[:space:]]*#+[[:space:]]/ { next }
       { line=$0; gsub(/[.?!:;]+/, "\n", line); n=split(line, parts, "\n")
@@ -194,13 +195,15 @@ cc_prompt_question() {
           for (j=1;j<=m;j++){ t=w[j]; if (t=="") continue
             if (first){ if (t ~ /^>+$/) continue; first=0; continue }
             # A word opening a parenthetical phrase starts a clause: "(Standing yes: …)"; "(Laravel)" alone is still a name.
-            if (t ~ /^\([A-Z]/ && t !~ /\)[,]?$/ && w[j+1] ~ /^[a-z]/) continue
-            if (t ~ /^\(?[A-Z][A-Za-z0-9+#.-]{1,}[,)]?$/){ gsub(/[(),]/,"",t)
-              if (t ~ /^[A-Z][0-9]+$/) continue
-              if (t ~ /\+[A-Za-z]/){ k=split(t, pp, "+"); for (q=1;q<=k;q++) if (pp[q] ~ /^[A-Z][A-Za-z0-9#.-]+$/) print pp[q]; continue }
-              print t } } } }'
+            if (t ~ /^\([A-Z]/ && t !~ /\)[,]?$/ && w[j+1] ~ /^[a-z]/) { flush(); continue }
+            if (t ~ /^\(?[A-Z][A-Za-z0-9+#.-]{1,}[,)]?$/ && t !~ /^(And|Or|The|For|Of|With|To|In|On)$/){ last=(t ~ /[,)]$/); if (t ~ /^\(/) flush(); gsub(/[(),]/,"",t)
+              if (t ~ /^[A-Z][0-9]+$/) { flush(); continue }
+              if (t ~ /\+[A-Za-z]/){ flush(); k=split(t, pp, "+"); for (q=1;q<=k;q++) if (pp[q] ~ /^[A-Z][A-Za-z0-9#.-]+$/) print pp[q]; continue }
+              name=name (name=="" ? "" : " ") t; if (last || ++words == 3) flush(); continue }
+            flush() }
+          flush() } }'
   )
-  stop='^(I|Claude|OK|Also|Then|Now|Please|Note|The|A|An|And|But|Or|If|It|We|You|They|He|She|This|That|These|Those|My|Our|Your|Its|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|README|TODO|Milestone|(PR|CI|MVP|API|UI|UX|MCP)s?)$'
+  stop='(I|Claude|OK|Also|Then|Now|Please|Note|The|A|An|And|But|Or|If|It|We|You|They|He|She|This|That|These|Those|My|Our|Your|Its|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|README|TODO|Milestone|(PR|CI|MVP|API|UI|UX|MCP)s?)'; stop="^$stop( $stop)*\$"
   # A capital I glued to a listed word is the pronoun missing a space; Inertia and an unlisted `Iforked` still ledger.
   glued='^I(i[a-z]+|m|d|ve|ll|am|was|have|had|did|got|saw|see|know|think|guess|mean|want|wanted|need|needed|tried|added|fixed|made|used|changed|updated|created|wrote|just|also|already|like|hope|can|will|would|could|should)$'
   printf '%s\n' "$found" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -vE '^$' | grep -vE "$stop" | grep -vE "$glued" \
@@ -214,17 +217,27 @@ cc_prompt_question() {
   [ -n "$cwd" ] && [ -d "$cwd" ] && root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)
   if [ -n "$root" ]; then
     kept=""; scanned=0
+    in_repo() {
+      [ "$scanned" -lt 48 ] || return 1
+      scanned=$((scanned + 1))
+      # -i: the repo spells a name as a slug, column or class (`laravel/framework`, `payments`). Status >1 is an error and only that falls to rg.
+      git -C "$root" grep -qliF -- "$1" >/dev/null 2>&1
+      case $? in
+        0) return 0 ;;
+        1) return 1 ;;
+        *) command -v rg >/dev/null 2>&1 && rg -qiF --max-count 1 -- "$1" "$root" >/dev/null 2>&1 ;;
+      esac
+    }
+    joined='^[A-Z][^ ]*( [A-Z][^ ]*)+$'
     while IFS= read -r cand; do
       [ -n "$cand" ] || continue
-      if [ "$scanned" -lt 24 ]; then
-        scanned=$((scanned + 1))
-        # -i: the repo spells a name as a slug, column or class (`laravel/framework`, `payments`). Status >1 is an error and only that falls to rg.
-        git -C "$root" grep -qliF -- "$cand" >/dev/null 2>&1
-        case $? in
-          0) continue ;;
-          1) ;;
-          *) command -v rg >/dev/null 2>&1 \
-               && rg -qiF --max-count 1 -- "$cand" "$root" >/dev/null 2>&1 && continue ;;
+      in_repo "$cand" && continue
+      # An unquoted joined name (Laravel Config) is not new either when the repo has each of its words.
+      if [[ $cand =~ $joined ]]; then
+        case "$scrub" in
+          *[\"\']"$cand"[\"\']*) ;;
+          *) known=1; for word in $cand; do in_repo "$word" || { known=""; break; }; done
+             [ -z "$known" ] || continue ;;
         esac
       fi
       kept="${kept}${cand}

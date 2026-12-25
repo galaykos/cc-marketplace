@@ -31,17 +31,16 @@ project's files as they were. Take the flag out of the symptom, and open the deb
 "Diagnosis only, edit nothing". Nothing is applied, by the debugger or after it: skip the next
 paragraph, and report the cause, the proposed fix as text and the regression test to write. Then ask
 via AskUserQuestion: "Write the spec from this diagnosis (Recommended)" — invoke `/ccm-work:task`
-with the report, offered only when ccm-work is installed / "Apply the minimal fix now" — the chain
+with the report / "Apply the minimal fix now" — the chain
 below / "Stop here". Headless: the report only. `/ccm-work:work` starts a risky bug this way,
 so auth, money or stored-data code is not changed before its spec exists. Standing: agent-graded.
 
 Otherwise the debugger applies and verifies the minimal fix itself: check its diff against its
 diagnosis and report it. A proven fix not yet applied (the triage settled in the main
 thread, or the debugger stopped at its defer rule and the user picked an option) goes down
-`ccm-work:task-executor if installed → inline`, the same chain every review command in
+`ccm-work:task-executor → inline`, the same chain every review command in
 this marketplace uses — a diagnosis that ends in chat is a diagnosis the user has to
-re-type. A debugger that returns a consult brief: run `/ccm-work:consult` with it when
-ccm-work is installed, else show it in the report.
+re-type. A debugger that returns a consult brief: run `/ccm-work:consult` with it.
 
 Report: the root cause with its evidence chain, the fix and why it follows
 from the diagnosis, verification output (the original reproduction passing

@@ -23,7 +23,7 @@
       + (($m | map(select(.status == "done")) | length) | tostring) + "/" + (($m | length) | tostring)
       + " milestones done; next: "
       + (if $next == null then "none runnable (a dependency is parked)" else ($next.id // "?") + " " + ($next.title // "") + " (" + ($next.status // "?") + ")" end)
-      + ". Run /ccm-work:resume to continue."
+      + ". The user types /ccm-work:resume to continue it."
       end' "$state" 2>/dev/null) || exit 0
   [ -n "$line" ] && printf '%s\n' "$line"
 } 2>/dev/null

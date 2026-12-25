@@ -88,9 +88,12 @@ Print one numbered table, all queries merged, deduplicated by
 
 - Evidence cites the detection signal (`package.json: react ^19`) or says
   `query arg`.
-- Overlap: when an installed cc-plugins-marketplace plugin already covers
-  the topic (react, laravel, vite, …), name it — those are curated and
-  baseline-tested here; a skills.sh row is an addition, not a replacement.
+- Overlap: when a skill of an installed ccm plugin already covers the topic,
+  name that skill. `ccm-code` has laravel, inertia, nextjs, react-native, vite,
+  sql (MariaDB included), docker, devops, API design and security; `ccm-design`
+  has tailwind, shadcn, component libraries, motion, three.js and accessibility;
+  `ccm-work` has testing and debugging. Those are curated and baseline-tested
+  here; a skills.sh row is an addition, not a replacement.
   Install rank measures popularity, not quality; say so once above the
   table.
 - Each row links `https://www.skills.sh/<source>/<skillId>`.
@@ -111,7 +114,7 @@ and its overlap sentence. Print the commands, never run them, and do not make th
    (16 slots); page further calls until every eligible row was offered.
    Installed rows (per `skills ls`) are never options; rows with a
    non-empty Overlap column sort to the final pages, their option text
-   naming the overlapped plugin. One slot per call is "Stop — skip
+   naming the overlapped skill. One slot per call is "Stop — skip
    remaining"; Other accepts numbers and/or `source/skillId`
    (comma-separated, ranges OK; a token matching no row installs
    nothing — re-ask for just the unmatched). No "recommended set" option
@@ -133,8 +136,7 @@ and its overlap sentence. Print the commands, never run them, and do not make th
    `CAUTION` (install anyway / skip) and on a "did not scan" line (install anyway / skip).
    Without it, one line offers it; never install it unasked. It exits 0 on every path past
    the usage check, so its absence never holds an install back. Standing: gate for the
-   script's paths (`scripts/__tests__/skill-vet.test.sh`, a stub scanner); recorded for
-   running it and re-asking.
+   script's paths; recorded for running it and re-asking.
 4. Per confirmed pick, TWO commands — `--skill` matches the display name
    the CLI itself lists, not the skills.sh `skillId`, and passing the
    skillId prints the repo's skill list and **exits 0 without installing**:
@@ -148,7 +150,7 @@ and its overlap sentence. Print the commands, never run them, and do not make th
    `-g`/`--global`, `--skill '*'` or `--all`. The `-y` only skips the CLI's own prompt;
    consent already happened at the pick. Fuller gotcha: `references/mechanics.md`.
    Standing: gate where this plugin is installed — `parts/stack-scan/hooks/install-guard.sh` denies a
-   Bash `skills add` carrying any of those four (`scripts/__tests__/install-guard.test.sh`);
+   Bash `skills add` carrying any of those four;
    a script, alias or variable that hides the command gets past it.
 5. Confirm each install with `npx -y skills ls` — exit 0 does not prove a
    skill landed (see step 4). Report per-skill success or failure as each

@@ -3,7 +3,7 @@
 > Last verified: 2026-09-26 — https://primereact.dev/docs/primitive/guides/migration/updating-to-v11 — npm:primereact@11.1
 
 The `primereact-best-practices` guide reads this file on demand. It covers the per-prop mappings a migration
-needs and the SKILL.md body has no room for. Every row comes from the official "Updating to v11"
+needs and the guide has no room for. Every row comes from the official "Updating to v11"
 guide as it stood on the stamp date. Props for a part that is not listed here come from that
 part's docs page, never from this file.
 

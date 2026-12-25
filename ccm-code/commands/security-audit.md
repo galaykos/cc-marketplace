@@ -44,7 +44,8 @@ into the findings — unless a `/ccm-code:audit` report already exists in this s
 cite its findings instead of re-running the same commands blind to it (ccm-code's
 package-hygiene owns dependency-audit DEPTH — outdated lanes, transitive chains; this review
 folds advisories into diff context). On a full audit, when the ccm-guard plugin
-is installed, also invoke `ccm-guard:scan` through the Skill tool over the scope and fold its hits in —
+is installed, also invoke `ccm-guard:scan` through the Skill tool over the scope, skip its closing question
+(this command makes the one offer) and fold its hits in —
 its write-time hook cannot see secrets already committed, and this review's Secrets
 section is the one place that looks back. Report findings one per line as
 `path:line — severity — problem; who can exploit it and how — fix`, ordered by severity

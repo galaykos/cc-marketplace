@@ -1,5 +1,5 @@
 ---
-description: Shape a fuzzy idea into an approved design doc, then hand off to the taskmaster pipeline
+description: Shape a fuzzy idea into an approved design doc, then hand off to the /ccm-work:task pipeline
 argument-hint: [ultra|goal|goal-lean] [idea]
 ---
 
@@ -13,8 +13,8 @@ every run — a boosted run prints the ⚡ banner (owned by the taskmaster `ultr
 skill; the banner IS its status line); a standard run prints
 `▷ taskmaster standard run — session <model> · subagents inherit it unless their agent pins a tier · effort: <effort> · boost: off` — substitute `<model>` with the session model and `<effort>` with `$CLAUDE_EFFORT` (resolve via `echo ${CLAUDE_EFFORT:-inherit}`); when the harness does not expose it, that prints the literal `inherit`.
 
-**Boost flags:** Extreme Boost fires ONLY when $ARGUMENTS *begins* with a bare
-`ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
+**Boost flags:** Extreme Boost fires only when the arguments begin with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contain the explicit
 `ultra-task`/`ultratask` or `ultra-goal`/`ultragoal` token. Only the explicit
 tokens cross a command boundary — a bare token owned by an earlier chained
 command (e.g. `caveman ultra` preceding this command) never triggers this run.
@@ -151,19 +151,17 @@ one per surface. Fold picks into current.html per visual-decisions' references/s
 
 Never present the first workable idea as the design. When two or more genuinely different
 design shapes are viable, generate them as structurally different candidates, never as
-variations on one draft. ccm-work plugin installed → follow `ccm-work:approach-deliberation`,
+variations on one draft. Follow `ccm-work:approach-deliberation`,
 which owns the mechanism choice: its inline slate by default, its blind panel
 (`references/blind-panel.md`, which owns the persona roster and the dispatch contract) only
 when the idea reworks existing code. Synthesize alternatives + recommendation, then WRITE the
 round's marker through that skill's `mark-deliberated.sh write`, never by hand: unwritten, the
 double-run guard is unarmed and the question is re-litigated downstream.
 Its pick-approval is satisfied here by the design doc's approval gate below.
-Absent → propose 2–3 yourself with their tradeoffs, recommendation first and argued. Draft them
-before you pick one. Draft them blind to each other: one fresh subagent per candidate when the run
+Draft the candidates before you pick one, blind to each other: one fresh subagent per candidate when the run
 already fans out, otherwise one step that lists k candidates, each with your estimated probability,
 and keeps at least one unlikely candidate (verbalized sampling). Rank and criticise only after all
-exist. Why: one context drafting options in sequence fixates on its first (sources:
-`rationale/derivations/plugin-taskmaster.md` § plugins/taskmaster/commands/brainstorm.md).
+exist. Why: one context drafting options in sequence fixates on its first.
 Standing: agent-graded. If only one approach exists, say so — "alternatives considered: none viable
 because X" is a legitimate answer; silence is not. YAGNI applies at design level: strike
 every capability the idea does not need this round; moved-to-later is a decision, not a loss.
@@ -174,8 +172,8 @@ When the shape is settled, present the design incrementally — architecture,
 components and their single responsibilities, data flow, error handling,
 testing approach — each section scaled to its complexity, approval collected
 per section rather than as one big "looks good?" at the end. Unit boundaries are
-`ccm-work:low-cognitive-load (solid-principles guide)` and `ccm-work:system-design` when that
-plugin is installed; brainstorm's own job is that the boundary gets DECIDED on the
+`ccm-work:low-cognitive-load (solid-principles guide)` and `ccm-work:system-design`;
+brainstorm's own job is that the boundary gets DECIDED on the
 whiteboard, not discovered mid-card.
 
 ## The design doc

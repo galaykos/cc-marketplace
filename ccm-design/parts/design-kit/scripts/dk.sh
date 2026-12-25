@@ -19,7 +19,7 @@
 #                                           last two shot sets, served, with a table
 #   dk slides <outline.md> [--theme FILE]   build a deck, record it, print its URL
 #   dk board <spec.json|.md> [--device D]   build a board, record it, print its URL
-#   dk scratch --detect|--create SLUG|--cleanup|--verify [--stack S]
+#   dk scratch --detect|--create SLUG|--probe|--cleanup|--verify [--stack S]   --create and --probe end with the page's HTTP status
 #   dk bundle <input> [--name SLUG] [--zip] bundle an artifact, record it, print its URL
 #   dk restore <slug> <N>                   version N back as the newest version, its source too
 #   dk share <page> --lan | --pages [--push] [--force] | --zip   (--version N, a slug for its page: that version, with --pages or --zip)
@@ -134,12 +134,12 @@ ensure_ignored() {
   local root rel legacy=(); root="$(git rev-parse --show-toplevel)"
   # root-relative: $DK is absolute from a subdirectory, and .gitignore takes no absolute path
   rel="${DK#"$ROOT"/}"
-  if git -C "$root" check-ignore -q "$rel/x" 2>/dev/null && git -C "$root" check-ignore -q "__design-kit__/x" 2>/dev/null; then return 0; fi
+  if git -C "$root" check-ignore -q "$rel/x" 2>/dev/null && git -C "$root" check-ignore -q "__design-kit__/x" 2>/dev/null && { ! ls next.config.* >/dev/null 2>&1 || git -C "$root" check-ignore -q "%5F_design-kit__/x" 2>/dev/null; }; then return 0; fi
   # tracked on purpose (a repo that commits its evidence): say nothing, touch nothing
   [ -n "$(git -C "$root" ls-files -- "$rel" "__design-kit__" 2>/dev/null)" ] && return 0
   # the block once named .design-kit/, which may hold a signed-in session under auth/: rewriting it must keep that folder ignored
   if [ -n "$OLD" ] && [ -d "$OLD" ]; then legacy=(".design-kit/"); fi
-  python3 -I - "$root/.gitignore" "$rel/" "__design-kit__/" ${legacy[@]+"${legacy[@]}"} <<'PY'
+  python3 -I - "$root/.gitignore" "$rel/" "__design-kit__/" "%5F_design-kit__/" ${legacy[@]+"${legacy[@]}"} <<'PY'
 import sys, re
 p, *pats = sys.argv[1:]
 start, end = "# >>> design-kit scratch (managed by design-kit dk.sh) >>>", "# <<< design-kit scratch <<<"
@@ -228,6 +228,27 @@ ensure_server() { # preview.sh's own lines go to stderr
   local out; out="$(bash "$here/preview.sh" --docroot "$DK" "$@")" || { echo "$out" >&2; return 4; }
   echo "$out" | grep -v '^preview: http' >&2 || true
   [ -s "$DK/.preview.url" ] || { echo "dk: preview server did not start" >&2; return 4; }
+}
+probe() { # probe <url>: the status of one GET. Local names only: a Laravel APP_URL can be the live site.
+  python3 -I - "$1" <<'PY'
+import http.client, ssl, sys
+from urllib.parse import urlsplit
+try:
+    url = urlsplit(sys.argv[1])
+    host = url.hostname or ""
+    if host not in ("localhost", "127.0.0.1", "::1") and not host.endswith((".localhost", ".test")):
+        print("open: not checked, %s is not a local name" % (host or "no address"))
+        sys.exit(0)
+    if url.scheme == "https":
+        ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+        conn = http.client.HTTPSConnection(host, url.port, timeout=20, context=ctx)
+    else:
+        conn = http.client.HTTPConnection(host, url.port, timeout=20)
+    conn.request("GET", url.path or "/", headers={"Accept": "text/html"})
+    print("open: HTTP %d" % conn.getresponse().status)
+except (OSError, ValueError, http.client.HTTPException):
+    print("open: no answer; start the dev server, then run dk scratch --probe")
+PY
 }
 fail() { log fail "${2:-}"; echo "dk $verb: $1" >&2; exit "${3:-1}"; }
 lan_server() { # lan_server [artifact [preview.sh flags]]: preview.sh leaves a newer server as it is, then nothing is shared
@@ -339,14 +360,20 @@ case "$verb" in
     echo "board=$board"; echo "url=$(address "${board#"$DK"/}")"; log ok "$board" ;;
 
   scratch)
-    mode="${1:-}"; [ -n "$mode" ] || fail "needs --detect|--create SLUG|--cleanup|--verify" "" 2; shift
+    mode="${1:-}"; [ -n "$mode" ] || fail "needs --detect|--create SLUG|--probe|--cleanup|--verify" "" 2; shift
     case "$mode" in
       --detect) bash "$here/codebase-scaffold.sh" --detect "$@"; log ok ;;
       --create) slug="${1:-}"; [ -n "$slug" ] || fail "--create needs a slug" "" 2; shift
                 # the workshop's brief seeds the variant strip unless the caller passed one
                 case " $* " in *" --brief "*) ;; *) wb="$(ws_get brief)"; [ -n "$wb" ] && set -- "$@" --brief "$wb" ;; esac
-                bash "$here/codebase-scaffold.sh" --create "$slug" "$@" || fail "scaffold failed" "$slug" 1
-                ws_set scratch slug="$slug" at="$(now)" kept:=true; log ok "$slug" ;;
+                rc=0; out="$(bash "$here/codebase-scaffold.sh" --create "$slug" "$@")" || rc=$?
+                [ -z "$out" ] || printf '%s\n' "$out"
+                [ "$rc" = 0 ] || fail "scaffold failed" "$slug" 1
+                open="$(sed -n 's/^open=//p' <<<"$out")"
+                ws_set scratch slug="$slug" at="$(now)" kept:=true open="$open"; log ok "$slug"
+                probe "$open" ;;
+      --probe) open="$(ws_get scratch.open)"; [ -n "$open" ] || fail "no scratch page was created here" "" 2
+               probe "$open"; log ok ;;
       # From the root: cleanup scans its cwd down, so run from src/ it missed the root's scratch and said clean. Detect and create keep the cwd, the app's own dir in a monorepo.
       --cleanup) (cd "$ROOT" && bash "$here/codebase-cleanup.sh"); ws_set scratch.kept :=false; log ok ;;
       --verify) if (cd "$ROOT" && bash "$here/codebase-cleanup.sh" --verify); then log ok; else log fail; exit 1; fi ;;

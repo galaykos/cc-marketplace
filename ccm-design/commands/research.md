@@ -35,9 +35,9 @@ evaporates, which is the failure the craft flow's step 0 exists to prevent.
    to build, where, and which mined PATTERNS to apply (grid, card anatomy, density, motion
    energy) — this is the `[what-to-build]` argument. Keep it consistent with the theme
    brief: the vibe and the patterns must describe one product, not two.
-4. **Optionally preview open forks via the real-component rung of `ccm-work:visual-decisions`.** When a decision is
-   still open — two layout directions, two motion energies — offer to stage it with
-   the real-component rung of `ccm-work:visual-decisions` before committing.
+4. **Optionally preview open forks.** When a decision is still open — two layout directions,
+   two motion energies — offer to stage it before committing: on the real-component rung of
+   `ccm-work:visual-decisions`, or as inline ASCII options when ccm-work is not installed.
    Decided direction goes straight to the briefs; only genuine forks preview.
 
 When both briefs are ready:

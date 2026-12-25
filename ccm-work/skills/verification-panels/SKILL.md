@@ -38,7 +38,7 @@ consumer; one that re-derives its own N does not inherit corrections to this.
 | **Small** — ≤2 files, isolated, low risk | 2 refuters |
 | **Medium** — the default shape | 3 |
 | **Large** — irreversible, security/auth/data, or cross-module | 3, and round up one row when two risk factors stack |
-| **Lens-fixed** — `ccm-work:code-redteam` alone | 3 at any radius: its N is a lens taxonomy, not a radius call. The one blessed exception; a new one belongs in this table or it is an invention |
+| **Lens-fixed** — `ccm-work:code-redteam` alone | 3 at any radius, 1 (the test-teeth lens) on a range run with no boost: its N is a lens taxonomy, not a radius call. The one blessed exception; a new one belongs in this table or it is an invention |
 
 No dispatch mechanism (no `Workflow` tool AND no Agent tool) → 1 inline pass, labelled per
 § A panel verdict is a claim about process. That label and the boost dispatch tier

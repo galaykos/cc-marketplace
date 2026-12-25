@@ -1,6 +1,6 @@
 ---
 name: spec-adversary
-description: Spawned by the spec-redteam skill to attack a frozen taskmaster spec for holes before it becomes cards — edge cases, known bugs, assumptions, conflicts, failure/security gaps, visual coherence. Read-only; returns holes plus spec fixes.
+description: Spawned by the spec-redteam skill to attack a frozen /ccm-work:task spec for holes before it becomes cards — edge cases, known bugs, assumptions, conflicts, failure/security gaps, visual coherence. Read-only; returns holes plus spec fixes.
 tools: Read, Grep, Glob
 model: opus
 ---

@@ -99,7 +99,7 @@ Contexts must talk; the map names *how*:
 - Where contexts become *services*, and the data-ownership/scaling of those services
   → `system-design`.
 - Persisting aggregates (schema, migrations, transaction mechanics) →
-  `database-engineer` and the SQL plugins.
+  `ccm-code:database-engineer` and `ccm-code:sql-best-practices`.
 - The event delivery machinery (broker, outbox, saga, DLQ) → ccm-code's `resilience-design` skill (event-driven guide).
 
 ## Anti-patterns

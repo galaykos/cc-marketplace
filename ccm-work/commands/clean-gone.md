@@ -57,7 +57,7 @@ from the web UI, deleted by a teammate, squash-merged by a bot.
 
 ## Standing
 
-Gate for the classification: `scripts/__tests__/gone-branches.test.sh` builds
+Gate for the classification: a test in the marketplace repository builds
 merged, squash-merged, rebase-merged, deleted-unmerged, committed-after-push and
 dirty-worktree branches against a bare origin and asserts each one's class. Recorded
 for everything after it: the pick is the user's, and nothing checks that an unmerged

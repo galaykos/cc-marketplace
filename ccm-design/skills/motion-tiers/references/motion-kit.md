@@ -36,7 +36,7 @@ reduced-motion switch. Serve that folder to open the demo; browsers do not load 
 - **SSR-safe.** No module touches `window` at import; the adapters start primitives after mount.
 
 Standing: the reduced path, the split-text naming, token reading, the view-transition queue, the
-installer's closure and `motion-tokens.mjs` are **gate** (`scripts/__tests__/motion-kit.test.sh`); the demo page's clean
+installer's closure and `motion-tokens.mjs` are **gate** (a test in the marketplace repository); the demo page's clean
 load is **gate** only where Playwright launches (CI installs none); the rest of this list is
 **recorded**.
 
@@ -46,14 +46,14 @@ load is **gate** only where Playwright launches (CI installs none); the rest of 
 | --- | --- | --- | --- | --- |
 | `reveal(el, o)` | Enters on scroll into view, once or every time | `from` below, above, start, end (follow text direction) or none; `distance`, `scale`, `duration`, `easing`, `delay`, `once`, `threshold`, `rootMargin`, `reduced` | Hidden only after JS confirms; one observer per call; WAAPI with `fill: backwards`, so nothing holds the element after it lands | A sequence choreographed across many elements: tier 2 timeline |
 | `stagger(container, o)` | Brings items in order on one observer | `selector` (default the children), `step` (default `--motion-stagger`), `max` steps (12), `order` start, end or center, plus reveal's | As reveal; the cap keeps a long list's tail from waiting | Items added, removed or reordered: Motion `layout` or AutoAnimate (`framework-bindings.md`) |
-| `counter(el, o)` | Counts to a value in view; `.set(v)` counts to a new one | `to` (else read from the text, digits and `.` only), `from`, `locale`, `format` (`Intl.NumberFormat` options), `duration`, `easing`, `startOnView` | The box is sized to the widest value with tabular digits, so nothing reflows; the moving digits are `aria-hidden`; a polite live region, in the DOM from the start, holds the final value and announces each new one once | Odometer digit rolls: a dedicated library |
+| `counter(el, o)` | Counts to a value in view; `.set(v)` counts to a new one | `to` (else read from the text, digits and `.` only), `from`, `locale`, `format` (`Intl.NumberFormat` options), `duration`, `easing`, `startOnView` | The box is sized to the widest value with tabular digits, so nothing reflows; the moving digits are `aria-hidden`; a polite live region, in the DOM from the start, holds the final value and announces each new one once; a number already on screen at the start keeps its value, and only `.set()` or `startOnView: false` counts it | Odometer digit rolls: a dedicated library |
 | `marquee(el, o)` | Seamless loop of the element's children | `speed` px/s (48), `direction` start or end (RTL aware), `pauseOnHover`, `control` | Copies are `aria-hidden` and `inert`, ids stripped; `control` is the visible pause WCAG 2.2.2 asks for past five seconds (also `.pause()` / `.play()`); reduced: still, and scrolls sideways so every item stays reachable | A draggable or swipeable carousel: a carousel library |
 | `magnetic(el, o)` | Pulls the element toward a nearby pointer | `radius` px (72), `strength` (0.3), `spring`, `label` (an inner element that leads) | Fine pointer only; `data-magnetic="active"` on hover and keyboard focus alike, for one emphasis rule; off under reduced motion | The project already springs gestures with Motion: its `useSpring` |
 | `tilt(el, o)` | 3D tilt toward the pointer, optional glare | `max` degrees (8, keep at most 10), `perspective` (set on the parent), `scale`, `glare`, `glareOpacity`, `spring` | Fine pointer only, no gyroscope; `data-tilt="active"` on hover and focus; off under reduced motion | A real 3D object: tier 3 |
 | `splitText(el, o)` | Word or character stagger | `by` word or char, `trigger` view or manual (pieces carry `data-mk-piece`), `step`, `max`, plus reveal's | A plain-text heading keeps its text as `aria-label` with every piece `aria-hidden`; any other element, or one with inline markup, gets a visually hidden copy and an `aria-hidden` split; text holding a link or control, or gradient-clipped text, is revealed whole; characters split by grapheme; not split under reduced motion | Line splits that re-split on resize and font load, or masks: GSAP SplitText (`ccm-design:motion-best-practices`) |
 | `startTransition(update, o)`, `navigate(to, o)` | View transitions | `shared: [{ name, from, to }]`, `types`; `viewTransitionName(...parts)`, `nameElement(el, name)` | Names land just before the snapshot and leave after; calls made during a transition queue into one instead of skipping each other; no API or reduced motion: the update runs at once | React 19.3 `<ViewTransition>`, the Next App Router or Astro: their own (`page-transitions.md`) |
 | `animateSpring(onUpdate, o)`, `createSpring`, `solveSpring`, `springEasing` | Spring physics for any number | `spring` (token or stiffness, damping, mass), `precision`, `onRest`; `.set(to)` keeps the velocity | Closed form, so no step-size drift; settles exactly on the target; jumps under reduced motion; `springEasing()` gives a CSS `linear()` and its duration for plain transitions | Collisions and bodies: `physics-motion.md` |
-| `scrollProgress(el, o)` | Ties an animation to scroll or to the element crossing the viewport | `keyframes` (default a bar filling), `timeline` scroll or view, `source`, `axis`, `range`, `onProgress`, `reduced` final or keep | Native `ScrollTimeline` / `ViewTimeline`; elsewhere one passive listener and one frame writing the time; `keep` for an indicator the user's own scroll drives | Pinned scenes and scrubbed timelines: `../../scroll-orchestration/SKILL.md` |
+| `scrollProgress(el, o)` | Ties an animation to scroll or to the element crossing the viewport | `keyframes` (default a bar filling), `timeline` scroll or view, `source`, `axis`, `range`, `onProgress`, `reduced` final or keep | Native `ScrollTimeline` / `ViewTimeline`; elsewhere one passive listener and one frame writing the time; `keep` for an indicator the user's own scroll drives | Pinned scenes and scrubbed timelines: `../../scroll-orchestration/SKILL.md`. On a page running Lenis, drive the bar from its ScrollTrigger (§ The single scroll contract there) |
 
 ## Adapters
 
@@ -61,16 +61,18 @@ load is **gate** only where Playwright launches (CI installs none); the rest of 
   `<Magnetic>`, `useTilt` and `<Tilt>`, `<Counter>`, `<Marquee>` (renders its pause button;
   `pauseLabel={null}` for none), `<SplitText as="h2">` (a string child; a new text remounts it),
   `useViewTransition` (`flushSync` inside the update), `useSpring`, and `useMotion(primitive,
-  options, deps?, onStart?)` for your own. Hooks return a ref. The primitive starts once the ref holds
+  options, deps?, onStart?)` for your own. The element hooks return a ref; `useSpring`
+  returns the current number and `useViewTransition` a `start(update, options)` function. The primitive starts once the ref holds
   an element and restarts when the ref moves to another one, or when an item of `deps` changes
   (`Object.is`); with no `deps`, when the options change by value, functions and elements in them
   skipped. The primitive, the options and `onStart` (handed the controller) are read at each start,
   never compared, so an inline arrow or object restarts nothing; put a value in `deps` to restart on
-  it. Standing: **gate** for this rule (`motion-kit.test.sh`, on a stub React, under a Node that strips
+  it. Standing: **gate** for this rule (the same test, on a stub React, under a Node that strips
   TypeScript); the other adapters are **recorded**.
 - **Vue** (`vue/`): `v-reveal`, `v-stagger`, `v-magnetic`, `v-tilt`, `v-scroll-progress` (in
   `<script setup>` import `vReveal` and write `v-reveal`), `<Counter>`, `<Marquee>`,
-  `<SplitText>`, `useSpring`, `useViewTransition` (waits for `nextTick`), and
+  `<SplitText as="h2" :text="title" :options="{ by: 'char' }" />` (the text is a prop, not a slot),
+  `useSpring`, `useViewTransition` (waits for `nextTick`), and
   `motionDirective(primitive)` for your own.
 - **Svelte**: the primitives are already action-shaped:
   `const reveal$ = (node, o) => ({ destroy: reveal(node, o) })`, then `use:reveal$`.
@@ -91,6 +93,8 @@ primitive itself:
    `composables/` (auto-imported by name) or a public or build folder.
 3. **Copy.** The scripts sit at `../../../parts/craft-layer/scripts/` from this file; run them by absolute path.
    `node <that>/motion-kit.mjs add <primitive...> --dest <folder> --adapter react|vue --dry-run`
+   (`<primitive>` is the installer's name: `reveal`, `stagger`, `counter`, `marquee`, `magnetic`, `tilt`,
+   `split-text`, `view-transition`, `spring`, `scroll-progress`, or `tokens` for the readers alone)
    prints the plan: each primitive, every core module it imports, its
    adapter files, and `core/index.js`, `core/index.d.ts` and the adapter's `index.ts` trimmed to what
    the project has. Drop `--dry-run` to write. Exit 3 means a kit file the project changed and

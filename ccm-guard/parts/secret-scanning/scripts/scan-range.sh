@@ -113,6 +113,6 @@ done
 sort -t "$tab" -k1,1n -k2,2n "$W/hits" | awk -F '\t' '!seen[$1]++' > "$W/first"
 awk -F '\t' 'NR == FNR { want[$1] = $3 " (" $4 ")"; next } FNR in want { print $1 ":" $2 " " want[FNR] }' "$W/first" "$W/loc"
 found=$(wc -l < "$W/first" | tr -d ' ')
-printf 'scan-range: %s line(s) scanned, %s matched hooks/patterns.tsv\n' "$scanned" "$found" >&2
+printf 'scan-range: %s line(s) scanned, %s matched parts/secret-scanning/hooks/patterns.tsv\n' "$scanned" "$found" >&2
 [ "$found" -eq 0 ] || exit 1
 exit 0

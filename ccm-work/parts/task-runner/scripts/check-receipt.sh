@@ -143,7 +143,8 @@ if [ "$MODE" = check ]; then
   [ "$was" = "$HEAD" ] || stale "the receipt is for another commit (${was:0:7}), not ${HEAD:0:7}"
   [ "$(field '.checks[$n] | type')" = object ] || stale "the receipt holds no $NAME check"
   cmd=$(field '.checks[$n].cmd | strings | gsub("[[:cntrl:]]"; " ")')
-  [ "$HAS_WANT" = 0 ] || [ "$(field '.checks[$n].cmd | strings')" = "$WANT" ] || stale "recorded command differs: $cmd"
+  # The run records a whole check as bash -c '<check>', and a caller asks for the check itself.
+  [ "$HAS_WANT" = 0 ] || [ "$(field '.checks[$n].cmd | strings')" = "$WANT" ] || [ "$(field '.checks[$n].cmd | strings')" = "$(words bash -c "$WANT")" ] || stale "recorded command differs: $cmd"
   code=$(field '.checks[$n].exit | tojson')
   [ "$code" = 0 ] || stale "$NAME failed at ${HEAD:0:7} (exit $code)"
   log=$(field '.checks[$n].log | strings')

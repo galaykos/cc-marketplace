@@ -98,8 +98,9 @@ never answered from the digest. Before writing any MUI code:
 - General React correctness (state, effects, keys) → ccm-code's `frontend-reviewer`.
 - Palette generation and colour VALUES → `/ccm-design:theme`; scale values → `ccm-design:design-tokens`.
 - Full WCAG audit → `/ccm-design:audit`.
-- shadcn surfaces → `ccm-design:shadcn-best-practices`; ReUI/Aceternity/Astryx → their
-  sibling skills in this plugin; any other library → `component-libraries`.
+- shadcn surfaces → `ccm-design:shadcn-best-practices`; ReUI →
+  `ccm-design:reui-best-practices`; Aceternity and Astryx → their guides in
+  `component-libraries`; any other library → `component-libraries` itself.
 
 ## Anti-patterns
 

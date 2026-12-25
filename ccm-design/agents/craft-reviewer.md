@@ -1,6 +1,6 @@
 ---
 name: craft-reviewer
-description: Use PROACTIVELY when auditing a crafted web app's motion and asset gates — spawned by the craft-layer audit flow. A11y and performance are deferred to their owning tools, not re-checked.
+description: Use PROACTIVELY when auditing a crafted web app's motion and asset gates — spawned by /ccm-design:craft-audit. A11y and performance are deferred to their owning tools, not re-checked.
 tools: Read, Grep, Glob
 model: inherit
 ---
@@ -148,7 +148,9 @@ without exception:
       (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/voice-contract.md`). No line → that script FAILED,
       so report its finding; do not re-grade the voice from how the page reads.
 - [ ] The BANNED VOCABULARY was greped ONCE over the whole tree, not per section and not
-      per agent — terms read from `craft/build-task.md`'s `Banned vocabulary:` line (or the
+      per agent — matched word-bounded and case-insensitively, a quoted phrase whole
+      (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/concept-deck.md` § Recording what the
+      build may NOT be); terms read from `craft/build-task.md`'s `Banned vocabulary:` line (or the
       divergence record's, said out loud), terms-checked reported beside hits, one finding
       per term hit in rendered content. `none` → `not checked (nothing banned)`; no line →
       `not checked (no banned-vocabulary line)`, never a pass.

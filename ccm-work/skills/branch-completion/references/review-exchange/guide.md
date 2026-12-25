@@ -1,3 +1,6 @@
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 ## Review is an exchange of claims
 
 A review request claims "this change does X and I verified it"; review
@@ -142,8 +145,8 @@ gh api graphql -f query='mutation($id: ID!, $body: String!) { addPullRequestRevi
 gh api graphql -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }' -f id=PRRT_…
 ```
 
-Standing: **gate** for the listing (`scripts/__tests__/review-threads.test.sh` pins the filter and
-the quoting); **recorded** for the order and the go-ahead: the script only reads, and nothing checks either.
+Standing: **gate** for the listing, whose filter and quoting are tested in the marketplace
+repository; **recorded** for the order and the go-ahead: the script only reads, and nothing checks either.
 
 ## Anti-patterns
 

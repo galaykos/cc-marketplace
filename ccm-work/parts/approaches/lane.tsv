@@ -9,6 +9,4 @@ ccm-work:approach-deliberation	skill	decide	build-vs-buy-advice	a commodity capa
 ccm-work:compare	command	decide	change-shape-deliberation	invoked as /ccm-work:compare [task]: the inline slate, never the blind panel	ccm-work:approach-deliberation
 ccm-work:opinions	command	decide	change-shape-deliberation	invoked as /ccm-work:opinions [task]: the blind panel, past the skill's size gate	ccm-work:approach-deliberation
 ccm-work:approach-deliberation	skill	decide	design-pattern-fit	a design pattern (Factory, Strategy, Observer, Decorator, another GoF name) is being weighed or named for a structuring problem	-
-ccm-work:approach-deliberation	command	decide	design-pattern-fit	invoked as /ccm-work:approach-deliberation [problem]	ccm-work:approach-deliberation
 ccm-work:approach-deliberation	skill	ship	staged-rollout-plan	a user-facing or data-touching change is about to ship with no flag, compatibility window, exposure stages or rollback path written down	-
-ccm-work:approach-deliberation	command	ship	staged-rollout-plan	invoked as /ccm-work:approach-deliberation [feature]	ccm-work:approach-deliberation

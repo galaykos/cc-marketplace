@@ -1,4 +1,4 @@
-ccm-code:sql-best-practices	skill	build	sql-idioms	an edit to a .sql file or under migrations/	ccm-code:sql-best-practices
+ccm-code:sql-best-practices	skill	build	sql-idioms	an edit to a .sql file or under migrations/	-
 ccm-code:sql-best-practices	skill	build	mariadb-idioms	an edit to a .sql file or migration when the compose image or DSN names mariadb	-
 ccm-code:database-engineer	agent	build	relational-schema-and-query-implementation	work names a schema, migration, index, query shape, or connection pool in a relational store	ccm-code:code-reviewer
 ccm-code:guard	hook	any	destructive-schema-consent	a Write/Edit, or a Bash heredoc/echo whose pipeline writes a file, to any non-documentation file under the project root and outside a $TMPDIR the project is not in introduces a drop, truncate, unqualified DELETE/UPDATE, migration-DSL drop, lock-taking ALTER or CREATE INDEX, or an unfiltered NoSQL delete; a note (systemMessage), never a decision	-

@@ -73,6 +73,5 @@ unchanged: `track-orchestration` writes no line; on an index that already carrie
 skill's § An index that already carries `Verify: range` applies. Any other `Verify:` line meaning range (another
 case, indented, bulleted, below the table) is not read, since ccm-guard's clause 4 reads only the
 exact line above the table: rewrite it into that form before the first card. Why range is the
-default and what a range run gives up: `rationale/derivations/plugin-task-runner.md` §
-`plugins/task-runner/commands/run.md`. Standing: agent-graded for writing the line; the
+default: `range-verification.md` § Why. Standing: agent-graded for writing the line; the
 marker's effect is a gate with ccm-guard installed.

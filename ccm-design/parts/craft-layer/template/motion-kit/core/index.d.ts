@@ -135,7 +135,7 @@ export interface CounterOptions {
   format?: Intl.NumberFormatOptions;
   duration?: DurationToken | number;
   easing?: EasingToken | string;
-  /** default true */
+  /** default true: counts when scrolled into view, a number already on screen at the start keeps its value; false counts at once */
   startOnView?: boolean;
 }
 export interface CounterController extends Cleanup {

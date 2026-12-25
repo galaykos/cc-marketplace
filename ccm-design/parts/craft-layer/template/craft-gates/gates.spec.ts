@@ -1,7 +1,7 @@
 /* craft-layer — the trigger suite.
  * ---------------------------------------------------------------------------
  * Run ALL FOUR of this file, `contrast.mjs`, `divergence.mjs` and
- * `finish-lint.mjs` FROM THE PLUGIN, never a copy — `commands/audit.md` step 4
+ * `finish-lint.mjs` FROM THE PLUGIN, never a copy — `commands/craft-audit.md` step 4
  * owns the invocation, and a vendored gate is a snapshot with no freshness
  * signal. From the crafted project's root, with the two dev dependencies
  * installed THERE:
@@ -10,10 +10,10 @@
  *     CRAFT_EXPECT_TITLE='<a string only THIS build serves>' \
  *       CRAFT_PRIMARY_ACTION='<the primary action text from the contract>' \
  *       BASE_URL=http://localhost:5173 NODE_PATH="$PWD/node_modules" \
- *       npx playwright test --config "$CLAUDE_PLUGIN_ROOT/template/craft-gates/playwright.config.ts"
- *     node "$CLAUDE_PLUGIN_ROOT/template/craft-gates/contrast.mjs"
- *     node "$CLAUDE_PLUGIN_ROOT/template/craft-gates/divergence.mjs"
- *     NODE_PATH="$PWD/node_modules" node "$CLAUDE_PLUGIN_ROOT/template/craft-gates/finish-lint.mjs" --url "$BASE_URL"
+ *       npx playwright test --config "<plugin>/parts/craft-layer/template/craft-gates/playwright.config.ts"
+ *     node "<plugin>/parts/craft-layer/template/craft-gates/contrast.mjs"
+ *     node "<plugin>/parts/craft-layer/template/craft-gates/divergence.mjs"
+ *     NODE_PATH="$PWD/node_modules" node "<plugin>/parts/craft-layer/template/craft-gates/finish-lint.mjs" --url "$BASE_URL"
  *
  * Neither flag is decoration. Playwright has no `--spec` flag, so without
  * `--config` the run scans the PROJECT's testDir and exits 0 having found no
@@ -207,7 +207,7 @@ for (const mode of ['light', 'dark'] as const) {
    carries the right string, computes the right colour, and is unreadable.
 
    This trigger only TAKES the pictures. The gate is not discharged until an
-   agent or a human opens them and says what is visible — `commands/audit.md`
+   agent or a human opens them and says what is visible — `commands/craft-audit.md`
    step 5 owns that half, and a shot nobody opened is not a look.
 
    Two rules about where, both load-bearing:
@@ -313,7 +313,7 @@ test.describe('capture: the shipped design, at the widths people read it', () =>
    "ctaInFirstViewport","navLines" (1280 only),"pagePolarity","sections":[{"index","polarity"}],
    "emptyGridCells"}}}
    Any value not found is the string "not found". Deleted when this test starts, so a floors test that
-   dies leaves no file; `commands/audit.md` step 8 reads a stamp older than its run or naming another
+   dies leaves no file; `commands/craft-audit.md` step 8 reads a stamp older than its run or naming another
    BASE_URL as `not measured`, which covers a run that died before reaching this test.
    Misses: a section painted only by a background image or gradient (its polarity is the colour
    beneath); a hero outside `main`; a primary action that is neither a link nor a button; an empty

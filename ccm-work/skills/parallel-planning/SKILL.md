@@ -26,7 +26,7 @@ From the task list (taskmaster cards, a plan's steps, a todo list):
    on earlier levels. Cycles are a task-list bug — halt and report.
 2. Per level, group tasks with disjoint file sets. Shared-file tasks
    stay serial (better: extract the shared edit into its own task).
-   Cards: `parts/task-runner/scripts/plan-overlap.sh --dir <dir>` does 1-2.
+   Cards: `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/plan-overlap.sh" --dir <dir>` does 1-2.
 3. Critical path = the dependency chain with the largest summed size weight
    (S=1, M=3, L=8 — fixed heuristic weights, not measured durations).
 4. Theoretical speedup = serial cost / critical-path cost — the ceiling;

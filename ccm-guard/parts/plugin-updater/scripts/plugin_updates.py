@@ -357,7 +357,7 @@ def report_line(st):
         return None
     restart = " Restart running sessions to load the updates." if st.get("updated") or st.get("removed") else ""
     at = f" in {st['folder']}" if st.get("folder") else ""
-    return f"plugin-updater, background run{at}: {', '.join(parts)}. {SKILL} --last shows the log.{restart}"
+    return f"ccm-guard, background run{at}: {', '.join(parts)}. {SKILL} --last shows the log.{restart}"
 
 
 def due(st, folder):

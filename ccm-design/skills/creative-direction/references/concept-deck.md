@@ -34,11 +34,11 @@ improvised seed. It receives the draw, the seed and the lens carry in its dispat
 2. EXCLUDE every option those rows used — the exclusion window is the last 5 draws,
    applied per axis. If an axis has fewer than two options left, drop its oldest exclusions
    until two are drawable again.
-3. When the log is absent, empty or malformed, the main thread seeds from the brief text
-   plus today's date: the first field of `printf '%s' "$brief$(date +%F)" | cksum`. A missing
-   log is a first run, never an error.
+3. Seed every run, log or no log, from the brief text plus today's date: the first field of
+   `printf '%s' "$brief$(date +%F)" | cksum`. The log decides only what step 2 excludes. An
+   absent, empty or malformed log excludes nothing: it is a first run, never an error.
 4. Draw ONE option per axis — five in total — and record them before generating candidates.
-   From a seed, read the axes as the digits of one mixed-radix number, in the order listed
+   Read the axes from the seed as the digits of one mixed-radix number, in the order listed
    below: axis 1 takes index `seed mod n`, the seed becomes `seed / n` (whole-number
    division), axis 2 takes the new `seed mod n`, and so on, counting options from 0 in the
    order listed (n = the options left on that axis). The same `seed mod n` on every axis
@@ -100,7 +100,7 @@ each naming what is off-limits and why:
 ```
 Banned genus: technical drafting sheet — the prior build in the sibling directory ships it, and the drawn Diagrammatic system defaults back into it
 Banned register: draughting-office sheet labelling
-Banned vocabulary: SHEET, TITLE BLOCK, "REV A", "DRAWN BY", SCALE 1:1, first angle projection
+Banned vocabulary: "SHEET 1 OF", "TITLE BLOCK", "REV A", "DRAWN BY", "SCALE 1:1", "first angle projection"
 ```
 
 **`genus` — defined here because nothing else defines it.** A genus is the recognisable
@@ -127,7 +127,7 @@ is the one place it means something.
   than ~4 characters, or one that is an ordinary English word on its own, must therefore be
   given as a **quoted phrase** carrying the context that makes it the banned thing — `"REV A"`
   and `"DRAWN BY"` above, never bare `REV` and `DRAWN`. A quoted phrase is matched whole,
-  quotes stripped. `/ccm-design:craft-audit`, `craft-reviewer` and `ccm-work`'s
+  quotes stripped. `/ccm-design:craft` step 7, `craft-reviewer` and `ccm-work`'s
   `tree-wide-gates.md` all CITE this paragraph rather than restating it: a second statement of
   match semantics is a second semantics, and the two disagree the first time either is edited.
 - **Never restate a constraint as an axis line.** A line reading `Motion role: not
@@ -154,8 +154,9 @@ and both are required:
    motion step resolves there, so the builders receive it as a rule in their dispatch rather
    than as background. Named, never numbered — the build task's line set grows, and a
    positional claim about it is wrong the next time it does.
-2. Its terms are the input to ONE tree-wide grep the audit runs over the whole shipped
-   tree, after every parallel builder has finished. N builders each grepping their own
+2. Its terms are the input to one grep over the whole shipped tree. `/ccm-design:craft` step 7
+   runs it after every parallel builder has finished; `craft-reviewer` runs it on an audit of its
+   own. N builders each grepping their own
    files is not that check: each reports green over its own subset and the ban is verified
    nowhere. The general form of that rule — one cross-cutting gate, run by the
    orchestrator after fan-in — is `ccm-work:delegation-contracts`'

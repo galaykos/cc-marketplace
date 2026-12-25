@@ -1,7 +1,16 @@
 ---
 name: sql-best-practices
-description: Use when writing or reviewing SQL or a schema on any engine, MariaDB included (it has its own guide here) — sargable predicates, join correctness, composite indexes, NULL three-valued traps, isolation, keyset pagination, parameterized queries, plus the design floor: normalization, expand-migrate-contract migrations with a rollback path, index choice from observed queries, and connection-pool sizing. Slow-query profiling → ccm-code:performance-tuning.
+description: Use when writing or reviewing SQL, a migration or a schema on any engine — PostgreSQL, MySQL, MariaDB and Galera (their own guide here) — or a Prisma, Drizzle or Eloquent schema: joins, NULLs, indexes, isolation, keyset pagination, parameters, normalization, a migration that must not lock or lose data, connection-pool size, dates and time zones, pgvector search. A query that is merely slow: performance-tuning.
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| The engine is MariaDB | `references/mariadb-best-practices/guide.md` |
 
 ## Sargable predicates
 
@@ -195,11 +204,3 @@ evidence; the plan is the evidence.
 `/ccm-code:review` fan-in runs (engine from the compose image or DSN, never from a
 `.sql` file alone; then this skill, plus its MariaDB guide), followed
 literally; a current Opus or Fable session may compress it once the engine is known. **Skip** — a diff touching no statement, no index, no migration and no transaction boundary earns a one-line verdict.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| The engine is MariaDB | `references/mariadb-best-practices/guide.md` |

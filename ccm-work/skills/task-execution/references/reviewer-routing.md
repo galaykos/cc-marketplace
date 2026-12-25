@@ -46,7 +46,7 @@ observability -> ccm-code:code-reviewer + prime {card Skills-to-apply} + ccm-cod
 asset         -> ccm-code:code-reviewer + prime {card Skills-to-apply}
 ```
 
-`ccm-design:a11y-audit` is preloaded by those two agents; prime it
+`ccm-design:a11y-audit` is preloaded by `ccm-code:frontend-reviewer` and `ccm-design:ui-ux-reviewer`; prime it
 only for other reviewers — a `frontend`/`ui-ux` card falling back to `code-reviewer`.
 
 ## Priming (the orchestrator primes every routed reviewer)
@@ -95,7 +95,7 @@ red-team calls; 64 KiB cap, a cut says so). `<type>` is the call's `subagent_typ
 list from that file, not from the summary in context, which may be cut off. A run's registration deletes the earlier run's files, and a
 re-review that returns no text removes the card's old file. No file: do not assume a clean review. The host sent no text (a background
 launch or a hand-back), the run was not registered, or a write failed: read the call's own output, or re-dispatch. An `RV-RANGE`
-call (a Skill) saves no file. Standing: gate for the file (`rv-hooks.test.sh` 2i, `register-run.test.sh`); agent-graded for reading it.
+call (a Skill) saves no file. Standing: gate for the file; agent-graded for reading it.
 
 **Card-criteria inject** — every reviewer dispatch ALSO carries the card's own bar,
 right after `RV-CARD`: paste the card's success criteria (or, when the card has none,
@@ -185,7 +185,7 @@ cross-card pass. Standing: agent-graded; no record counts milestone reviews.
 
 ## UI diffs: nothing deferred leaves the run
 
-On a UI diff (why: `rationale/2026-09-26-task-runner-prose-derivations.md`):
+On a UI diff:
 
 - **An accessibility deferral closes IN the run, whatever its severity.** At group close,
   send the group's deferrals to ONE `ccm-design:a11y-engineer` dispatch (else the card's

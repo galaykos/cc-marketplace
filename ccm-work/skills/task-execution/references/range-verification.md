@@ -16,14 +16,16 @@ Under the per-card model one unchanged tree was verified six to seven times per 
 (worker verify, runner re-verify, negative control, per-card reviewers and their re-verify,
 range review, behavioral gate, ccm-work's accept suite, `ccm-work:finish`), and none of
 the repeats changed an outcome. Per-card reviewers also passed cards "merge-ready" that the
-range review then found critical (`rationale/session-retro-2026-11-05.md`, § 1).
+range review then found critical.
 
 ## Per card
 
-1. The worker runs the card's verify through the receipt recorder, never bare:
-   `bash <plugin root>/parts/task-runner/scripts/check-receipt.sh run --name card-<id> -- <verify command>`.
+1. The worker runs the card's verify through the receipt recorder, never bare, the whole command as one argument:
+   `bash <plugin root>/parts/task-runner/scripts/check-receipt.sh run --name card-<id> -- bash -c '<verify command>'`
+   (write a `'` inside it as `'\''`). Unquoted, the shell splits `a && b` and only `a` is recorded.
    Put that line in the worker prompt with the plugin root resolved to an absolute path.
-2. The runner's re-verify is `check-receipt.sh check --name card-<id> --cmd "<verify command>"`.
+2. The runner's re-verify is `check-receipt.sh check --name card-<id> --cmd '<verify command>'`,
+   the command itself without the `bash -c`.
    `fresh:` is the evidence; `stale:` (the tree moved, the command differs, the log is not
    `exit 0`) means re-run it yourself, as on a plain run.
 3. No negative control and no reviewer pass for the card. Write nothing to `nc/` or `rv/`
@@ -39,7 +41,7 @@ range review then found critical (`rationale/session-retro-2026-11-05.md`, § 1)
    included; its prompt opens `RT-LENS: teeth-<head 12 chars>`. That lens replaces the
    per-card negative controls. Add the correctness and security lenses when the index is
    boosted (`Ultra:`/`Goal:` without `boost=off`); then the full panel rules apply.
-3. The full suite ONCE at HEAD through the recorder: `check-receipt.sh run --name suite -- <suite>`.
+3. The full suite ONCE at HEAD through the recorder: `check-receipt.sh run --name suite -- bash -c '<whole suite>'`.
    Once over the range, so an index with milestones runs no suite at a milestone's close; its
    milestone review (`reviewer-routing.md` § Milestone review) still runs, when the milestone's
    last card lands, because the close review looks only for what spans them.

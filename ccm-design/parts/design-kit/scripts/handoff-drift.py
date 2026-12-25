@@ -163,7 +163,7 @@ def _walk_dtcg(node, path, colours, fonts):
 
 
 SCAN_EXT = (".tsx", ".jsx", ".vue", ".blade.php", ".css", ".scss")
-SCAN_SKIP = ("node_modules", "vendor", ".cc-artifacts", ".design-kit", "__design-kit__", "dist", "build", ".git")
+SCAN_SKIP = ("node_modules", "vendor", ".cc-artifacts", ".design-kit", "__design-kit__", "%5F_design-kit__", "dist", "build", ".git")
 
 # Tailwind's default palette scales: a utility naming one never passes the token layer, so the class string is the evidence. black/white/transparent/current/inherit are deliberately absent.
 TW_SCALES = ("slate", "gray", "grey", "zinc", "neutral", "stone", "red", "orange", "amber",

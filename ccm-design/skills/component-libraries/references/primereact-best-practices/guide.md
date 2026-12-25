@@ -192,7 +192,6 @@ v11 also has a component named `Sidebar`, but it is an app navigation shell. v10
 - **shadcn's `--primary` on the PrimeReact registry**, whose tokens are `--p-*`.
 
 Standing: the rules are facts read from the docs and npm on the stamp date, **agent-graded** where
-`ccm-design:ui-ux-reviewer` and `/ccm-code:review` apply them, and §§ 2–5 by `evals/primereact-v11-screen` (run by
-hand, not in CI). Two parts are a **gate**: § 9's install-note patterns
-(`scripts/__tests__/package-command-guard.test.sh`, run in CI) and the route that loads this skill (`ccm-guard`'s
-`route.test.sh`).
+`ccm-design:ui-ux-reviewer` and `/ccm-code:review` apply them, and §§ 2–5 by an eval
+in the marketplace repository, run by hand. Two parts are a **gate**, tested in CI there: § 9's install-note
+patterns and `ccm-guard`'s route to this guide.

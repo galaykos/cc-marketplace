@@ -18,6 +18,7 @@
 # never recur. A skill over the cap is not spent. route.test.sh case 6 fails a name no glob row routes.
 # co-fire-ok: *.tsx a11y-audit react-native-best-practices
 # co-fire-ok: *.tsx a11y-audit nextjs-best-practices
+# co-fire-ok: *.jsx a11y-audit react-native-best-practices
 # Accessibility is orthogonal to every stack skill: the WCAG checklist and a library's
 # idioms answer different questions about the same file, and one suppressing the other
 # is the failure, not the co-fire. The Blade pair is the case that proves it — the lane
@@ -85,10 +86,26 @@
 # catalog channel, not per-file rules — their triggers are prompt-shaped, not
 # file-shaped. Re-measured 2026-09-15, no file in scripts/smoke/router-corpus matches
 # the motion row, so the threejs/motion blessing above is precautionary, not observed.
+glob	*.test.*	testing-best-practices	ccm-work	high
+glob	*.spec.*	testing-best-practices	ccm-work	high
+glob	**/tests/**	testing-best-practices	ccm-work	high
+glob	**/__tests__/**	testing-best-practices	ccm-work	high
+glob	*_test.go	testing-best-practices	ccm-work	high
+glob	test_*.py	testing-best-practices	ccm-work	high
+glob	*_test.py	testing-best-practices	ccm-work	high
+glob	*_spec.rb	testing-best-practices	ccm-work	high
+glob	*.cy.*	testing-best-practices	ccm-work	high	@base~\.cy\.[cm]?[jt]sx?$
+glob	*.e2e.*	testing-best-practices	ccm-work	high
+glob	playwright.config.*	testing-best-practices	ccm-work	high
+glob	vitest.config.*	testing-best-practices	ccm-work	high
+glob	jest.config.*	testing-best-practices	ccm-work	high
 glob	*.sql	sql-best-practices	ccm-code	high
+glob	*.prisma	sql-best-practices	ccm-code	high
+glob	**/db/migrate/**	sql-best-practices	ccm-code	high
+glob	**/alembic/**	sql-best-practices	ccm-code	high
 glob	**/migrations/**	sql-best-practices	ccm-code	high
-glob	*.sql	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||package.json~mariadb
-glob	**/migrations/**	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||package.json~mariadb
+glob	*.sql	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||docker-compose.yaml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yaml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||?package.json~mariadb
+glob	**/migrations/**	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||docker-compose.yaml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yaml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||?package.json~mariadb
 # The only stack row that carried no marker at all: a Go module with `components/`,
 # and a Blade app with no Tailwind in it, both drew the Tailwind skill. The `?` prefix
 # is what makes "no package.json" mean no, instead of maybe.
@@ -97,7 +114,7 @@ glob	**/components/**	tailwind-best-practices	ccm-design	high	?package.json~"tai
 # `components.json` is a no, not a maybe: without the `?` these three rows nudged the
 # shadcn skill on every `.tsx`/`.jsx`/`.vue` edit in a Nuxt, Next or plain-React repo
 # that had never installed it. LIMITATION: `components.json` is also ReUI's registry
-# file, and a project that keeps one under a workspace subdirectory reads as absent.
+# file. Markers are read from the edited file's folder up to the root (route.sh manifest_text).
 glob	*.tsx	shadcn-best-practices	ccm-design	high	?components.json~"(ui|components)"
 glob	*.jsx	shadcn-best-practices	ccm-design	high	?components.json~"(ui|components)"
 glob	*.vue	shadcn-best-practices	ccm-design	high	?components.json~"(ui|components)"
@@ -135,17 +152,17 @@ command	\b(cp|rsync)\b[^;&|]*([Rr]e[Uu][Ii]|[Mm]etronic)	reui-best-practices	ccm
 # misses a library reached only through an auto-import plugin or framework config (the `*.vue` row
 # below covers Vue kits; React has none) and GOV.UK's Nunjucks templates and Polaris's CDN <script>,
 # which name no package; a lockfile, a docs page or a code comment quoting the name matches.
-content	['"](@(base-ui|base-ui-components|ark-ui|headlessui|ariakit|mantine|chakra-ui|heroui|fluentui|primer|blueprintjs|untitledui|radix-ui|uswds|carbon)/|@atlaskit/([^p'"/]|p[^r]|pr[^a])|@nuxt/ui|(radix-ui|antd|react-aria-components|primevue|vuetify|element-plus|naive-ui|quasar|reka-ui|radix-vue|govuk-frontend|uswds|@shopify/polaris(-types)?)['"/])	component-libraries	ccm-design	high
+content	['"](@(base-ui|base-ui-components|ark-ui|headlessui|ariakit|mantine|chakra-ui|heroui|fluentui|primer|blueprintjs|untitledui|uswds|carbon)/|@atlaskit/([^p'"/]|p[^r]|pr[^a])|@nuxt/ui|(antd|react-aria-components|primevue|vuetify|element-plus|naive-ui|quasar|govuk-frontend|uswds|@shopify/polaris(-types)?)['"/])	component-libraries	ccm-design	high
 # AUTO-IMPORTED Vue kits: PrimeVue's Nuxt module, Vuetify's plugin and unplugin-vue-components
 # resolvers put `<DataTable>` / `<v-data-table>` in an SFC with no import line, so the
 # row above saw nothing. Keyed on the manifest instead, like the shadcn rows.
 # `reka-ui`/`radix-vue` are left out on purpose: shadcn-vue repos carry them, and the
-# shadcn row owns those. LIMITATION: a monorepo whose package.json sits in a workspace
-# reads as absent and suppresses (the `?` prefix), as every `?package.json` row does.
+# shadcn row owns those.
 # co-fire-ok: *.vue a11y-audit component-libraries
+content	['"](@radix-ui/|(radix-ui|reka-ui|radix-vue)['"/])	component-libraries	ccm-design	high	!components.json~"(ui|components)"
 glob	*.vue	component-libraries	ccm-design	high	?package.json~"(primevue|vuetify|element-plus|naive-ui|quasar|@nuxt/ui)"
-glob	**/dashboard/**	information-design	ccm-design	high
-glob	**/admin/**	information-design	ccm-design	high
+glob	**/dashboard/**	information-design	ccm-design	high	@base~\.(tsx|jsx|vue|svelte|astro|html|erb|twig|blade\.php|s?css)$
+glob	**/admin/**	information-design	ccm-design	high	@base~\.(tsx|jsx|vue|svelte|astro|html|erb|twig|blade\.php|s?css)$
 glob	*.tsx	a11y-audit	ccm-design	high
 glob	*.jsx	a11y-audit	ccm-design	high
 glob	*.vue	a11y-audit	ccm-design	high
@@ -165,6 +182,7 @@ glob	*.twig	a11y-audit	ccm-design	high	!@path~(^|/)(dist|build|out|\.next|_site|
 # `?` on both: a `.tsx` in a repo with NO package.json is a component in a stack this
 # router cannot name, and firing every framework skill at once was the whole defect.
 glob	*.tsx	react-native-best-practices	ccm-code	high	?package.json~"react-native"
+glob	*.jsx	react-native-best-practices	ccm-code	high	?package.json~"react-native"
 glob	*.tsx	nextjs-best-practices	ccm-code	high	?package.json~"next"
 # Next.js SERVER files. The *.tsx row above routes components only, so a route
 # handler, a server action, `middleware.ts` or `proxy.ts` — the files the skill's own
@@ -173,10 +191,9 @@ glob	*.tsx	nextjs-best-practices	ccm-code	high	?package.json~"next"
 # what makes it safe: a Laravel `app/` or a Rails `app/` has no `"next"` in a
 # package.json, so it suppresses, and the `?` prefix means a repo with no
 # package.json at all — a Go module with an `app/` directory — suppresses too.
-# LIMITATION: a Next repo whose package.json sits in a
-# workspace subdirectory is invisible to marker_ok, which reads `$cwd/package.json`
-# only, and a pages-router repo has no `app/` at all.
+# A pages-router repo has no `app/` at all, hence the `pages` row.
 glob	**/app/**	nextjs-best-practices	ccm-code	high	?package.json~"next"
+glob	**/pages/**	nextjs-best-practices	ccm-code	high	?package.json~"next"
 glob	middleware.*	nextjs-best-practices	ccm-code	high	?package.json~"next"
 glob	proxy.*	nextjs-best-practices	ccm-code	high	?package.json~"next"
 glob	**/resources/js/Pages/**	inertia-best-practices	ccm-code	high
@@ -193,18 +210,25 @@ glob	openapi*.yaml	api-design	ccm-code	high
 # file-shaped signal to key on and stay unrouted; `**/server/api/**` also matches a
 # non-Nitro directory that happens to be named that.
 glob	**/app/api/**	api-design	ccm-code	high
+glob	**/pages/api/**	api-design	ccm-code	high	?package.json~"(next|astro)"
+glob	*.gql	api-design	ccm-code	high
+glob	openapi*.json	api-design	ccm-code	high
+glob	swagger*.json	api-design	ccm-code	high
+glob	swagger*.yml	api-design	ccm-code	high
+glob	swagger*.yaml	api-design	ccm-code	high
 glob	**/server/api/**	api-design	ccm-code	high
 glob	+server.ts	api-design	ccm-code	high
-glob	*.test.*	testing-best-practices	ccm-work	high
-glob	*.spec.*	testing-best-practices	ccm-work	high
-glob	**/tests/**	testing-best-practices	ccm-work	high
 glob	Dockerfile*	docker-best-practices	ccm-code	high
 glob	docker-compose*.yml	docker-best-practices	ccm-code	high
 glob	compose*.yml	docker-best-practices	ccm-code	high
+glob	docker-compose*.yaml	docker-best-practices	ccm-code	high
+glob	compose*.yaml	docker-best-practices	ccm-code	high	@base~^compose[.-]
+glob	*.Dockerfile	docker-best-practices	ccm-code	high
+glob	Containerfile*	docker-best-practices	ccm-code	high
 glob	package.json	package-hygiene	ccm-code	high
 glob	composer.json	package-hygiene	ccm-code	high
 # An update rewrites only the lockfile, which no glob row names (a 72-package `composer update` routed nothing, then broke CI).
-command	\b(composer|npm)[[:space:]]+(update|upgrade)\b	package-hygiene	ccm-code	high
+command	\b((composer|npm|pnpm|yarn|bun)[[:space:]]+(update|upgrade|up|add|require|remove|uninstall)\b|(npm|pnpm|bun)[[:space:]]+(i|install)[[:space:]]+((-w|-C|--(prefix|workspace|filter|dir|registry))[[:space:]]+[^[:space:]]+[[:space:]]+|-[DEOPSg][[:space:]]+|--(save[a-z-]*|dev|exact|global|force|silent|legacy-peer-deps|ignore-scripts|no-[a-z-]+)[[:space:]]+)*@?[A-Za-z])	package-hygiene	ccm-code	high
 glob	next.config.*	nextjs-best-practices	ccm-code	high
 glob	vite.config.*	vite-best-practices	ccm-code	high
 # A tool config matches no extension row (0.32.0 removed the *.js/*.ts rows and the
@@ -237,9 +261,19 @@ glob	*.tokens.json	design-tokens	ccm-design	high
 glob	tokens.json	design-tokens	ccm-design	high	@path~(^|/)design-system/
 glob	app.config.*	react-native-best-practices	ccm-code	high	package.json~"expo"
 glob	eas.json	react-native-best-practices	ccm-code	high	package.json~"expo"
+glob	app.json	react-native-best-practices	ccm-code	high	?package.json~"(expo|react-native)"
+glob	metro.config.*	react-native-best-practices	ccm-code	high
 glob	*.graphql	api-design	ccm-code	high
 glob	*.proto	api-design	ccm-code	high
-glob	**/workflows/**	devops-practices	ccm-code	high
+glob	**/workflows/**	devops-practices	ccm-code	high	@path~(^|/)\.(github|gitea|forgejo)/workflows/
+glob	.gitlab-ci.yml	devops-practices	ccm-code	high
+glob	Jenkinsfile*	devops-practices	ccm-code	high
+glob	bitbucket-pipelines.yml	devops-practices	ccm-code	high
+glob	azure-pipelines*.yml	devops-practices	ccm-code	high
+glob	**/.circleci/**	devops-practices	ccm-code	high
+glob	*.tf	devops-practices	ccm-code	high
+glob	**/charts/**	devops-practices	ccm-code	high	@path~(^|/)charts/[^/]+/(Chart|values[^/]*|templates/.*)\.(ya?ml|tpl)$
+content	^kind:[[:space:]]*(Deployment|StatefulSet|DaemonSet|Service|Ingress|CronJob|Job|ConfigMap|HorizontalPodAutoscaler|Kustomization)\b	devops-practices	ccm-code	high	@base~\.ya?ml$
 # Span API calls, not the word: `\bspan\b` matched JSX `<span>`, so nearly every component
 # put observability-design in the digest (routing review 2026-09-26, fixture S2).
 # LIBRARY ROWS — `high` since 2026-09-26: a content row marked `high` fires INLINE at the
@@ -251,9 +285,6 @@ content	@astryxdesign/(core|cli|theme-[a-z0-9-]+)\b	astryx-best-practices	ccm-de
 # PrimeReact: `primereact` (v10 whole library, v11 unstyled primitives) and `@primereact/*`
 # (v11's ui/core/headless/hooks) are unambiguous. `@primeuix/*` is NOT: PrimeVue imports the
 # same `@primeuix/themes` presets, so that row requires a package.json naming PrimeReact.
-# LIMITATION: a monorepo whose package.json sits in a workspace reads as absent and the
-# `@primeuix/` row stays silent there, while the first row still fires on any file that
-# imports `primereact` or `@primereact/*` directly.
 content	['"](primereact['"/]|@primereact/)	primereact-best-practices	ccm-design	high
 content	['"]@primeuix/	primereact-best-practices	ccm-design	high	?package.json~"(primereact|@primereact/[a-z-]+)"
 # `lenis` and `react-three` left this row 2026-09-26: the skill mentions neither, and
@@ -296,6 +327,7 @@ glob	**/design-system/**	system	ccm-design	high
 glob	**/.design-kit/decks/**	slides	ccm-design	high
 glob	**/.design-kit/boards/**	design	ccm-design	high
 glob	**/__design-kit__/**	in-codebase	ccm-design	high
+glob	**/%5F_design-kit__/**	in-codebase	ccm-design	high
 glob	**/.design-kit/artifacts/**	artifact	ccm-design	high
 glob	**/.design-kit/motion/**	motion	ccm-design	high
 glob	**/.design-kit/film/**	film	ccm-design	high

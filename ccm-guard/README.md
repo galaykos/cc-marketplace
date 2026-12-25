@@ -2,15 +2,32 @@
 
 Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and keeps plugins updated.
 
-Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater. Edit those plugins, not this folder.
+## Install
+
+```
+/plugin install ccm-guard --marketplace galaykos/cc-marketplace
+```
+
+With the marketplace already added: `/plugin install ccm-guard@cc-plugins-marketplace`. Do not keep one of the old plugins listed below enabled beside it: every hook would run twice.
+
+Claude Code lists skills in about 1% of the context window and drops the descriptions of the ones you use least when they do not fit. With all four plugins on a 200k window, set `"skillListingBudgetFraction": 0.08` in `settings.json`, or Claude cannot tell when a skill applies. `/doctor` shows the result.
+
+Outside auto mode Claude Code asks before it reads a plugin's guide or reference file, and `claude -p` refuses the read. This rule in `~/.claude/settings.json` allows it:
+
+```json
+{ "permissions": { "allow": ["Read(~/.claude/plugins/cache/cc-plugins-marketplace/**)"] } }
+```
+
+Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
 
 ## Commands
 
-| Name | What it does |
-|---|---|
-| `/ccm-guard:check` | Measure this session's transcript |
-| `/ccm-guard:level` | Set or report the terse output level |
-| `/ccm-guard:scan` | Sweep a path, diff, or the whole repo for already-committed secrets against the secret-scanning patterns |
+| Name | Arguments | What it does |
+|---|---|---|
+| `/ccm-guard:check` | `[--session-file PATH] [--last N] [--examples N] [--brevity] [--tokens] [--all] [--since Nd]` | Measure this session's transcript |
+| `/ccm-guard:level` | `[lite \| full \| ultra \| wenyan-lite \| wenyan-full \| wenyan-ultra \| newcomer \| expert \| on-call \| off \| status]` | Set or report the terse output level |
+| `/ccm-guard:scan` | `[path-or-diff]` | Sweep a path, diff, or the whole repo for already-committed secrets against the secret-scanning patterns |
+| `/hud` |  | Show or hide the session HUD pane: context, rate limits, cost |
 
 ## Skills
 
@@ -23,7 +40,16 @@ Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill
 
 ## Hooks
 
-28 hooks on 9 events, in `hooks/hooks.json`.
+28 hooks on 9 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
+
+| What | When | Turn it off with |
+|---|---|---|
+| A write that carries a secret | refused | `cc_secret_scan` |
+| A `git commit` or `git push` whose added lines hold a secret | refused | `cc_secret_commit_scan` |
+| `claude plugin install` or `update` with a flag that accepts new commands unread | refused | none |
+| A reply that claims work is done with nothing run since the last edit, cites a line that does not exist, gives in to bare pushback, claims a whole set was read, or leaves a run or a lockfile unfinished | sent back once per reason | `cc_candor_gate`, `cc_evidence_gate`, `cc_lockfile_gate`, `task_runner_stop_gate`, `CC_COVERAGE_GATE` |
+| A final reply that does not say what happened to something you named, or a session with no `Reading:` line | sent back once per name | `cc_ask_ledger`, `cc_ask_ledger_reading` |
+| A write or dispatch with a precaution you never raised | notes, asks when on | `cc_avert` |
 
 ## Options
 
@@ -60,3 +86,4 @@ Set one under `/config`, or with its environment variable, which wins. An option
 | `cc_terse` | `CC_TERSE` | `off` | Terse reply level: off, lite, full, ultra, wenyan-lite, wenyan-full, wenyan-ultra, or a reader name: newcomer, expert or on-call. A level other than off set with /ccm-guard:level also overrides this; /ccm-guard:level off clears only that level. |
 | `cc_unicode_scan` | `CC_UNICODE_SCAN` | `on` | Warn when written or read text carries zero-width or bidirectional-override characters: on or off. |
 | `task_runner_stop_gate` | `TASK_RUNNER_STOP_GATE` | `block` | Stop-gate clause for a task-runner run stopping without its recorded gate pass: block, warn or off. |
+| (variable only) | `CC_COVERAGE_GATE` | `block` | Stop-gate clause for a reply that claims a whole set was read when part was never opened: block, warn or off. |

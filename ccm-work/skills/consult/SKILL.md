@@ -1,6 +1,6 @@
 ---
 name: consult
-description: Use when a session is stuck after repeated failed fix attempts, or before an irreversible action (destructive command, schema drop, force-push, history rewrite) — a blind consultant at or above the session tier returns an independent take, risks, one alternative. Advice only — never blocks.
+description: Use when a session is stuck after repeated failed fix attempts, before an irreversible action (destructive command, schema drop, force-push, history rewrite), or when the user wants a second opinion on a fix that keeps failing or on a risky step — a blind consultant at or above the session tier returns an independent take, risks, one alternative. Advice only — never blocks.
 ---
 
 ## What this is
@@ -19,7 +19,7 @@ to the session's leaning is the session's leaning, restated slower.
   more times, or the session is circling one hypothesis without new
   information. The consult question is "what would someone who has not seen my
   attempts try first?" This sits deliberately one cycle EARLIER than the
-  ccm-work plugin's three-failures hard stop — a consult at two failures is
+  three-failures hard stop of `systematic-debugging` — a consult at two failures is
   the cheap exit that makes the third attempt unnecessary; at three, its
   stop-and-requestion rule owns the moment.
 - **Irreversible decision** (`irreversible`): a destructive or one-way action

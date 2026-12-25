@@ -13,6 +13,7 @@ its own git worktree — to cut wall-clock. The serial one-card-at-a-time path
 Read `references/algorithm.md` for the step-by-step algorithm and the exact git and
 dispatch commands, and `references/eligibility.md` for how milestone independence is
 computed. This file is the contract those references implement.
+Every `parts/…` path in this skill and its references is under `${CLAUDE_PLUGIN_ROOT}`.
 
 ## The contract
 

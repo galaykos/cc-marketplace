@@ -1,6 +1,6 @@
 ---
 name: experience-walkthrough
-description: Use after per-screen visual decisions in a taskmaster run only, when the clarified task spans a whole experience (multiple screens, states, or a cross-screen flow). One clickable end-to-end demo on the live preview URL. Gaps feed the ambiguity ledger before the spec freezes.
+description: Use after the per-screen visual decisions of a /ccm-work:task run, when the clarified task spans a whole experience (several screens, states or a cross-screen flow) — one clickable end-to-end demo on the live preview URL, so gaps reach the ambiguity ledger before the spec freezes.
 ---
 
 ## A different job than visual-decisions

@@ -4,7 +4,7 @@
 # Why, limits, history: rationale/derivations/plugin-stack-scan.md § plugins/stack-scan/scripts/scan.sh
 set -u
 root="${1:-.}"
-cd "$root" 2>/dev/null || { echo "stack-scan: bad root '$root'"; exit 0; }
+cd "$root" 2>/dev/null || { echo "ccm-code: bad root '$root'"; exit 0; }
 
 j() { command -v jq >/dev/null 2>&1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -89,13 +89,23 @@ for df in Dockerfile Dockerfile.*; do
     row "container base" "$img" "—" "$df FROM"
     [[ "$img" == *:latest || "$img" != *:* ]] \
       && flags+=("$df uses unpinned image '$img' — pin a digest or version tag")
-  done < <(grep -iE '^FROM ' "$df" | awk '{print $2}' | sort -u)
+  done < <(awk 'toupper($1) == "FROM" { i = 2; while ($i ~ /^--/) i++; if (!(tolower($i) in stage) && $i != "scratch") print $i
+    for (j = i + 1; j < NF; j++) if (toupper($j) == "AS") stage[tolower($(j + 1))] = 1 }' "$df" | sort -u)
 done
 for cf in docker-compose.yml docker-compose.yaml compose.yml compose.yaml; do
   [[ -f "$cf" ]] || continue
-  while IFS= read -r img; do
+  # A service with its own build: names the image it produces, so that name needs no pin.
+  while IFS=$'\t' read -r how img; do
     row "compose image" "$img" "—" "$cf"
-  done < <(grep -E '^\s*image:' "$cf" | sed 's/.*image:\s*//; s/["'"'"']//g' | sort -u)
+    [[ "$how" == pulled && "$img" != \$* && ( "$img" == *:latest || "$img" != *:* ) ]] \
+      && flags+=("$cf uses unpinned image '$img' — pin a digest or version tag")
+  done < <(awk '/^[[:space:]]*(#|$)/ { next }
+    { match($0, /^ */); ind = RLENGTH; key = substr($0, ind + 1)
+      while (n && at[n] >= ind) n--
+      up = n ? id[n] : 0; at[++n] = ind; id[n] = NR
+      if (key ~ /^build:/) built[up] = 1
+      if (sub(/^image:[[:space:]]*/, "", key)) { sub(/[[:space:]]+#.*$/, "", key); gsub(/["\047]/, "", key); img[up] = key } }
+    END { for (s in img) print (s in built ? "built" : "pulled") "\t" img[s] }' "$cf" | sort -u)
 done
 
 # ---------------- Not covered ----------------

@@ -196,7 +196,7 @@ gate needs a run-log column APPENDED AT THE END — the parser maps cells POSITI
 against the header, so a column inserted anywhere else shifts every historical row's
 values into the wrong keys and the repeat checks then grade garbage as a pass; a
 wider-than-header row is reported, which is a note about width and not a defence against a
-mis-positioned key — plus its own assertion beside the two existing repeat checks. Until
+mis-positioned key — plus its own assertion beside the three existing repeat checks. Until
 both exist this is a recorded decision, not a gate — and the cheap half is already worth
 having, because a decision nobody recorded cannot be diverged from later.
 

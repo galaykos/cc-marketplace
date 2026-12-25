@@ -518,7 +518,7 @@ EOF
     [ "$tries" -ge "$DENY_CAP" ] && return 1
     # The name goes through the environment: macOS awk refuses a -v value holding a newline.
     msg=$(file_name="${fp##*/}" LC_ALL=C awk -v c="$pprose" -v cd="$pcode" -v r="$d_ratio" -v l="$limit" \
-      'BEGIN { f = ENVIRON["file_name"]; printf "comment-discipline: %s would be %.1f:1 comment-to-code (%d comment lines, %d code); the ceiling is %.1f:1. If the prose is meant to stay, tell the user so and name the switch: CC_COMMENT_GUARD=off in the settings env, or the comment guard option in /config, turns this block off; a CC_COMMENT_GUARD=off prefix on a command does not reach this hook. Otherwise write it again with the code carrying the meaning: keep only a why-this-not-the-obvious, an external constraint with a link, a deliberate no-op, or a contract fact the signature cannot state (units, ownership, what throws, required call order) — and move the rest to a name, a type, or a test. A project that states a heavier house style sets COMMENT_DISCIPLINE_CEILING_TENTHS in its settings env (5 for 0.5:1). Blocked at most twice per file; after that a write goes through with a warning instead (CC_REMIND=off silences that warning).", f, r/10, c, cd, l/10 }')
+      'BEGIN { f = ENVIRON["file_name"]; printf "ccm-code comment-discipline: %s would be %.1f:1 comment-to-code (%d comment lines, %d code); the ceiling is %.1f:1. If the prose is meant to stay, tell the user so and name the switch: CC_COMMENT_GUARD=off in the settings env, or the comment guard option in /config, turns this block off; a CC_COMMENT_GUARD=off prefix on a command does not reach this hook. Otherwise write it again with the code carrying the meaning: keep only a why-this-not-the-obvious, an external constraint with a link, a deliberate no-op, or a contract fact the signature cannot state (units, ownership, what throws, required call order) — and move the rest to a name, a type, or a test. A project that states a heavier house style sets COMMENT_DISCIPLINE_CEILING_TENTHS in its settings env (5 for 0.5:1). Blocked at most twice per file; after that a write goes through with a warning instead (CC_REMIND=off silences that warning).", f, r/10, c, cd, l/10 }')
     [ -n "$msg" ] || return 1
     ( set -C; : > "$marker.d$((tries + 1))" ) 2>/dev/null || return 1
     return 0
@@ -646,8 +646,8 @@ EOS
   msg=$(file_name="${fp##*/}" LC_ALL=C awk -v c="$fprose" -v cd="$fcode" -v r="$d_ratio" -v b="${base:--1}" -v l="$limit" -v n="$((warned + 1))" -v m="$MAX_WARN" \
     'BEGIN {
       f = ENVIRON["file_name"]
-      if (b >= 0) printf "comment-discipline: %s is %.1f:1 comment-to-code (%d comment lines, %d code); its siblings run %.1f:1 and the limit here is %.1f:1.", f, r/10, c, cd, b/10, l/10
-      else        printf "comment-discipline: %s is %.1f:1 comment-to-code (%d comment lines, %d code); no committed siblings to compare against, so the ceiling of %.1f:1 applies.", f, r/10, c, cd, l/10
+      if (b >= 0) printf "ccm-code comment-discipline: %s is %.1f:1 comment-to-code (%d comment lines, %d code); its siblings run %.1f:1 and the limit here is %.1f:1.", f, r/10, c, cd, b/10, l/10
+      else        printf "ccm-code comment-discipline: %s is %.1f:1 comment-to-code (%d comment lines, %d code); no committed siblings to compare against, so the ceiling of %.1f:1 applies.", f, r/10, c, cd, l/10
       printf " The default is code that needs no comment. If this file genuinely needs the prose (vendor quirks, a protocol the code cannot show), keep it and move on; otherwise keep only why-comments, linked constraints, deliberate no-ops and contract facts the signature cannot state, and move the rest to a name, a type, or a test. Warning %d of %d this session. CC_REMIND=off silences these.", n, m }')
   [ -n "$msg" ] || return 1
   printf 'warn %s\n' "$fp" >> "$state" 2>/dev/null

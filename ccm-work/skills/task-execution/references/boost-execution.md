@@ -10,7 +10,7 @@ run plus the autonomy paragraph below: read ONLY its "Under `Goal:`" sentences.
 resolved `model:` override — excluding `opinion-lens` — so the boost reaches execution even in a fresh session; code-redteam never reads the index itself, so pass it the
 resolved `(model, effort)`. A batch carries no tier override of its own — it dispatches like any other card (`references/routing.md` § Batch dispatch). Read BOTH markers:
 tier from `Ultra:` when present, ELSE from `Goal:` (a lone `Goal:` still escalates workers — goal implies the boost — UNLESS the `Goal:` line carries `boost=off`: then no
-marker sets a tier, workers inherit the session model, the code-redteam pass does NOT run, and the announcement is `▷ Standard run (hands-off) — workers inherit the session
+marker sets a tier, workers inherit the session model, the code-redteam panel does not run (a range run's one teeth round at close still does), and the announcement is `▷ Standard run (hands-off) — workers inherit the session
 model (<model>) · effort: <effort> · boost: off`); the autonomy axis comes from `Goal:` either way. A trailing
 `(model=…, effort=…)` sets the tier — `model=auto` resolves HERE, to the executing session's model or opus, whichever is higher (haiku<sonnet<opus<fable); a malformed one
 falls to the marker's legacy default (`Ultra:`→opus/xhigh, `Goal:`→opus/xhigh). Announce the tier once at run start, boosted or not: `⚡ Ultra run — workers

@@ -118,5 +118,5 @@ SST/IST, quorum, and TOI-vs-RSU DDL each invert single-primary intuition.
 **All models** — every rule above: the engine gates, the design floor, the footguns.
 **Compensation (worker-tier)** — the detect-engine → load → pin order the
 `/ccm-code:review` fan-in runs (engine from the compose image or DSN, never from a
-`.sql` file alone; this skill only when it says MariaDB), followed literally; a current
+`.sql` file alone; this guide only when it says MariaDB), followed literally; a current
 Opus or Fable session may compress it once the engine is known. **Skip** — a diff touching no MariaDB-specific type, function, or clause and no Galera topology earns a one-line verdict.

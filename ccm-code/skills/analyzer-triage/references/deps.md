@@ -92,5 +92,5 @@ exit code, its baselined count and its uncovered count where it prints one.
 
 **Agent-graded** for every rule on this page: the run on a green CI, never installing a checker,
 the freeze-store handling and naming the uncovered units. No script checks that an agent read the
-baseline or kept the store. The detector's records are a **gate**
-(`scripts/__tests__/detect-analyzers.test.sh`).
+baseline or kept the store. The detector's records are a **gate**, tested
+in the marketplace repository.

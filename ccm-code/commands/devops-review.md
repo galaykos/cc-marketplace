@@ -18,12 +18,12 @@ Before reporting, validate mechanically against the artifact where a tool exists
    changed).
 
    **Hand up when the scope is not this stack's alone.** If the resolved scope contains
-   files outside this plugin's surface and `/ccm-code:review` is installed, hand the
-   WHOLE scope to it and stop. It is the fan-in for overlapping review surfaces and
-   loads every matching stack skill in one pass; running the per-stack commands
+   anything besides CI, Kubernetes, deploy, secret, Terraform, Dockerfile or compose files,
+   hand the whole scope to `/ccm-code:review` and stop.
+   It is the fan-in for overlapping review surfaces and loads every matching stack skill in one pass; running the per-stack commands
    separately is what produces the duplicate findings the fan-in exists to prevent, and
    leaves the stacks nobody happened to invoke unreviewed. Deferring is not a smaller
-   answer — the aggregator reaches this plugin's rubric too.
+   answer — the aggregator reaches the rubrics below too.
 
 3. Load the skills from this plugin and apply each across every file in scope, not only
    the first match:
@@ -31,7 +31,7 @@ Before reporting, validate mechanically against the artifact where a tool exists
    | Evidence | Skill |
    |---|---|
    | CI config, Kubernetes manifest, deploy or secret config (always in scope) | `devops-practices` |
-   | `Dockerfile*`, `docker-compose*.yml`, `compose*.yml` | `docker-best-practices` |
+   | `Dockerfile*`, `docker-compose*.y*ml`, `compose*.y*ml` | `docker-best-practices` |
 
    **Terraform/OpenTofu in scope.** When the scope contains `*.tf`/`*.tofu` files or a
    plan JSON, run the plan reader and report its lines as findings — exit 2 is a critical

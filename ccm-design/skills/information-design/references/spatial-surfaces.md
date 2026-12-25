@@ -24,7 +24,8 @@ inference, not a measurement.
 - **One tab stop.** The surface is a single tab stop. Inside it:
   - arrow keys move the selection between objects;
   - Enter opens the selected object and Escape clears the selection;
-  - with an object selected, arrows nudge it one step (Shift for a larger step);
+  - in an editor, Space picks the selected object up: arrows then nudge it one step (Shift for a
+    larger step), Space drops it, Escape puts it back;
   - `+` and `−` zoom, and on-screen zoom buttons exist as well.
 
   `agent-graded` (SC 2.1.1)

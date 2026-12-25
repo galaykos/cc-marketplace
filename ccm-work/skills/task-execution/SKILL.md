@@ -1,6 +1,6 @@
 ---
 name: task-execution
-description: Use when executing a list of defined tasks (taskmaster cards, a plan's sequence) — one task at a time, scope locked, bounded implement-verify-fix loop per task, status tracking, halt-with-evidence instead of drifting.
+description: Use when executing a list of defined tasks (/ccm-work:task cards, a plan's sequence) — one task at a time, scope locked, bounded implement-verify-fix loop per task, status tracking, halt-with-evidence instead of drifting.
 ---
 
 ## The contract
@@ -43,7 +43,7 @@ Per task, loop — but with a hard ceiling:
    with `--record-dir .cc-artifacts/task-runner/nc --card <cardId>` — the pass record lands
    mechanically, and the completion gate (ccm-guard's clause 4, when installed)
    refuses a clean stop when done cards outnumber nc records: `discriminating` → flip; `vacuous`/`invalid-control` → back into this
-   loop (no teeth); exit 5 → halt (stderr prose, empty stdout — branch on the code). Manual/visual: `--skip "<reason>"`, same flags; it files a reduction whose id, `nc-<cardId>`, the closing report must name.
+   loop (no teeth); exit 5 → halt, or `--mutate` when `--auto` found no edit (that page). Manual/visual: `--skip "<reason>"`, same flags; it files a reduction whose id, `nc-<cardId>`, the closing report must name.
 4. Fail → diagnose from the actual output, fix, go to 2.
 5. **Three failed fix cycles → halt the task.** Before halting, make ONE bounded dispatch to
    `ccm-work:debugger` if installed, its prompt saying "diagnosis only, edit nothing" (the agent
@@ -91,7 +91,7 @@ cards stay the sole scope authority, and halt-with-evidence applies as written. 
 **Extreme Boost:** an `Ultra: true` / `Goal: true` marker in `00-INDEX.md` escalates
 the reviewer, worker and code-redteam dispatches, adds a code-redteam pass over the
 produced diff, and under `Goal:` auto-takes the pipeline gates (a `Goal:` carrying
-`boost=off` auto-takes only: no escalation, no red-team). Tier resolution, the
+`boost=off` auto-takes only: no escalation, no panel). Tier resolution, the
 malformed-marker fallback, the run-start announcement, and what Goal never suppresses:
 `references/boost-execution.md`.
 

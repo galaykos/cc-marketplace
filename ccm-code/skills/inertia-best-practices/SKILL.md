@@ -1,6 +1,6 @@
 ---
 name: inertia-best-practices
-description: Use when writing or reviewing Inertia.js code in a Laravel app with the Vue, React or Svelte adapter. Prop hygiene, partial reloads, lazy vs deferred props, useForm, shared data, SSR. Its v1/v2/v3 and adapter advice is pinned to the installed packages.
+description: Use when writing or reviewing Inertia.js pages in a Laravel app with the Vue, React or Svelte adapter — props, partial reloads, lazy vs deferred props, useForm, shared data, SSR, or a page that must update live without a refresh (Echo, Reverb, polling). Its v1/v2/v3 and adapter advice is pinned to the installed packages.
 ---
 
 > Last verified: 2026-09-26 — https://inertiajs.com/docs/v3/getting-started/upgrade-guide — composer:inertiajs/inertia-laravel@3 — npm:@inertiajs/core@3.7
@@ -62,7 +62,7 @@ return Inertia::render('Dashboard', [
 
 - **Polling**: `usePoll(5000)` replaces `setInterval` + `router.reload` — it throttles
   background tabs by 90% and stops on unmount; hand-rolled intervals do neither. Server push
-  (Echo + Reverb) instead, or reconciling pushed events with props: `references/realtime.md`.
+  (Echo + Reverb, as live props from 3.11) instead, or reconciling pushed events with props: `references/realtime.md`.
 - **Prefetch**: `<Link prefetch>` fetches on hover; `prefetch="mount"` for near-certain next pages.
 - **Merge props**: `Inertia::merge(fn () => $page->items)` appends on reload instead of
   replacing — the infinite-scroll primitive; reset with `router.reload({ reset: ['items'] })`.

@@ -68,6 +68,21 @@ tree_digest() {
   [ "$rc" = 0 ] && printf '%s\n' "$out"
 }
 
+# Copy of parts/task-runner/scripts/check-receipt.sh words: each argument as the receipt records it.
+words() {
+  local a q out=""
+  for a in "$@"; do
+    case "$a" in
+      "" | *[!A-Za-z0-9_./:@%+,-]*)
+        q=""
+        while [[ $a == *"'"* ]]; do q="$q${a%%"'"*}'\\''"; a=${a#*"'"}; done
+        a="'$q$a'" ;;
+    esac
+    out="$out${out:+ }$a"
+  done
+  printf '%s' "$out"
+}
+
 command -v jq >/dev/null 2>&1 || stale "jq is not installed, so the receipt cannot be read"
 ROOT=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) && [ -n "$ROOT" ] || stale "not inside a git repository"
 head=$(git -C "$ROOT" rev-parse --verify -q HEAD) || stale "the repository has no commit yet"
@@ -86,7 +101,8 @@ field() { jq -r --arg n "$name" "$1" "$receipt" 2>/dev/null; }
 [ "$(field '.checks[$n] | type')" = object ] || stale "the receipt has no $name check"
 [ "$(field '.checks[$n].cmd | type')" = string ] || stale "the $name check in the receipt records no command"
 cmd=$(field '.checks[$n].cmd | gsub("[[:cntrl:]]"; " ")')
-[ "$has_want" = 0 ] || [ "$(field '.checks[$n].cmd')" = "$want" ] || stale "recorded command differs: $cmd"
+# The run records a whole suite as bash -c '<suite>', and a caller asks for the suite itself.
+[ "$has_want" = 0 ] || [ "$(field '.checks[$n].cmd')" = "$want" ] || [ "$(field '.checks[$n].cmd')" = "$(words bash -c "$want")" ] || stale "recorded command differs: $cmd"
 code=$(field '.checks[$n].exit | tojson')
 [ "$code" = 0 ] || stale "$name exited $code"
 recorded=$(field '.checks[$n].log')

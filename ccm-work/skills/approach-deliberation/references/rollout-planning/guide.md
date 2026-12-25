@@ -111,13 +111,12 @@ itself against v1 on real traffic.
 Standing: recorded — owns the per-feature plan: flags, compatibility window, stages,
 rollback. Pipeline and deploy mechanics (CI gates, canary infra, blue-green) are the
 ccm-code plugin's devops-engineer agent; dialect-level migration DDL (locks,
-`ALGORITHM=INPLACE`, concurrent indexes) is the ccm-code plugin's skills,
-ccm-code:sql-best-practices and ccm-code:sql-best-practices (mariadb-best-practices guide).
+`ALGORITHM=INPLACE`, concurrent indexes) is `ccm-code:sql-best-practices`, with its
+mariadb-best-practices guide on MariaDB.
 
 At each handoff offer the next step as a selectable choice, one offer per moment,
 bare commands only when headless: step list ready — "Execute with the task runner
-now (Recommended)" / "Skip" (as /ccm-work:run would, when ccm-work is
-installed, else run the steps inline); auth, money, or PII touched — "Run the
+now (Recommended)" / "Skip" (as /ccm-work:run would); auth, money, or PII touched — "Run the
 security review before stage 1 (Recommended)" / "Skip" (as /ccm-code:security-audit would
 when the ccm-code plugin is installed; else inline a short auth/money/PII checklist).
 

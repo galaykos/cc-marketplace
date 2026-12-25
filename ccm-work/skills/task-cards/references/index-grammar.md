@@ -1,7 +1,7 @@
 # `00-INDEX.md` grammar
 
 Read this when writing or editing a card set's `00-INDEX.md`. taskmaster writes the index;
-task-runner, candor and overseer read it. Every reader parses only the form below, so a line
+the run scripts, ccm-guard and overseer read it. Every reader parses only the form below, so a line
 written another way is not read at all, and nothing says so at run time.
 
 ## Layout, top to bottom
@@ -53,9 +53,9 @@ or `verify range` alone, that is not the exact form; prose starting that way is 
 
 | Marker | Exact form | Written by | Read by |
 |---|---|---|---|
-| boost | `Ultra: true (model=auto, effort=xhigh)` | task-cards under `ULTRA-TASK` or `ULTRA-GOAL` | candor clause 4, overseer `program.sh`, task-runner (prose) |
-| hands-off | `Goal: true (model=auto, effort=xhigh) — …` or `Goal: true (boost=off) — …` | task-cards in Goal mode | candor, overseer, task-runner (prose) |
-| range | `Verify: range` | task-cards, copied from a brief or the spec header; `/ccm-work:run` before the first card of any serial run (not `--tracks`) started without `--per-card` or `--crew`, without asking | candor clause 4, task-runner (prose) |
+| boost | `Ultra: true (model=auto, effort=xhigh)` | task-cards under `ULTRA-TASK` or `ULTRA-GOAL` | ccm-guard clause 4, overseer `program.sh`, task-runner (prose) |
+| hands-off | `Goal: true (model=auto, effort=xhigh) — …` or `Goal: true (boost=off) — …` | task-cards in Goal mode | ccm-guard, overseer, task-runner (prose) |
+| range | `Verify: range` | task-cards, copied from a brief or the spec header; `/ccm-work:run` before the first card of any serial run (not `--tracks`) started without `--per-card` or `--crew`, without asking | ccm-guard clause 4, task-runner (prose) |
 | overseer milestone | `Milestone: <id>`, one token | task-cards, copied from an overseer brief or the spec header | overseer `program.sh` dispatch check, overseer resume |
 | tracks | `Tracks: true` | task-cards, copied from an overseer brief or the spec header | ccm-work's handoff (`commands/task.md` step 9) |
 
@@ -118,7 +118,7 @@ A later coverage-check or lint run edits its own line. An index without the sect
 | Rule | Standing |
 |---|---|
 | Every rule above but `## Pipeline`'s, on a written index | **gate on write**: `parts/taskmaster/scripts/index-lint.sh` on each Write or Edit of `00-INDEX.md` (`parts/taskmaster/hooks/lint-on-write.sh`), and in task-cards' lint step. What it does not catch is the `Misses:` line of its header |
-| The readers read one index alike | **gate** in CI: `scripts/__tests__/index-grammar.test.sh` feeds one fixture to the lint and to every reader script |
+| The readers read one index alike | **gate** in the marketplace repository's CI: one fixture goes to the lint and to every reader script |
 | The lint's status words equal `card-status.sh`'s | **gate**: the same harness |
 | A split child on some `Cards:` line; a status outside the vocabulary | **gate where run**: `park-check.sh` and `coverage-close.sh` at close, which a run's own edits reach. The parent's milestone is **recorded** |
 | `## Pipeline`'s form | **NOTE**, the exit unchanged: `index-lint.sh` run by hand (the lint on write drops NOTE lines). No script reads the section, or whether a line is true |

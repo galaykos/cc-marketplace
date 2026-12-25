@@ -5,8 +5,7 @@ two agents never clobber one file. The lock does its job. What nobody notices is
 lock **also scopes every verify command the agent runs** — and for a property that spans
 the whole tree, a scoped check is not a weaker check. It is a check that cannot fail. (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
-Two failure modes come out of this, they look nothing alike, and one gate fixes both
-(observed cases: `rationale/2026-09-26-task-runner-prose-derivations.md`).
+Two failure modes come out of this, they look nothing alike, and one gate fixes both.
 
 ## Failure mode 1 — N green reports for a property verified nowhere
 
@@ -80,7 +79,7 @@ post-fan-in run there are only N scoped greps, which is where this file started.
 
 **A checkable input owes MATCH SEMANTICS, defined once.** A list of terms is not yet a gate:
 "grep for these" leaves open whether a hit is a substring, a word, or a whole phrase, and two
-readers of the same list will answer differently. craft-layer states its semantics in exactly
+readers of the same list will answer differently. ccm-design states its semantics in exactly
 one place — `ccm-design/skills/creative-direction/references/concept-deck.md`, word-bounded
 and case-insensitive, with short terms given as quoted phrases — and its command, its reviewer
 agent and this file all CITE that paragraph rather than each carrying a copy. Restating it is

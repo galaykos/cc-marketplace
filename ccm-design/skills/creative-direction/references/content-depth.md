@@ -5,7 +5,7 @@ sentences per section read as unfinished. This budget sets, per archetype, how m
 structure and copy a build owes — and makes "specific" checkable so word-count alone
 cannot be gamed with filler.
 
-These anchors are **tunable ranges, not a template**: they set a floor and a shape, never
+These anchors are **tunable ranges, not a template**: they give a range and a shape, never
 a fixed layout or component. They are exempt from the kill-trigger's 1:1 rule because a
 range is not a design.
 
@@ -199,6 +199,6 @@ against the range as context for the reviewer's judgement; do not convert it to 
 - **Empty placeholder grid** — shipping a logo/named-customer slot as dashed tiles because it
   has no plausible sample value; cut the sub-block, keep the region.
 - **Treating anchors as a template** — building exactly 11 identical sections; the range is
-  a floor and a shape, not a layout.
+  context and a shape, not a layout.
 - **app/CRM skip** — assuming the thinness gate does not apply because it is an app; its
   marketing surface still owes the specificity rule.

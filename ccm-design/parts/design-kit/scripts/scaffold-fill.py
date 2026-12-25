@@ -13,7 +13,7 @@ import sys
 
 MARK = "__design-kit__ scratch — removed by codebase-cleanup.sh"
 STACK_DIR = {"vite-react": "src/__design-kit__", "vite-vue": "src/__design-kit__",
-             "next": "app/__design-kit__/{slug}", "nuxt": "pages/__design-kit__", "laravel": "resources/views/__design-kit__",
+             "next": "app/%5F_design-kit__/{slug}", "nuxt": "pages/__design-kit__", "laravel": "resources/views/__design-kit__",
              "laravel-inertia-react": "resources/js/pages/__design-kit__", "laravel-inertia-vue": "resources/js/pages/__design-kit__"}
 
 
@@ -50,7 +50,10 @@ def read_paths_alias(root):
 def import_path(source, scratch_dir, alias, stack):
     src_noext = re.sub(r"\.(tsx|ts|jsx|js)$", "", source)
     if stack == "nuxt":
-        return "~/" + src_noext
+        # ~ is the project root in Nuxt 3 and app/ in Nuxt 4; ~~ is the root in both
+        if not scratch_dir.startswith("app/"):
+            return "~/" + src_noext
+        return "~/" + src_noext[4:] if src_noext.startswith("app/") else "~~/" + src_noext
     if alias:
         prefix, d = alias
         if source.startswith(d + "/"):
@@ -152,10 +155,10 @@ def gap_comments(c, style):
     return [f"{open_c}gap: open {c['source']} before using {c['name']} — {g}{close_c}" for g in c.get("gaps", [])]
 
 
-def render(stack, slug, comps, brief, lang, root, css=""):
+def render(stack, slug, comps, brief, lang, root, css="", where=""):
     text = brief or ""
     alias = read_paths_alias(root)
-    scratch_dir = STACK_DIR[stack].format(slug=slug)
+    scratch_dir = where or STACK_DIR[stack].format(slug=slug)
     css_import = ""
     if css and stack in ("vite-react", "next", "vite-vue", "nuxt"):
         rel = os.path.relpath(css, scratch_dir).replace(os.sep, "/")
@@ -266,6 +269,7 @@ def main(argv=None):
     ap.add_argument("--lang", choices=("ts", "js"), default="ts")
     ap.add_argument("--root", default=".")
     ap.add_argument("--css", default="", help="the app's main stylesheet (repo-relative); imported first so the strip is styled")
+    ap.add_argument("--dir", default="", help="the folder the page is written to, when it is not the stack's default (src/app, app/pages)")
     a = ap.parse_args(argv)
     if a.components is None:
         a.components = os.path.join(".cc-artifacts", "design-kit", "design-system", "components.json")
@@ -284,7 +288,7 @@ def main(argv=None):
     comps = [c for c in comps if (c["source"].endswith((".blade.php", ".php")) if lara else not c["source"].endswith((".blade.php", ".php")))]
     if a.stack in ("vite-vue", "nuxt", "laravel-inertia-vue"):
         comps = [c for c in comps if c["source"].endswith(".vue")] or comps
-    sys.stdout.write(render(a.stack, a.slug, comps, a.brief, a.lang, a.root, a.css))
+    sys.stdout.write(render(a.stack, a.slug, comps, a.brief, a.lang, a.root, a.css, a.dir))
     return 0
 
 

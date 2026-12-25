@@ -1,3 +1,6 @@
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 ## The loop
 
 Red, green, refactor — one behavior per pass, order non-negotiable:
@@ -14,8 +17,8 @@ Red, green, refactor — one behavior per pass, order non-negotiable:
 4. **Refactor.** Clean up on green only, re-running those tests after each move.
 5. Cross the behavior off. Next behavior, back to 1.
 
-What to assert and which framework idioms to use live in
-testing-best-practices; this skill is the workflow that produces the tests.
+What to assert and which framework idioms to use live in this skill's
+`SKILL.md`; this guide is the workflow that produces the tests.
 
 ## Red is the point
 

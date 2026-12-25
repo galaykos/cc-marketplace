@@ -1,6 +1,6 @@
 ---
 name: concurrency-safety
-description: Use when code has concurrent writers or retried operations — race conditions, check-then-act, optimistic vs pessimistic locking, distributed locks, retry idempotency. Broker delivery, outbox, DLQ → this plugin's resilience-design skill (event-driven guide).
+description: Use when two requests, workers or users can change the same thing at once, or an operation may run twice — a double charge, a duplicate row, a double click on pay, a lost update, check-then-act, a retried job or webhook: locking, transactions, unique constraints, idempotency keys. Broker delivery, outbox and dead letters: resilience-design.
 ---
 
 ## Core rule
@@ -133,8 +133,8 @@ do the excluding; the transaction makes the result all-or-nothing.
 ## Boundaries
 
 Standing: recorded — owns the concurrency strategy. Engine lock mechanics (gap
-locks, `SKIP LOCKED`, advisory locks, isolation quirks) are the ccm-code
-plugin's sql and mariadb skills; retry and backoff policy is `resilience-design`.
+locks, `SKIP LOCKED`, advisory locks, isolation quirks) are
+`sql-best-practices` and its MariaDB guide; retry and backoff policy is `resilience-design`.
 
 ## Anti-patterns
 

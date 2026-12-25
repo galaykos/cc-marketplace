@@ -53,7 +53,7 @@ response — output-level only, see the residual at the end.
 Workflow `agent()` path, and on the Agent tool only if it lists an `effort` parameter; else
 inline dispatch escalates model only. This skill naming `xhigh` is the explicit ask the Agent tool waits for.
 It is a FLOOR, so it never lowers an agent below its shipped frontmatter. Stated
-here rather than cited because craft-layer does not depend on task-runner; the
+here rather than cited because ccm-design does not depend on ccm-work; the
 owning copy is `ccm-work:verification-panels` `references/dispatch-tier.md`. Never edit agent
 frontmatter to achieve this — the boost is a dispatch-time override.
 
@@ -164,7 +164,7 @@ workflow-size ceiling: `verification-panels` `references/dispatch-tier.md` § Na
 
 ## Residual: no cross-plugin activation guard
 
-Standing: unenforceable — three independently-installed plugins share no writable
+Standing: unenforceable — independently installed plugins share no writable
 state, so two boost tokens inject two directives. The off switch (`CC_BOOST=off` /
 `CRAFT_BOOST=off`) is what IS implementable; full statement: `verification-panels`
 `references/dispatch-tier.md`.

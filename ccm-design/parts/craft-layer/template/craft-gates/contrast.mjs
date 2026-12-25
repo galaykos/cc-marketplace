@@ -1,4 +1,4 @@
-/* contrast.mjs — ccm-design's contrast gate: WCAG 2 ratios (the conformance gate; APCA is not normative) for the ink, accent, status, focus, border and chart pairings of the colour tokens in the project's token CSS: oklch(), hex, rgb(), hsl() and bare `H S% L%` values, under every `:root`/`html` rule (light) and every `.dark`, `[data-theme=dark]`, `[data-mode=dark]` or `prefers-color-scheme: dark` rule (dark, inheriting light). A translucent colour is composited over its surface first. Run from the project root: `node ${CLAUDE_PLUGIN_ROOT}/template/craft-gates/contrast.mjs`; CRAFT_TOKEN_SOURCE names the file. Exit 1 a pairing fails, 2 not measured — a failure: gates.spec.ts turns axe's color-contrast off for this file.
+/* contrast.mjs — ccm-design's contrast gate: WCAG 2 ratios (the conformance gate; APCA is not normative) for the ink, accent, status, focus, border, chart and shadcn card, popover, secondary and accent text pairings of the colour tokens in the project's token CSS: oklch(), hex, rgb(), hsl() and bare `H S% L%` values, under every `:root`/`html` rule (light) and every `.dark`, `[data-theme=dark]`, `[data-mode=dark]` or `prefers-color-scheme: dark` rule (dark, inheriting light). A translucent colour is composited over its surface first. Run this file with node from the project root; CRAFT_TOKEN_SOURCE names the file. Exit 1 a pairing fails, 2 not measured — a failure: gates.spec.ts turns axe's color-contrast off for this file.
    Misses: a token whose value is var(), color-mix() or a named colour (printed as not measured, never a pass), tokens declared in `@theme`, colours a page paints without a token, pairings outside PAIRS; a build with no dark rule gets no dark verdict. A role reads the first theming-system or shadcn name present (ROLE_ALIASES).
    Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/template/craft-gates/contrast.mjs */
 import { readFileSync, existsSync } from 'node:fs'
@@ -143,6 +143,10 @@ const PAIRS = [
   ['focus ring',           '--focus-ring',      '--surface-base',    3.0],
   ['control border',       '--control-border',  '--surface-base',    3.0],
   ['control border/raised','--control-border',  '--surface-raised',  3.0],
+  ['card text',            '--card-foreground',      '--card',      4.5],
+  ['popover text',         '--popover-foreground',   '--popover',   4.5],
+  ['secondary button',     '--secondary-foreground', '--secondary', 4.5],
+  ['accent surface text',  '--accent-foreground',    '--accent',    4.5],
   ['chart 1',              '--chart-1',         '--surface-raised',  3.0],
   ['chart 2',              '--chart-2',         '--surface-raised',  3.0],
   ['chart 3',              '--chart-3',         '--surface-raised',  3.0],

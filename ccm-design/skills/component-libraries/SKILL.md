@@ -1,14 +1,26 @@
 ---
 name: component-libraries
-description: Use when building or reviewing UI on a React, Vue or Svelte component library. MUI, PrimeReact, Astryx and Aceternity UI, Magic UI or React Bits have their own guides here. Also Base UI, Radix, Reka UI, React Aria, Ark, Headless UI, Bits UI, Mantine, Chakra, Ant Design, HeroUI, PrimeVue, Vuetify, Element Plus, and official design systems (GOV.UK, USWDS, Polaris, Carbon, Atlassian). Read the installed version first.
+description: Use when building or reviewing UI on a React, Vue or Svelte component library. Guides for Material UI (MUI, @mui/*), PrimeReact (and its v10 to v11 migration), Astryx, Aceternity UI, Magic UI and React Bits; rules for Base UI, Radix, Reka UI, React Aria, Ark, Headless UI, Bits UI, Mantine, Chakra, Ant Design, HeroUI, PrimeVue, Vuetify, Element Plus, and official design systems (GOV.UK, USWDS, Polaris, Carbon, Atlassian).
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| Aceternity UI, Magic UI or React Bits | `references/aceternity-best-practices/guide.md` |
+| Astryx (@astryxdesign/*) | `references/astryx-best-practices/guide.md` |
+| Material UI (@mui/*) | `references/mui-best-practices/guide.md` |
+| PrimeReact, or a v10 to v11 migration | `references/primereact-best-practices/guide.md` |
 
 # Component libraries — the library-agnostic floor
 
-The UI layer is not one library or one framework, and the marketplace does not get
-to pick. Sibling skills carry the idioms of the libraries they name; this skill
-carries what is true across all of them, and `references/library-map.md` says where
-to go for the rest.
+The UI layer is not one library or one framework, and this skill does not pick one.
+The guides listed above carry the idioms of MUI, PrimeReact, Astryx and Aceternity UI
+(Magic UI and React Bits too). This skill carries what is true across all libraries, and
+`references/library-map.md` says where to go for the rest.
 
 ## 1. Detect, then build in what the project has
 
@@ -101,12 +113,13 @@ fetched. Record source and date in the file header — nothing else does.
   writing a component. Unavailable → say so and cite the docs URL from
   `references/library-map.md`.
 
-## Routing: which sibling owns what
+## Routing: which guide or skill owns what
 
-`references/library-map.md` names the sibling skill in the Notes column of every
-row that has one: ReUI, Aceternity, Astryx, MUI and PrimeReact in this plugin; shadcn and
-daisyUI→Tailwind in `ui-ux`. Everything else — every Vue and Svelte library, every
-unlisted one — is this skill plus the docs URL there.
+The Notes column of `references/library-map.md` names it: the guides above for Aceternity,
+Astryx, MUI and PrimeReact, `ccm-design:reui-best-practices` for ReUI,
+`ccm-design:shadcn-best-practices` for shadcn and `ccm-design:tailwind-best-practices` for
+daisyUI. Everything else — every other Vue and Svelte library, every unlisted one — is this
+skill plus the docs URL there.
 
 ## Defer rule
 
@@ -127,14 +140,3 @@ unlisted one — is this skill plus the docs URL there.
 Standing: **agent-graded** — nothing in this marketplace detects a second
 library being installed or an instance-level token; the reviewer and the
 `/ccm-code:review` fan-in's inventory are the only readers.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| Aceternity UI, Magic UI or React Bits | `references/aceternity-best-practices/guide.md` |
-| Astryx (@astryxdesign/*) | `references/astryx-best-practices/guide.md` |
-| Material UI (@mui/*) | `references/mui-best-practices/guide.md` |
-| PrimeReact, or a v10 to v11 migration | `references/primereact-best-practices/guide.md` |

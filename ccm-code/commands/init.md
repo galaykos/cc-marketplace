@@ -7,10 +7,10 @@ argument-hint: [path]
 Invoke the `compose-init` skill from this plugin against $ARGUMENTS (or the
 repository root if no argument). Steps:
 
-1. If the ccm-code plugin is installed, run its installed-versions
-   inventory first and reuse that report as the version evidence — do not
-   re-scan what it already cited. Otherwise scan per the skill's version
-   resolution order (composer.json/lock, package.json/engines/.nvmrc,
+1. Run this plugin's `installed-versions` skill first and reuse that report
+   as the version evidence — do not re-scan what it already cited. For what
+   it leaves open, follow the skill's version resolution order
+   (composer.json/lock, package.json/engines/.nvmrc,
    .env DSNs, CI images, config/database.php). Read-only: never install or
    update anything to observe it.
 2. Propose the service plan BEFORE writing files: one table,

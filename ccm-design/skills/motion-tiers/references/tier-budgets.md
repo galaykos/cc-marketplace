@@ -13,8 +13,7 @@
 > **Dating volatile facts.** Any line asserting an observed fact that can rot — a
 > bundle-KB figure, a package's maintenance status, a browser-support claim — carries
 > a `Last verified: YYYY-MM-DD` header on its file. Policy statements and stable
-> identifiers do not. Re-verify before trusting a dated figure; the rationale is in
-> `rationale/craft-layer-design.md`.
+> identifiers do not. Re-verify before trusting a dated figure.
 >
 > The KB figures are gzipped order-of-magnitude planning budgets, not guarantees —
 > measure the real number from your bundle analyzer per surface and record it.
@@ -45,10 +44,10 @@ to the decision itself and needs the argument that a sixth job exists.
 
 | Tier | When to use | Bundle-KB (gzip) | Runtime cost | prefers-reduced-motion fallback | reduced-bundle fallback |
 | --- | --- | --- | --- | --- | --- |
-| **1 — UI state / layout** (Framer Motion — `motion`, `motion/react`) | React / Next UI state, layout animation, gestures, exit / enter transitions, micro-interactions | ≈ 34KB full; ≈ 2.6KB `motion/mini` `animate()` | Compositor-only (transform + opacity); layout via FLIP; no per-frame React state | `<MotionConfig reducedMotion="user">` tree-wide, or `useReducedMotion()` → opacity crossfade / final state | React component work: `LazyMotion` + `m.*` (`domAnimation` features) as the reduced path; `motion/mini` `animate()` reserved for vanilla element tweens; plain CSS transitions for two-state |
+| **1 — UI state / layout** (Framer Motion — `motion`, `motion/react`) | React / Next UI state, layout animation, gestures, exit / enter transitions, micro-interactions | ≈ 34KB full; ≈ 3.2KB `motion/mini` `animate()` | Compositor-only (transform + opacity); layout via FLIP; no per-frame React state | `<MotionConfig reducedMotion="user">` tree-wide, or `useReducedMotion()` → opacity crossfade / final state | React component work: `LazyMotion` + `m.*` (`domAnimation` features) as the reduced path; `motion/mini` `animate()` reserved for vanilla element tweens; plain CSS transitions for two-state |
 | **2 — Timeline / SVG** (anime.js v4 — `animejs`, ESM) | Imperative multi-step timelines, SVG draw / morph / motion-path, staggered hero choreography; framework-neutral | ≈ 10–15KB tree-shaken (named imports only) | Main-thread JS tween loop; `waapi.animate` runs off the main thread on WAAPI | `createScope({ mediaQueries: { reduced: '(prefers-reduced-motion: reduce)' } })` → `utils.set(target, finalState)` | Import only used named exports; `waapi` variant or CSS `@keyframes` for simple loops |
 | **3 — 3D / WebGL** (Three.js / R3F — `three`, `@react-three/fiber`, `drei`) | Real 3D, WebGL background, product / model viewer, shader hero | ≈ 150KB+ core, more with R3F + drei — never in the initial bundle; lazy-load only | GPU-bound; render-on-demand (no idle rAF), `setPixelRatio(min(dpr,2))`, dispose on unmount | Freeze `setAnimationLoop`, render one static frame (or swap to the poster image) | Static hero image / `<video poster>` as initial render; load the 3D chunk on viewport / interaction only. See `webgl-3d.md` |
-| **4 — Sprites / sprite-sheets** | Looping frame-by-frame character / mascot / pixel-art motion | One packed WebP/AVIF sheet, per SHEET not per frame: ≤ 150KB may load eagerly (decorative loop); ≤ 500KB must lazy-load below the fold (hero/feature); over 500KB the sheet is the WRONG tier — a muted looping WebM/AV1 video wins. Authoring estimate and the switch order: `sprite.md` | Compositor-cheap: CSS `steps()` on `background-position`, or a throttled `requestAnimationFrame` frame advance | Pause the loop on a single poster frame (`animation-play-state: paused` / stop rAF) | Ship the static poster frame; defer the full sheet until idle / visible. Authoring: `sprite.md` |
+| **4 — Sprites / sprite-sheets** | Looping frame-by-frame character / mascot / pixel-art motion | One packed WebP/AVIF sheet, per SHEET not per frame: ≤ 150KB may load eagerly (decorative loop); ≤ 500KB must lazy-load below the fold (hero/feature); over 500KB the sheet is the WRONG tier — a muted looping WebM/AV1 video wins. Authoring estimate and the switch order: `sprite.md` | Cheap, though not composited: CSS `steps()` on `background-position` repaints one small box per frame, or a throttled `requestAnimationFrame` frame advance | Pause the loop on a single poster frame (`animation-play-state: paused` / stop rAF) | Ship the static poster frame; defer the full sheet until idle / visible. Authoring: `sprite.md` |
 | **5 — Vector** (Lottie / Rive) | Designer-authored illustrative motion — icons, mascots, empty states, onboarding loops — shipped as data rather than code | Runtime varies by player and is NOT interchangeable (measured 2026-10-06; JS gzipped, WASM as the CDN served it): `@lottiefiles/dotlottie-web` 0.80 ≈ 33KB JS **plus a ≈ 480KB WASM engine** fetched from jsDelivr when the first player is built; `lottie-web` 5.13 ≈ 76KB (`lottie_light` ≈ 46KB), no WASM; `@rive-app/canvas` 2.44 **≈ 820KB `rive.wasm`** from unpkg (`webgl2` ≈ 925KB) plus its JS — the heaviest. A runtime WASM fetch never shows in a bundle analyzer; read it in the network panel. Self-hosting and CSP: `vector.md`, `hosted-runtimes.md`. PLUS the animation file: budget **≤ 100KB per animation**, and lazy-load the runtime | Main-thread SVG/canvas playback; canvas renderer over SVG for anything with many shapes; one player per surface | Stop the player and render the first/rest frame as a static poster | Export a static SVG/PNG of the rest frame and skip the runtime entirely below the fold. Detail: `vector.md` |
 
 ## Reading the budget
@@ -56,8 +55,8 @@ to the decision itself and needs the argument that a sixth job exists.
 - **Bundle-KB** is the gate for tier CHOICE: if the surface cannot afford the tier's KB
   on its target network, the reduced-bundle column IS the shipping default and the tier
   is a progressive upgrade — this is the rule for tiers 3 and 4 always.
-- **Runtime cost** is the gate for tier CORRECTNESS: staying on the compositor (tiers
-  1, 2, 4) or on-demand + disposed on the GPU (tier 3) is what keeps the tier within
+- **Runtime cost** is the gate for tier CORRECTNESS: staying on the compositor (tier
+  1, and tier 2 through `waapi`), repainting one small box (tier 4) or on-demand + disposed on the GPU (tier 3) is what keeps the tier within
   frame budget. The owning skills hold the how.
 - **Both fallback columns are mandatory** — a surface that fills only one has not met
   the tier contract. reduced-motion is an accessibility requirement; reduced-bundle is a
@@ -109,7 +108,7 @@ numbers only.
 of frames, on the main-thread slowdown Lighthouse's mobile run uses. POLICY, like the sequence caps
 above. It is sampled with the page at rest at the top, then scrolled to the bottom, at 1280x720, by
 the `cpu throttle` test in `../../../parts/craft-layer/template/craft-gates/gates.spec.ts`, whose
-`FRAME_BUDGET_MS` must equal the figure here (`scripts/__tests__/frame-time.test.sh` fails when they
+`FRAME_BUDGET_MS` must equal the figure here (a test in the marketplace repository fails when they
 differ). Standing: **gate** where the suite runs. It does not see GPU cost (the throttle slows the CPU
 only), motion an interaction starts, or anything the scroll walk does not reach.
 

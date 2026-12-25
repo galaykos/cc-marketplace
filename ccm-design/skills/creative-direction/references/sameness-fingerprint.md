@@ -12,9 +12,9 @@ targets PRESCRIBING a colour/component as the design, never cataloguing overused
 
 ## The registry
 
-Refreshed **on each craft-layer release** (a deliberate registry, not auto-derived — an
+Refreshed **on each ccm-design release** (a deliberate registry, not auto-derived — an
 auto-derived fingerprint rots and drifts silently). Recency window: **last 3 releases /
-last 5 palettes**. Seeded and refreshed from evidence gathered across craft-layer releases.
+last 5 palettes**. Seeded and refreshed from evidence gathered across ccm-design releases.
 
 ### Recurring spine (overused section order)
 - hero → logo/trust marquee → stat/bento block → feature grid → "how it works" →
@@ -55,7 +55,7 @@ last 5 palettes**. Seeded and refreshed from evidence gathered across craft-laye
 - the generated-web composition: gradient hero + one geometric sans + a four-card grid
 - **the data-artefact hero** — a chart, plot or board that depicts no screen the product
   has, standing in as the hero image. It is where a build lands when it cannot commission
-  imagery, so it arrives by default rather than by argument. Two consecutive craft-layer
+  imagery, so it arrives by default rather than by argument. Two consecutive craft
   builds reached it independently, which is what put it on this list. A brief that genuinely
   sells its data has earned it; a brief that simply had no other option has not, and should
   say so in the divergence record rather than claiming it as a departure.
@@ -107,6 +107,7 @@ last 5 palettes**. Seeded and refreshed from evidence gathered across craft-laye
   from the design corpus: about a third of that group's dark heroes sit on it, stacked on the
   weaker pages, while the group's strongest front doors are mostly light. Agent-graded — the
   hue band in `divergence.mjs` covers violet, not this.
+- (the don't-repeat-recent nudge in `palette-strategy.md` reads this list)
 
 ### Category-default chrome (the small tells)
 
@@ -151,8 +152,8 @@ the stance, not the rows: every row stays, and the four gated rows keep their ga
 - a broadsheet layout: hairline rules, zero radius, dense newspaper columns, on a
   subject that is not editorial
 - fade-and-slide-up entrance on every section plus a hover transition on every card —
-  scattered motion where one orchestrated moment would land (`motion-tiers.md` owns the
-  budget; this row only names the default)
+  scattered motion where one orchestrated moment would land (`../../motion-tiers/references/tier-budgets.md`
+  owns the budget; this row only names the default)
 
 Source: the official `frontend-design` skill's calibration list, 2026-09-03, cross-checked
 against the vocabulary above so nothing is listed twice. Standing: **agent-graded for the
@@ -179,7 +180,6 @@ on its weaker pages and absent from its strongest. Agent-graded, like the rows a
 - AI signified only by a sparkle glyph, an orb or a glow, where the product could show a
   receipt instead: a run log, a status chip, an outcome
 - support signified by headset stock photography
-- (the don't-repeat-recent nudge in `palette-strategy.md` reads this list)
 
 **Added 2026-10-05 from leonxlnx/taste-skill ce26fc25 (MIT), rewritten; figures unverified.**
 Its tells list, cross-checked against everything above so nothing is listed twice; its step
@@ -285,7 +285,7 @@ whole tell, and its whole-chunk anchor carries the precision instead.
 **Declared limits.** The eyebrow row sees ALL-CAPS text, not letter-spacing, so an eyebrow
 set in small-caps or `text-transform: uppercase` over mixed-case source is invisible here —
 that half stays the craft-reviewer's. Three all-caps labels that are not eyebrows (a
-data-table header row rendered as text) fire it, and the waiver lane is the answer. The
+header row built from `div`s; copy inside `<th>`, `<TableHead>`, `<label>` or `<button>` is skipped) fire it, and the waiver lane is the answer. The
 arrow row reads `→` only, never an SVG chevron or an `::after` pseudo-element. The scroll-cue
 row reads words only, anywhere on the page and never by position: an animated mouse-wheel
 icon, a lone chevron and a decorative cue worded like a functional hint ("Scroll to see more"
@@ -294,7 +294,7 @@ instruction fires it — waive that with its reason.
 
 ### Two sources of sameness, and they age differently
 
-Most entries above are SELF-repetition: what craft-layer itself has produced lately, retired
+Most entries above are SELF-repetition: what this craft flow itself has produced lately, retired
 by the recency window.
 
 The hues, moves and spine marked a category default above are different — the look generated
@@ -356,7 +356,7 @@ forces unwanted novelty).
 
 ## Upkeep
 
-At each craft-layer release, add any signature move or palette that has recurred across
+At each ccm-design release, add any signature move or palette that has recurred across
 builds, and drop hues outside the window. Accepted staleness: the gate detects sameness
 against the last-release snapshot, so a pattern that goes viral mid-release is invisible
 until the next refresh — a known, bounded blind spot.

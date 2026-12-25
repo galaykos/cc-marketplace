@@ -1,7 +1,18 @@
 ---
 name: approach-deliberation
-description: Use before file-level planning of a non-trivial change — new capabilities, a refactor/rewrite/restructure/migrate/rework request, two-plus viable shapes: 2-3 structurally different approaches (or four blind persona takes on rework-shaped work), trade-offs, a pick with kill-trigger surfaced for one-question approval. One deliberation per task. Picks the SHAPE; file-level planning is ccm-work:plan-before-code. Also build vs buy, design patterns, rollout plans.
+description: Use before file-level planning when the shape of a change is still open — a new capability, a refactor, rewrite, migration or rework, "what's the best way to…". Also when choosing between writing it and using a package or service (CSV import, auth, payments, search), when asking which design pattern fits, and when a change must reach users in stages (5% first, feature flag, canary, quick rollback). Which files to touch: ccm-work:plan-before-code.
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| A generic capability: auth, queues, search, CSV, payments, validation | `references/build-vs-buy/guide.md` |
+| Weighing or naming a design pattern | `references/pattern-selection/guide.md` |
+| Shipping a user-facing or data-touching change in stages | `references/rollout-planning/guide.md` |
 
 Two failure modes, one decision. **First-idea anchoring:** the first plausible
 approach gets implemented and its flaws surface mid-build as rework or a quiet
@@ -34,8 +45,8 @@ Skip it — the first reasonable approach is correct — when:
 Manual invocation via `/ccm-work:compare` or `/ccm-work:opinions` bypasses the
 size gate — the user asked, so deliberate even a small task — but never the two
 guards below. Requirements still ambiguous (no capability list, no success
-criterion) → ccm-work grill first when installed; deliberating an ambiguous goal
-produces confident nonsense.
+criterion) → `ccm-work:grill` first; deliberating an ambiguous goal produces confident
+nonsense.
 
 ## Double-run guard
 
@@ -106,8 +117,7 @@ Same protocol, same output, two ways of generating the candidates:
 5. State the kill-trigger: the concrete mid-implementation discovery that would
    flip the choice ("if the API turns out not to support batch, switch to
    approach B"). A pick without a kill-trigger is a hope.
-6. Hand the winner to plan-before-code (ccm-work) for the file-level plan when
-   that plugin is installed; else outline the file-level plan inline.
+6. Hand the winner to `ccm-work:plan-before-code` for the file-level plan.
 
 ## Candidate quality bar
 
@@ -156,11 +166,11 @@ Mid-implementation, when reality contradicts the pick's assumptions:
 
 ## Handoffs
 
-- Product shape unclear (what to build, for whom) → taskmaster brainstorm. This
+- Product shape unclear (what to build, for whom) → `/ccm-work:brainstorm`. This
   skill starts after WHAT is settled.
 - Winner picked → plan-before-code for file-level planning, then implement.
-- Pattern-level choice inside the winner (factory vs builder) → this plugin's
-  pattern-selection guide (`/ccm-work:approach-deliberation`).
+- Pattern-level choice inside the winner (factory vs builder) → the pattern-selection
+  guide (`references/pattern-selection/guide.md`).
 
 ## Anti-patterns
 
@@ -176,13 +186,3 @@ Mid-implementation, when reality contradicts the pick's assumptions:
   shape is enough; divergence is recorded, not resolved.
 - **Silent switching**: abandoning the pick mid-build without recording that the
   kill-trigger fired and what the new fact was.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| A generic capability: auth, queues, search, CSV, payments, validation | `references/build-vs-buy/guide.md` |
-| Weighing or naming a design pattern | `references/pattern-selection/guide.md` |
-| Shipping a user-facing or data-touching change in stages | `references/rollout-planning/guide.md` |

@@ -22,9 +22,8 @@ Your authoritative checklist is four skills: `react-native-best-practices`, `vit
 
 Detect the framework from the files and imports, then apply the matching skill from that
 set — every skill the diff touches, across every file in the diff, not only the first
-match. Three of the four ship in this plugin; `inertia-best-practices` comes from the
-ccm-code plugin. A skill this file names that applies to the stack you detected, and that
-reached you with no injected Read path: Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`
+match. All four ship in this plugin. A skill this file names that applies to the
+stack you detected, and that reached you with no injected Read path: Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`
 when that file exists (this plugin's own). For another plugin's skill, Glob
 `*/*/skills/<name>/SKILL.md` (else `*/*/skills/*/references/<name>/guide.md`) under `${CLAUDE_PLUGIN_ROOT}/../..` and Read the match in the
 highest version directory (compare numerically: 0.12.2 is above 0.11.10). Not found, or
@@ -39,7 +38,7 @@ SSR proof, a codemod) you cannot run: name it in the coverage line as not run, n
 guess its result.
 
 Plain React (Vite, Inertia) and Vue 3 have no idiom skill on purpose — the per-version
-idiom maps ablated to zero against the base model (`rationale/stack-skill-baselines.md`).
+idiom maps measured no better than the base model.
 Grade them with the vocabulary in step 2 for THEIR framework, never React's vocabulary
 on a `.vue` file. On a Laravel + Inertia app the `inertia-best-practices` skill is the
 one carrying version-pinned rules; the page component is graded here, the controller

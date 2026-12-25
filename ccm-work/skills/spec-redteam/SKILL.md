@@ -7,8 +7,8 @@ description: Use after grill writes a spec and before task-cards, when blast rad
 
 Standing: recorded — between spec-freeze and `task-cards`. `grill` removes the
 ambiguity the user could answer; this attacks the frozen spec itself for what neither
-user nor model thought to ask. Distinct from its neighbours: the plan check (`plan-before-code`
-when ccm-work is installed) writes `## Shared state & invariants` and `## Module map`
+user nor model thought to ask. Distinct from its neighbours: the plan check (`plan-before-code`)
+writes `## Shared state & invariants` and `## Module map`
 assuming the requirements are right, so run this AFTER it and lens 2 attacks those sections
 (`commands/task.md` step 6); `coverage-check` checks cards against the spec's criteria assuming
 those criteria are correct — exactly what this questions; `approach-deliberation`

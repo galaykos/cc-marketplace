@@ -15,6 +15,5 @@ description first). Do not write implementation code.
    hand-off, so ask it once, as a selectable offer (AskUserQuestion), not typed commands:
    "Proceed with <pick> — continue to the file-level plan (Recommended)" /
    "Proceed with <runner-up> instead" / "Stop here".
-3. Plan = plan-before-code (ccm-work) when that plugin is installed, else
-   outline the file-level plan inline. If the comparison exposed product-shape
-   uncertainty, offer /ccm-work:brainstorm only when ccm-work is installed.
+3. Plan = the `plan-before-code` skill from this plugin. If the comparison exposed
+   product-shape uncertainty, offer /ccm-work:brainstorm.

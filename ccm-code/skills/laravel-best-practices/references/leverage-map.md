@@ -37,6 +37,8 @@
 
 ## Laravel 12 (2025) — a maintenance major, and that is the content
 
+- **Security fixes only**: bug fixes ended 2026-08-13, security fixes end 2027-02-24
+  (endoflife.date, read 2026-12-25). Plan the move to 13; it is not a finding yet.
 - Dependency updates plus new React/Vue/Svelte/Livewire starter kits; deliberately
   minimal breaking changes. Most apps upgrade with no code changes.
 - The trap is ATTRIBUTION: when memory is unsure which version shipped a feature, 12

@@ -78,7 +78,7 @@ finding:
   blob is: the marker makes a declared block checkable, it does not detect an undeclared one.
   That residual hole is a DECLARED blind spot, stated wherever this gate is quoted. (Honest limitation law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
-**Scripted slice (gate where run):** `parts/craft-layer/template/craft-gates/divergence.mjs`'s `asset-manifest` checks
+**Scripted slice (gate where run):** `../../../parts/craft-layer/template/craft-gates/divergence.mjs`'s `asset-manifest` checks
 items 1–3 for HEAVY assets only — a video, 3D, Lottie or Rive file, or a local image or font of 100 KB
 or more named in page source or a stylesheet; a `first-party` record owes the source alone. The
 licence-class must open with a fixed token, so `CC-BY-NC` or `non-commercial` fails. Lighter

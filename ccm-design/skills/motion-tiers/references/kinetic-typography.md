@@ -52,15 +52,15 @@ them — spend the budget on a motion tier (`motion-tiers`) that moves layout.
 
 ## Variable-font axes on scroll + hover
 
-Ship one variable file via `@fontsource-variable/<family>` — continuous axes
-(`wght` 100–900, `wdth`, `opsz`, `slnt`, custom `GRAD`) in a single download —
+Ship one variable file via `@fontsource-variable/<family>` — the default import
+carries `wght` only, `/full.css` adds the family's other axes (`variable-fonts.md`) —
 then animate the axis, not a swap between static weights.
 
 - Drive axes through registered custom properties so they interpolate smoothly:
   `@property --wght { syntax:'<number>'; inherits:false; initial-value:400 }`,
   then `font-variation-settings: "wght" var(--wght), "wdth" var(--wdth)`.
-  Animating the raw declaration string does NOT tween; animating the number
-  behind `@property` does.
+  Animating the raw string tweens only when both ends list the same axes;
+  animating the number behind `@property` always does.
 - Scroll: bind `--wght` / `--wdth` to scroll progress — CSS scroll-driven
   `animation-timeline: scroll()`, or GSAP ScrollTrigger `scrub` (see `gsap.md`)
   — so the headline thickens or widens as it enters. Scroll ORCHESTRATION
@@ -136,7 +136,7 @@ polish.
   scroll + hover, and the flash-of-unstyled / wrong-weight payload caveat.
 - `text-reveals.md` — split-reveal and phrase cross-fade patterns;
   defers split mechanics to `gsap.md` and the invisibility + aria traps to
-  `motion-tiers/references/gotchas.md`.
+  `gotchas.md`.
 
 ## Anti-patterns
 

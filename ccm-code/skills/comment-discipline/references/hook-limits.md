@@ -125,7 +125,7 @@ pure addition is never refused or warned. An `Edit` needs two comparisons to agr
 whole file after the edits against the file on disk (CRLF line ends normalised), and the
 `new_string`s against the `old_string`s; when they disagree it is neither refused nor
 warned, and when the file is over 1 MiB, holds no copy of an `old_string`, or `jq` is older
-than 1.6 (no `--rawfile`), the second comparison decides alone. The refusal starts `elision-guard:`, names the placeholder line,
+than 1.6 (no `--rawfile`), the second comparison decides alone. The refusal starts `ccm-code elision-guard:`, names the placeholder line,
 says to re-read the file and write it whole or use `Edit`, and ends by naming its switch,
 `CC_ELISION_GUARD=off` (plus the Bash suffix on a heredoc).
 
@@ -226,7 +226,7 @@ full-file (1,633 ms), the worst case measured. A write holding no ellipsis skips
 comparison; an `Edit` on a backtick-dense 1 MiB file was not timed.
 
 Standing: the deny is a **gate** on the shapes above — the hook refuses the write. The
-warning's emission is pinned by `scripts/__tests__/elision-guard.test.sh` (a CI step); its
+warning's emission is tested in the marketplace repository; its
 effect on what the model does next is unmeasured, and so is the deny's on what the model
 writes. The Missed and Read-as-comments lists are **recorded**: nothing judges those shapes
 at write time.
@@ -341,8 +341,7 @@ anyway: `restating the next line`, `commented-out code`,
 - `# -*- coding: utf-8 -*-` draws a `section banner` warning.
 
 Standing: a deny is a **gate** — the hook refuses the write; a warning is advice, and
-whether the comment goes is **agent-graded** (`/ccm-code:comment-review`). The
-CHANGELOG's 0.29.0 entry has what the change was measured on.
+whether the comment goes is **agent-graded** (`/ccm-code:comment-review`).
 
 **What the comment counter cannot tell apart.** `density.sh` reads lines, not a parse
 tree, and a line it is unsure of counts as code: a missed comment is preferred to a false
@@ -394,8 +393,7 @@ refusal.
 **Interpreter writes (0.33.0).** In reviewed sessions 40–85% of code writes went through
 `python3 - <<'EOF' … open(p, 'w')`, which neither hook saw. After a Bash command that runs
 python, node, php, ruby, perl, deno, bun, `cp`, `mv`, `install` or `patch`, both `PostToolUse`
-lanes read the files git reports changed or untracked since that hook's previous call (the
-byte-locked `templates/blocks/bash-write-effects.md`, at most 8) and judge each code file no
+lanes read the files git reports changed or untracked since that hook's previous call (at most 8) and judge each code file no
 redirect or `tee` target named: `scan.sh` on what it added — the whole file when `HEAD` lacks
 it, else the `+` lines of `git diff -U0 HEAD`; `density.sh` once the file holds more prose
 lines than its `HEAD` copy, within its three files per command. Every call a lane sees, an
@@ -413,8 +411,7 @@ file over 1 MiB (`scan.sh`) or 256 kB (`density.sh`); a `$HOME` root or a repo w
 agent changed since the hook's previous call is read as the run's write, and every change
 uncommitted since `HEAD` as what the run added, so a comment an earlier `Edit` added can draw a
 second warning. Each Bash call costs about 7 ms more per hook. Standing:
-**gate** — the `effects:` cases of
-`scripts/smoke/comment-density-tests.sh` and `scripts/smoke/comment-discipline-hook-tests.sh`.
+**gate**.
 
 **What a Bash write still escapes.** The hooks read the command's text; they never run
 it. A miss is preferred to judging the wrong file, so an uncertain shape is skipped.
@@ -482,7 +479,7 @@ the project root rather than the shell's cwd. Since 0.33.0 a code file git repor
 after a python, node, php, ruby, perl, deno, bun, `cp`, `mv`, `install` or `patch` run counts
 too, with the misses and over-read of **Interpreter writes** above; every call dates its
 marker, the one-shot spent or not, and a spent one-shot reads no effects
-(`conventions-hook.test.sh`, **gate**).
+(**gate**).
 Since 0.28.0 it also names a repo's prose standards doc on its own `standards:` line —
 `CONTRIBUTING.md`, `.github/CONTRIBUTING.md`, `docs/CONTRIBUTING.md`, `CODING_STANDARDS.md`,
 `docs/CODING_STANDARDS.md` or `STYLEGUIDE.md`, the path only — as a source for naming,
@@ -490,7 +487,6 @@ structure and idiom, never for comment volume or docblock style. A repo with onl
 doc now gets the hint, without the CI paragraph. Other names and lowercase variants
 (`contributing.md`) are not detected, except on a case-insensitive filesystem (macOS's
 default), where a lowercase file matches and is printed under the upper-case name.
-Standing: the line is a **gate** through the plugin's harness
-(`scripts/__tests__/conventions-hook.test.sh`) for `CONTRIBUTING.md` and
+Standing: the line is a **gate**, tested for `CONTRIBUTING.md` and
 `docs/CODING_STANDARDS.md`; the other four paths share that code untested; whether a review applies the doc is
 **agent-graded**. `CC_CONVENTIONS=off` silences just this one.

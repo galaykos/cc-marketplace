@@ -1,6 +1,6 @@
 ---
 name: design
-description: Use when drafting UI directions for a screen, flow, landing page or feature before any code — 2-6 artboards on one local canvas with editable text and adjustment knobs, the pick and edits sent back from the viewer. Structural divergence, real content, one signature element, a11y floor. Reached by /ccm-design:design.
+description: Use when asked for mockups, wireframes or a few design options for a screen, flow, landing page or feature before any code — 2-6 artboards that differ in structure on one local canvas, text editable, adjustment knobs, the pick and edits sent back from the viewer. Real content, one signature element, a11y floor. Not for a colour choice alone (/ccm-design:theme).
 argument-hint: "[brief] [--screens 2-6] [--device phone|tablet|desktop] [--tokens FILE]"
 ---
 
@@ -56,8 +56,8 @@ or stop and say one is needed; draft the board, give the URL and stop at the pic
 5. On a pick: `dk.sh decision --record "board <title>, artboard N (<name>), <knobs>,
    text edits: <n>"` so `.cc-artifacts/design-kit/design-system/DECISIONS.md` carries it; then offer
    `/ccm-design:in-codebase <board>#board=N` — the board ref, since the pick is consumed
-   now and a bare `/ccm-design:in-codebase` finds none — or "Build it now" with the
-   project's UI build command, or `dk.sh export <board> --png|--pdf` for someone
+   now and a bare `/ccm-design:in-codebase` finds none — or "Build it now" with
+   `/ccm-design:build`, or `dk.sh export <board> --png|--pdf` for someone
    outside the session. Mark in-codebase "(Recommended)" only when drift is plausible:
    no design-system `tokens.json`, a handoff bundle in play, or a board on the neutral
    defaults (its build printed `tokens: no colour mapped` or `nothing usable`).
@@ -68,8 +68,7 @@ or stop and say one is needed; draft the board, give the URL and stop at the pic
 ## What a board is
 
 One HTML file: 3 artboards by default, up to 5, never more than 6 and never fewer than 2 (the
-rule ccm-work's mockup page shares; why: `rationale/derivations/plugin-taskmaster.md` § count rule,
-in the marketplace repository), side by side on a pan/zoom canvas, each a **different
+rule ccm-work's mockup page shares), side by side on a pan/zoom canvas, each a **different
 structural answer** to the same brief, each framed at a device size, each with a title and
 a one-line trade-off. The reader edits text in place, moves knobs, picks one, and presses Send
 pick in the viewer; the pick that `dk.sh decision` reads is the decision, or the text of "Copy
@@ -115,7 +114,7 @@ implemented with the project's own components, not by pasting the artboard's HTM
    (`picks.test.sh`); reading a pick this way is agent-graded.*
 7. **Hand off**: with a pick, `dk.sh decision --record "…"` writes one line to
    `.cc-artifacts/design-kit/design-system/DECISIONS.md`; then offer `/ccm-design:in-codebase <board>#board=N`
-   or the project's UI plugin's build command, the "(Recommended)" mark placed as Entry
+   or `/ccm-design:build`, the "(Recommended)" mark placed as Entry
    step 5 says. Export PNG or
    PDF (`dk.sh export <board> --png|--pdf`) only when someone outside the session needs it.
    It renders with the browser's sandbox on and no network; only when it fails with
@@ -156,7 +155,7 @@ the answer at once while it is open.
   generated only when the execution around it is generic: default type, stock icons, no
   art. *Standing: agent-graded.*
 - **A direction earns its pick with production value**, not by avoiding chrome: hero art at
-  render or photo fidelity (ccm-design's asset-sourcing "Render it" lane when installed),
+  render or photo fidelity (the asset-sourcing skill's "Render it" lane),
   display type with stated size, weight and tracking, real brand marks for a named stack.
   *Standing: agent-graded; small n — 3 blind pairs rated plain and avoid-list heroes the
   same, and the rater's favourite build has caps eyebrows, icon cards and arrow links.*
@@ -207,6 +206,6 @@ restores the original text drops out of the report.
 ## When not to use this
 
 A colour decision alone → `/ccm-design:theme`. A page whose shape is settled and only needs
-building → the UI plugin's build command. A choice between two API payload shapes or a
+building → `/ccm-design:build`. A choice between two API payload shapes or a
 schema → a table in chat, not artboards. A flow across many screens → draft the two or
 three screens that differ, not all of them.

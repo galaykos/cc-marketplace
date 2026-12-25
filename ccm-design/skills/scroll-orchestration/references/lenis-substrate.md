@@ -78,7 +78,7 @@ Lenis owns scroll position; ScrollTrigger must read Lenis, not `window.scrollY`:
 
     lenis.on('scroll', ScrollTrigger.update)
 
-This is the single-scroll-contract in `SKILL.md`. With it, scrub/pin/parallax stay
+This is the single-scroll-contract in `../SKILL.md`. With it, scrub/pin/parallax stay
 locked to the smoothed position. Without it, ScrollTrigger reads native scroll and
 the two positions diverge — the drift/jitter gotcha in
 `../../motion-tiers/references/gotchas.md`.

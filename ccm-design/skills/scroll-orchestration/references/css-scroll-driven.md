@@ -6,7 +6,7 @@ Read on demand from scroll-orchestration. This is the ≈ 0KB-JS alternative to
 Lenis + ScrollTrigger: the browser drives the animation off the main thread from
 the scroll position itself. It is the reduced-bundle default and the below-the-fold
 default. It cannot do smoothed scroll or complex pin choreography — for that, use
-the JS engine (see `SKILL.md`).
+the JS engine (see `../SKILL.md`).
 
 ## Two timeline sources
 
@@ -70,6 +70,6 @@ layout:
 - Reveals, progress indicators, single-transform scrub, anything below the fold, and
   every reduced-bundle build → CSS scroll-driven.
 - Smoothed scroll feel, multi-step pinned scenes, horizontal scroll sections, tight
-  cross-element choreography → Lenis + ScrollTrigger (`gsap.md`).
+  cross-element choreography → Lenis + ScrollTrigger (`../../motion-best-practices/references/gsap.md`).
 - Never both on the same axis — that is the two-scroll-positions contract violation
-  in `SKILL.md`.
+  in `../SKILL.md`.

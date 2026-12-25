@@ -15,15 +15,15 @@ jobs belong to neighbours:
   playback: `../motion-tiers/references/video.md`.
 - Lottie-vs-Rive vector-motion playback + budget:
   `../motion-tiers/references/vector.md`.
-- Three.js / R3F 3D correctness and the Tier-3 poly/texture budget:
-  `../threejs-best-practices/SKILL.md`.
+- Three.js / R3F 3D correctness: `../threejs-best-practices/SKILL.md`; the Tier-3 bundle budget:
+  `../motion-tiers/references/tier-budgets.md`.
 - Token / `currentColor` theming of an asset:
   `ccm-design:design-tokens`.
 - Typeface-as-motion and variable-font selection:
   `../motion-tiers/references/kinetic-typography.md`.
-- Modal mechanics (focus-trap, enter/exit, reduced-motion): `motion-tiers`,
-  `../motion-tiers/references/interaction-fx.md`,
-  `../motion-tiers/references/page-transitions.md`.
+- Modal mechanics: enter/exit and its reduced-motion form in `../motion-best-practices/SKILL.md`
+  § CSS transitions and entry/exit effects; focus containment and return in
+  `../a11y-audit/SKILL.md` § Keyboard and § Focus management.
 - Dialog / focus-order a11y of an overlay: `/ccm-design:audit`.
 
 The net-new value here is the source decision, the categorical taxonomy, and the
@@ -87,7 +87,7 @@ Hero, feature or tile art on a marketing page takes this lane before hand-drawn 
 script, Cycles to transparent PNG, WebP out. Isometric SVG drawn by hand reads flat beside it.
 
 - **Model from the brand.** The accent hex and logo SVG are scene arguments; start from
-  `parts/craft-layer/template/render-kit/examples/hero-dock.py`. The kit ships code, never art.
+  `${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/render-kit/examples/hero-dock.py`. The kit ships code, never art.
 - **Layer what moves.** `kit.render_layers()` renders each moving group through one camera, the
   back layer carrying the front layers' shadows; `layer-motion.css` stacks and moves them.
 - **Look before it ships.** Draft at `--size 400 --samples 32`, Read every PNG, fix light and
@@ -99,7 +99,7 @@ script, Cycles to transparent PNG, WebP out. Isometric SVG drawn by hand reads f
 
 API, layering, art-direction checks and the page side: `references/render-kit.md`. **Standing:**
 find-blender's order and the WebP layers with their manifest records are `gate`
-(`scripts/__tests__/render-kit.test.sh`; the render half SKIPs in CI, which has no Blender); the
+(a test in the marketplace repository; the render half SKIPs in CI, which has no Blender); the
 look is `agent-graded`.
 
 ## The component decision (four classes)
@@ -115,7 +115,7 @@ file states rather than papers over.
 
 ## Cross-cutting checks (agent-graded, two slices gated)
 
-**Standing: `agent-graded`**, except two slices `parts/craft-layer/template/craft-gates/divergence.mjs` reads (`gate`
+**Standing: `agent-graded`**, except two slices `${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/craft-gates/divergence.mjs` reads (`gate`
 where run): `asset-manifest` (every HEAVY asset has a record with a source and licence-class) and
 `poster-first` (hero video, canvas or 3D arrives on a poster or still). The rest is the reviewer's,
 and a run that never dispatches the audit ships it unchecked. Both apply on top of the routed kind:

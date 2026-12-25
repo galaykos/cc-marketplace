@@ -1,6 +1,6 @@
 ---
 name: information-design
-description: Use when designing or reviewing data-dense CRM, SaaS, or admin surfaces — dashboards, tables, list views, stat/KPI tiles: hierarchy, density, chart vs table vs stat-tile. Chart form and color defer to the dataviz skill.
+description: Use when building or reviewing a screen people work in all day — a CRM, admin panel, back office or SaaS app: dashboards, tables, list and record pages, KPI tiles, a kanban or pipeline board, a calendar, booking or Gantt view, a map, data that updates live, a chat panel for an AI assistant. Also when a screen shows too much or too little, or you must pick chart, table or stat tile. Chart form and colour: the dataviz skill.
 ---
 
 # Information design for dense surfaces
@@ -98,7 +98,7 @@ chart type. Most CRM/SaaS "chart" requests are really a stat tile or a table.
 When a chart wins, stop here: its **form and color are the `dataviz` skill's
 call** — mark selection, encoding accuracy, axis and legend discipline, and
 palette all live there. This skill only decides *that* a chart belongs and sizes
-it into the tile grid. Do not duplicate `dataviz` guidance in craft-layer files,
+it into the tile grid. Do not duplicate `dataviz` guidance here,
 and never write the skill in slash form in committed text — cite it by name.
 
 ## What the app surface is BUILT from

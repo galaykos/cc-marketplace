@@ -573,9 +573,9 @@ EOF_C
   [ -n "$hit" ] || [ -n "$lockhit" ] || exit 0
 
   if [ -n "$hit" ]; then
-    reason="destructive-SQL guard: noted, not asked — this change adds ${hit}. Confirm a backup or tested rollback exists and that it touches only the rows you mean."
+    reason="ccm-code destructive-SQL guard: noted, not asked — this change adds ${hit}. Confirm a backup or tested rollback exists and that it touches only the rows you mean."
   else
-    reason="destructive-SQL guard: noted, not asked — this change adds ${lockhit}, which is slow on a large table and can block other queries. ${lockfix}"
+    reason="ccm-code destructive-SQL guard: noted, not asked — this change adds ${lockhit}, which is slow on a large table and can block other queries. ${lockfix}"
   fi
   [ -n "$file" ] && reason="$reason (file: $file)"
   reason="$reason CC_DB_GUARD=off turns this note off."

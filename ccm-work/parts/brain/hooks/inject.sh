@@ -102,7 +102,7 @@ cc_run_get() { sed -n "s/^$1=//p"; }
       nfiles=$(git -C "$root" ls-files 2>/dev/null | wc -l | tr -d ' ') || nfiles=0
       [ "${nfiles:-0}" -ge 200 ] || exit 0
     fi
-    printf '%s\n' "ℹ ccm-work: no map for this project yet — run /brain index to create one."
+    printf '%s\n' "ℹ ccm-work: no map for this project yet — run /ccm-work:brain index to create one."
     exit 0
   fi
 
@@ -140,9 +140,9 @@ cc_run_get() { sed -n "s/^$1=//p"; }
           if [ -n "$built_current" ]; then
             :
           elif [ -n "$count" ] && [ "$drift" -le 5 ] && [ -z "$scoped" ]; then
-            hint="⚠ brain map is behind HEAD (built $built$count) — Claude: run the incremental /brain index refresh once the user's task is done; no need to ask."
+            hint="⚠ brain map is behind HEAD (built $built$count) — Claude: run the incremental /ccm-work:brain index refresh once the user's task is done; no need to ask."
           else
-            hint="⚠ brain map is behind HEAD (built $built$count) — offer /brain index to refresh."
+            hint="⚠ brain map is behind HEAD (built $built$count) — offer /ccm-work:brain index to refresh."
           fi
           ;;
       esac

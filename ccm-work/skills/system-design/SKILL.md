@@ -1,7 +1,16 @@
 ---
 name: system-design
-description: Use when shaping system-level structure, before or during implementation — service boundaries, data ownership, scaling, caching, sync vs async integration, single points of failure. Code modules are plan-before-code; also domain modeling: bounded contexts, aggregates, domain events.
+description: Use when shaping system-level structure, before or during implementation — whether something should be its own service, who owns which data, scaling, caching, sync or async integration, single points of failure. Also when modeling a business domain (DDD): bounded contexts, what is its own aggregate, value objects, domain events. Code modules are plan-before-code.
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| Bounded contexts, aggregates, entities, domain events | `references/domain-modeling/guide.md` |
 
 # System design
 
@@ -97,7 +106,7 @@ owner), offer a decision record: `plan-before-code` § Decision records.
   `plan-before-code` and the `architecture-reviewer` agent, both in this plugin.
 - The domain model itself (bounded contexts, aggregates, ubiquitous language) →
   the `domain-modeling` guide in this plugin.
-- REST contract detail (paths, verbs, status, payloads) → `api-design`.
+- REST contract detail (paths, verbs, status, payloads) → `ccm-code:api-design`.
 - Cache correctness mechanics and load-test numbers → ccm-code's `performance-tuning`.
 - Local environment topology → `/ccm-code:init`.
 
@@ -109,11 +118,3 @@ owner), offer a decision record: `plan-before-code` § Decision records.
 - **Cache without invalidation** — a stale-read bug traded for a latency win.
 - **Silent async hop** — a queue with no answer for duplicates, loss, or ordering.
 - **Decision without alternatives** — a shape chosen with no rejected options shown.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| Bounded contexts, aggregates, entities, domain events | `references/domain-modeling/guide.md` |

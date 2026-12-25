@@ -44,8 +44,8 @@ that the author replaces with content.
   written into `SLOT: variant-E-content` would show, and be stored by a pick,
   as D. A seventh frame gets no letter and no jump link.
   Standing: lettering by position is a gate
-  (`scripts/__tests__/shell-controls.test.sh`, on a page whose third block was
-  deleted); deleting trailing blocks only is agent-graded, since nothing can
+  (tested on a page whose third block was deleted; the tests this page calls gates
+  are in the marketplace repository); deleting trailing blocks only is agent-graded, since nothing can
   tell which block an author removed.
 - Place `<button type="button" class="vd-callout" data-n="1">1</button>` badges
   inside variant content where each numbered bullet applies. The callout is a
@@ -94,9 +94,8 @@ same page file that reaches the same number opens with the earlier decision's
 frame marked `Picked`.
 
 Standing: what the shell, the server and the check do with the two marks is a
-gate (`scripts/__tests__/shell-controls.test.sh` for the switcher row and for
-the pass number a pick stores; `scripts/__tests__/preview-check.test.sh` for
-limits applied under `layout` and `creative` only). Setting the right marks is
+gate (tested: the switcher row, the pass number a pick stores, and limits applied
+under `layout` and `creative` only). Setting the right marks is
 agent-graded: nothing can tell a data-shape page that kept `layout`.
 
 ## Data-state conventions
@@ -164,8 +163,7 @@ How many frames a pass holds depends on its kind (see Page marks).
   kept from an earlier pass, or reused from the gallery.
 
 Standing: on a layout or creative pass a seventh frame is a gate where the
-render check runs (`parts/taskmaster/scripts/preview-check.sh`, check E7; fixtures in
-`scripts/__tests__/preview-check.test.sh`). The rest is agent-graded: the
+render check runs (`parts/taskmaster/scripts/preview-check.sh`, check E7). The rest is agent-graded: the
 default of 3, the floor, the condition on a sixth frame, the three-frame limit
 of the other kinds, the pass limits and one axis. For one axis the render
 check's E5 line (identical variants, or variants differing on several axes) is
@@ -240,9 +238,8 @@ value.
 - A dark rule written directly inside an `@media screen` block counts the
   same, and one inside any other at-rule (`@media print`, `@supports`, a
   narrower `@media screen and (…)`, a block nested in one) is not read, so
-  that palette has no dark set (gate: `scripts/__tests__/shell-controls.test.sh`
-  for the shell, `scripts/__tests__/preview-check.test.sh` for the render
-  check, which reads the same rule).
+  that palette has no dark set (gate, tested for the shell and for the
+  render check, which reads the same rule).
 - Set in it every token the palette's first rule sets. A token the dark rule
   leaves out keeps the first rule's light value on the dark scheme.
 - A palette whose own rule sets at least one token, and that has no dark rule,
@@ -267,12 +264,12 @@ value.
   which sits after the Direction toggle.
 - Under that button a switcher's options wrap onto further lines, each at
   least 24 px tall, so a long name is neither cut off nor scrolled out of reach
-  (gate: `scripts/__tests__/shell-controls.test.sh`, at 320 and 375 px with
+  (gate, tested at 320 and 375 px with
   four 24-character names per kind).
 - Once the header is taller than 55% of the window it stops sticking and
   scrolls away with the page, so a frame reached by a number key or a jump
   link is not under it; it sticks again once it is 45% of the window or less
-  (gate: the same harness, at 320 by 480 px with `Look` open, and at each
+  (gate, tested at 320 by 480 px with `Look` open, and at each
   threshold to the pixel).
 - A preset reaches frame content only: everything inside `.vd-content`, the
   frame's own navigation bar included. The header, and each frame's title,
@@ -305,12 +302,11 @@ failure is under The theme note.
 
 Standing:
 
-- Gate, `scripts/__tests__/shell-controls.test.sh`: options in rule order, the
+- Gate: options in rule order, the
   row's order, a lone option applied with no switcher, presets reaching frame
   content only, the look a page opens on, the `Look` button, and the disabled
   Scheme toggle with its note.
-- Gate where the render check runs (`parts/taskmaster/scripts/preview-check.sh`; fixtures in
-  `scripts/__tests__/preview-check.test.sh`): the four limits (E7) and palette
+- Gate where the render check runs (`parts/taskmaster/scripts/preview-check.sh`): the four limits (E7) and palette
   contrast (E8).
 - Agent-graded: which tokens a rule sets (nothing checks that a palette rule
   sets only palette tokens), a dark rule that sets every token its light rule
@@ -351,8 +347,7 @@ html[data-vd-type="Project"] .vd-content { --vd-font: Verdana, Geneva, sans-seri
   as the palette's dark rule (see Switchers and presets).
 
 Standing: `Project` listed first and active, the absent theme toggle, and the
-disabled Scheme toggle with its note are a gate
-(`scripts/__tests__/shell-controls.test.sh`). That a `Project` rule holds only
+disabled Scheme toggle with its note are a gate. That a `Project` rule holds only
 what the project defines, with the values copied right, is agent-graded.
 
 ## Token map
@@ -449,8 +444,7 @@ Standing: agent-graded, since nothing reads the slot. The findings it reports
 come from check E8, which holds seven pairs to 4.5:1 for each palette in light
 and, unless it has no dark set, in dark: body, soft, button, chip, alert and
 nav text, and the primary colour used as text. E8 is a gate where the render
-check runs (`parts/taskmaster/scripts/preview-check.sh`; fixtures in
-`scripts/__tests__/preview-check.test.sh`).
+check runs (`parts/taskmaster/scripts/preview-check.sh`).
 
 ## Realistic-data discipline
 
@@ -775,7 +769,7 @@ the rest. Neither reaches outside `.vd-content`: the header, captions and
 tradeoff lists keep the shell's neutral colours. Never combine a theme axis
 with a layout axis: that is two decisions and two passes (see Frame count and
 one axis). Standing: a per-frame preset on a page with no pass-kind mark is a
-gate (`scripts/__tests__/shell-controls.test.sh`); no harness loads such a page
+gate; no test loads such a page
 with an option authored on `<html>`.
 
 Dark scheme is a PREVIEW axis, never the decided one: the `html[data-vd-scheme]`
@@ -899,8 +893,7 @@ renders styled and standalone when browsed through the preview server:
 - No auto-save without an explicit accepted pick; a mockup the user never
   picked from is not gallery material.
 
-Standing: a page that authors a look on `<html>` opening in that look is a gate
-(`scripts/__tests__/shell-controls.test.sh`). Writing those attributes at save
+Standing: a page that authors a look on `<html>` opening in that look is a gate. Writing those attributes at save
 time, and every other rule of this section, is agent-graded.
 
 ## Gallery re-offer

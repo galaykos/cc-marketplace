@@ -28,7 +28,7 @@ background you cannot reproduce ends the run with the reason.
 
    No site and only a design → showcase. Unclear → ask once. On a website, a product or
    dashboard mockup gets the loading intro only; ask before adding stories to it. In a
-   craft-layer build, `motion-tiers` owns the tier and budget; this skill owns the choreography.
+   `/ccm-design:craft` build, `motion-tiers` owns the tier and budget; this skill owns the choreography.
 2. **Toolchain.** Capture needs Node with Playwright's Chromium; export needs `ffmpeg`;
    a Figma source needs a personal access token, in `FIGMA_TOKEN` unless the user names another
    variable or a keychain entry (`references/figma-export.md`). Name what is missing

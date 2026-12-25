@@ -6,7 +6,7 @@ argument-hint: [ultra|goal|goal-lean] [task-description-or-brief]
 <!-- Canonical pipeline — commands/taskmaster.md is a thin alias that delegates here (validate.sh enforces its shape) -->
 
 Run the full taskmaster pipeline on $ARGUMENTS (if empty, ask for a one-paragraph task
-description first). Do not write implementation code at any step. If $ARGUMENTS is
+description first). Do not write implementation code at any step. If the ask is
 still an idea without a concrete capability list, run `/ccm-work:brainstorm` first —
 its approved design doc becomes this pipeline's input and
 pre-seeds the ledger.
@@ -17,8 +17,8 @@ every run — a boosted run prints the ⚡ banner (owned by the taskmaster `ultr
 skill; the banner IS its status line); a standard run prints
 `▷ taskmaster standard run — session <model> · subagents inherit it unless their agent pins a tier · effort: <effort> · boost: off` — substitute `<model>` with the session model and `<effort>` with `$CLAUDE_EFFORT` (resolve via `echo ${CLAUDE_EFFORT:-inherit}`); when the harness does not expose it, that prints the literal `inherit`.
 
-**Boost flags:** Extreme Boost fires ONLY when $ARGUMENTS *begins* with a bare
-`ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
+**Boost flags:** Extreme Boost fires only when the arguments begin with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contain the explicit
 `ultra-task`/`ultratask` or `ultra-goal`/`ultragoal` token. Only the explicit
 tokens cross a command boundary — a bare token owned by an earlier chained
 command (e.g. `caveman ultra` preceding this command) never triggers this run.
@@ -99,8 +99,8 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
    plan check before splitting: file-level change plan, unit ownership, interfaces,
    written into the spec as `## Shared state & invariants` and `## Module map` per
    grill's `references/contracts.md`, built from Step 0's reuse candidates and the
-   decisions, never asked of the user. Use the plan-before-code skill when the
-   ccm-work plugin is installed; do it inline otherwise. Then red-team the
+   decisions, never asked of the user. Use the plan-before-code
+   skill. Then red-team the
    spec when its blast radius warrants: run the `spec-redteam` skill to attack the
    frozen spec for holes (missing edge cases, unstated assumptions, conflicts,
    failure/security gaps, an invariant with no exit or two writers) and resolve each
@@ -128,7 +128,7 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
    - **`Tracks: true` in the index** (copied from an overseer brief): every route here invokes
      `/ccm-work:run --tracks <index>`, Goal's auto-selected "Run now" included; it runs serially
      when fewer than two milestones are eligible.
-   - If the ccm-work plugin is installed and nothing above settled it, ask via
+   - If nothing above settled it, ask via
      AskUserQuestion: "Cards are
      ready. Start execution now?" with options "Run now (Recommended)" and "Stop
      here — I'll run it later". On "Run now", immediately invoke the command itself —
@@ -138,5 +138,3 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
      (headless), print that exact command as the next step. The handoff adds `--tracks` only
      when the index carries `Tracks: true`: any other caller who wants milestones run as
      concurrent tracks stops here and runs `/ccm-work:run --tracks` on the index.
-   - Without ccm-work installed, give the card paths and note each card is
-     designed to run in a fresh session.

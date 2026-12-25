@@ -54,7 +54,7 @@ and the `*-best-practices` skills own the how; you own the which.
 | micro-feedback ≤ 200 ms: hover, press, focus rings | anything that delays the first interaction |
 | skeletons for loads > 300 ms | decorative loops on product screens |
 
-Every animation respects `prefers-reduced-motion`. The `ui-ux` motion skill carries the
+Every animation respects `prefers-reduced-motion`. `ccm-design:motion-best-practices` carries the
 techniques; this table is the product rule a brief quotes. The table exception and the
 undo-vs-confirm rule below are reconciled in `ccm-design:information-design`
 (`references/app-craft-floors.md` §4 and §6); when ccm-design is installed, cite it there.

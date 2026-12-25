@@ -1,7 +1,17 @@
 ---
 name: resilience-design
-description: Use when code crosses a process boundary — HTTP calls, queues, databases, third-party APIs, background jobs — picking the timeout, retry/backoff, circuit breaker, fallback and backpressure, not defaults. Also message queues and events, logging, metrics and tracing.
+description: Use when code calls something that can be down, slow or called twice — a third-party API, a webhook, a queue, a database, a background job: timeout, retry, backoff, circuit breaker, fallback. Also when publishing or consuming events (Kafka, RabbitMQ, SQS, outbox, saga, dead letters), and when nobody can see what production does: logging, metrics, tracing, health checks, alerts.
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| Brokers, queues, outbox, sagas, dead letters | `references/event-driven/guide.md` |
+| Logs, metrics, traces, health checks, alerts | `references/observability-design/guide.md` |
 
 ## Core rule
 
@@ -134,7 +144,7 @@ the code before the first webhook arrives.
 ## Boundaries
 
 Standing: recorded — owns application-level failure handling. Infra HA and
-failover are the ccm-code plugin; injection and authz gaps go to `/ccm-code:security-audit`.
+failover belong to the `devops-engineer` agent; injection and authz gaps go to `/ccm-code:security-audit`.
 
 ## Anti-patterns
 
@@ -144,12 +154,3 @@ failover are the ccm-code plugin; injection and authz gaps go to `/ccm-code:secu
 - Unbounded in-memory queues — OOM with a fuse timer.
 - Resilience theater — a circuit breaker around an in-process function
   call; ceremony with no network boundary to protect.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| Brokers, queues, outbox, sagas, dead letters | `references/event-driven/guide.md` |
-| Logs, metrics, traces, health checks, alerts | `references/observability-design/guide.md` |

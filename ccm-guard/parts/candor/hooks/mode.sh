@@ -275,7 +275,7 @@ cc_prompt_question() {
     *) exit 0 ;;
   esac
   case "$level" in
-    wenyan-*) w=' Write in 文言 per references/wenyan.md; identifiers, paths and error strings stay verbatim.' ;;
+    wenyan-*) w=' Write in 文言 per the terse-output skill'\''s references/wenyan.md; identifiers, paths and error strings stay verbatim.' ;;
     *) w='' ;;
   esac
 

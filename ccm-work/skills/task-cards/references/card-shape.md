@@ -2,8 +2,7 @@
 
 Template: the SKILL body. Tags name what the author DECIDED; attributes carry the
 evidence (a forbidden file's why, an interface's consumer, an edited file's line). It
-earns its place at authoring time only, via the **gate** rows (why:
-`rationale/2026-09-26-taskmaster-prose-derivations.md`).
+earns its place at authoring time only, via the **gate** rows.
 
 **Gate** below means gate on write: `parts/taskmaster/hooks/lint-on-write.sh` runs the row's lint on every
 Write, Edit or MultiEdit of a card (`tasks/<set>/[0-9]*.md` holding a `<card>` or `**Verify:**` line,

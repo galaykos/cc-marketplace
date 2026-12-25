@@ -93,8 +93,8 @@ not authorization.
 ## Defer rule
 
 - OWASP code-level review beyond auth (injection, XSS, CSRF mechanics) → the broader security-review skill (this plugin).
-- In-app authorization gates/policies (Laravel Gate/Policy usage) → the ccm-code plugin.
-- Secret storage for signing keys and client secrets → `secret-scanning` / devops.
+- In-app authorization gates/policies (Laravel Gate/Policy usage) → `laravel-best-practices`.
+- Secret storage for signing keys and client secrets → `ccm-guard:secret-scanning` / `devops-practices`.
 
 ## Anti-patterns
 

@@ -63,8 +63,8 @@ a file — the same rule `spine-register` and `craft-stamp` ride.
 
 **What the gate does NOT catch.** It reads literal strings, so a NEVER honoured in spirit
 and broken in synonym passes ("everything you need" banned, "all you need" shipped). It
-reads the copy chunks `copy-register` reads, so a NEVER inside an image, an SVG `<text>`
-node the extractor flattens away, or copy fetched at runtime is invisible. And it cannot
+reads the copy chunks `copy-register` reads, so a NEVER inside an image or in
+copy fetched at runtime is invisible. And it cannot
 tell a voice that was DECIDED from one that was typed to clear the assertion — that is the
 reviewer's half, and it is the larger half.
 

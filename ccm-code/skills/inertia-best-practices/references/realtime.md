@@ -6,6 +6,17 @@ Read with the SKILL's version gates: `usePoll` needs Inertia v2+, `router.replac
 siblings need v2.2+, the `useEcho` hooks come from `@laravel/echo-react` / `@laravel/echo-vue`
 (2.x), and on Inertia v3 there is no axios — which changes how `X-Socket-ID` travels (below).
 
+## Inertia 3.11+ with inertia-laravel 3.7+: live props first
+
+`'order' => Inertia::live(fn () => $order->fresh(), on: new OrderUpdated($order))` on the server and
+`createInertiaApp({ live: echo() })` on the client, with `echo` from `@inertiajs/react/echo`,
+`@inertiajs/vue3/echo` or `@inertiajs/svelte/echo` and `configureEcho` called first. Inertia then
+reloads the prop when the event arrives, groups events that come together, pauses in a hidden tab,
+refreshes after a dropped connection and sends `X-Socket-Id`, so `toOthers()` works. `throttle:`
+limits a busy prop; a merge prop cannot be live. The channel still needs its authorization (below).
+Use the rest of this file on older versions, or for an event that feeds no prop. (Inertia 3.x docs,
+Live Props, read 2026-12-25.)
+
 ## Pick the transport
 
 | The page needs | Use |
@@ -41,8 +52,8 @@ broadcast again in their tab double-counts: a comment appears twice, a counter j
   the event. Model broadcasting (`BroadcastsEvents`) gets the same from
   `dontBroadcastToCurrentUser()` in `newBroadcastableEvent()`.
 - `toOthers()` skips the socket named by the request's `X-Socket-ID` header. Echo attaches it
-  only to a global `axios` (and jQuery / Turbo). Inertia v3 has no axios and `configureEcho`
-  adds no header, so the header is missing until you add it once:
+  only to a global `axios` (and jQuery / Turbo). Inertia v3 has no axios, and without the `live`
+  option above nothing adds the header, so add it once:
 
 ```js
 import { http } from '@inertiajs/react' // or @inertiajs/vue3 / @inertiajs/svelte

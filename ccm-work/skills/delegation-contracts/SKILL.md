@@ -158,7 +158,7 @@ frontmatter:
 
 The delegate Reads the file by abs path (CWD-proof) — the canonical skill stays the
 single source of truth. Miss-floor: a card touching stack files but naming no skill gets
-`Read any *-best-practices skill matching the touched files`; `/<stack>:review` backstops.
+`Read any *-best-practices skill matching the touched files`; `/ccm-code:review` backstops.
 
 ## Portable discipline preamble
 
@@ -174,4 +174,4 @@ Each breaks a rule above: a context-dependent prompt; a prose-essay return; an e
 fan-out; two writers on one file; one model for every stage. And **re-doing delegated work yourself**:
 dispatching a search, then running it inline.
 
-Fleet gaps, delegation retrofit, the apply-fixes contract: `references/fleet-and-apply.md`.
+Who owns which fan-out rule: `references/fleet-and-apply.md`.

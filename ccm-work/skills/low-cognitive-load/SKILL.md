@@ -1,7 +1,17 @@
 ---
 name: low-cognitive-load
-description: Use when writing or reviewing for readability or simplicity — KISS, DRY, the rule of three, duplication vs over-abstraction, small focused units, few live variables, shallow nesting, meaningful names, no cleverness. Also SOLID and YAGNI audits.
+description: Use when writing or reviewing code for readability, or asked to clean up a function or make it easier to follow — long functions, deep nesting, clever one-liners, unclear names, duplication versus abstraction (KISS, DRY, rule of three). Also when something looks over-engineered or built for a need nobody has yet (YAGNI), and for a SOLID check of classes, interfaces or module boundaries.
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| A SOLID audit of classes, interfaces or module boundaries | `references/solid-principles/guide.md` |
+| Code or a design that looks premature or over-engineered | `references/yagni-check/guide.md` |
 
 ## The goal: minimize what a reader has to hold in their head
 
@@ -95,8 +105,8 @@ need; the order picks what to build on and never excuses skipping the read.
    confirm it is alive (`reuse-hygiene`, when ccm-code is installed).
 3. **The standard library, then the platform under it** — what the browser, the database or
    the OS already does.
-4. **An already-installed dependency** — adding a new one is a build-vs-buy decision, which
-   the `ccm-work` plugin covers when installed.
+4. **An already-installed dependency** — adding a new one is a build-vs-buy decision: read
+   the build-vs-buy guide of `approach-deliberation`.
 5. **New code** — the least that satisfies the ask (`plan-before-code`'s surgical-edits reference).
 
 A step covers the need only when it is right on the edge cases the requirement has. The order
@@ -116,8 +126,7 @@ catch (e) { throw isUniqueViolation(e) ? new EmailTaken() : e; }
 
 Standing: **recorded** — nothing checks that the order was walked (adapted from
 dietrichgebert/ponytail v4.10.0, MIT). Reach: before code exists, only `coding-entry` names this
-skill, by path, beside the description's own match. skill-router routed it after every source edit
-until its 0.32.0, which removed the row: nothing suggests it after an edit now.
+skill, by path, beside the description's own match. Nothing suggests it after an edit.
 
 ## KISS and DRY
 
@@ -131,12 +140,3 @@ Apply these checks while writing new code and specifically during self-review be
 is considered done: read the diff as a stranger would, and note every place you had to pause to
 decode a name, hold extra state in your head, or trace into another file to understand a single
 line. Each pause is a concrete, fixable instance of cognitive load.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| A SOLID audit of classes, interfaces or module boundaries | `references/solid-principles/guide.md` |
-| Code or a design that looks premature or over-engineered | `references/yagni-check/guide.md` |

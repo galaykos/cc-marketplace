@@ -1,6 +1,6 @@
 ---
 name: devops-practices
-description: Use when writing or reviewing CI/CD pipelines, Kubernetes manifests, deployment strategy, or secrets handling. Local docker-compose dev environments belong to this plugin's compose-init skill; in-code instrumentation belongs to resilience-design.
+description: Use when writing, reviewing or fixing a CI/CD pipeline (GitHub Actions, GitLab CI, Jenkins, CircleCI), Kubernetes manifests or a Helm chart, when reading a terraform plan before apply, or when deciding how a release reaches production: rolling, blue-green, canary, rollback, secrets. Dockerfiles and compose files are docker-best-practices; a local dev stack is compose-init; logs, metrics and alerts are resilience-design.
 ---
 
 Infrastructure and pipeline configuration has a blast radius the code does not: a bad
@@ -91,21 +91,20 @@ switched off and takes the unambiguous ones with it.
 Standing: **gate** where run (exit 2); that it ran is **recorded**. `bash "${CLAUDE_PLUGIN_ROOT}/parts/devops/scripts/plan-audit.sh"
 plan.json --tf-dir <dir> --base <ref>` (JSON from `terraform show -json plan.out` or
 `tofu show -json`, path or stdin) exits **2** when the plan deletes or replaces a
-resource whose type holds data — RDS, S3, DynamoDB, EFS/EBS, Cloud SQL, GCS, Azure
-storage/SQL/disks, a PVC, a `helm_release` whose values name one (`--list-types`
+resource whose type holds data — databases and warehouses, buckets, disks and file
+systems, KMS keys and key vaults, a PVC, a `helm_release` whose values name one (`--list-types`
 prints the list with reasons) — or when `lifecycle.prevent_destroy = true` was removed
 from a resource since `--base`. **1** means it could not read the input, so nothing was
 checked; **0** means none of those shapes. It reads the plan you hand it and does not
 run Terraform. That exit code is this plugin's whole Terraform surface: there is no
-terraform rubric here, and writing one from memory is the shape
-`rationale/measured-zero-shapes.md` records as measuring zero.
+terraform rubric here, so do not write one from memory.
 
 ## The observability boundary
 
-Standing: recorded — this plugin owns the infra layer: probes wired to endpoints,
+Standing: recorded — this skill owns the infra layer: probes wired to endpoints,
 logs shipped off the node, metrics scraped/exported, dashboards, alerting, the
 collector. What the application *emits* — structured logs, correlation IDs, levels,
-RED/USE metrics, spans — is the `ccm-code` plugin's observability skill; recommend
+RED/USE metrics, spans — is `resilience-design`, in its observability-design guide; recommend
 `/ccm-code:resilience-review --concern observability`, do not audit in-code instrumentation here.
 
 ## Defer rule

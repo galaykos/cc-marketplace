@@ -120,7 +120,7 @@ Anchoring costs one true positive shape — a bare code inside a `<code>` span, 
 reader flattens to plain text before any pattern sees it, so the span cannot be a tell. That
 is a declared limit below, not a gap to close by removing the anchor.
 
-**Refresh rule.** Reviewed **on each craft-layer release**, exactly like
+**Refresh rule.** Reviewed **on each ccm-design release**, exactly like
 `sameness-fingerprint.md` — a deliberate corpus, never auto-derived. Add a class when a run
 ships a buyer slot in a register no pattern here caught, and say what it was; never add a term
 because it sounded technical. Removing a class needs the same evidence as adding one. **Last
@@ -156,18 +156,19 @@ Exit-code semantics are the script's existing ones, unchanged:
 
 **Declared limits**, stated rather than hidden:
 
-- It reads SOURCE, not a rendered page, and it counts as copy only what
-  `craft-reviewer`'s banned-vocabulary gate counts as rendered content — text between tags
+- It reads SOURCE, not a rendered page, and it counts as copy only
+  rendered content — text between tags
   (including the run BEFORE the first child tag, and the whole of a text-only leaf), copy
   attributes (`alt`, `title`, `aria-label`, `placeholder`), and quoted values of copy-bearing
   keys (`title:`, `heading:`, `body:`, …). A `fetch('/api/subscribe')`, an import path, a
   `className` and an `href` are code, not copy, and are invisible here by design.
-- **`data-*` is the one attribute this gate reads and the banned-vocabulary gate does not
-  skip.** That gate hunts literal terms a human chose, so a `data-` string is worth checking.
+- **`data-*` is the one attribute the banned-vocabulary grep reads and this gate skips.** That grep hunts literal terms a human chose, so a `data-` string is worth checking.
   This one hunts the SHAPE of code — `\w+_id`, a route, a status number — and
   `data-testid="task_id"`, `data-state`, `data-slot` are made of that exact shape while being
   hooks no reader ever sees. Reading them would make "code is not copy" false and fire on
   correct pages, so they are excluded here and only here.
+- `{…}` in markup text is blanked before matching, because it is an expression in JSX and Vue: a
+  `/tasks/{id}` written as page text is missed. It is caught in a copy attribute or a copy-key string.
 - A region is bounded by tag balance on the element carrying its anchor. Copy rendered from a
   child component file is outside that boundary and unchecked.
 - A bare status code inside a `<code>` span reads as plain text once the region is flattened,

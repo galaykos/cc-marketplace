@@ -2,38 +2,56 @@
 
 Design and build interfaces: themes, components, accessibility, component libraries, crafted landing pages with motion and rendered art, and local design boards, decks, films and artifacts.
 
-Built by `scripts/build-ccm.py` from: ui-ux, ui-libraries, craft-layer, design-kit. Edit those plugins, not this folder.
+## Install
+
+```
+/plugin install ccm-design --marketplace galaykos/cc-marketplace
+```
+
+With the marketplace already added: `/plugin install ccm-design@cc-plugins-marketplace`. Do not keep one of the old plugins listed below enabled beside it: every hook would run twice.
+
+Claude Code lists skills in about 1% of the context window and drops the descriptions of the ones you use least when they do not fit. With all four plugins on a 200k window, set `"skillListingBudgetFraction": 0.08` in `settings.json`, or Claude cannot tell when a skill applies. `/doctor` shows the result.
+
+Outside auto mode Claude Code asks before it reads a plugin's guide or reference file, and `claude -p` refuses the read. This rule in `~/.claude/settings.json` allows it:
+
+```json
+{ "permissions": { "allow": ["Read(~/.claude/plugins/cache/cc-plugins-marketplace/**)"] } }
+```
+
+Built by `scripts/build-ccm.py` from: ui-ux, ui-libraries, craft-layer, design-kit. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
 
 ## Commands
 
-| Name | What it does |
-|---|---|
-| `/ccm-design:audit` | Audit UI code against WCAG 2.2 AA |
-| `/ccm-design:build` | Build or restyle a UI component/layout via ui-ux-engineer, using stack best-practice and token skills |
-| `/ccm-design:craft-audit` | Audit a crafted web app's motion and asset gates, delegating a11y and performance to their owning tools |
-| `/ccm-design:craft` | Create a crafted web app (CRM, SaaS, landing page) end to end by chaining the marketplace's UI and motion surfaces |
-| `/ccm-design:motion-kit` | List the craft-layer motion kit, install its primitives into this project, or audit the project's durations and easings into tokens |
-| `/ccm-design:research` | Turn a product or reference into buildable design direction |
-| `/ccm-design:reuse` | Find markup to turn into shared components in a React, Vue, Svelte or Blade app, pick which to extract, then have ui-ux-engineer build each and update every call site |
-| `/ccm-design:sections` | Decide a crafted page section by section with the user |
-| `/ccm-design:theme` | Create or restyle a UI colour theme (shadcn/ReUI/Aceternity CSS variables, Tailwind, Astryx `defineTheme()`, or Bootstrap Sass) with a live preview URL for the colours |
+| Name | Arguments | What it does |
+|---|---|---|
+| `/ccm-design:audit` | `[files-or-diff]` | Audit UI code for accessibility against WCAG 2.2 AA |
+| `/ccm-design:build` | `[what-to-build]` | Build or restyle a UI component/layout via ui-ux-engineer, using stack best-practice and token skills |
+| `/ccm-design:craft-audit` | `[path-or-scope]` | Audit a crafted web app's motion and asset gates, delegating a11y and performance to their owning tools |
+| `/ccm-design:craft` | `[product-idea]` | Create or redesign a website, homepage, landing page or crafted web app end to end |
+| `/ccm-design:motion-kit` | `[list \| add <primitive...> \| tokens [path]]` | List the motion kit, install its primitives into this project, or audit the project's durations and easings into tokens |
+| `/ccm-design:research` | `[product-or-reference]` | Turn a product or reference into buildable design direction |
+| `/ccm-design:reuse` | `[path] [--apply]` | Find markup to turn into shared components in a React, Vue, Svelte or Blade app, pick which to extract, then have ui-ux-engineer build each and update every call site |
+| `/ccm-design:sections` | `[page-or-scope]` | Decide a crafted page section by section with the user |
+| `/ccm-design:theme` | `[brand-color-vibe-or-reference]` | Create or restyle a UI colour theme (shadcn/ReUI/Aceternity CSS variables, Tailwind, Astryx `defineTheme()`, or Bootstrap Sass) with a live preview URL for the colours |
+
+Claude Code has its own `/design`, `/motion`, `/slides`, `/theme`: type the `ccm-design:` prefix for the one here.
 
 ## Skills
 
 | Name | What it does |
 |---|---|
-| `ccm-design:a11y-audit` | Use when writing or reviewing UI markup, styles, or interactions |
+| `ccm-design:a11y-audit` | Use when writing or reviewing UI markup, styles, or interactions, or when asked about accessibility (a11y, screen readers, keyboard use) |
 | `ccm-design:artifact` | Use when session output is easier to look at than to read |
 | `ccm-design:asset-sourcing` | Use when a landing page, marketing site or web-app surface needs hero or feature art or another visual asset |
 | `ccm-design:component-api` | Use when designing, extracting or reviewing a reusable UI component in React, Vue, Svelte or Laravel Blade |
 | `ccm-design:component-libraries` | Use when building or reviewing UI on a React, Vue or Svelte component library |
-| `ccm-design:creative-direction` | Use before a craft build to fight generic, thin results on a landing page, SaaS, CRM, or app |
-| `ccm-design:design` | Use when drafting UI directions for a screen, flow, landing page or feature before any code |
+| `ccm-design:creative-direction` | Use when a website, homepage, landing page, SaaS, CRM or app must not look generic ("looks like every AI site", "make it feel premium", "it's boring") or a redesign has no idea behind it, and no concept is chosen yet |
+| `ccm-design:design` | Use when asked for mockups, wireframes or a few design options for a screen, flow, landing page or feature before any code |
 | `ccm-design:design-research` | Use when starting or restyling a UI/app build and reference designs must become buildable direction |
 | `ccm-design:design-tokens` | Use when building or reviewing design-system foundations |
 | `ccm-design:film` | Use when asked to make a video from a brief rather than from an existing design |
 | `ccm-design:in-codebase` | Use when a design must be rendered with the project's OWN components on its OWN dev server |
-| `ccm-design:information-design` | Use when designing or reviewing data-dense CRM, SaaS, or admin surfaces |
+| `ccm-design:information-design` | Use when building or reviewing a screen people work in all day |
 | `ccm-design:motion` | Use when asked to animate a static design |
 | `ccm-design:motion-best-practices` | Use when writing or reviewing UI animation |
 | `ccm-design:motion-tiers` | Use when picking HOW to animate a web-app surface |
@@ -49,6 +67,18 @@ Built by `scripts/build-ccm.py` from: ui-ux, ui-libraries, craft-layer, design-k
 | `ccm-design:threejs-best-practices` | Use when building or reviewing Three.js or R3F code |
 | `ccm-design:ultra-craft` | Use when a craft run is EXPLICITLY boosted |
 
+## Guides
+
+These were skills of their own and now open from the skill beside them. Ask in plain words, or name the skill and what you want:
+`/ccm-design:component-libraries MUI review of src/components`.
+
+| Guide | Opens from | For |
+|---|---|---|
+| aceternity-best-practices guide | `ccm-design:component-libraries` | Aceternity UI, Magic UI or React Bits |
+| astryx-best-practices guide | `ccm-design:component-libraries` | Astryx (@astryxdesign/*) |
+| mui-best-practices guide | `ccm-design:component-libraries` | Material UI (@mui/*) |
+| primereact-best-practices guide | `ccm-design:component-libraries` | PrimeReact, or a v10 to v11 migration |
+
 ## Agents
 
 | Name | What it does |
@@ -61,7 +91,14 @@ Built by `scripts/build-ccm.py` from: ui-ux, ui-libraries, craft-layer, design-k
 
 ## Hooks
 
-12 hooks on 4 events, in `hooks/hooks.json`.
+12 hooks on 4 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
+
+| What | When | Turn it off with |
+|---|---|---|
+| A turn that changed a UI file nobody looked at in a browser | sent back once | `cc_ui_check` |
+| In a site build, a deploy, CI or schema write before any screenshot was viewed | once a session | `cc_look_first` |
+| An `astryx` command that would fetch an unknown package from the registry | refused | none |
+| Publishing a local mockup page as a remote artifact | asks | `cc_preview_guard` |
 
 ## Options
 

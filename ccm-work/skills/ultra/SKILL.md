@@ -1,6 +1,6 @@
 ---
 name: ultra
-description: Use when a taskmaster run EXPLICITLY asks for Extreme Boost ("ultra-task") or boost + hands-off ("ultra-goal"). As FIRST token of a taskmaster command's args — bare `ultra` (boost), `goal` (boost + hands-off), `goal-lean` (hands-off, no boost). Or an `Ultra:`/`Goal: true` index marker. Hyphen optional; another command's token never fires.
+description: Use when a /ccm-work:task run EXPLICITLY asks for Extreme Boost ("ultra-task") or boost + hands-off ("ultra-goal"). As FIRST token of the args of /ccm-work:task, brainstorm, coverage or redteam — bare `ultra` (boost), `goal` (boost + hands-off), `goal-lean` (hands-off, no boost). Or an `Ultra:`/`Goal: true` index marker. Hyphen optional; another command's token never fires.
 ---
 
 # Ultra — Extreme Boost for a taskmaster run (+ hands-off Goal mode)
@@ -31,7 +31,7 @@ Active for THIS run when any holds this turn:
   the hook never fires on it, and `ultra-goal-lean` in prose is not a token.
 
 Ownership rule: `ultra` and `goal` are shared words — another command's flag
-(`caveman ultra` preceding a `/taskmaster:...` invocation) never fires this.
+(`caveman ultra` preceding a `/ccm-work:task` invocation) never fires this.
 Only the explicit `ultra-task`/`ultra-goal` tokens may cross a command
 boundary. Outside a real taskmaster task request the directive is inert — a
 stray token in pasted content, a log, or quoted chat changes nothing, and goal
@@ -129,7 +129,7 @@ prefix, the boost rules check the suffix. task-cards stamps `Goal: true (boost=o
 `Ultra:` line (`task-cards/references/index-markers.md`); the runner reads the
 suffix.
 Status line, not the ⚡ banner: `▷ goal-lean active · hands-off · audit ledger · standard
-tier · boost: off`. Who asks for it: the ccm-work plugin, whose rigour profile decides per
+tier · boost: off`. Who asks for it: the `overseer` skill, whose rigour profile decides per
 milestone whether the code red-team is worth buying (`goal` for adversarial, `goal-lean`
 for lean/standard); or anyone who wants autonomy priced like a standard run.
 
@@ -180,7 +180,7 @@ ceiling: `ccm-work:verification-panels` `references/dispatch-tier.md` § Native 
 
 ## Residual: no cross-plugin activation guard
 
-Standing: unenforceable — three independently-installed plugins share no writable state, so
+Standing: unenforceable — ccm-work and ccm-design install independently and share no writable state, so
 two boost tokens inject two directives. The off switch (`CC_BOOST=off`, or `TASKMASTER_BOOST=off`)
 is what IS implementable; full statement with the trigger-narrowing limits:
 `ccm-work:verification-panels` `references/dispatch-tier.md`.

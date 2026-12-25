@@ -1,5 +1,8 @@
 # Negative control — run-time red-before-green
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 The inner loop accepts a card when its verify command exits 0. But a verify that passes
 whether the code works or not proves nothing — the empty-suite-reports-PASS class of
 false-green. Before a card flips to done, the negative control proves the verify actually
@@ -13,6 +16,11 @@ After the card's verify passes and before the status flips, run:
 "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/negative-control.sh" --verify "<the card's exact verify>" \
   --target <impl-file> --auto --record-dir .cc-artifacts/task-runner/nc --card <cardId>
 ```
+
+`--auto` makes the first of eight edits that changes the file: a `true`, `false` or whole-number return,
+`===`, `==`, `!=`, `>=`, `<=`. A target with none of them exits 5, "`--auto` found no feature-disabling
+edit". That is not a halt: run it again with `--mutate '<sed expression>'` in place of `--auto`, one edit
+that switches the feature off, such as `--mutate 's/return a+b/return a-b/'`.
 
 **`--record-dir` and `--card` are not optional.** They are what writes
 `nc-pass-<cardId>.json`, and the completion gate refuses a clean stop when done cards
@@ -33,7 +41,7 @@ requires the result to go RED **by a behavioural failure**, not a build, collect
 error. Then it confirms the verify is GREEN on the un-mutated copy and discards the temp. A red no
 runner signature matches (a plain `exit 1` with a diff) still passes, but its record says
 `"signature":"unknown"` and the completion report must name `nc-<card>` and how the Verify failed
-(0.66.0; ccm-guard's gate checks the name is there).
+(ccm-guard's gate checks the name is there).
 
 ## Exit codes and loop handling
 
@@ -42,7 +50,7 @@ runner signature matches (a plain `exit 1` with a diff) still passes, but its re
 | 0 | discriminating — red on the disabled feature (an assertion, or an unknown signature the report must name), green on the real one | record evidence, flip status to done |
 | 2 | vacuous — verify stayed green even with the feature disabled | back into the SAME bounded 3-cycle loop: the verify has no teeth, sharpen it |
 | 4 | invalid-control — the red was a build/collection/import error, not an assertion | back into the same loop: the mutation or verify is wrong, not the feature |
-| 5 | isolation/restore failure | halt-with-evidence (do not flip; the gate could not run safely) |
+| 5 | `--auto` found no edit; or the baseline is red in the copy, or the isolation failed | the first: run again with `--mutate`. The others: halt-with-evidence (do not flip; the gate could not run safely) |
 | 3 | usage | fix the invocation |
 
 **Branch on the EXIT CODE, not on stdout.** Exits 0/2/4 each echo their verdict word
@@ -63,6 +71,10 @@ NOT open a new loop. On the third failed cycle, halt the card as usual.
 - **`--target` cannot be resolved** (the card names no single implementation file) — skip
   the same way, `--skip "control-not-applicable: <why>"`, and rely on the behavioral-gate +
   reviewer pass.
+- **The verify runs outside the copy** (`docker exec`, `docker compose exec`, `sail`, a served URL): it
+  never sees the mutated file, so `vacuous` says nothing about the test. Skip the same way,
+  `--skip "control-not-applicable: the suite runs in <container>, not in the copy"`, and leave the
+  verify as it is.
 
 ### Residual (named): the manual-skip justification is instruction-layer (Honest limitation law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 

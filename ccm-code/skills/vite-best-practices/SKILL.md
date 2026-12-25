@@ -3,7 +3,7 @@ name: vite-best-practices
 description: Use when writing or reviewing Vite config or a Vite-built app — VITE_-prefix env security, optimizeDeps, code splitting (manualChunks), base for sub-path deploys, server.proxy, import.meta.glob, SSR externalization, plugin order — pinned to the lockfile's vite version.
 ---
 
-> Last verified: 2026-08-02 — https://vite.dev/releases — npm:vite@8
+> Last verified: 2026-12-25 — https://vite.dev/releases — npm:vite@8.4
 
 ## Know the version before advising
 
@@ -31,13 +31,13 @@ Advising above the locked version is a finding; confirm boundaries against the d
   multiple build/dev environments); changes default `resolve.conditions` so
   `module`/`browser`/`node` are expected in the config value rather than injected
   internally — check the docs before relying on the old set.
-- **Vite 7** — requires Node 20.19+ / 22.12+; default `build.target` becomes
-  `'baseline-widely-available'` (a higher floor than 5/6's `'modules'`), so a bundle
+- **Vite 7** — requires Node 20.19+ / 22.12+ and ships as ESM only; default `build.target`
+  becomes `'baseline-widely-available'` (a higher floor than 5/6's `'modules'`), so a bundle
   fine on 6 may need an explicit lower `target` for old browsers; on 7 Rolldown is
   still opt-in via `rolldown-vite`.
 - **Vite 8** (2026-03) — Rolldown replaces Rollup + esbuild as the single bundler
-  (Oxc transforms, Lightning CSS minify); `build.rollupOptions` is deprecated and
-  auto-converted (renamed `build.rolldownOptions`); ESM-only package; Node floor
+  (Oxc transforms, Lightning CSS minify); `build.rollupOptions` is a deprecated alias of
+  `build.rolldownOptions`, ignored without a warning when both are set; Node floor
   unchanged from 7.
 
 ## Env security — client bundles are public
@@ -69,10 +69,11 @@ Advising above the locked version is a finding; confirm boundaries against the d
 
 - Dynamic `import()` at route boundaries is the primary split — each route becomes
   its own chunk loaded on navigation, so the initial payload stays small.
-- Shape vendor chunks with `build.rollupOptions.output.manualChunks` (Vite 8:
-  `rolldownOptions`; `manualChunks` deprecated for Rolldown `codeSplitting`) — one
-  giant vendor chunk means any dep change busts the whole cache; the function form
-  groups by package. Do not over-split: split by change-frequency, not file count.
+- Shape vendor chunks with `build.rollupOptions.output.manualChunks` up to Vite 7, and
+  with `build.rolldownOptions.output.codeSplitting` on 8, where the object form of
+  `manualChunks` is removed and the function form deprecated. One giant vendor chunk
+  means any dep change busts the whole cache, so group by package. Do not
+  over-split: split by change-frequency, not file count.
 - `import.meta.glob('./routes/*.ts')` bulk-imports matches as lazy dynamic imports
   (a map of path → loader), each its own chunk; `{ eager: true }` inlines them into
   the main bundle when you need every module up front (accepting the bundle cost).
@@ -91,11 +92,11 @@ Advising above the locked version is a finding; confirm boundaries against the d
 
 ## define pitfalls
 
-- `define` does raw text substitution at build time, not a variable binding —
-  values must be `JSON.stringify`'d or the replacement injects a bare identifier:
-  `define: { __API__: JSON.stringify(url) }`, never `{ __API__: url }`. Prefer
-  `import.meta.env` for config; reserve `define` for global constants and flags,
-  and note replacements land everywhere the token appears, including in strings.
+- `define` replaces expressions at build time (esbuild in 5 to 7, Oxc in 8), not text:
+  a string that contains the token is left alone. A string value has to be code, so
+  `JSON.stringify` it: `define: { __API__: JSON.stringify(url) }`, never
+  `{ __API__: url }`, which is read as an identifier or does not parse. Prefer
+  `import.meta.env` for config; reserve `define` for global constants and flags.
 
 ## Asset handling
 

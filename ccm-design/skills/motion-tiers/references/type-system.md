@@ -75,7 +75,7 @@ weight. This is the layout half:
 
 ## Licensing — the trap the manifest does not catch
 
-`asset-sourcing/references/licence-discipline.md` records a font's licence CLASS and
+`../../asset-sourcing/references/licence-discipline.md` records a font's licence CLASS and
 source, and that gate is what runs. It cannot see the trap: commercial foundries sell
 desktop, web, app, and server licences SEPARATELY, so a font legitimately licensed for
 desktop design work is not licensed for `@font-face` embedding. A manifest row reading

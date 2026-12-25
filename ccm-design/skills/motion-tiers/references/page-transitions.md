@@ -10,7 +10,7 @@ or unsupported-browser fallback.
 ## What this decides
 
 This reference decides WHETHER a route or page change earns a transition and HOW to
-choreograph it across the frameworks craft-layer targets. It does not re-teach the View
+choreograph it across the frameworks this plugin targets. It does not re-teach the View
 Transitions API — `document.startViewTransition`, the `@view-transition { navigation }`
 at-rule, feature-detection, and Motion's `animateView` already live in
 `ccm-design:motion-best-practices` — point to that skill; do not restate it.

@@ -1,7 +1,7 @@
 ---
 name: api-design
 description: Use when designing or reviewing your own REST API — resource naming, status codes, RFC 9457 problem+json, pagination, filtering, versioning, breaking changes, Idempotency-Key, Laravel apiResource/FormRequest.
-when_to_use: Also a GraphQL or gRPC schema (.graphql, .proto), and docs a change left untrue: README, CHANGELOG, examples, links.
+when_to_use: Also a GraphQL or gRPC schema (.graphql, .proto). README, CHANGELOG or examples gone stale: /ccm-code:drift.
 ---
 
 - A GraphQL or gRPC surface (schema, resolver, `.graphql` or `.proto` file): read
@@ -58,7 +58,7 @@ and stop. Every other code is a trivia question for your consumers.
 
 - Cursor/keyset for anything unbounded or feed-like: opaque `cursor` param in,
   `next_cursor` out. Offset re-reads every skipped row and duplicates/drops
-  items when rows insert mid-scroll — the ccm-code plugin's `sql-best-practices` keyset section is the
+  items when rows insert mid-scroll — the `sql-best-practices` keyset section is the
   storage half of this rule.
 - `page`/`per_page` only for small bounded admin-style sets. Cap `per_page`
   server-side; an uncapped limit is self-service denial of service.
@@ -107,7 +107,7 @@ and stop. Every other code is a trivia question for your consumers.
   (2026-10-22), an Internet-Draft, not an RFC.
 - Claim the key atomically: a unique insert on (caller, endpoint, key) before the work
   runs, never a lookup then an insert — check-then-act lets two concurrent retries both
-  charge. The deeper skill is the ccm-code plugin's `concurrency-safety`.
+  charge. The deeper skill is `concurrency-safety`.
 - Keys expire (24h is common) and scope per endpoint per caller. Without this,
   every network timeout is a potential double charge.
 

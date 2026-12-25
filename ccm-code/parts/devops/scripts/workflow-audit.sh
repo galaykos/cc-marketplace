@@ -103,7 +103,7 @@ for wf in $files $cfiles; do
       "third-party action not pinned to a commit SHA: $ref" \
       "A tag is mutable — the author (or anyone who compromises them) can repoint it at new code that runs with this job's token. Pin the 40-char SHA and note the version in a comment."
   done < <(grep -nE '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[^ ]+' "$wf" \
-           | sed -E 's/^([0-9]+):[[:space:]]*-?[[:space:]]*uses:[[:space:]]*/\1:/' | sed 's/[[:space:]]*$//')
+           | sed -E 's/^([0-9]+):[[:space:]]*-?[[:space:]]*uses:[[:space:]]*/\1:/; s/[[:space:]]+#.*$//; s/[[:space:]]*$//' | tr -d "\"'")
 
   # 4. WARN — no top-level permissions: the job inherits the repo default, on many repos still write-all.
   [ "$composite" -eq 1 ] || grep -qE '^permissions:' "$wf" || finding warn "$wf" 1 \

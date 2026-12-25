@@ -1,5 +1,5 @@
 ---
-description: Review API routes, controllers, or OpenAPI specs against api-design
+description: Review API routes, controllers, resources, or an OpenAPI, GraphQL or proto schema against the contract rules; for endpoints that do not exist yet, draft the contract as a page to approve before any code.
 argument-hint: [files-or-diff]
 ---
 
@@ -20,12 +20,12 @@ Review branch:
    OpenAPI/JSON Schema specs named in $ARGUMENTS, or the current diff if no argument.
 
 2. **Hand up when the scope is wider than this rubric.** If the scope includes files
-   outside this plugin's surface and `/ccm-code:review` is installed, hand the WHOLE
-   scope to it and stop. It is the fan-in for overlapping review surfaces and loads
-   every matching stack skill — this plugin's included — in one pass; running the
+   other than the API files step 1 lists (for GraphQL and gRPC: schemas, resolvers, `.proto`)
+   and their tests, hand the WHOLE scope to `/ccm-code:review` and stop. It is the fan-in for overlapping review surfaces and loads
+   every matching stack skill, `api-design` included, in one pass; running the
    per-stack commands separately is what produces the duplicate findings the fan-in
    exists to prevent, and leaves the stacks nobody happened to invoke unreviewed.
-   Deferring is not a smaller answer — the aggregator reaches this plugin's rubric too.
+   Deferring is not a smaller answer — the aggregator applies this rubric too.
 3. Judge the contract the consumer sees (paths, methods, status codes, error shape,
    pagination, filtering, versioning, idempotency), not internal code style. When
    uncertain about semantics, verify against the RFCs (9110 for methods/status codes,
@@ -63,9 +63,8 @@ End with an offer, not a bare report. In the review branch, ask via AskUserQuest
 "Apply these fixes now (Recommended)" / "Report only"; after an approved contract
 preview, ask "Start implementing this contract now (Recommended)" / "Stop here — spec
 only". On either apply pick, dispatch the work down the static chain
-`ccm-code:backend-engineer if installed and the fixes land in .php files →
-ccm-code:web-developer if installed → ccm-work:task-executor if installed →
-inline` — api-design ships no worker agent of its own, so naming the chain is the
+`ccm-code:backend-engineer when the fixes land in .php files → ccm-code:web-developer for
+other web code → ccm-work:task-executor if installed → inline` — naming the chain is the
 only thing that keeps an approved contract from dying in chat. The agent sees only its
 prompt: give it the findings with absolute file paths (review branch) or the approved
 `api.html`'s absolute path (contract preview), and the line

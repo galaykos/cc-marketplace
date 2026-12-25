@@ -1,5 +1,6 @@
 ---
 description: "Scan the current change (or repo) for documentation drift — README claims, changelog gaps, stale examples, dead links — and list exact fixes."
+when_to_use: Use when the user says the docs, README or CHANGELOG are out of date, or a change altered behaviour, a flag, a version or a path that a document describes.
 argument-hint: [path-range-or-repo]
 ---
 

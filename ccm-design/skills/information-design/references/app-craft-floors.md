@@ -1,6 +1,6 @@
 # App-craft floors — what "too little" means behind the login
 
-Every positive gate craft-layer ships is shaped like a marketing page. The
+Every positive gate ccm-design ships is shaped like a marketing page. The
 signature-interaction floor wants a hero. The content-depth floor counts
 sections. The offer spine asks what the page sells. Point them at an internal
 CRM and they answer `not applicable`, so an app surface falls through every
@@ -98,7 +98,7 @@ job each one does.
 | Binding | The job on a data surface | Reduced motion | Pick it when |
 | --- | --- | --- | --- |
 | AutoAnimate (`@formkit/auto-animate`, 0.x) | children added, removed or reordered inside ONE parent, from one ref or directive: the cheapest "where a thing went" | turns itself off, unless `disrespectUserMotionPreference` is set | a list or a single board column. It cannot move a card between parents, so a cross-column move needs a shared-layout tool |
-| react-spring (`@react-spring/web` 10) | spring interpolation of a changed value (a KPI moving to its new number), and enter or leave via `useTransition` | NOT automatic: read `useReducedMotion()` and set `Globals.assign({ skipAnimation: true })` | the project already uses it. Never beside Motion on one element's transform |
+| react-spring (`@react-spring/web` 10) | spring interpolation of a changed value (a KPI moving to its new number), and enter or leave via `useTransition` | NOT automatic: call `useReducedMotion()` once near the root; the hook sets `skipAnimation` and follows the setting | the project already uses it. Never beside Motion on one element's transform |
 
 `recorded`
 

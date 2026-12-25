@@ -1,6 +1,9 @@
 # UI walk — a browser pass when a UI group closes
 
-No per-card check sees a rendered page (why: `rationale/2026-09-25-task-runner-prose-derivations.md`).
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
+No per-card check sees a rendered page.
 **Standing: `recorded`** — nothing checks that a walk ran or what a shot shows; a skip
 recorded with `reduction-record.sh` must be named in the closing report (ccm-guard's gate, when
 installed). Full checklist and harness notes: ccm-work's `skills/overseer/references/acceptance.md`

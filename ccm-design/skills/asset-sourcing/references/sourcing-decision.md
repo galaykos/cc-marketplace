@@ -31,11 +31,12 @@ surface. Record the scoring so the craft audit can check the choice.
    vector, glTF/GLB for 3D, AVIF/WebP for imagery, an open font format), with the
    fallback the kind requires? A source that only offers a wrong or lossy format is a
    format-axis failure even if it is free and permissively licensed.
-4. **Perf / bundle** — the shipped weight and runtime cost. This axis REUSES the
-   existing budgets — sprite/webgl weight and the Tier-3 poly/texture budget in
-   `../../threejs-best-practices/SKILL.md`, imagery/icon/font weight in
-   `/ccm-code:resilience-review --concern performance`. No new byte numbers are invented here; a source that cannot
-   meet the kind's existing budget fails this axis.
+4. **Perf / bundle** — the shipped weight and runtime cost, against the budgets in
+   `../../motion-tiers/references/tier-budgets.md`: the 3D bundle (tier 3), sprites and rendered
+   art (tier 4), Lottie and Rive files (tier 5). A font answers to the KB ceiling in its spec
+   (`../../creative-direction/references/type-strategy.md`). A source over its budget fails this
+   axis. This plugin sets no cap for polygons, textures or photos: measure those, record the
+   number, and never quote a cap as if one existed.
 5. **Fidelity** — does the asset meet the award-grade quality bar for the surface
    (crispness, consistency with the rest of the system, art direction)? A cheap,
    correctly-licensed, well-formatted asset that looks generic still fails fidelity.

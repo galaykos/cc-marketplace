@@ -69,7 +69,7 @@ command -v jq >/dev/null 2>&1 || exit 0
          + "presets, the version picker, and push-reload that a published page does "
          + "not, and it keeps unreleased design work off a remote host. Publish only "
          + "if the point is sharing with someone who cannot reach this machine. "
-         + "Turn this guard off with the /config option cc_preview_guard, or CC_PREVIEW_GUARD=off "
+         + "ccm-work and ccm-design each have this guard: turn cc_preview_guard off in /config for each one installed, or set CC_PREVIEW_GUARD=off "
          + "in the environment Claude Code starts with; an export inside a Bash call never reaches a hook.")
     }
   }'

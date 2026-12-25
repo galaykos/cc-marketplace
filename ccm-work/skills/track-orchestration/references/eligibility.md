@@ -1,5 +1,8 @@
 # Milestone eligibility
 
+Read expands no variables: a `parts/…` path on this page is under this plugin's folder, the one that holds
+the `skills/` directory this file is in.
+
 How the orchestrator decides which milestones are **track-eligible** (may run
 concurrently) vs which run **serially** in the main tree. Read by
 `track-orchestration/SKILL.md`.

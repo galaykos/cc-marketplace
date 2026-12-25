@@ -230,7 +230,7 @@ cc_prompt_question() {
   is_about_hooks() {
     printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)' || return 1
     ctx=$(printf '%s\n%s' "$head" "$ctx")
-    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin)[ -]hooks?|marketplace|skill-router)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin)[ -]hooks?|marketplace|skill-router|ccm-(work|code|design|guard))([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
     printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)|[A-Za-z] (Stop|Notification)[ -]hook([^A-Za-z]|$)'
   }
   is_own_echo() {
@@ -323,10 +323,20 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '25' ]; then
-      msg='ccm-work: a small, clear ask needs no questions: do it inline with /ccm-work:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
-      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='ccm-work: a small, clear ask needs no questions: do it inline. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
-      printf '%s (%s).\n' "$msg" '/ccm-work:task'
-      [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: /ccm-work:start.'
+      # ultra.sh speaks for a prompt it boosts and sends it to the pipeline: no line here points away from that.
+      boost=$(printf '%s' "$head" | cut -c1-200); boosted=""
+      printf '%s' "$boost" | grep -qiE '\bultra-?(task|goal)\b([^-]|$)' \
+        && ! printf '%s' "$boost" | grep -qiE "(do not|don't|never|without|avoid|not) +[a-z ]{0,12}ultra|ultra-?(task|goal) +active" && boosted=1
+      msg='ccm-work: a small, clear ask needs no questions: do it inline with /ccm-work:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, or an intake line came with it, ask in rounds, as the full pipeline does'
+      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='ccm-work: a small, clear ask needs no questions: do it inline. If it is vague, ask your open questions in one batch before the first edit. If it is large, or an intake line came with it, ask in rounds, as the full pipeline does'
+      [ -n "$boosted" ] || printf '%s (%s).\n' "$msg" '/ccm-work:task'
+      [ -n "$boosted" ] || { [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: the user types /ccm-work:start.'; }
+      # The build-vs-buy test of approaches/hooks/remind.sh, whose own line yields to this one on every prompt that holds one of its verbs.
+      bvb_v='\b(build|implement|write|create)\b|roll[[:space:]-]*(my|our|your)?[[:space:]-]*own|from[[:space:]]scratch|hand[[:space:]-]*roll'; bvb_n='\b(auth(entic\w*|ori[sz]\w*)?|login|session|oauth2?|jwt|password[[:space:]]hash|parser|tokeni[sz]er|date[[:space:]-]*(lib|library|math|parsing)|time[[:space:]]?zone|queu(e|e?ing)|job[[:space:]]queue|message[[:space:]]broker|cache|rate[[:space:]-]*limit(er|ing)?|state[[:space:]]machine|pdf|csv[[:space:]]parser|email[[:space:]]sending|smtp|payment|billing|encryption|crypto(graph\w*)?|hashing|search[[:space:]]engine|full[[:space:]-]*text[[:space:]]search|orm|scheduler|cron(job|tab)?|websocket|pub[[:space:]-]*sub|i18n|internationali[sz]ation|feature[[:space:]]flag|markdown[[:space:]]parser|diff(ing)?[[:space:]]algorithm|uuid|slug(ify)?)s?\b'
+      printf '%s' "$head" | grep -qiE "($bvb_v)[^.,;:!?]{0,40}($bvb_n)|($bvb_n)[^.,;:!?]{0,40}($bvb_v)" \
+        && ! printf '%s' "$head" | tr 'A-Z' 'a-z' | sed -E 's/(my|our|your)[[:space:]-]+own([^a-z]|$)/ /g' | grep -qE '\b(our|existing|current)([[:space:]]+[a-z0-9-]+){0,2}[[:space:]]+(gateway|provider|processor|vendor|sdk)s?\b' \
+        && printf '%s\n' 'It names something a library or service may already do: check for one before writing it by hand (/ccm-work:approach-deliberation, its build-vs-buy guide).'
+      [ -z "$boosted" ] || exit 0
       # An auth change is never a small ask: the prompt-shape block's auth words say so (needs promptShape).
       cc_prompt_auth_ask "$head" && printf '%s\n' 'The prompt names an auth surface: treat it as a large ask, however small it looks.'
     fi

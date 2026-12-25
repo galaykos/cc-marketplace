@@ -164,7 +164,7 @@ Advising above the installed version is a finding; confirm boundaries against th
 - **15** — caching flipped to opt-in (fetch `no-store`, GET handlers and client router
   cache uncached); async request APIs introduced with sync access deprecated; React 19
   pairing; Turbopack dev stable; `after()` for post-response work.
-- **16** (current stable line; 16.4.3 as of 2026-10-31) — Turbopack is the default bundler
+- **16** (current stable line; 16.5.3 as of 2026-12-25) — Turbopack is the default bundler
   (webpack via `--webpack`); sync request-API access removed; `proxy.ts` replaces
   `middleware.ts`; Cache Components/`'use cache'` behind `cacheComponents`, which
   `create-next-app` turns on from 16.4; `revalidateTag(tag, profile)` + `updateTag()`/`refresh()`;

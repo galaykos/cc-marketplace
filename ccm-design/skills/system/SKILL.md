@@ -110,7 +110,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/system-extract.py" <targ
   is the user's answer, named in the source. Dark mode, motion, shadows and components are not read:
   `DESIGN-SYSTEM.md` lists them under `## Not read`, never as not found. Exit 3 names a missing
   Playwright or Chromium (`dk.sh system` renders once and passes the code through); nothing is
-  installed. Gate where run: `scripts/__tests__/system-render.test.sh`. `dk.sh check`
+  installed. Gate where run. `dk.sh check`
   re-reads the repo, not the page, so after a url or rendered run its `check:` lines are not drift.
 - **brand** (a directory with no manifest): `.css`, `.svg` fills and strokes, `.md`/`.txt`
   lines carrying a hex code or a "Typeface: X" phrase.

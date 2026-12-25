@@ -1,6 +1,6 @@
 import { createSpring } from './spring.js';
 import { addPointerEffect } from './pointer.js';
-import { adaptive, focusParity, noop, preserveStyle } from './env.js';
+import { adaptive, focusParity, hasKeyboardFocus, noop, preserveStyle } from './env.js';
 
 /**
  * @typedef {object} MagneticOptions
@@ -40,7 +40,7 @@ export function magnetic(el, options = {}) {
         if (inside !== near) {
           near = inside;
           if (inside) el.setAttribute('data-magnetic', 'active');
-          else if (document.activeElement !== el) el.removeAttribute('data-magnetic');
+          else if (!hasKeyboardFocus(el)) el.removeAttribute('data-magnetic');
         }
         const now = performance.now();
         x.retarget(inside ? dx * strength : 0, now);

@@ -16,9 +16,9 @@ acts only on an explicit ask, and this tier string is that ask: pass it wherever
 applies (agent-graded).
 
 Consumers — `ccm-work:ultra`, ccm-work's ultra-assess boost, `ccm-design:ultra-craft`
-— cite this file. Each keeps only what is genuinely its own: taskmaster the goal-mode
-ledger and the `Ultra:`/`Goal:` index markers, task-runner the assessment recipe and
-its "never emits task cards" rule, craft-layer the six bindings and the live-research
+— cite this file. Each keeps only what is genuinely its own: `ultra` the goal-mode
+ledger and the `Ultra:`/`Goal:` index markers, ultra-assess the assessment recipe and
+its "never emits task cards" rule, `ultra-craft` the six bindings and the live-research
 mandate.
 
 ## Native harness interop — `ultracode`, `ultrathink`, workflow size
@@ -84,7 +84,7 @@ cross-plugin even though a mutual-exclusion guard does not.
 Trigger narrowing is likewise heuristic, not parsing. Each hook drops fenced and
 backticked spans, looks only at the first 200 characters, refuses a negated mention,
 and refuses a banner of its own family echoed back — `ultra-(task|goal|assess|craft)
-ACTIVE`, enumerated rather than `ultra-<anything> ACTIVE` (why: `rationale/2026-09-25-task-runner-prose-derivations.md`).
+ACTIVE`, enumerated rather than `ultra-<anything> ACTIVE`.
 An unquoted, unnegated quotation in the opening 200 characters still fires, and an invocation
 past 200 characters no longer does. The off switch is the reliable control.
 

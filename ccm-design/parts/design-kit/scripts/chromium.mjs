@@ -20,7 +20,7 @@ export function loadPlaywright(project) {
     } catch { /* next name */ }
   }
   throw new Missing(`no Playwright resolvable from ${resolve(project)} (tried ${NAMES.join(', ')} there, its parents and NODE_PATH). `
-    + 'Add it to the project yourself (npm i -D @playwright/test) or pass --project <a dir that has it>; this script installs nothing.')
+    + 'Add it to the project yourself (npm i -D @playwright/test) or set NODE_PATH to a node_modules that has it; this script installs nothing.')
 }
 
 export async function launchChromium({ project, browser }) {

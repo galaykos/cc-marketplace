@@ -145,7 +145,7 @@ mined, so the next interactive harvest offers the same transcripts again. On app
   machine-local and personal, so committing it to a shared CLAUDE.md would impose
   one person's preference on the team. A finding that describes the CODEBASE —
   where something lives, a trap in one specific module, a choice that was
-  settled — is neither a rule nor a preference: when the ccm-work plugin's map exists
+  settled — is neither a rule nor a preference: when the brain map exists
   (`.cc-artifacts/brain/INDEX.md`), offer it as a **brain note**, one bullet appended under a
   `## Notes` heading in the `.cc-artifacts/brain/<area>.md` whose `## Files` lists the module
   (`decisions.md` there for a settled choice; the area's `INDEX.md` line names it
@@ -153,7 +153,7 @@ mined, so the next interactive harvest offers the same transcripts again. On app
   does not exist, copy it over once first and never touch `brain/`:
   `mkdir -p .cc-artifacts/brain && cp -Rp brain/. .cc-artifacts/brain/`. The note is
   shared exactly as far as the map is; the indexer carries `## Notes` over verbatim, so
-  tell the user no `/brain index` is needed after a note. When the correction is
+  tell the user no `/ccm-work:brain index` is needed after a note. When the correction is
   mechanical — the same call, import or path every time — prose asks the model to
   remember what a machine can refuse: propose the **check** instead, in the tool the repo already runs (its linter, its pre-commit
   hooks, its CI). When the existing-coverage check found that check configured
@@ -201,7 +201,7 @@ stays unmarked: a denied read mined nothing.
 Never edits application code: outputs are CLAUDE.md lines (added, replaced or removed
 on a pick), `feedback` memory
 files under `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/memory/`, brain notes under `.cc-artifacts/brain/`
-(only when the ccm-work plugin's map exists), files under
+(only when the brain map exists), files under
 `$HOME/.claude/hindsight/<slug>/`, the project's `.cc-artifacts/hindsight/anti-patterns.md`
 (and the one-time copies above), and the briefs above, which are text in the report. Never writes a lint config, pre-commit hook or CI
 file: a proposed check is printed for the user to apply. No auto-apply — every write

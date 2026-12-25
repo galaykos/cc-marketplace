@@ -1,14 +1,14 @@
 ---
-description: Read and build the project brain codebase map — /brain prints the map, /brain <area> prints one area, /brain index refreshes changed areas (--full rebuilds all).
+description: Read and build the project brain codebase map — /ccm-work:brain prints the map, /ccm-work:brain <area> prints one area, /ccm-work:brain index refreshes changed areas (--full rebuilds all).
 argument-hint: "[area | index [--full|<area>]]"
 ---
 
-# /brain
+# /ccm-work:brain
 
 Read or build the **brain map** — a terse `.cc-artifacts/brain/INDEX.md` table of contents (one
 line per area, injected at session start) plus per-area `.cc-artifacts/brain/<area>.md` detail
 files (files, key classes, meaning) loaded on demand. A map built before 2026-11-14 is in
-`brain/`: while `.cc-artifacts/brain/` does not exist, read it there; the next `/brain index`
+`brain/`: while `.cc-artifacts/brain/` does not exist, read it there; the next `/ccm-work:brain index`
 copies it over.
 
 Parse the first token of `$ARGUMENTS` and act:
@@ -39,19 +39,19 @@ Any other non-empty argument is an area name:
 - Print that area's **`<area>.md` detail file** (files, key classes, meaning) — this is
   where the depth lives.
 - If no detail file exists but the area appears in `INDEX.md`, print its one-line entry
-  and note no detail file was built (suggest `/brain index <area>`).
+  and note no detail file was built (suggest `/ccm-work:brain index <area>`).
 - If the area is unknown (no detail file and no `INDEX.md` line), print `no such area: <area>`
   followed by the known area names (the `- <area>` lines in `INDEX.md`).
-- `/brain decisions` takes exactly this path: it prints `decisions.md`, the append-only
+- `/ccm-work:brain decisions` takes exactly this path: it prints `decisions.md`, the append-only
   ledger of approach picks the indexer copies from `.cc-artifacts/approaches/deliberated.json`
-  (ccm-work plugin) on every `/brain index`.
+  (ccm-work plugin) on every `/ccm-work:brain index`.
 
 ## empty — print the whole map
 
 No argument:
 
 - Print `INDEX.md`.
-- If it does not exist, tell the user to run `/brain index` to initialize the map.
+- If it does not exist, tell the user to run `/ccm-work:brain index` to initialize the map.
 
 ## Hard rule
 

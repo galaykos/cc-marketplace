@@ -13,10 +13,12 @@ animating font axes; WHEN to animate type at all is that file's decision.
 
 ## Ship one variable file
 
-- Install `@fontsource-variable/<family>` and import the axis CSS you use —
-  `import '@fontsource-variable/<family>'` for the full axis set, or the
-  single-axis subset entry when the package exposes one (`/wght`, `/opsz`).
-  Prefer the subset: shipping every axis a variable font offers when the spec
+- Install `@fontsource-variable/<family>` and import the stylesheet that
+  carries the axes you animate: `import '@fontsource-variable/<family>'` is the
+  `wght` axis only, a per-axis file (`/opsz.css`, `/wdth.css`) exists where the
+  package ships one, and `/full.css` carries every axis. An axis the imported
+  file lacks does not move, with no error.
+  Prefer the smallest that covers the spec: shipping every axis a variable font offers when the spec
   needs one is the commonest variable-font overspend. One file carries the whole
   continuous range — you never ship `-Regular` + `-Bold` + `-Black` separately.
 - **Which family is not this file's call.** The typeface SPEC is derived by
@@ -26,14 +28,14 @@ animating font axes; WHEN to animate type at all is that file's decision.
 - Declare the family once; set a default axis state on the base selector so the
   static render (and no-JS) is already correct:
   `font-family:'<Family> Variable'; font-variation-settings:"wght" 400;`.
-- Registered CSS shorthands (`font-weight`, `font-stretch`, `font-optical-sizing`)
-  map to `wght` / `wdth` / `opsz`; for custom axes (`GRAD`, `slnt`, foundry
-  axes) you must use `font-variation-settings`.
+- The registered axes have CSS properties: `font-weight` (`wght`), `font-stretch`
+  (`wdth`), `font-style: oblique <angle>` (`slnt`), `font-optical-sizing` (`opsz`).
+  Custom axes (`GRAD`, foundry axes) need `font-variation-settings`.
 
 ## Animate axes, not weight swaps
 
-- `font-variation-settings` takes a whole declaration string, so it does not
-  interpolate cleanly on its own. Drive each axis through a REGISTERED custom
+- `font-variation-settings` takes a whole declaration string, so it
+  interpolates only when both ends list the same axes, and one axis cannot move alone. Drive each axis through a REGISTERED custom
   property and animate the number:
 
       @property --wght { syntax:'<number>'; inherits:false; initial-value:400 }

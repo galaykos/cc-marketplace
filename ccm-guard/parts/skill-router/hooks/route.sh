@@ -389,7 +389,7 @@ EOF_TARGETS
   # Any file but prose: a `content` row fires on it (nudge_high_matches). A NOTES.md naming gsap is not a three.js scene.
   inline_ext() {
     case "$(printf '%s' "$base" | tr 'A-Z' 'a-z')" in
-      *.md|*.mdx|*.markdown|*.txt|*.rst|*.adoc|*.asciidoc) return 1 ;;
+      *.md|*.mdx|*.markdown|*.txt|*.rst|*.adoc|*.asciidoc|*.json) return 1 ;;
     esac
     return 0
   }
@@ -416,6 +416,16 @@ EOF_TARGETS
     return "$rc"
   }
 
+  # manifest_text <name>: every copy of <name> from the edited file's directory up to the root, so a workspace's own package.json counts; status 1 when there is none.
+  manifest_text() {
+    local d="${target%/*}" rc=1
+    while case "$d/" in "$root"/*) true ;; *) false ;; esac; do
+      [ -f "$d/$1" ] && [ -r "$d/$1" ] && head -c 65536 "$d/$1" 2>/dev/null && rc=0
+      d="${d%/*}"
+    done
+    return "$rc"
+  }
+
   marker_ok() { # $1 stack_marker — 0 = fire, 1 = suppress
     local list="$1" alt m neg req manifest regex mcontent rc
     [ -z "$list" ] || [ "$list" = "-" ] && return 0
@@ -433,8 +443,7 @@ EOF_TARGETS
         mcontent="$base"
       elif [ "$manifest" = "@path" ]; then
         mcontent="$rel"
-      elif [ -f "$root/$manifest" ] && [ -r "$root/$manifest" ] \
-           && mcontent=$(head -c 65536 "$root/$manifest" 2>/dev/null); then
+      elif mcontent=$(manifest_text "$manifest"); then
         :
       else
         [ "$req" -eq 1 ] && return 1
@@ -551,7 +560,7 @@ EOF_TARGETS
       done < "$rules"
     done
     # A command row has no file, so `@base` and `@path` markers see an empty string.
-    base=""; rel=""
+    base=""; rel=""; target="$root/-"
     while IFS=$'\t' read -r skill plugin marker frag; do
       [ -n "$skill" ] || continue
       plugin_installed "$plugin" || continue

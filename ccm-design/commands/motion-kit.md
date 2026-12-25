@@ -1,10 +1,10 @@
 ---
-description: List the craft-layer motion kit, install its primitives into this project, or audit the project's durations and easings into tokens
+description: List the motion kit, install its primitives into this project, or audit the project's durations and easings into tokens
 argument-hint: [list | add <primitive...> | tokens [path]]
 disable-model-invocation: true
 ---
 
-<!-- host-ok --> Shares its name with the host's /motion, which makes an animation as a claude.ai artifact; this installs motion primitives into the project's code.
+Not the host's /motion, which makes an animation as a claude.ai artifact: this installs motion primitives into the project's code.
 
 # /ccm-design:motion-kit
 
@@ -39,9 +39,10 @@ gallery: `python3 -m http.server -d "${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/tem
 
 ## tokens [path]
 
-1. Run `node "${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/scripts/motion-tokens.mjs" <path, default the project root>`
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/scripts/motion-tokens.mjs" <folder, default the project root>`
    and print its report.
-2. Every duration and easing already a token, or one value per token: say so and stop.
+2. `0 files scanned` means the path is not a folder with source files, never a clean audit: say so and
+   ask for the folder. Every duration and easing already a token, or one value per token: say so and stop.
 3. Ask "Consolidate: add the token block and apply the <n> replacements (Recommended)" /
    "Report only". Headless: report only.
 4. On yes: write the proposed `:root` block once, into the stylesheet that holds the project's

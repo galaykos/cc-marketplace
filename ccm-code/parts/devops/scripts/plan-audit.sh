@@ -27,13 +27,24 @@ aws_s3_bucket	a bucket; deleting one requires it be empty, or force_destroy, whi
 aws_dynamodb_table	the table and every item in it; PITR does not survive the table
 aws_efs_file_system	the filesystem and every file on it
 aws_ebs_volume	the block volume and its data; a detached snapshot is not implied
+aws_kms_key	the key; once its deletion window ends, everything encrypted with it is unreadable
+aws_redshift_cluster	the warehouse and every database in it; skip_final_snapshot = true leaves no copy
+aws_opensearch_domain	the domain and every index in it
+aws_docdb_cluster	the DocumentDB cluster and the storage its instances share
+aws_neptune_cluster	the graph cluster and the storage its instances share
+aws_elasticache_replication_group	the Redis or Valkey data; no final snapshot unless final_snapshot_identifier is set
 google_sql_database_instance	the Cloud SQL instance and every database on it
 google_storage_bucket	the bucket and every object in it
 google_compute_disk	the persistent disk and its data
+google_bigquery_dataset	the dataset; delete_contents_on_destroy takes every table in it along
+google_bigquery_table	the table and its rows
+google_spanner_database	the database and every table in it
 azurerm_storage_account	the account and every blob, file, queue and table under it
 azurerm_mssql_database	the database and its data
 azurerm_postgresql_flexible_server	the server and every database on it
 azurerm_managed_disk	the managed disk and its data
+azurerm_cosmosdb_account	the account and every database and container in it
+azurerm_key_vault	the vault with its keys, secrets and certificates; recoverable only until it is purged
 kubernetes_persistent_volume_claim	the claim; with a Delete reclaim policy the bound volume and its data go with it
 helm_release	a release whose values name a PVC; uninstalling it removes the chart's persistent volumes
 TYPES

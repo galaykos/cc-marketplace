@@ -19,7 +19,8 @@ Then invoke the `overseer` skill from this plugin and continue the program recor
 2. Pick the milestone: `$ARGUMENTS` when it names an id, else
    `"${CLAUDE_PLUGIN_ROOT}/parts/overseer/scripts/program.sh" next`.
 3. When the board shows `0/0 done` (a program with no milestones), the roadmap step never
-   ran: hand over to `/ccm-work:start`, which re-opens Discover → Clarify → Charter.
+   ran: take the skill's **Discover** step with the recorded goal and go on from there
+   (Clarify, Charter and roadmap). Only the user can start `/ccm-work:start`.
 4. Re-enter the **Deliver** loop at that milestone's recorded status: `queued` → branch and
    brief, `briefed` → execute, `building` → continue or re-run execution, `accepting` → finish
    acceptance, keeping the evidence that still holds at the branch tip (`references/state.md`

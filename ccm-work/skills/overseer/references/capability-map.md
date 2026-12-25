@@ -21,15 +21,15 @@ hand-dispatches work an installed plugin owns. Standing: agent-graded.
 
 | Phase | Preferred (cc-plugins-marketplace) | Also counts | Fallback when nothing is installed |
 | --- | --- | --- | --- |
-| understand | `ccm-code` (`/ccm-code:report`), `ccm-work` (`/brain`, the map) | — | read manifests and lockfiles yourself; `find` the routes, pages, models, tests |
-| shape | `ccm-work` (grill, visual-decisions, erd, experience-walkthrough), `ccm-work` (compare, opinions), `ccm-design` (theme, build) | official `frontend-design` | write the spec yourself from the brief: goal, criteria, non-goals, ASCII wireframe; no mockup server |
+| understand | `ccm-code` (`/ccm-code:report`), `ccm-work` (`/ccm-work:brain`, the map) | — | read manifests and lockfiles yourself; `find` the routes, pages, models, tests |
+| shape | `ccm-work` (grill, visual-decisions, erd, experience-walkthrough; `/ccm-work:compare`, `/ccm-work:opinions`), `ccm-design` (`/ccm-design:theme`, `/ccm-design:build`) | official `frontend-design` | write the spec yourself from the brief: goal, criteria, non-goals, ASCII wireframe; no mockup server |
 | decide | `ccm-work` (approach-deliberation, with its build-vs-buy guide) | — | one paragraph per option, pick, kill-trigger, in `decisions.md` |
-| plan | `ccm-work` (task-cards, coverage-check, verify-teeth), `ccm-work` (plan-before-code) | — | write cards yourself: one file set, one verify command, one done-criterion each |
-| build | `ccm-work` (run, --tracks, task-executor), `ccm-code`, `ccm-code`, `ccm-design` (ui-ux-engineer), `ccm-design`, `ccm-code`, `ccm-code`, `ccm-work` (test-engineer), `ccm-code` (the `infra` kind), `ccm-design` (a per-milestone build tool for a crafted surface — a landing or marketing page; it consumes a spec, it never owns the program) | project `.claude/skills/*` | dispatch general-purpose workers with the discipline preamble; one per disjoint file set |
-| verify | `ccm-work`, `ccm-work` (work-verification, drift-review), `ccm-work` (behavioral-gate) | official `playwright` (not a marketplace plugin — the scan never lists it as installable), `claude-in-chrome` MCP | run the suite yourself; browser via Playwright MCP, Chrome MCP, or `npx playwright` — see acceptance.md |
-| review | `ccm-code` (the fan-in; loads the laravel, web-dev, database and ui-ux skills the diff touches — their own review commands were retired 2026-09-14), `ccm-design` (audit), `ccm-code`, `ccm-code` (`--concern`), `ccm-code` | — | one read-only reviewer subagent with the diff, `path:line — severity — problem — fix` |
-| ship | `ccm-work` (`/ccm-work:finish`, skills `branch-completion`, `branch-completion` (worktree-isolation guide)) | official `commit-commands` | offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); headless: keep and print the command |
-| guard | `ccm-guard`, `ccm-guard` | auto mode and `permissions.deny` rules, for destructive commands | none — say in the charter that no secret or claim guard is active |
+| plan | `ccm-work` (task-cards, coverage-check, verify-teeth, plan-before-code) | — | write cards yourself: one file set, one verify command, one done-criterion each |
+| build | `ccm-work` (`/ccm-work:run`, `--tracks`, task-executor, test-engineer), `ccm-code` (backend-engineer, web-developer, database-engineer, security-engineer; devops-engineer for the `infra` kind), `ccm-design` (ui-ux-engineer, the component-libraries skill; `/ccm-design:craft`, a per-milestone build tool for a crafted surface — a landing or marketing page; it consumes a spec, it never owns the program) | project `.claude/skills/*` | dispatch general-purpose workers with the discipline preamble; one per disjoint file set |
+| verify | `ccm-work` (testing-best-practices, work-verification, drift-review, behavioral-gate) | official `playwright` (not a marketplace plugin — the scan never lists it as installable), `claude-in-chrome` MCP | run the suite yourself; browser via Playwright MCP, Chrome MCP, or `npx playwright` — see acceptance.md |
+| review | `ccm-code` (`/ccm-code:review`, the fan-in, which loads the stack skills the diff touches; `/ccm-code:security-audit`, `/ccm-code:resilience-review --concern <name>`, `/ccm-code:api-review`), `ccm-design` (`/ccm-design:audit`, ui-ux-reviewer) | — | one read-only reviewer subagent with the diff, `path:line — severity — problem — fix` |
+| ship | `ccm-work` (`/ccm-work:finish`, the `branch-completion` skill and its worktree-isolation guide) | official `commit-commands` | offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); headless: keep and print the command |
+| guard | `ccm-guard` (secret scanning, the claim gate) | auto mode and `permissions.deny` rules, for destructive commands | none — say in the charter that no secret or claim guard is active |
 
 Rules:
 
@@ -56,7 +56,7 @@ Rules:
 ## Routing by milestone kind (`kinds.tsv`, **gate** at accept)
 
 Which phase a plugin covers is the table above; which skills a given milestone must pin is
-`${CLAUDE_PLUGIN_ROOT}/parts/overseer/kinds.tsv`, one row per kind. `milestone add --kind` records the
+`parts/overseer/kinds.tsv` in this plugin's folder, one row per kind. `milestone add --kind` records the
 kind; `dispatch check --milestone <id>` WARNs for every group no gated dispatch has pinned
 yet; `accept` refuses while one is still unpinned. The row's 4th column is the EVIDENCE
 profile — `ui` (default) demands the nine-kind browser walk, `headless` demands `tests`
@@ -69,7 +69,7 @@ laravel/web-dev skill really is).
 | kind | must pin (one per group) | when |
 | --- | --- | --- |
 | feature | a stack skill · testing | anything no row below fits (the default) |
-| marketing-page | craft-layer direction · a motion skill · a11y-audit · a styling skill | a page whose job is to sell |
+| marketing-page | creative-direction or section-decisions · a motion skill · a11y-audit · a styling skill | a page whose job is to sell |
 | crud | stack · testing · a11y-audit · a styling skill | list/create/edit/delete of one resource |
 | board | stack · testing · a11y-audit · information-design · a styling skill | drag, reorder, kanban, calendar — pointer AND keyboard paths; ccm-design's cursor effects (`motion-tiers` references) are not this |
 | auth | stack · testing · security-review or api-auth | login, roles, permissions, tokens |

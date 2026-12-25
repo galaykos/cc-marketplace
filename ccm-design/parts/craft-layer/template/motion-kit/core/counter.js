@@ -10,8 +10,14 @@ import { controller, isBrowser, noop, observe, onMotionChange, once, prefersRedu
  * @property {Intl.NumberFormatOptions} [format] e.g. { style: 'currency', currency: 'EUR', notation: 'compact' }
  * @property {import('./tokens.js').DurationToken | number} [duration] default 'deliberate'
  * @property {import('./tokens.js').EasingToken | string} [easing] default 'emphasized-out'
- * @property {boolean} [startOnView] default true; false counts at once
+ * @property {boolean} [startOnView] default true: counts when scrolled into view, and a number already on screen at the start keeps its value; false counts at once
  */
+
+/** @param {Element} el */
+function onScreen(el) {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+}
 
 /** @param {CounterOptions} o @param {number} to */
 function formatter(o, to) {
@@ -31,9 +37,12 @@ function formatter(o, to) {
  * @param {CounterOptions} [options]
  */
 export function counter(el, options = {}) {
-  const o = { from: 0, startOnView: true, ...options };
+  const { from = 0, startOnView = true } = options;
+  const o = { ...options, from, startOnView };
   let target = o.to ?? (Number((el.textContent ?? '').replace(/[^\d.-]/g, '')) || 0);
   let fmt = formatter(o, target);
+  const text = (el.textContent ?? '').trim();
+  const shownAlready = startOnView && text !== '' && text !== fmt.format(from) && onScreen(el);
   let current = o.from;
   let raf = 0;
   let reduced = prefersReducedMotion();
@@ -100,7 +109,7 @@ export function counter(el, options = {}) {
     stopView();
     run(target);
   };
-  if (reduced) {
+  if (reduced || shownAlready) {
     current = target;
     render(target);
     started = true;

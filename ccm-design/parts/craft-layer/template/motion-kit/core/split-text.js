@@ -76,8 +76,12 @@ function splitTree(root, by, pieces) {
 export function splitText(el, options = {}) {
   const { by = 'word', trigger = 'view', step, max = 24, ...entrance } = options;
   const o = { distance: 16, duration: /** @type {const} */ ('slow'), ...entrance };
-  const style = getComputedStyle(el);
-  const clipped = [style.backgroundClip, style.getPropertyValue('-webkit-background-clip')].includes('text');
+  /** @param {Element} n */
+  const clips = (n) => {
+    const style = getComputedStyle(n);
+    return [style.backgroundClip, style.getPropertyValue('-webkit-background-clip')].includes('text');
+  };
+  const clipped = clips(el) || [...el.querySelectorAll('*')].some(clips);
   if (el.querySelector(FOCUSABLE) || clipped) return trigger === 'manual' ? noop : reveal(el, o);
   const once = o.once !== false;
   let played = false;

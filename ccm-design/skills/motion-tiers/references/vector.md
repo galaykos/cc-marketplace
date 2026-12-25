@@ -99,7 +99,7 @@ reduced-bundle path — measure it.
   scripting or audio. The packages share one API, so switching is cheap.
 - Framework-neutral cores exist (`@lottiefiles/dotlottie-web`, `@rive-app/webgl2`,
   `@rive-app/canvas`) for non-React stacks; bind per the stack in
-  `references/framework-bindings.md`.
+  `framework-bindings.md`.
 
 ## Runtime fetches and renamed packages (read 2026-10-06)
 

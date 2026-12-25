@@ -964,7 +964,7 @@ cc_bash_write_effects() {
       if (!(k in H)) continue
       parts = parts (parts == "" ? "" : ", ") H[k] " " CATS[k]
     }
-    printf "comment-discipline: %d added %s (%s) — check the routing table in the comment-discipline skill for where those facts belong.\n", total, (total == 1 ? "comment looks like noise" : "comments look like noise"), parts
+    printf "ccm-code comment-discipline: %d added %s (%s) — check the routing table in the comment-discipline skill for where those facts belong.\n", total, (total == 1 ? "comment looks like noise" : "comments look like noise"), parts
   }'; }
 
   # ctx_sid prints one key per context: inside a subagent transcript_path and session_id are the main session's, so agent_id tells them apart.
@@ -1130,7 +1130,7 @@ cc_bash_write_effects() {
     # The noclobber claim of the comment deny above, for the same reason: mkdir(1) is not exclusive on uutils.
     if [ "$elide" != off ] && [ "$n" -gt "$o" ] && [ -f "$1" ] && grep -q '[^[:space:]]' "$1" && [ "$tries" -lt "$cap" ] \
        && ( set -C; : > "$marker.d$((tries + 1))" ) 2>/dev/null; then
-      msg="elision-guard: this write would replace existing code with the placeholder comment \"$line\". Re-read the file and write it whole, or use Edit for a partial change. Blocked at most twice per file. CC_ELISION_GUARD=off disables this block for the session."
+      msg="ccm-code elision-guard: this write would replace existing code with the placeholder comment \"$line\". Re-read the file and write it whole, or use Edit for a partial change. Blocked at most twice per file. CC_ELISION_GUARD=off disables this block for the session."
       return 0
     fi
     [ "$remind" = off ] || { printf '%s\n' "$line" > "$edir/elision-warn-$ekey" && wrote+=("$edir/elision-warn-$ekey"); } 2>/dev/null
@@ -1146,7 +1146,7 @@ cc_bash_write_effects() {
     IFS= read -r line < "$w"; rm -f "$w"
     [ -n "$line" ] || return 1
     case "$2" in *"$line"*) ;; *) return 1 ;; esac
-    ew="${ew:+$ew }elision-guard: $(basename "$1") now holds the placeholder comment \"$line\" where code belongs. Restore the omitted code in its place."
+    ew="${ew:+$ew }ccm-code elision-guard: $(basename "$1") now holds the placeholder comment \"$line\" where code belongs. Restore the omitted code in its place."
   }
 
   # jq builds the envelope so any comment text stays valid JSON. A deny also removes this call's elision-warn- markers: no PostToolUse follows it.

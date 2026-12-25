@@ -11,9 +11,7 @@ branch name: it answers the destination question ahead of time (below).
 
 Write this session's arc phase sentinel first, with ccm-work's writer and never by hand —
 `bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/phase.sh" write ship --owner ccm-work:finish --session "${CLAUDE_SESSION_ID}"`.
-`phase.sh` runs ccm-work's `parts/taskmaster/scripts/phase-sentinel.sh`: the copy the plugin registry records for
-this project, else the newest cached one (said on stderr). With no ccm-work installed it writes
-the same file itself, silently. The sentinel is what makes
+`phase.sh` runs `parts/taskmaster/scripts/phase-sentinel.sh`. The sentinel is what makes
 prompt-channel reminder hooks that own an earlier phase stand down while the branch is
 being finished; a clarify-the-requirements nudge on a merge decision is noise.
 **Clear it before this command returns — `bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"`

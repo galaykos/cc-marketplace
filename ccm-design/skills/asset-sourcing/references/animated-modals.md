@@ -22,11 +22,10 @@ When a modal / overlay carries an animation, decide via `sourcing-decision.md`'s
 
 The modal's open/close + interaction craft is owned elsewhere; cite by path, never restate:
 
-- enter/exit choreography + reduced-motion → `../../motion-tiers/SKILL.md` /
-  `../../motion-tiers/references/page-transitions.md`;
-- focus-trap, dismiss affordances, restore-focus, `Esc`, backdrop click, `dialog` semantics →
-  `../../motion-tiers/references/interaction-fx.md` for pointer craft and **`/ccm-design:audit`** for
-  the dialog / focus a11y contract.
+- enter/exit choreography + reduced-motion → `../../motion-best-practices/SKILL.md` § CSS
+  transitions and entry/exit effects;
+- focus containment, restore-focus, `Esc`, `dialog` semantics → `../../a11y-audit/SKILL.md`
+  § Keyboard and § Focus management, checked by **`/ccm-design:audit`**.
 
 ## Reduced-motion + fallback
 

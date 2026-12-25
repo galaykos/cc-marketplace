@@ -1,6 +1,6 @@
 ---
 name: creative-direction
-description: Use before a craft build to fight generic, thin results on a landing page, SaaS, CRM, or app — work-type archetype, a divergent concept via the creative-director agent, a content-depth budget, palette bias. Feeds design-research, never replaces it.
+description: Use when a website, homepage, landing page, SaaS, CRM or app must not look generic ("looks like every AI site", "make it feel premium", "it's boring") or a redesign has no idea behind it, and no concept is chosen yet — work type, one divergent concept, voice, content depth, palette direction. Runs before design-research, never instead of it.
 ---
 
 ## What this decides
@@ -26,7 +26,8 @@ own values and mining.
 
 ## The seam — runs before design-research
 
-The `/ccm-design:craft` command owns the seam: it classifies the archetype, dispatches
+Loaded with no craft run open, for a page the user wants built: run `/ccm-design:craft` with their
+request, which calls this skill as step 0. That command owns the seam: it classifies the archetype, dispatches
 the `creative-director` agent, then passes the chosen concept (and its divergence record)
 as an INPUT into the `design-research` briefs. `design-research` mines by its own method
 and takes the concept as an input that biases the theme brief + build task. The
@@ -69,8 +70,8 @@ agent owns the rubric; this skill only says WHEN to run it and WHAT it feeds.
 
 **The main thread draws before it dispatches; the agent cannot.** It has `Read, Grep, Glob`
 — no shell to hash a seed, no Write to record a draw — and three runs that left both to it
-got an improvised seed. So the caller reads the run log, seeds from the first field of
-`printf '%s' "$brief$(date +%F)" | cksum` when the log is absent, empty or malformed, draws per
+got an improvised seed. So the caller reads the run log for what to exclude, seeds from the first field of
+`printf '%s' "$brief$(date +%F)" | cksum`, draws per
 `references/concept-deck.md`, writes the five draw lines into `craft/divergence-record.md`,
 and puts the draw, that seed, the lens carry and the archetype in the dispatch. The agent works inside the
 draw, returns text, and opens motion skills only for a creative/portfolio or
@@ -81,13 +82,13 @@ that leaves the draw out.
 ## Content depth — kill thinness
 
 Award-grade pages are substantial and specific, not skeletal. The per-archetype budget
-(section-count + per-section word floors + a typed-slot specificity rule) lives in
+(section-count range + copy-volume guidance + a typed-slot specificity rule) lives in
 `references/content-depth.md`. It is checked by the craft audit, not enforced here.
 
 ## Type direction — derive a SPEC, not an adjective
 
-Typography carries the largest single weight in the only published award rubric, and it
-is the field a build most often defaults into. This layer derives a typeface SPEC —
+Design carries the largest single weight (40%) in the only published award rubric, type is a large
+part of it, and it is the field a build most often defaults into. This layer derives a typeface SPEC —
 strategy, required axes and features, coverage, licence class, KB ceiling, and what the
 anti-corpus disqualifies — which the theme brief carries and the audit reads back. It
 never names a family: naming answers is a catalog, naming families to diverge from is the

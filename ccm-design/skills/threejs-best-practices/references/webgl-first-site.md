@@ -47,12 +47,12 @@ every text, poster and reduced-motion rule.
 
 ## 4. The loader
 
-- Follow the arrival contract in `motion-tiers/references/webgl-3d.md`: progress from real
+- Follow the arrival contract in `../../motion-tiers/references/webgl-3d.md`: progress from real
   loading (`THREE.LoadingManager`, or drei's `useProgress`, which wraps
   `THREE.DefaultLoadingManager`), a time cap after which content shows, text in the served
   HTML, no animated loader under reduced motion or on a repeat visit.
 - The counterweighted preloader (an Arrival move in
-  `creative-direction/references/moves-taxonomy.md`) lives here: its motion may be the
+  `../../creative-direction/references/moves-taxonomy.md`) lives here: its motion may be the
   brand's first beat, but its number is honest and the page behind it is readable.
 
 ## 5. GPU quality ladder
@@ -84,5 +84,5 @@ hidden tab.
 
 Standing: recorded — no gate reads this file. `/ccm-design:craft-audit`'s served-HTML step
 fails a loader painted over an empty document; the craft-gates suite's `cpu throttle` test fails a
-p95 frame time over the budget in `motion-tiers/references/tier-budgets.md` (gate where run, CPU
+p95 frame time over the budget in `../../motion-tiers/references/tier-budgets.md` (gate where run, CPU
 only); nothing measures the ladder.

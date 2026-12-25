@@ -185,12 +185,12 @@ assumption list, or the user says "enough". Then:
 
 1. Decide the implementation approach when the settled requirements admit two or more
    structurally different implementations (new module vs extend, sync vs async, rewrite vs
-   strangler) and the task is not mechanical. ccm-work plugin installed → follow
+   strangler) and the task is not mechanical. Follow
    `ccm-work:approach-deliberation`: its inline slate by default, its blind panel
    (`references/blind-panel.md`) only for rework of existing code. It owns the mechanism
    choice and the proceed rule (surface the pick for approval; never self-approve it). WRITE its marker after, through its `mark-deliberated.sh write`, never by
    hand: unwritten, the double-run guard is unarmed and `/ccm-work:opinions` re-litigates
-   the settled pick. Absent → 2–3 inline and pick. Skip mechanical or single-approach tasks,
+   the settled pick. Skip mechanical or single-approach tasks,
    or when an upstream brainstorm design already recorded the approach.
 2. Write the spec to `.cc-artifacts/taskmaster/specs/YYYY-MM-DD-<slug>.md`: raw + upgraded statement pair,
    goal, decisions (CLEAR rows with sources), accepted assumptions, approach with rejected

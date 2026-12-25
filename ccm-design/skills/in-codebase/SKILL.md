@@ -82,7 +82,8 @@ Two entry shapes, one procedure:
    `codebase-scaffold.sh --create` prints as `wrote=`, and the marked lines it prints as
    `appended=`: a route in `routes/web.php`, and a Tailwind v4 `@source` line in the
    entry stylesheet, because `__design-kit__/` is gitignored and v4 skips gitignored
-   paths. Cleanup restores both files byte for byte. Registering a provider in `app.tsx`,
+   paths. On Next.js the folder is `%5F_design-kit__/`, since its router never serves a folder that
+   starts with `_`. Cleanup restores both files byte for byte. Registering a provider in `app.tsx`,
    adding a route to a file other than `routes/web.php`, or editing a component
    "just for the preview" leaves no marker and survives cleanup. Standing: the
    marked files are a **gate** (`codebase-cleanup.sh --verify`); edits to real
@@ -135,7 +136,9 @@ Two entry shapes, one procedure:
    `__design-kit__/` page, which cleanup removes; copy none of them into the real component.
    With ccm-code installed, a full rewrite of the page can be denied for its comment
    volume (mostly the prop-signature blocks), so change it with Edit around them.
-   Start the dev server with `dev_cmd=` if it is not running, open `open=`. With no brief, the pick is the line the Entry's
+   `--create` ends with one request to the page, `open: HTTP <status>`. On `open: no answer`, start the
+   dev server with `dev_cmd=` and run `dk.sh scratch --probe`. A 404 or 500 is the scratch page's own
+   problem: fix it before the user looks. Then open `open=`. With no brief, the pick is the line the Entry's
    `dk.sh decision --latest --consume` printed — the board's recorded artboard, knobs and edits;
    a second `--consume` exits 3.
 5. `bash "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/dk.sh" drift <the files the scratch page added>`
@@ -159,7 +162,7 @@ Two entry shapes, one procedure:
    (Recommended)" / "Keep it while I build". Run `dk.sh scratch --cleanup` and
    `dk.sh scratch --verify` only on the first answer, or when the user says the page can go;
    verify failing then means the turn is not done. Kept, say in one line that
-   `__design-kit__` paths remain and `--verify` fails until they are removed, and offer the
+   the scratch paths remain and `--verify` fails until they are removed, and offer the
    cleanup again once the real page renders. Standing: agent-graded — no hook sees a pick.
 
 ## Checking every page

@@ -21,8 +21,7 @@ convention.
 1. Detect the stack from the repo (shadcn, ReUI, Aceternity, Astryx, Material UI, PrimeReact, Tailwind,
    Bootstrap, plain CSS3, Grid/Flexbox, React/Vue) so the right best-practice skill and
    token conventions apply. Any other component library — headless or styled — is governed
-   by `ccm-design:component-libraries` and its `references/library-map.md` (the `ccm-design`
-   plugin; not installed → say so and work from the library's docs URL). A component library or
+   by `ccm-design:component-libraries` and its `references/library-map.md`. A component library or
    registry already present in the tree is a detection signal, not a suggestion — build in
    the one the project has rather than beside it; the UI layer is library-agnostic and no
    skill here gets to pick a second one.
@@ -53,17 +52,22 @@ convention.
    Standing: recorded. No gate checks that the dispatch carries it.
 
 3. Dispatch the `ui-ux-engineer` worker with the request, instructing it to apply this
-   plugin's relevant skills: the matching stack best-practice skill (shadcn/tailwind here;
-   reui, or `component-libraries` for any other library, from the `ccm-design`
-   plugin as `ccm-design:<skill>`), `design-tokens` for
+   plugin's relevant skills: the matching stack best-practice skill (`shadcn-best-practices`,
+   `tailwind-best-practices` or `reui-best-practices`; for any other library
+   `component-libraries`, plus that library's guide when it is MUI, PrimeReact, Astryx,
+   Aceternity, Magic UI or React Bits), `design-tokens` for
    spacing/type/radius/elevation/motion
    from the scale (no magic numbers), and `shadcn-theming` when colors are in play. Inject
    their Read paths: `${CLAUDE_PLUGIN_ROOT}/skills/design-tokens/SKILL.md` and
    `${CLAUDE_PLUGIN_ROOT}/skills/component-api/SKILL.md` always, and
-   `${CLAUDE_PLUGIN_ROOT}/skills/shadcn-theming/SKILL.md` with colors in play.
+   `${CLAUDE_PLUGIN_ROOT}/skills/shadcn-theming/SKILL.md` with colors in play. The stack
+   skill is at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`. A library guide is at
+   `${CLAUDE_PLUGIN_ROOT}/skills/component-libraries/references/<name>/guide.md`, where `<name>` is
+   the library plus `-best-practices`: mui, primereact, astryx or aceternity (the last covers
+   Magic UI and React Bits too).
    When the request names a registry block to adapt, `references/registries.md` (step 2)
-   governs the install. That registry's best-practice skill governs the block too when one
-   exists: ReUI's, or Aceternity's, which also covers Magic UI and React Bits blocks. Either
+   governs the install. That registry's own rules govern the block too when they exist: the ReUI
+   skill, or the Aceternity guide, which also covers Magic UI and React Bits blocks. Either
    way the block is restyled to the project's own tokens rather than shipped in the
    registry's defaults.
    Layout, responsive breakpoints, spacing rhythm, and element hierarchy are its job.
@@ -102,9 +106,9 @@ convention.
    italic accent word in headings, numbered `01 / 02 / 03` section labels, monospace
    labels with no data argument, pill-shaped buttons as the one silhouette. These are the
    MODEL's fallbacks, not a framework's — stock Bootstrap or untouched shadcn is a
-   different generic, and step 1 already owns it. Hand
+   different generic, and step 1 already owns it. Also hand
    the worker the absolute Read path
-   `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/sameness-fingerprint.md` instead — the fuller
+   `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/sameness-fingerprint.md`, the fuller
    registry the five belong to. Standing: recorded — the worker may still pick them.
 
    **Ask for polish in the dispatch.** One plain sentence, for example "Make the result look
@@ -131,8 +135,8 @@ convention.
      `${CLAUDE_PLUGIN_ROOT}/skills/motion-best-practices/SKILL.md` plus, when a library is in use, its
      digest beside it (`references/motion.md` | `gsap.md` | `animejs.md`), as an absolute path.
    - **Data-dense surfaces.** When the target is a dashboard, data table, admin/CRM
-     screen, or settings surface and the ccm-design plugin is installed, inject the
-     absolute Read paths to its `information-design` skill, under
+     screen, or settings surface, inject the
+     absolute Read paths to the `information-design` skill, under
      `${CLAUDE_PLUGIN_ROOT}/skills/information-design/` (SKILL.md +
      `references/dense-ui-patterns.md` + `references/product-packages.md`, the package
      selector for grids, charts and the other product-layer libraries).

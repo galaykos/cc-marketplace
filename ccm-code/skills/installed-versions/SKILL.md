@@ -103,10 +103,10 @@ not an essay.
 - **Docker vs local divergence**: compose says `postgres:18`, local psql is 14 —
   name which one production follows.
 
-## Feeding the other plugins
+## Feeding other skills
 
 This inventory is the version input the review commands and version-aware skills
-(laravel, database, web-dev) pin against, and what ccm-work's
+(laravel, inertia, nextjs, react-native, vite, sql) pin against, and what ccm-work's
 context-scout cites as hard constraints. Run it once per session in an unfamiliar
 repo; cite `installed (source)` values, never bare version numbers from memory.
 

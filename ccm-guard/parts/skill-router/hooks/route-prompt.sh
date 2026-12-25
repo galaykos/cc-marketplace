@@ -157,7 +157,7 @@ cc_prompt_question() {
     hit=$(printf '%s' "$head" | grep -oiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|router|route|trigger|catalog)') || return 1
     printf '%s\n' "$hit" | grep -qiE '[ -](router|route|catalog)' && return 0
     ctx="$head $ctx"
-    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin|stop)[ -]hooks?|marketplace|skill-router)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin|stop)[ -]hooks?|marketplace|skill-router|ccm-(work|code|design|guard))([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
     printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)'
   }
   about_machinery && exit 0
@@ -177,6 +177,18 @@ cc_prompt_question() {
   # A weak symptom (down, slow, broken…) or error/crash counts only after a state or weak-tier verb, or error opening a sentence: bare, they match `scroll down` and `that error message in the log`.
   work=
   printf '%s' "$head" | grep -qiE "\b($strong|why is)\b|\b(is|are|was|were|been|went|going|get(s|ting)?|got|keeps?|kept|still|now|seems?|looks?|am|an|with|see(s|ing)?|saw|throw(s|ing|n)?|threw)\b[[:space:]]+([a-z]+[[:space:]]+)?\b(down|slow(er)?|broken|failing|fails|leak(s|ing)?|stuck|crash(es|ed|ing)?|errors?)\b|(^|[.!?;:][[:space:]]+)errors?\b" && work=1
+  # Verbs that are nouns as often (the update is live, a rename) count only where they open a clause or follow please, to, you or then, with something to act on.
+  asks_change() {
+    printf '%s' "$head" | tr 'A-Z' 'a-z' | awk '
+      { gsub(/hook up/, "hookup"); gsub(/get rid of/, "getrid"); gsub(/clean up/, "cleanup"); gsub(/sort out/, "sortout"); gsub(/[.,;:!?()]+/, " | ")
+        n = split($0, w, /[ \t]+/)
+        for (i = 1; i < n; i++)
+          if (w[i] ~ /^(change|update|remove|delete|replace|swap|move|rename|upgrade|convert|generate|bump|hookup|getrid|cleanup|sortout)$/ \
+              && (i == 1 || w[i - 1] ~ /^(\||please|pls|plz|to|you|lets|let\047s|then|just|now|also)$/) \
+              && w[i + 1] !~ /^(\||is|are|was|were|has|have|had|will|did|does|went|looks?|seems?|works?|worked|failed|fails|broke|done|of|on|in|and|or|me|us|nothing|forward|ahead|past|yourself)$/) exit 10 }' >/dev/null
+    [ $? = 10 ]
+  }
+  [ -n "$work$pivot" ] || { asks_change && work=1; }
   [ -n "$work$pivot" ] || exit 0
 
   # Raw session_id, not route.sh's context key: UserPromptSubmit never fires in a subagent, so no second context shares this marker.

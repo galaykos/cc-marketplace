@@ -1,6 +1,6 @@
 ---
 name: web-developer
-description: Use PROACTIVELY for general web implementation work — routing, REST/API integration, forms and validation, state management, SSR/CSR decisions — when no single framework plugin owns the task.
+description: Use PROACTIVELY for general web implementation work — routing, REST/API integration, forms and validation, state management, SSR/CSR decisions — when no narrower worker fits: PHP/Laravel goes to backend-engineer, look and layout to ccm-design:ui-ux-engineer.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: inherit
 bestpractices-skill: inertia-best-practices,laravel-best-practices,nextjs-best-practices,react-native-best-practices,vite-best-practices

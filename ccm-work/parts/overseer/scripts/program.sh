@@ -155,7 +155,7 @@ session_root_check() {
   [ -n "$sid" ] || return 0
   t=$(ls -d "$HOME"/.claude/projects/*/"$sid".jsonl 2>/dev/null | head -1); [ -n "$t" ] || return 0
   enc=$(basename "$(dirname "$t")"); want=$(printf '%s' "$root" | sed 's#[^A-Za-z0-9]#-#g')
-  [ "$enc" = "$want" ] && return 0
+  case "$enc" in "$want" | "$want"-*) return 0 ;; esac   # a folder inside the project counts; so does a sibling <root>-x, encoded alike
   echo "program.sh: this Claude session was opened in another directory (transcript dir $enc), not in $root — the pipeline commands (ccm-work, ccm-design) are unreachable from here; start the session in $root, or pass --foreign-session \"<why>\" to init (recorded, every dispatch then WARNs)" >&2
   return 2
 }
@@ -199,7 +199,7 @@ pinned_groups_status() {
       if [ "$plugin" = project ]; then
         printf '%s\n' "$pins" | grep -qE "/\.claude/skills/$skill/SKILL\.md$" && hit=1; [ -f "$root/.claude/skills/$skill/SKILL.md" ] && inst=1
       else
-        printf '%s\n' "$pins" | grep -qE "/(ccm-work|ccm-code|ccm-design|ccm-guard|taskmaster|task-runner|overseer|approaches|code-architecture|git-workflow|debugging|testing|brain|hindsight|ultra-deep-research|code-review|security|resilience|api-design|database|devops|laravel|web-dev|stack-scan|ui-ux|ui-libraries|craft-layer|design-kit|secret-scanning|candor|ask-ledger|skill-router|session-hud|plugin-updater)/([^/ .][^/ ]*/)?skills/($skill/SKILL|[a-z0-9-]+/references/$skill/guide)\.md$" && hit=1
+        printf '%s\n' "$pins" | grep -qE "/(ccm-work|ccm-code|ccm-design|ccm-guard|taskmaster|task-runner|overseer|approaches|code-architecture|git-workflow|debugging|testing|brain|hindsight|ultra-deep-research|code-review|security|resilience|api-design|database|devops|laravel|web-dev|stack-scan|ui-ux|ui-libraries|craft-layer|design-kit|secret-scanning|candor|ask-ledger|skill-router|session-hud|plugin-updater)/([^/ .][^/ ]*/)?skills/($skill/SKILL|$skill/references/[a-z0-9-]+/guide|[a-z0-9-]+/references/$skill/guide)\.md$" && hit=1
         plugin_installed "$plugin" "$skill" && inst=1
       fi
     done
@@ -644,7 +644,7 @@ case "$cmd" in
 
   log)
     need_state
-    { jq -r '.milestones[] | .id as $id | ((.history // [])[] | [.at, $id, "status → " + .status] | @tsv), ((.evidence // [])[] | [.at, $id, "evidence " + .kind + (if .file != "" then " (" + (.file|split("/")|last) + ")" else "" end)] | @tsv)' "$state"
+    { jq -r '.milestones[] | .id as $id | ((.history // [])[] | [.at, $id, (if .status then "status → " + .status else "re-scored" + (if .size then " size " + .size else "" end) + (if .rigour then " rigour " + .rigour else "" end) end)] | @tsv), ((.evidence // [])[] | [.at, $id, "evidence " + .kind + (if .file != "" then " (" + (.file|split("/")|last) + ")" else "" end)] | @tsv)' "$state"
       for f in "$dir"/milestones/*/dispatch/*.md; do [ -f "$f" ] || continue
         m=$(basename "$(dirname "$(dirname "$f")")"); printf '%s\t%s\tdispatch %s\n' "$(date -u -r "$f" +%Y-%m-%dT%H:%M:%SZ)" "$m" "$(basename "$f")"; done
       grep -E '^\| [0-9]{4}-' "$dir/decisions.md" 2>/dev/null | sed 's/^| //; s/ |$//' | awk -F' \\| ' '{printf "%s\t-\tdecision %s\n", $1, $2}'
@@ -735,9 +735,7 @@ case "$cmd" in
         caprow="fix dispatch over the cap of $FIX_CAP on $ms: $(basename "$f")"
       fi
     fi
-    pre="${OVERSEER_PREAMBLE:-}"
-    # Resolved like a skill pin (skill-path.sh), never `find | sort -V`: across two marketplaces that picks the wrong version.
-    if [ -z "$pre" ]; then sp=$(bash "$(dirname "$0")/skill-path.sh" ccm-work delegation-contracts --project "$root" 2>/dev/null) && pre="$(dirname "$sp")/references/discipline-preamble.md"; fi
+    pre="${OVERSEER_PREAMBLE:-$(dirname "$0")/../../../skills/delegation-contracts/references/discipline-preamble.md}"
     if [ "$kind" = followup ]; then
       # A follow-up reaches a live worker that holds the preamble: it must say it still binds, keep the scope lock, VERIFY, RETURN, and name the dispatch file it continues.
       grep -qiE 'preamble' "$f" || miss="$miss

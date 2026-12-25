@@ -87,7 +87,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    the project imports them, so a later review reads them as dead dependencies.
 
    ```
-   cd <project> && CLAUDE_PLUGIN_ROOT=<craft-layer root> \
+   cd <project> && CLAUDE_PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" \
      CRAFT_CONTRACT=<…/craft/offer-contract.md> CRAFT_DIVERGENCE_RECORD=<…/craft/divergence-record.md> \
      CRAFT_BUILD_TASK=<…/craft/build-task.md> CRAFT_CONTENT_SOURCE=<…/craft/content-source.md> \
      CRAFT_TOKEN_SOURCE=<the CSS holding the tokens> \
@@ -178,8 +178,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    iframe; elements past the first 1,500 on screen at a scroll stop;
    a pause button the heuristic cannot name; and whether the reduced state is a GOOD still frame — that
    stays with the reviewer and the opened shots. Opacity-only change passes by design: a fade is the
-   recommended substitute. The fixture proof (`scripts/__tests__/fixtures/fixture-motion-{js,canvas,clean}.html`,
-   driven by `craft-gates.test.sh`) runs only where a local Playwright can launch Chromium; CI installs
+   recommended substitute. The fixture proof (in the marketplace repository) runs only where a local Playwright can launch Chromium; CI installs
    none, so in CI that proof SKIPs and the JS/canvas half is `recorded` there.
 
    **The suite's `cpu throttle` test** fails when the p95 frame time under a 4x CPU throttle, at rest and
@@ -237,7 +236,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    The floors file is the one exception: absent or rejected, its rows are `not measured`, not `not checked`.
    Collect its `path:line — severity — problem — fix` lines.
 
-7. **Delegate what craft-layer does not own** — do not re-implement: full accessibility →
+7. **Delegate what this audit does not own** — do not re-implement: full accessibility →
    `/ccm-design:audit $ARGUMENTS` (the accent-vs-surface contrast pre-check stays a craft gate; a11y owns the
    comprehensive pass); performance / Core Web Vitals → `/ccm-code:resilience-review --concern performance $ARGUMENTS`, skipped when
    the `ccm-code` plugin is absent. Same scope, collect both verdicts. Neither delegate asks its own
@@ -255,7 +254,8 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    The floors file is `not measured` when it is absent, when its `stamp.started` is earlier than the
    instant this run started the suite, or when its `stamp.baseUrl` is not this run's `BASE_URL` — a file
    an earlier run or another server left behind reads as this build's floors and is neither. Standing:
-   agent-graded — this audit applies the rule; `scripts/__tests__/layout-floors.test.sh` restates it and
+   agent-graded — this audit applies the rule; a test in the marketplace repository
+   restates it and
    proves the stamp carries what it needs, and no gate reads the audit's verdict.
 
    A GATE is a defect type — wrong contrast, missing spine slot, absent signature. A TRIGGER is the
@@ -307,9 +307,10 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
       `/ccm-code:resilience-review --concern performance` commands to rerun.
     - **Otherwise** an AskUserQuestion choice: "Fix the craft findings now" / "Report only".
 
-    Standing: recorded. craft-layer ships no writer — both its agents are read-only —
-    so route accepted fixes to `ccm-work:task-executor` when installed, else `ccm-design:ui-ux-engineer`
-    for markup/style/component work, else apply inline. Accessibility findings go to
+    Standing: recorded. The auditing agents are read-only, so route accepted fixes to
+    `ccm-design:ui-ux-engineer` for markup, style, motion and component work, and to
+    `ccm-work:task-executor` when installed, else inline, for the rest: build config, manifests,
+    content files. Accessibility findings go to
     `ccm-design:a11y-engineer`; performance findings to `ccm-work:task-executor` when installed, else inline, with the absolute path of
     ccm-code's `performance-tuning` skill and a request for a before and an after number for each fix, or "not measured" and why. Before dispatching,
     check each agent-graded finding against the file it cites; fix what holds, and list what you

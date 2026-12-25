@@ -61,9 +61,9 @@ the loading state the charter promised must be seen, not inferred from the code)
    <name> --cmd "<it>"` or ccm-work's `parts/git-workflow/scripts/receipt-fresh.sh` (each plugin's root is a
    `skill-path.sh <plugin> <skill>` result minus `/skills/<skill>/SKILL.md`) prints `fresh:`; the run's
    close records the suite as `--name suite` — is not re-run. Run only the rest, each through
-   `check-receipt.sh run --name <name> -- <it>` so `ccm-work:finish` reuses it too. The
+   `check-receipt.sh run --name <name> -- bash -c '<it>'` so `ccm-work:finish` reuses it too. The
    `tests` evidence is one file listing every command with its receipt log path or its tail.
-   The same tree is never suite-tested twice (`rationale/session-retro-2026-11-05.md` § 1a). Red → back to the fix loop; acceptance
+   The same tree is never suite-tested twice. Red → back to the fix loop; acceptance
    never starts on a red suite. Then
    `git status --short --untracked-files=all`: every untracked path is in the milestone's
    scope or explained (a compiled `a.out`; other plugins' scratch — `.cc-artifacts/`, or from

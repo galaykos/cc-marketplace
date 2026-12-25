@@ -100,7 +100,7 @@ at both levels, and each known-bug criterion lands on the card building that kin
 - Repo conventions go in `<convention>` — the fresh session has not read the scout report.
 - Every `<must-not>` entry carries a `reason`. "Out of scope" with no why is the line an
   eager implementer argues past.
-- `<skill>`: stamp the stack skills relevant to each card from the stack-scan inventory
+- `<skill>`: stamp the stack skills relevant to each card from the `/ccm-code:report` inventory
   taken at pipeline step 1 (read manifests when ccm-code is absent). delegation-contracts
   § Skill priming injects a Read-by-path into the dispatch, since a worker whose `tools:` omits `Skill` cannot load one.
 - A card that CREATES a unit (module, class, service, boundary) also stamps

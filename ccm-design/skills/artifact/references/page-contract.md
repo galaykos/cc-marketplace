@@ -1,9 +1,8 @@
 # The page contract
 
 What every artifact page holds before `dk.sh bundle`, what it may use, and the checklist to run.
-*Standing: agent-graded. The session applies it; the eval cases `evals/diagram-page` and
-`evals/chart-report` measure it against no plugin when the owner runs them; `dk.sh check` gates only
-what its checks find.*
+*Standing: agent-graded. The session applies it; `dk.sh check` gates only what its checks
+find.*
 
 ## What a page must have
 

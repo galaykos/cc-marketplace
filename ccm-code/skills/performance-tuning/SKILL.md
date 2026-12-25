@@ -1,6 +1,6 @@
 ---
 name: performance-tuning
-description: Use when optimizing or profiling what is slow or heavy — endpoint, query, job, page, bundle, memory — or reviewing a change for performance: measure before/after, N+1, payload, Core Web Vitals, cache correctness (stampede, TTL, eviction), load tests. Index/schema design is ccm-code's.
+description: Use when something is slow or heavy — a page, endpoint, query, job, bundle, memory that keeps growing — or a change is reviewed for performance: measure before and after, N+1, payload, Core Web Vitals, Lighthouse, cache correctness (stampede, TTL, eviction), load tests. Index and schema design: sql-best-practices.
 ---
 
 # Performance tuning
@@ -97,10 +97,10 @@ check the failure modes:
 
 ## Defer rule
 
-- SQL query-shape and indexing idioms → `/ccm-code:review`, which loads ccm-code's sql skill (and the
-  MariaDB dialect skill when detected). This skill counts the queries and reads the plan; the SQL skills fix the statement.
+- SQL query-shape and indexing idioms → `/ccm-code:review`, which loads `sql-best-practices` (and its
+  MariaDB guide when detected). This skill counts the queries and reads the plan; the SQL skills fix the statement.
 - Framework-idiom performance (React re-renders, Eloquent hydration) → the same fan-in, which loads the
-  laravel and web-dev stack skills. Recommend, do not duplicate.
+  Laravel, Next.js, React Native and Vite skills. Recommend, do not duplicate.
 - Applying a batch of fixes → `ccm-work:task-executor` if installed, else inline. Give it this skill's absolute
   path and ask for a before and an after number for each fix, or "not measured" and why; this skill decides *what* is slow and *why*, not the application.
 

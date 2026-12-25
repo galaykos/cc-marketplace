@@ -3,7 +3,7 @@ name: react-native-best-practices
 description: Use when writing or reviewing React Native or Expo code — FlatList/FlashList, React Navigation typed params, `Platform.select`, `.ios`/`.android` splits, `useNativeDriver`, image sizing — and the Expo/EAS traps: `expo install`, `expo prebuild`, `app.config`/`eas.json`, `runtimeVersion`, `newArchEnabled: false`.
 ---
 
-> Last verified: 2026-08-12 — https://reactnative.dev/blog — npm:react-native@0.82
+> Last verified: 2026-12-25 — https://reactnative.dev/blog — npm:react-native@0.89
 
 ## Version reality — pin to package.json first
 
@@ -12,9 +12,16 @@ description: Use when writing or reviewing React Native or Expo code — FlatLis
 - **0.76** (2024-10) New Architecture default; **0.81 / Expo SDK 54** the last with
   Legacy Architecture support.
 - **0.82** (2025-10) — New Architecture ONLY: `newArchEnabled=false` and
-  `RCT_NEW_ARCH_ENABLED=0` are ignored; legacy APIs remain present but frozen.
+  `RCT_NEW_ARCH_ENABLED=0` are ignored. The frozen legacy APIs are being removed: 0.89 dropped
+  the `RCTBridge` initializers and `RCTBridge` accessors on iOS.
+- **0.87** (2026-08) — the Strict TypeScript API is the default: deep imports from
+  `react-native/Libraries/*` are type errors. The opt-out, `react-native-legacy-deep-imports` in
+  `customConditions` of `tsconfig.json`, is set to be removed after 0.89.
+- **0.89** (2026-12) — layout properties animate on the native driver (see Animated below).
 - **Expo SDK 55** — RN 0.83 + React 19.2; **SDK 56** (2026-05) — RN 0.85, `expo-router`
-  forks off React Navigation; **SDK 57** (current, 2026-06) — RN 0.86 + React 19.2.
+  forks off React Navigation; **SDK 57** (2026-06) — RN 0.86 + React 19.2; **SDK 58** (2026-10,
+  current on 2026-12-25) — RN 0.88 + React 19.3: Expo Router projects default to server output,
+  `File.write()` in `expo-file-system` returns a promise, and Android release builds run R8.
 - Expo projects invert several core rules (install via `expo install`, CNG prebuild
   overwrites native dirs — and from SDK 57 cleans by DEFAULT, `--no-clean` to opt out —
   EAS `runtimeVersion` gates OTA delivery) — read `references/expo.md` before advising
@@ -23,14 +30,14 @@ description: Use when writing or reviewing React Native or Expo code — FlatLis
 ## List virtualization: keyExtractor, getItemLayout, stable renderItem
 
 `FlatList` only renders what's near the viewport, but needs stable identity and layout info to do
-it well. A missing `keyExtractor` falls back to index-based keys, breaking item identity across
-inserts/removals. `getItemLayout` lets it skip an async measurement pass and jump straight to any
+it well. Without a `keyExtractor` it uses `item.key`, then `item.id`, then the index, and index keys
+break item identity across inserts/removals. `getItemLayout` lets it skip an async measurement pass and jump straight to any
 offset — but it's only valid when every row is a fixed, known height; using it with variable
 heights produces wrong scroll positions and overlapping items. An inline arrow `renderItem` is
 re-created every render, defeating `React.memo` on the row component.
 
 ```jsx
-// Bad: index key, inline renderItem, no layout hint
+// Bad: inline renderItem, no layout hint, index keys when items carry no key or id
 <FlatList data={items} renderItem={({ item }) => <Row item={item} />} />
 // Good: stable key, fixed-height layout hint, stable renderItem reference
 const ITEM_HEIGHT = 72;
@@ -82,13 +89,16 @@ build time, so a shape mismatch is a runtime error on only one platform, not a t
 
 `useNativeDriver: true` runs an animation on the native UI thread instead of JS, so it stays smooth
 even when JS is busy — true on the New Architecture too (the only option since RN 0.82: JSI replaces the
-async bridge, but JS-thread congestion still janks). It only supports non-layout properties:
-`transform` (translate/scale/rotate) and `opacity`, not `width`, `height`, `top`, `left`, `flex`,
-or margin/padding, since those require re-running layout. Requesting it for a layout property
-throws at runtime (e.g. "Style property 'width' is not supported") instead of animating.
+async bridge, but JS-thread congestion still janks). What it can animate depends on the version:
+
+- **Up to 0.88**: only `transform` (translate/scale/rotate) and `opacity`. A layout property
+  (`width`, `height`, `top`, `left`, `flex`, margin, padding) throws at runtime, e.g. "Style property
+  'width' is not supported", unless the app opted into the experimental backend of 0.85.1+.
+- **From 0.89**: the Shared Animation Backend is on by default and layout properties run on the
+  native driver too, so do not flag them there.
 
 ```jsx
-// Bad: width is a layout property — not eligible for the native driver
+// Bad up to 0.88: width is a layout property, not eligible for the native driver
 Animated.timing(widthAnim, { toValue: 200, useNativeDriver: true }).start();
 // Good: get a "resize" effect via transform/scale instead
 Animated.timing(scaleAnim, { toValue: 1.2, useNativeDriver: true }).start();
@@ -111,8 +121,8 @@ layout. Set `resizeMode` deliberately instead of relying on the default.
 ```
 
 React Native's built-in `Image` has limited disk-cache control. For screens with many remote
-images, use `expo-image` so images cache to disk instead of refetching; `react-native-fast-image`
-offers the same idea but is no longer actively maintained, so prefer `expo-image` for new code.
+images, use `expo-image` or `react-native-fast-image` (maintained again, 10.x in 2026) so images
+cache to disk instead of refetching.
 
 ## Minimize JS-to-native crossings
 
@@ -150,11 +160,11 @@ to every file in scope; a current Opus or Fable session may compress it once the
 
 ## Common mistakes
 
-- Missing `keyExtractor` on `FlatList`, or using `getItemLayout` with variable-height rows.
+- No `keyExtractor` on a `FlatList` whose items carry no `key` or `id`, or using `getItemLayout` with variable-height rows.
 - Passing an inline arrow function as `renderItem`, defeating row memoization.
 - Deeply nested navigators that break deep linking and `goBack()` predictability.
 - Untyped navigation params, turning renamed/removed params into runtime `undefined`.
-- Requesting `useNativeDriver: true` for layout properties (width, height, margin, flex).
+- Requesting `useNativeDriver: true` for layout properties (width, height, margin, flex) below 0.89.
 - Rendering unsized remote images, causing layout shift while they load.
 - Driving per-frame JS state updates (e.g. raw scroll position) instead of native/shared values.
 - Letting `.ios.tsx`/`.android.tsx` file pairs drift in exported prop shape.

@@ -1,5 +1,8 @@
 # Index markers — `Ultra:`, `Goal:`, `Verify:`, `Milestone:` and `Tracks:`
 
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
 Read this when a run is boosted, or when the brief that opened it (or the spec header) carries
 `Verify: range`, `Milestone:` or `Tracks:`. On any other run none of it applies. Each marker's
 exact form and place, and who reads it: `index-grammar.md`.
@@ -15,7 +18,7 @@ sees it. task-runner then verifies per run, not per card (its task-execution ski
 your own judgment: whether per-card review is bought is the caller's call.
 `/ccm-work:run` also writes it, without asking, on every serial run (not `--tracks`) started
 without `--per-card` or `--crew` (its `commands/run.md` step 1).
-Overseer re-checks the index for it after task-cards (**agent-graded**); candor reads it (**gate**).
+Overseer re-checks the index for it after task-cards (**agent-graded**); ccm-guard reads it (**gate**).
 
 ## `Ultra:` and `Goal:`
 

@@ -40,7 +40,7 @@ this file, and the next three or fiber release can move any of them.
 
 R3F's `<Canvas>` creates a `WebGLRenderer` by default. WebGPU needs the `gl` prop to return a
 promise (`new WebGPURenderer(props)`, then `await renderer.init()`), and R3F's docs call
-that renderer "still a work in progress". R3F 10, the WebGPU-first line, is alpha (September 2026).
+that renderer "still a work in progress". R3F 10, the WebGPU-first line, is in beta (December 2026).
 
 - drei materials built on `ShaderMaterial` (`MeshTransmissionMaterial`, the
   `shaderMaterial` helper) and `@react-three/postprocessing` (on pmndrs `postprocessing`,
@@ -65,7 +65,7 @@ that renderer "still a work in progress". R3F 10, the WebGPU-first line, is alph
   delta. R3F 9.8.1 still builds a Clock itself — that warning in an R3F app is the
   library's, not yours to fix.
 - Cap `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))` — full 3x DPR
-  quadruples fragment work for imperceptible gain.
+  more than doubles the fragment work of 2x for imperceptible gain.
 
 ## Disposal — the leak discipline
 
@@ -165,7 +165,7 @@ scene keeps its geometry, material, and textures alive on the GPU:
   handling) → ccm-code's `vite-best-practices` skill.
 - Server state feeding R3F components (query libs, cache keys) and general
   React correctness are baseline — handle them inline.
-- DOM/CSS animation (Motion, GSAP) → ui-ux motion-best-practices; three owns
+- DOM/CSS animation (Motion, GSAP) → `ccm-design:motion-best-practices`; three owns
   the canvas, not the page.
 - WCAG/a11y of the page hosting the canvas → ccm-design's `/ccm-design:audit`.
 

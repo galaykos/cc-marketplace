@@ -28,8 +28,8 @@ the digest. Before writing any Astryx code:
    of that name. Every `astryx …` command below means that form. This plugin's
    `parts/ui-libraries/hooks/package-command-guard.sh` denies `npx|bunx|npm exec astryx` with no CLI
    declared, and `pnpm dlx`, `yarn dlx` or `astryx@<version>` always (they fetch from
-   the registry). Standing: **gate** for its patterns (`scripts/__tests__/package-command-guard.test.sh`,
-   run in CI); the deny itself reaches only sessions with this plugin installed.
+   the registry). Standing: **gate** for its patterns, tested in CI in
+   the marketplace repository; the deny itself reaches only sessions with this plugin installed.
 3. Read props and examples for THAT version with `astryx component <Name>`
    (`--props`, `--json`), or the component's page under
    `https://astryx.atmeta.com/components/<Name>` for the published one. Never
@@ -153,8 +153,9 @@ never a patch to compiled CSS.
 - Tailwind mechanics of overrides → `ccm-design:tailwind-best-practices`; plain CSS is baseline.
 - Colour derivation for a brand theme → `ccm-design:theming-system`; the VALUES land in `defineTheme()`, not CSS variables.
 - Full WCAG audit → `/ccm-design:audit`.
-- shadcn surfaces → `ccm-design:shadcn-best-practices`; ReUI/Aceternity/MUI → their
-  sibling skills in this plugin; any other library → `component-libraries`.
+- shadcn surfaces → `ccm-design:shadcn-best-practices`; ReUI →
+  `ccm-design:reui-best-practices`; Aceternity and MUI → their guides in
+  `component-libraries`; any other library → `component-libraries` itself.
 
 ## Anti-patterns
 

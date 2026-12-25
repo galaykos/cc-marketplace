@@ -184,7 +184,7 @@ fi
     *) note="" ;;
   esac
   if [ -n "$run" ] && [ "$run" != none ]; then
-    add "registered task-runner run${slug:+ \`$slug\`}${branch:+ on branch $branch}$note${idx:+, cards at $idx} — ${f#"$root"/} (the completion gate owes a recorded behavioral-gate pass before this run may stop clean; ccm-guard's Stop hook enforces it, only when it is installed)"
+    add "registered task-runner run${slug:+ \`$slug\`}${branch:+ on branch $branch}$note${idx:+, cards at $idx} — ${f#"$root"/} (the completion gate owes a recorded behavioral-gate pass before this run may stop clean; ccm-guard's Stop hook enforces it)"
   fi
 
   # Each card a worker holds has its own scope-<id>.json, beside or instead of scope.json: at most 4 are named.

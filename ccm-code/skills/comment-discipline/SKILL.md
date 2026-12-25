@@ -153,8 +153,7 @@ rule only from this skill and the hooks.
 Every shape, exemption, warning and residual: `references/enforcement.md`.
 
 A heavier house style sets `COMMENT_DISCIPLINE_CEILING_TENTHS` in the project's settings `env`:
-5 where every public API is documented (PEP 257, Javadoc), 4 for the 0.25.0 ceiling — the number only; the newer file
-types, the short rule and the exact compare stay — 10 for 1:1, 0 for the sibling test alone. That is the "unless
+5 where every public API is documented (PEP 257, Javadoc), 4 for 0.4:1, 10 for 1:1, 0 for the sibling test alone. That is the "unless
 specified" escape hatch, per project on purpose, and the ONLY one the hooks read: neither hook parses CLAUDE.md, so a
 house style written only there is recorded, not enforced.
 

@@ -1146,7 +1146,7 @@ cite_seen() {
 
 clause_fabricated_citation() {
   [ -z "$verdict" ] && [ -n "$last_msg" ] && [ "$skip" != "citation" ] || return 0
-  command -v cite_miss >/dev/null 2>&1 || { say "[ccm-guard] hooks/cite.sh not loaded, so file:line citations are not checked."; return 0; }
+  command -v cite_miss >/dev/null 2>&1 || { say "[ccm-guard] parts/candor/hooks/cite.sh not loaded, so file:line citations are not checked."; return 0; }
   # hooks/cite.sh: what counts as a citation (a dev host's :port does not) and when one is fabricated (its header has the limits).
   cites=$(printf '%s' "$last_msg" | cite_extract)
   misses=""
@@ -1157,7 +1157,9 @@ clause_fabricated_citation() {
     r=$(cite_miss "$c" "$root" "$cwd")
     case "$r" in
       "no file named"*)
-        if [ "$SECONDS" -lt "$QUOTE_DEADLINE_SECONDS" ]; then
+        # Only the transcript shows a path a tool opened or printed outside this tree: with none to read, the miss proves nothing.
+        if [ -z "$have_tail" ]; then r=""
+        elif [ "$SECONDS" -lt "$QUOTE_DEADLINE_SECONDS" ]; then
           tool_paths; shown_text
           seen_r=$(cite_seen "$c") && r=$seen_r
         fi ;;

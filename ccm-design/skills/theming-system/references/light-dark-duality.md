@@ -30,8 +30,7 @@ HOW that requirement enters the token-system direction.
 - **A marketing front door may declare ONE polarity.** It is decided with the concept's colour
   behaviour (Axis 2 of `references/concept-deck.md` in `ccm-design:creative-direction`),
   and the direction records "light only" or "dark only" with its reason. A declared single polarity is a
-  decision; a dark mode that is merely missing is not. With ccm-design absent, record the
-  declaration in the theme brief.
+  decision; a dark mode that is merely missing is not.
 - **A product mock embedded in marketing keeps a fixed polarity by design.** It is staged in
   one mode, built from the app's own tokens for that mode, and does not flip with the page.
 

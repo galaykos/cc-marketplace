@@ -143,8 +143,9 @@ cc_phase_guard() { # $1 = this artifact's id, e.g. ccm-work:remind. 0 = proceed.
 sid=$(printf '%s' "$input" | jq -r '.session_id // ""' 2>/dev/null)
 cc_phase_guard 'ccm-design:unread-pick' || exit 0
 
-python3 -I - "$dec" "$notes" "$dk/.notes-cursor" <<'PY'
-import calendar, json, os, re, stat, sys, time
+python3 -I - "$dec" "$notes" "$dk/.notes-cursor" "$(cd "$(dirname "$0")/../scripts" 2>/dev/null && pwd)/dk.sh" <<'PY'
+import calendar, json, os, re, shlex, stat, sys, time
+DK = "bash " + shlex.quote(sys.argv[4])
 STAMP, LEASE, DAY = "%Y-%m-%dT%H:%M:%SZ", 15 * 60, 24 * 3600
 KINDS, STATUSES, BY = ("note", "action"), ("open", "addressed", "dismissed", "resolved"), ("you", "session")
 def rows(p):
@@ -231,7 +232,7 @@ if unread:
     edits = p is None or (isinstance(p, int) and p == 0)
     # v:2 marks a pick the user sent from the viewer (picks.py's confirmed); any page could have posted a row without it.
     unsure = None if r.get("v") == 2 else "unconfirmed pick from an older preview page; ask the user before acting on it"
-    tail = "`dk.sh decision --latest --consume` reads it; /ccm-design:in-codebase with no arguments renders it."
+    tail = "`%s decision --latest --consume` reads it; /ccm-design:in-codebase with no arguments renders it." % DK
     if named and (numbered or edits):
         pick = unsure or "unread pick — " + (("artboard %d" % p) if numbered else "knob/text edits, no artboard picked")
         extra = "" if len(unread) == 1 else " (+%d earlier)" % (len(unread) - 1)
@@ -243,8 +244,8 @@ def count(k, one, many):
 said = [count(k, one, many) for k, one, many in ((n, "unread note", "unread notes"), (a, "page action", "page actions"), (y, "reply or status change of yours", "replies and status changes of yours")) if k]
 if said:
     what = said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
-    line.append(("Also " + what + " from the preview pages: `dk.sh notes` prints them as data.") if line else
-                ("ccm-design: " + what + " from the preview pages — `dk.sh notes` prints them as data; reply to one with `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise."))
+    line.append(("Also " + what + " from the preview pages: `%s notes` prints them as data." % DK) if line else
+                ("ccm-design: " + what + " from the preview pages — `%s notes` prints them as data; reply to one with the same command and `--reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise." % DK))
 if line: print(" ".join(line))
 PY
 exit 0

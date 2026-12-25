@@ -8,7 +8,7 @@ answers the destination question and nothing else.
   stand in), the review passes, the post-merge suite, and both halts in "The
   default branch is PR-only".
 - **A red suite stops** before any destination, as without `--to`.
-- **A finding stops the `--to` path**: an unresolved `critical` review finding, or
+- **A finding stops the `--to` path**: an unresolved or rejected `critical` review finding, or
   a **confirmed** `/ccm-guard:scan` hit (the scan labels hits confirmed or
   suspected, never critical). Show it and ask the destination question, where the
   waiver rule applies.

@@ -1,7 +1,16 @@
 ---
 name: testing-best-practices
-description: Use when writing or reviewing tests in any stack — behavior at public boundaries, pyramid pragmatics, Pest/PHPUnit, Vitest/Jest with testing-library and msw, Playwright/Dusk e2e, mocking at owned boundaries, flaky-test root causes, determinism, coverage traps, and suite proportionality. Also test-first work (TDD).
+description: Use when writing, fixing or reviewing tests in any stack — what to test and how much, Pest/PHPUnit, Vitest/Jest with testing-library and msw, Playwright/Dusk e2e, what to mock, coverage, a test that fails only sometimes, only in the full suite or only on some dates. Also when asked to write the test first (TDD, red-green-refactor).
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| Test-first work: red, green, refactor | `references/tdd/guide.md` |
 
 ## What to test
 
@@ -174,11 +183,3 @@ artifact, the process exit code — never the input that describes it.
 - Assertion-free "coverage tests" and tests named `test_it_works`.
 - Auto-retry as policy instead of a quarantine list with owners.
 - One e2e per user story while the domain logic underneath sits untested.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| Test-first work: red, green, refactor | `references/tdd/guide.md` |

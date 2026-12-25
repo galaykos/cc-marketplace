@@ -30,7 +30,7 @@ comment-discipline skill, when ccm-code is installed.
 1. State the problem in one sentence — the recurring pain, not the solution you already imagined.
 2. Find the row whose **Use when** matches that pain; check its **Skip when** does not describe you.
 3. If two rows fit, read the **Look-alikes** section — the difference is intent, not shape.
-4. Open `references/catalog.md` for that pattern's example before writing it. Prefer the idiom form.
+4. Open `references/catalog.md` beside this guide for that pattern's example before writing it. Prefer the idiom form.
 
 ## Problem → pattern map
 
@@ -116,7 +116,7 @@ const report = (renderSection) => `<<${renderSection()}>>`;   // the injected st
 
 ## Full catalog — intent, structure, example per pattern
 
-`references/catalog.md` (this skill's directory) carries the intent, a minimal structure, a
+`references/catalog.md`, in this guide's own folder, carries the intent, a minimal structure, a
 runnable example and the collapse-to-idiom note for every pattern above plus non-GoF ones
 (Repository, Null Object, DI); open it when the idiom form or a non-GoF entry is in question.
 For diagrams or a fuller applicability checklist, the GoF write-ups live at

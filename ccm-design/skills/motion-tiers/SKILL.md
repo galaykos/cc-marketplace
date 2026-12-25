@@ -49,7 +49,7 @@ are **gate** (`pc_source_of_truth`); prose agreement is **recorded** — nothing
 ## The five tiers (one line each)
 
 - **Tier 1 — UI state / layout** (Framer Motion, `motion/react`): React / Next UI
-  state, layout, gestures, exit. Budget ≈ 34KB gzip full or ~2.6KB `motion/mini`;
+  state, layout, gestures, exit. Budget ≈ 34KB gzip full or ~3.2KB `motion/mini`;
   compositor-only (transform + opacity), FLIP for layout. reduced-motion:
   `<MotionConfig reducedMotion="user">` or `useReducedMotion()` crossfade.
   reduced-bundle: `LazyMotion`+`m.*` in React; `motion/mini` is for vanilla tweens.
@@ -67,7 +67,7 @@ are **gate** (`pc_source_of_truth`); prose agreement is **recorded** — nothing
 - **Tier 4 — Sprites / sprite-sheets**: looping character / mascot motion. Budget per SHEET:
   ≤ 150KB may load eagerly, ≤ 500KB must lazy-load, over 500KB switch to a looping WebM/AV1
   video — the sheet is the wrong tier. CSS `steps()` or a `requestAnimationFrame` loop
-  — compositor-cheap. reduced-motion: pause on a single poster frame. reduced-bundle:
+  — cheap, one small box repainted. reduced-motion: pause on a single poster frame. reduced-bundle:
   ship the static poster frame and defer the sheet. Authoring detail: `references/sprite.md`.
 - **Tier 5 — Vector** (Lottie / Rive): designer-authored vector motion. Lottie
   (`@lottiefiles/dotlottie-react`) = timeline playback; Rive (`@rive-app/react-webgl2`, or

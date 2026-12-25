@@ -21,7 +21,8 @@ rejected, with the line that shows why. Do not add findings of your own to the l
 
 <!-- preserve:rubric-source -->
 Your authoritative checklist is `laravel-best-practices,sql-best-practices` (each listed skill, in that order), plus
-`mariadb-best-practices` when the database engine is MariaDB. When a dispatch
+the guide `${CLAUDE_PLUGIN_ROOT}/skills/sql-best-practices/references/mariadb-best-practices/guide.md`
+when the database engine is MariaDB. When a dispatch
 injects its Read path, Read it first and work from it — do not restate or second-guess
 its rubric here.
 <!-- /preserve:rubric-source -->
@@ -137,8 +138,8 @@ Before finishing, confirm:
 
 ## Defer rule
 
-- Statement and dialect audits → `/ccm-code:review`, which loads ccm-code's
-  sql and mariadb skills on SQL and migrations.
+- Statement and dialect audits → `/ccm-code:review`, which loads
+  `sql-best-practices` and its MariaDB guide on SQL and migrations.
 - Frontend component structure and interactivity → ccm-code's `frontend-reviewer` and
   `web-developer`; you own the PHP and the Inertia page contract, not the browser.
 - REST contract shape → `/ccm-code:api-review`.

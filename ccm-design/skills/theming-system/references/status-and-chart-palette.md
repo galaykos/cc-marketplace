@@ -95,7 +95,7 @@ Everything else about charts belongs to a neighbour, cited not restated:
   coherent.
 - `dataviz` — an external HOST skill, cited by NAME (it is not in this repo; never cite a repo
   path for it) — owns the categorical / sequential / diverging rules and the runnable palette
-  VALIDATOR. On a host that has `dataviz`, the chart palette is validated there; craft-layer adds
+  VALIDATOR. On a host that has `dataviz`, the chart palette is validated there; ccm-design adds
   no chart gate of its own. This file states the derive-from-the-theme seam and defers the rules
   and the check to `dataviz`.
 

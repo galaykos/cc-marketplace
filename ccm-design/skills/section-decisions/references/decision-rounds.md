@@ -76,7 +76,7 @@ Offer these as real options, not as a fallback mentioned once:
 
 ## Staging on a design-kit board
 
-When the ccm-design plugin is installed, a round can draw its options as artboards with
+A round can draw its options as artboards with
 `/ccm-design:design` instead of written descriptions. Standing: **recorded** — no script reads a
 board or checks that its pick reached the ledger.
 

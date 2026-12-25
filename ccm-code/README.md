@@ -2,24 +2,42 @@
 
 Code review and stack rules: reviews any diff, and carries the security, resilience, API, database, DevOps, Laravel, React, Next.js and React Native rules a review or an edit needs, plus installed-version and dependency checks.
 
-Built by `scripts/build-ccm.py` from: code-review, security, resilience, api-design, database, devops, laravel, web-dev, stack-scan. Edit those plugins, not this folder.
+## Install
+
+```
+/plugin install ccm-code --marketplace galaykos/cc-marketplace
+```
+
+With the marketplace already added: `/plugin install ccm-code@cc-plugins-marketplace`. Do not keep one of the old plugins listed below enabled beside it: every hook would run twice.
+
+Claude Code lists skills in about 1% of the context window and drops the descriptions of the ones you use least when they do not fit. With all four plugins on a 200k window, set `"skillListingBudgetFraction": 0.08` in `settings.json`, or Claude cannot tell when a skill applies. `/doctor` shows the result.
+
+Outside auto mode Claude Code asks before it reads a plugin's guide or reference file, and `claude -p` refuses the read. This rule in `~/.claude/settings.json` allows it:
+
+```json
+{ "permissions": { "allow": ["Read(~/.claude/plugins/cache/cc-plugins-marketplace/**)"] } }
+```
+
+Built by `scripts/build-ccm.py` from: code-review, security, resilience, api-design, database, devops, laravel, web-dev, stack-scan. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
 
 ## Commands
 
-| Name | What it does |
-|---|---|
-| `/ccm-code:api-review` | Review API routes, controllers, or OpenAPI specs against api-design |
-| `/ccm-code:audit` | Audit composer/npm dependencies and container base images |
-| `/ccm-code:check` | Check that current API docs back the integration code you are about to write or review |
-| `/ccm-code:comment-review` | Audit comments |
-| `/ccm-code:devops-review` | Review CI/CD pipelines, Kubernetes manifests, deploy/secret config, Dockerfiles and compose files |
-| `/ccm-code:drift` | Scan the current change (or repo) for documentation drift |
-| `/ccm-code:init` | Scan the project's dependencies, propose a service plan, then generate docker-compose.yml (+ Dockerfile) to run it locally |
-| `/ccm-code:report` | Inventory installed runtimes, frameworks, and packages from manifests, lockfiles, and container images |
-| `/ccm-code:resilience-review` | Review code or a design for runtime-quality gaps |
-| `/ccm-code:review` | Review any diff for bugs and smells, fanning in every installed stack review |
-| `/ccm-code:scaffold` | Scaffold Laravel routes, FormRequests, and API Resources from an approved OpenAPI spec (spec-first) |
-| `/ccm-code:security-audit` | Security-review a diff or path |
+| Name | Arguments | What it does |
+|---|---|---|
+| `/ccm-code:api-review` | `[files-or-diff]` | Review API routes, controllers, resources, or an OpenAPI, GraphQL or proto schema against the contract rules |
+| `/ccm-code:audit` |  | Audit composer/npm dependencies and container base images |
+| `/ccm-code:check` | `[library-sdk-or-api]` | Check that current API docs back the integration code you are about to write or review |
+| `/ccm-code:comment-review` | `[path-or-diff]` | Audit comments |
+| `/ccm-code:devops-review` | `[path-or-diff]` | Review CI/CD pipelines, Kubernetes manifests, deploy/secret config, Dockerfiles and compose files |
+| `/ccm-code:drift` | `[path-range-or-repo]` | Scan the current change (or repo) for documentation drift |
+| `/ccm-code:init` | `[path]` | Scan the project's dependencies, propose a service plan, then generate docker-compose.yml (+ Dockerfile) to run it locally |
+| `/ccm-code:report` | `[path]` | Inventory installed runtimes, frameworks, and packages from manifests, lockfiles, and container images |
+| `/ccm-code:resilience-review` | `[path-diff-or-design-doc] [--concern failure\|errors\|concurrency\|observability\|performance\|events\|all]` | Review code or a design for runtime-quality gaps |
+| `/ccm-code:review` | `[path \| PR number \| branch \| --debt]` | Review a diff, PR, branch, path or commit range before it merges |
+| `/ccm-code:scaffold` | `[openapi-spec-path]` | Scaffold Laravel routes, FormRequests, and API Resources from an approved OpenAPI spec (spec-first) |
+| `/ccm-code:security-audit` | `[files-or-diff]` | Security-review a diff or path |
+
+Claude Code has its own `/init`, `/review`, `/security-review`: type the `ccm-code:` prefix for the one here.
 
 ## Skills
 
@@ -31,25 +49,37 @@ Built by `scripts/build-ccm.py` from: code-review, security, resilience, api-des
 | `ccm-code:api-docs-first` | Use before writing any code that calls an external API, SDK, or third-party library |
 | `ccm-code:code-smells` | Use when reviewing, refactoring, or judging code quality |
 | `ccm-code:comment-discipline` | Use when writing or reviewing code and deciding whether a comment or docblock should exist |
-| `ccm-code:compose-init` | Use when generating docker-compose.yml and a Dockerfile to run a project locally |
-| `ccm-code:concurrency-safety` | Use when code has concurrent writers or retried operations |
-| `ccm-code:devops-practices` | Use when writing or reviewing CI/CD pipelines, Kubernetes manifests, deployment strategy, or secrets handling |
+| `ccm-code:compose-init` | Use when the user wants this project running locally in Docker |
+| `ccm-code:concurrency-safety` | Use when two requests, workers or users can change the same thing at once, or an operation may run twice |
+| `ccm-code:devops-practices` | Use when writing, reviewing or fixing a CI/CD pipeline (GitHub Actions, GitLab CI, Jenkins, CircleCI), Kubernetes manifests or a Helm chart, when reading a terraform plan before apply, or when deciding how a release reaches production: rolling, blue-green, canary, rollback, secrets |
 | `ccm-code:docker-best-practices` | Use when writing or auditing Dockerfiles and compose files |
 | `ccm-code:error-handling-design` | Use when writing or reviewing exception and error handling |
-| `ccm-code:inertia-best-practices` | Use when writing or reviewing Inertia.js code in a Laravel app with the Vue, React or Svelte adapter |
+| `ccm-code:inertia-best-practices` | Use when writing or reviewing Inertia.js pages in a Laravel app with the Vue, React or Svelte adapter |
 | `ccm-code:installed-versions` | Use before version-dependent advice, when asked "what version of X is installed", or when work starts in an unfamiliar repo |
 | `ccm-code:laravel-best-practices` | Use when writing or reviewing Laravel code |
 | `ccm-code:nextjs-best-practices` | Use when writing or reviewing Next.js App Router code |
 | `ccm-code:package-hygiene` | Use when editing composer.json or package.json, adding/updating/removing a dependency, bumping versions, resolving a lockfile conflict, or triaging `npm audit`/`composer audit` output |
-| `ccm-code:performance-tuning` | Use when optimizing or profiling what is slow or heavy |
+| `ccm-code:performance-tuning` | Use when something is slow or heavy |
 | `ccm-code:react-native-best-practices` | Use when writing or reviewing React Native or Expo code |
-| `ccm-code:resilience-design` | Use when code crosses a process boundary |
+| `ccm-code:resilience-design` | Use when code calls something that can be down, slow or called twice |
 | `ccm-code:reuse-hygiene` | Use before reusing an existing function, class, or symbol |
-| `ccm-code:security-review` | Use when security-reviewing web application code |
-| `ccm-code:sql-best-practices` | Use when writing or reviewing SQL or a schema on any engine, MariaDB included (it has its own guide here) |
+| `ccm-code:security-review` | Use when reviewing or fixing web application code for security |
+| `ccm-code:sql-best-practices` | Use when writing or reviewing SQL, a migration or a schema on any engine |
 | `ccm-code:threat-modeling` | Use during design |
 | `ccm-code:vercel-skills-scout` | Use when hunting third-party skills for the current stack ("search skills.sh", "find a community skill for X", "is there a skill for this framework") |
 | `ccm-code:vite-best-practices` | Use when writing or reviewing Vite config or a Vite-built app |
+
+## Guides
+
+These were skills of their own and now open from the skill beside them. Ask in plain words, or name the skill and what you want:
+`/ccm-code:security-review GDPR check of the export job`.
+
+| Guide | Opens from | For |
+|---|---|---|
+| event-driven guide | `ccm-code:resilience-design` | Brokers, queues, outbox, sagas, dead letters |
+| observability-design guide | `ccm-code:resilience-design` | Logs, metrics, traces, health checks, alerts |
+| data-privacy guide | `ccm-code:security-review` | Personal data, consent, retention, GDPR or CCPA |
+| mariadb-best-practices guide | `ccm-code:sql-best-practices` | The engine is MariaDB |
 
 ## Agents
 
@@ -67,7 +97,15 @@ Built by `scripts/build-ccm.py` from: code-review, security, resilience, api-des
 
 ## Hooks
 
-18 hooks on 4 events, in `hooks/hooks.json`.
+18 hooks on 4 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
+
+| What | When | Turn it off with |
+|---|---|---|
+| A comment that restates the code, commented-out code, or code replaced by a placeholder; twice a file at most | refused | `cc_comment_guard`, `cc_elision_guard` |
+| A file with more comment than the ceiling allows; twice a file at most | refused | `cc_comment_guard` |
+| A GitHub workflow that hands secrets or a write token to untrusted code | refused | `cc_workflow_guard` |
+| Installing every skill of a third-party pack at once; a plugin install with no scope or `npm audit fix --force` asks | refused or asks | none |
+| `expo prebuild` that would wipe uncommitted native folders | asks | none |
 
 ## Options
 

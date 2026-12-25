@@ -116,23 +116,22 @@ When maximum freshness is wanted, an OPT-IN live pass distills fresh move CATEGO
 the specific brief (Awwwards/FWA/Godly/Land-book classes of pattern), folded into the
 concept as direction — never copied assets or a literal design.
 
-- **Reuse, do not build a scraper.** The live pass presence-PROBES the `ccm-work`
-  plugin and runs through it. `ultra-deep-research` is a separate plugin and is never a
-  declared dependency of craft-layer (a declared dependency would make craft-layer a
-  bundle).
-- **Probe → degrade.** If `ccm-work` is absent, offline, rate-limited,
+- **Reuse, do not build a scraper.** The live pass runs through
+  `ccm-work:ultra-deep-research` when the `ccm-work` plugin is installed. It is optional:
+  ccm-design never requires it.
+- **Probe → degrade.** If `ccm-work` is not installed, or the pass is offline, rate-limited,
   paywalled, or returns nothing → degrade to the cached taxonomy and log one line. The
   build never blocks on the live pass. (Same probe→miss→degrade shape as the role-floor
   registry resolution.)
-- **Licence safety** lives in `ccm-work`'s provenance gate and is only claimed
-  when that plugin is present; the pass distills MOVES (patterns), never copies.
+- **Licence safety** is this pass's own rule: it distills MOVES (patterns), never copies assets,
+  copy or a layout.
 
 ## Anti-patterns
 
 - **Enumerated catalog** — listing named moves the agent picks from; that is the forbidden
   idea-catalog and manufactures new sameness.
-- **Bespoke scraper** — building live research into craft-layer instead of reusing
-  `ultra-deep-research`, or declaring it a dependency.
+- **Bespoke scraper** — building live research into ccm-design instead of reusing
+  `ccm-work:ultra-deep-research`.
 - **Blocking on the live pass** — failing the build when the optional pass is unavailable
   instead of degrading to the cache.
 - **Copying a design** — lifting a specific site's layout as "the move"; distill the

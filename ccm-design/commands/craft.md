@@ -1,5 +1,6 @@
 ---
-description: Create a crafted web app (CRM, SaaS, landing page) end to end by chaining the marketplace's UI and motion surfaces.
+description: Create or redesign a website, homepage, landing page or crafted web app end to end — concept, tokens, sections, art, motion, build and audit in one run.
+when_to_use: Use when the user asks for a whole site or page whose look matters ("make me a website for my bakery", "redo our homepage"). One component or a restyle: /ccm-design:build.
 argument-hint: [product-idea]
 ---
 
@@ -57,9 +58,9 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    with the date and the target's HEAD or file hashes, plus `approved` — one
    `{"item","change","approvedAt"}` per value the user agrees to change, `item` as
    `<key>:<recorded value>`, `[]` until one is — shape and sources in `redesign-preservation.md`. **Then DRAW the starting constraint** per `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/concept-deck.md`:
-   one option per axis, seeded by the log and excluding the options its last 5 rows used. The deck is
-   drawn from, never chosen from. An absent, empty or malformed log is EMPTY — warn, seed from
-   `printf '%s' "$brief$(date +%F)" | cksum`, carry on. You draw and record it, not the agent: it has
+   one option per axis, seeded from `printf '%s' "$brief$(date +%F)" | cksum` and excluding the options
+   the log's last 5 rows used. The deck is drawn from, never chosen from. An absent, empty or
+   malformed log excludes nothing: warn and carry on. You draw and record it, not the agent: it has
    no shell and no Write, so the dispatch carries the draw, the seed, the lens carry and the archetype.
 
    **Opt-in live moves pass** — only when the user asked for live or fresh move research. You run
@@ -138,9 +139,9 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    one-line `component-source:` marker keyed to the same manifest, because the licence gate cannot
    otherwise SEE a pasted component. Carry the outcome onto the build task's
    `Components / provenance:` line and route each adapted block through the matching
-   best-practice skill (`ccm-design:shadcn-best-practices`, or `ccm-design:<library>-best-practices`, else
-   `ccm-design:component-libraries`), so it is restyled to THIS build's tokens rather than shipped
-   in its registry's dialect.
+   best-practice skill (`ccm-design:shadcn-best-practices`, `ccm-design:reui-best-practices`, else
+   `ccm-design:component-libraries`, which holds the MUI, PrimeReact, Astryx and Aceternity guides),
+   so it is restyled to THIS build's tokens rather than shipped in its registry's dialect.
 
 5. **Motion — decide it BEFORE the build.** This step DECIDES; step 6 implements. Motion decided after
    a layout is committed can only be retrofitted onto markup not built for it, which is how a page

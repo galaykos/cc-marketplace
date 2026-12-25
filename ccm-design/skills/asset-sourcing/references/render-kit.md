@@ -76,10 +76,10 @@ RENDER_SAMPLES and RENDER_DEVICE do the same for a direct Blender run. Draft sma
 the scene's size. Measured 2026-12-21 on Blender 5.3: three passes at 1400 px and 160 samples took
 5.8, 4.3 and 1.4 s on an RTX 5090; at 700 px and 64 samples a 16-core CPU took 5.4, 2.2 and 1.2 s.
 
-Read every PNG, and a composite on the page colour:
+Read every PNG, and a composite on the page colour, `s=` being the size you rendered:
 
 ```bash
-ffmpeg -v error -f lavfi -i color=c=0xf4f5f7:s=1400x1400 -i hero-base.png -i hero-subject.png -filter_complex '[0][1]overlay[a];[a][2]overlay' -frames:v 1 composite.png
+(cd .cc-artifacts/craft-layer/renders/hero && ffmpeg -v error -f lavfi -i color=c=0xf4f5f7:s=400x400 -i hero-base.png -i hero-subject.png -filter_complex '[0][1]overlay[a];[a][2]overlay' -frames:v 1 composite.png)
 ```
 
 Judge it as an art director, in at most two draft rounds. Say what each round changed, and name
@@ -135,9 +135,9 @@ the still the poster-first rule asks for: nothing waits on a script.
 
 | Rule | Standing |
 | --- | --- |
-| find-blender's order, the 4.2 floor, one line when none | **gate** — `scripts/__tests__/render-kit.test.sh` on a fake `~/Applications` |
+| find-blender's order, the 4.2 floor, one line when none | **gate** — a test in the marketplace repository, on a fake `~/Applications` |
 | transparent WebP layers of one size, one manifest record per file, `asset-manifest` accepting it | **gate** where Blender and a WebP encoder run; CI has neither and SKIPs it |
 | colour truth, shadow in frame, no clipping, believable materials | **agent-graded** — the Read step above |
-| `layer-motion.js` writes no shift under `data-motion="reduce"` or the OS setting, and does under `full` | **gate** — `render-kit.test.sh` on a stub DOM, where node runs |
+| `layer-motion.js` writes no shift under `data-motion="reduce"` or the OS setting, and does under `full` | **gate** — the same test, on a stub DOM, where node runs |
 | `layer-motion`: loop, parallax, reduced motion, `data-motion`, `.paused` in a browser | **recorded** — checked in Chromium (2026-12-21); no harness runs it |
 | Blender 4.2 to 5.1 | **unenforceable** here — only 5.2.3 and 5.3.0 ran |

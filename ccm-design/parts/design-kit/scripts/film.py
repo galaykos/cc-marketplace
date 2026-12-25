@@ -355,19 +355,25 @@ def cmd_loudness(a):
     need("ffmpeg")
     before = loudnorm_measure(a.input, a.target, a.tp, a.lra)
     if a.out:
-        af = (f"loudnorm=I={a.target}:TP={a.tp}:LRA={a.lra}:measured_I={before['input_i']}:"
-              f"measured_TP={before['input_tp']}:measured_LRA={before['input_lra']}:"
-              f"measured_thresh={before['input_thresh']}:offset={before['target_offset']}:linear=true")
         has_video = any(s["codec_type"] == "video" for s in probe(a.input).get("streams", []))
-        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", a.input, "-af", af, "-ar", "48000"]
-        if a.out.lower().endswith((".mp4", ".m4a", ".mov")):
-            cmd += ["-c:a", "aac", "-b:a", "192k"]
-            cmd += ["-c:v", "copy", "-movflags", "+faststart"] if has_video else ["-vn"]
-        cmd.append(a.out)
-        res = run(cmd)
-        if res.returncode != 0:
-            die(f"ffmpeg loudnorm pass 2 failed: {res.stderr.strip()[:200]}", EXIT_FAIL)
-    after = loudnorm_measure(a.out, a.target, a.tp, a.lra) if a.out else before
+        # The AAC encode peaks above the limiter's ceiling (0.3 to 1.4 dB measured on film.py music): limit lower until the encoded file holds it.
+        for room in (0, 0.7, 1.4, 2.1):
+            af = (f"loudnorm=I={a.target}:TP={a.tp - room}:LRA={a.lra}:measured_I={before['input_i']}:"
+                  f"measured_TP={before['input_tp']}:measured_LRA={before['input_lra']}:"
+                  f"measured_thresh={before['input_thresh']}:offset={before['target_offset']}:linear=true")
+            cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", a.input, "-af", af, "-ar", "48000"]
+            if a.out.lower().endswith((".mp4", ".m4a", ".mov")):
+                cmd += ["-c:a", "aac", "-b:a", "192k"]
+                cmd += ["-c:v", "copy", "-movflags", "+faststart"] if has_video else ["-vn"]
+            cmd.append(a.out)
+            res = run(cmd)
+            if res.returncode != 0:
+                die(f"ffmpeg loudnorm pass 2 failed: {res.stderr.strip()[:200]}", EXIT_FAIL)
+            after = loudnorm_measure(a.out, a.target, a.tp, a.lra)
+            if float(after["input_tp"]) <= a.tp + 0.1:
+                break
+    else:
+        after = before
     report = {"target_lufs": a.target, "ceiling_dbtp": a.tp,
               "before": {"lufs": float(before["input_i"]), "true_peak": float(before["input_tp"])},
               "after": {"lufs": float(after["input_i"]), "true_peak": float(after["input_tp"])}}

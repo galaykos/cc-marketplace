@@ -54,7 +54,7 @@ dispatcher.
 And the inverse error is worse: building extension points before a second variant exists is
 speculative generality — a single-implementation interface "for extensibility" is exactly what
 the yagni-check guide flags. Open/Closed is a response to observed change pressure, not a
-default posture. (Admission law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository, not installed) "The four laws".)
+default posture.
 
 ## L — Liskov Substitution: subtypes honor the base contract
 

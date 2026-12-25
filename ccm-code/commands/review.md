@@ -1,5 +1,6 @@
 ---
-description: Review any diff for bugs and smells, fanning in every installed stack review — severity-sorted one-line findings; never run the per-stack commands separately.
+description: Review a diff, PR, branch, path or commit range before it merges — bugs, smells, conventions, added comments and the rules of every stack it touches in one pass, with a second reader trying to refute each high finding. --debt counts technical debt against a baseline instead.
+when_to_use: Use when asked to review code or changes ("review my diff before I push", "look over this PR"), not for a design or a spec.
 argument-hint: "[path | PR number | branch | --debt]"
 ---
 
@@ -11,9 +12,11 @@ Review the code change in $ARGUMENTS. Resolve scope in this order:
    An `RV-RANGE: <sha>` token is ccm-work's run-close marker (its observer records it),
    not scope — resolve scope from the rest of $ARGUMENTS.
 2. Else if staged changes exist (`git diff --cached --stat`) — review staged.
-3. Else review the working tree against the default branch
-   (`git diff $(git merge-base HEAD origin/HEAD 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD origin/master 2>/dev/null || echo HEAD~1)`;
-   `origin/HEAD` is unset in some clones and can name a branch renamed since).
+3. Else review the working tree against the default branch, untracked files included
+   (`git diff $(git merge-base HEAD origin/HEAD 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD origin/master 2>/dev/null || git merge-base HEAD main 2>/dev/null || git merge-base HEAD master 2>/dev/null || echo HEAD~1)`;
+   `origin/HEAD` is unset in some clones and can name a branch renamed since). With only
+   `HEAD~1` left, or no `origin` and nothing differing, review `HEAD~1` and say that just the
+   last commit was read.
 4. Nothing to review — say so and stop.
 
 **Debt lane** (`/ccm-code:review --debt`, or on request): instead of the diff
@@ -22,8 +25,7 @@ report the table it prints. Six categories — suppressions, skipped tests, bare
 markers, deprecated-symbol references, feature flags, `shortcut:` markers — counted,
 compared against `.claude/debt-baseline.json`, with `--age` resolving first-seen dates
 by git pickaxe. Below the table it lists each `shortcut:` marker with no `; revisit when`
-trigger — reported, never ratcheted; a baseline written before the sixth category shows
-`-` for it and cannot fail. The shortcut count misses a ` * shortcut:` docblock line
+trigger — reported, never ratcheted. The shortcut count misses a ` * shortcut:` docblock line
 and a capitalised `Shortcut:` or `SHORTCUT:` (the form is lowercase), counts a string
 holding `// shortcut:`, and never reads file types outside the scan's extension list
 (`.sh`, `.sql`, `.css` among them). Three things to say and none is the count: which
@@ -33,10 +35,8 @@ in payments" is a decision. If no baseline exists, say that `--update-baseline`
 starts the ratchet and that the first run only establishes a line to hold — do not
 present the initial numbers as findings.
 
-Standing of the ratchet: not a gate against the model itself — `--update-baseline`
-is runnable by any session, so the line can be reset by the same session that crossed
-it. The rule that follows is `recorded`: no hook asks before `--update-baseline` runs
-or the baseline file is written. Never run `--update-baseline` to make a red debt
+Standing of the ratchet: `recorded` — any session can run `--update-baseline`, and no hook asks
+first, so the session that crossed the line can reset it. Never run `--update-baseline` to make a red debt
 report green; growth is accepted by the user, not by the reviewer that caused it.
 
 Triage before the deep read: the short lane is a conjunction, and every clause must
@@ -50,17 +50,24 @@ exceeds 300 changed lines (a NEW file counts its full length as changed).
 
 Stack fan-in — one pass, no duplicate reviews: from the changed files' types and
 manifests, list every matching best-practice skill (`.ts`/`.tsx`/`.jsx`/`.vue` →
-no language plugin, the baseline covers language-level review; ccm-code's
-react-native and vite skills per their manifest markers; markup/utility classes touched → the matching ui-ux stack
-skill + a11y-audit; `.php`/`.blade.php` → laravel per composer.json, plus its
-inertia skill when `inertiajs/inertia-laravel` or `@inertiajs/*` is in the manifests
-(an Inertia page is a `.vue`/`.tsx` file the language row above sends nowhere);
+ccm-code's react-native and vite skills per their manifest markers, and its `frontend-reviewer`
+agent when component state, effects, keys or data fetching changed; markup/utility classes touched →
+ccm-design's tailwind-best-practices, shadcn-best-practices or reui-best-practices, whichever the
+project uses, + a11y-audit, and its `ui-ux-reviewer` agent when layout or styles changed; an import of
+another UI library (MUI, PrimeReact, Astryx, Aceternity) → ccm-design's
+component-libraries skill and that library's guide; `.php`/`.blade.php` → laravel per composer.json, plus its
+inertia skill when `inertiajs/inertia-laravel` or `@inertiajs/*` is in the manifests;
 `next.config.*`/`app/` routes → ccm-code's nextjs skill; `.sql`/migrations → ccm-code's sql skill, plus its
-mariadb skill when that engine is detected; test files, fixtures, or production code
+MariaDB guide when that engine is detected (`${CLAUDE_PLUGIN_ROOT}/skills/sql-best-practices/references/mariadb-best-practices/guide.md`); test files, fixtures, or production code
 changed with no covering test → ccm-work's testing-best-practices; `.github/workflows/`,
-`Dockerfile*`, `compose*.y*ml` → devops-practices, plus docker-best-practices for the
-container files; routes, controllers, API resources, OpenAPI/GraphQL/proto files →
+`.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, Kubernetes manifests, Helm charts, `*.tf`, deploy or secret
+config, `Dockerfile*`, `docker-compose*.y*ml`, `compose*.y*ml` → devops-practices, with the Terraform and
+GitHub Actions audits of `${CLAUDE_PLUGIN_ROOT}/commands/devops-review.md` step 3, plus docker-best-practices
+for the container files; routes, controllers, API resources, OpenAPI/GraphQL/proto files →
 api-design; Three.js / react-three-fiber imports → ccm-design's threejs-best-practices;
+authentication, authorization, sessions, tokens, uploads, webhooks, secrets, personal data, or user
+input reaching a query, a shell, a URL fetch or HTML → ccm-code's security-review skill (its
+data-privacy guide for personal data), plus api-auth for token, OAuth or scope code;
 a configured analyzer for the changed language (phpstan/psalm/phpcs, tsc/eslint/biome,
 vue-tsc, and for styles and markup stylelint/pa11y/axe/lighthouse-ci), or a configured
 dependency checker for it (deptrac, dependency-cruiser, import-linter, ArchUnit) → this
@@ -81,11 +88,7 @@ resilience selection below pick, plus comment-discipline when the diff adds comm
 earlier per-card review is a reason only if it loaded that same skill. Standing:
 agent-graded. Never tell the user to run the per-stack review commands
 separately; this command is the fan-in for the overlapping review surfaces. Name
-relevant-but-uninstalled plugins in one closing line instead. This list is the
-contract behind every per-stack command's hand-up clause ("the aggregator reaches
-this plugin's rubric too"): a plugin that ships a review command and is not named
-here is a defect in this file, not in that command. That holds for a plugin shipping
-review AGENTS and no review command too.
+relevant-but-uninstalled plugins in one closing line instead.
 
 **Diff delivery to a dispatched reviewer.** A reviewer agent with `tools: Read, Grep, Glob`
 (`code-reviewer`, `architecture-reviewer`, `frontend-reviewer`, `ui-ux-reviewer`) has no shell:
@@ -97,17 +100,15 @@ porcelain carries each commit's subject, which the history pass reads) to
 `.cc-artifacts/code-review/rv/diff-<short HEAD>.patch` at the repository root, with a `.gitignore` holding `*` in
 `.cc-artifacts/code-review/` so the patch never lists itself as untracked. First remove this
 command's own files there that are 14 days old or older, so patches and saved structural passes
-do not pile up (a sweep of nothing is silent and exits 0):
+do not pile up:
 
 ```bash
 (top=$(git rev-parse --show-toplevel) && cd "$top" && { [ ! -d .cc-artifacts/code-review/rv ] || find .cc-artifacts/code-review/rv -maxdepth 1 -type f \( -name 'diff-*.patch' -o -name 'arch-*.md' \) -mmin +20160 -exec rm -f -- {} +; })
 ```
 
 Name the patch path in every reviewer prompt and state "cite line numbers from the working
-file, not the patch". Never tell a Read/Grep/Glob agent to run git. An agent that runs tools (`analyzer-expert`,
-`devops-reviewer`) has Bash and gets the scope instead. Standing: agent-graded — nothing
-checks that a dispatch named the file. The sweep line is a **gate** for what it removes
-(`scripts/__tests__/rv-sweep.test.sh` runs it from this file); running it is agent-graded.
+file, not the patch". Never tell a Read/Grep/Glob agent to run git. An agent that runs tools (`analyzer-expert`) has Bash and gets the scope instead. Standing: agent-graded — nothing
+checks that a dispatch named the file or that the sweep ran.
 
 **Structural pass, at most once per reviewed tip and scope.** The structural row dispatches
 `ccm-work:architecture-reviewer` when ccm-work is installed (the Agent tool
@@ -143,21 +144,19 @@ Standing: agent-graded — nothing checks the dispatch, the saved file or the re
 Then:
 
 **Generic pass — the host's, not a second one.** Claude Code ships a built-in
-skill named `code-review` (2.1.259+) that reviews the current diff or a
+skill named `code-review` that reviews the current diff or a
 PR/branch/path target for correctness bugs. It leaves cleanups to `/simplify`, and on Opus 5.5
 or later it hides `CLAUDE.md` nits below `max` effort. Availability test: a skill
 named exactly `code-review` (no plugin prefix) is listed in this session. When it
-is, invoke it through the Skill tool — never the bare `/code-review` slash form,
-which collides with this plugin's namespace — on the scope resolved in items 1–4
+is, invoke it through the Skill tool — never the bare `/code-review` slash form — on the scope resolved in items 1–4
 above, report-only: no `--fix`, no `--comment`, and no effort level or `--max-findings`.
-The built-in reuses the level the user last typed (2.1.223+) and keeps a typed
-`--max-findings` (2.1.288+) until `--max-findings default`; that saved choice is the user's own
-setting for this pass, and this command takes no level argument to replace it with. Passing
-one would not overwrite it (on 2.1.300 the host saves both only when the user types
-`/code-review`, never on a Skill-tool call), but it would swap the user's depth for a guess.
+The built-in reuses the level the user last typed, and a typed `--max-findings` until
+`--max-findings default`; passing either here would swap the user's depth for a guess.
 When the built-in reuses a saved level or limit it opens its report saying so: carry both
 onto `Checked:`. Take its findings as the
-correctness pass (item 2 below); do the hunk read (item 1), the smell, convention and
+correctness pass (item 2 below), graded on this command's scale: an
+unlabelled finding is `high`, or `critical` when it fits that definition, and a labelled nit
+`low`; do the hunk read (item 1), the smell, convention and
 comment passes (items 3, 4 and 4a) and the history pass (item 5) yourself — the
 built-in reads neither blame nor this plugin's comment rule — then the stack fan-in and
 the merge. A smell or convention finding it still raises is reported once, with yours. The built-in applies neither the
@@ -232,8 +231,7 @@ Output rules:
   the working file no longer holds it.
   Severities: `critical` (wrong behavior/data loss), `high` (bug-prone or
   misleading), `medium` (smell/convention), `low` (nit). Sort by severity,
-  critical first — the marketplace-wide scale the chassis reviews use, so
-  fan-in output merges with theirs on severity. A four-field line from a stack or
+  critical first. A four-field line from a stack or
   dispatched reviewer gets its quote added here (the quote check below), never dropped for lacking one.
 - No praise, no restating the diff, no findings on unchanged lines.
 - A `critical` or `high` finding says how to show it fails — the input or state that
@@ -244,8 +242,8 @@ Output rules:
   is the active code-review instruction the tool's own usage rule waits for, so
   the condition is met here. Emit once, after the refute pass and the quote check,
   with the surviving findings ranked most-severe first (an empty array when none survived),
-  and keep the prose lines as well — the prose is what the stack fan-in merges on,
-  and dropping it would break every plugin that reads this format. Map the
+  and keep the prose lines as well — the prose is what the stack fan-in merges on.
+  Map the
   marketplace scale onto the tool's fields: `category` takes the kebab-case kind
   (`correctness`, `simplification`, `efficiency`, `test-coverage`), `verdict` is the
   finding's refute label below, `CONFIRMED` or `PLAUSIBLE`,
@@ -257,13 +255,13 @@ Output rules:
   - **Stack axis** — idiom detail is already loaded inline when the plugin is
     installed; when absent, name the plugin in the closing line rather than
     guessing its idioms.
-  - **Concern axis** — two owners claim things step 2 also claims: `resilience`
+  - **Concern axis** — two owners claim things step 2 also claims: the resilience skills
     (missing timeouts, unsafe retries, absent degradation paths; empty/over-broad
     catches, swallowed exceptions, missing cause chains; check-then-act races, retry
     idempotency, unguarded parallel writes; silent catch blocks, correlation IDs,
     secrets in logs; performance hotspots; at-least-once delivery, idempotent
     consumers, ordering and poison messages on a broker or queue) and this plugin's own `comment-discipline`
-    skill (added comments, judged in item 4a; volume stays with the hooks). When `ccm-code` is installed, LOAD only
+    skill (added comments, judged in item 4a; volume stays with the hooks). Load only
     the skills the diff's content selects: resilience-design for a call across a process
     boundary (HTTP, database, third-party API, job dispatch), error-handling-design for an
     added or changed try/catch or error type, concurrency-safety for a shared write, lock,
@@ -273,15 +271,14 @@ Output rules:
     loads none. Apply them in this same pass and report each such
     finding once, tagged with the owning skill — never defer it to a `/ccm-code:resilience-review`
     command, because those commands hand their whole scope back here and a deferral
-    is a loop in which nobody runs the rubric. When `ccm-code` is absent, this
-    review keeps the finding under step 2. The swallowed catch alone had four
-    claimants; it is reported once, under one owner.
+    is a loop in which nobody runs the rubric.
   - Structural/YAGNI → the structural pass above: ccm-work's
     `architecture-reviewer`, which flags speculative generality too, dispatched when its
     trigger holds. Not installed, or a diff the trigger does not pick: no structural pass ran.
     Item 3's speculative-generality cue is then the only YAGNI check. `/ccm-work:low-cognitive-load` is the user's
     to run — never dispatched from here.
-    Security-deep issues → `/ccm-code:security-audit`.
+    Dependency advisories, committed secrets and semgrep → `/ccm-code:security-audit`, which the
+    closing line names when the security row above fired.
 
 **Refute pass**, before the verdict. Dispatch `ccm-code:code-reviewer` once per `critical` and
 `high` finding outside the structural pass's, all in one message, each in its own fresh context, with a prompt that opens with
@@ -339,10 +336,11 @@ After the verdict, if findings exist, offer the next step, unless the user ruled
 its scope here). Then the report is the end, with no question. The offer is a selectable choice
 (AskUserQuestion): "Fix all findings" / "Apply critical+high only" / "Report only". On an
 apply pick, dispatch the finding list down the static chain
-`ccm-work:task-executor if installed → inline` — never leave the user to retype
-findings, and never apply a list of this size inline when a scope-locked executor
-with its own verify-fix loop is available. This plugin ships a REVIEWER, not a
-worker, so `task-executor` is the head of the chain rather than its second rung.
+`ccm-work:task-executor if installed → this plugin's workers → inline` — never leave the user
+to retype findings, and never apply a list of this size inline when a worker is available. For
+this plugin's workers, group the findings by file, one dispatch per group: `backend-engineer` for
+`.php`, `database-engineer` for SQL and migrations, `devops-engineer` for CI and container files,
+`security-engineer` for a security finding, `web-developer` for other web code.
 When the fixes return, close each applied finding in a table, one row per finding:
 `| path:line | fixed | <changed path:line> |` or `| path:line | contested | <one-line reason> |`.
 Pipe the applied finding lines and the table to

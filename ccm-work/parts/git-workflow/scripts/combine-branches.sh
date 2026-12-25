@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # combine-branches.sh --base <branch> --into <new-branch> [--title <text>] <branch | PR number>... — makes <new-branch> from the base and merges each source into it in the order given (--no-ff), stopping at the first conflict; never pushes, closes or deletes, and prints the push, gh pr create and gh pr close commands for the user's go-ahead.
-# Exit 0 combined, 1 a conflict (left in progress on <new-branch>, branch and files named), 2 usage, 3 refused with nothing changed (not a repository, uncommitted or untracked files, an operation in progress, <new-branch> exists here or on a remote), 4 nothing changed: the base or a source is not a branch, or a PR cannot be read (gh missing or failing, not open, head not fetched), 5 a merge failed without a conflict (git's words and the back-out printed).
+# Exit 0 combined, 1 a conflict (left in progress on <new-branch>, branch and files named), 2 usage, 3 refused with nothing changed (not a repository, uncommitted or untracked files other than untracked ones under .cc-artifacts/, an operation in progress, <new-branch> exists here or on a remote), 4 nothing changed: the base or a source is not a branch, or a PR cannot be read (gh missing or failing, not open, head not fetched), 5 a merge failed without a conflict (git's words and the back-out printed).
 # Misses: anything since the last fetch (a PR merges the head gh names, a branch its local copy, said when behind its upstream; base commits not on its remote are listed), a source PR's own base, conflicts against a base that moved since the fetch, and whether the combined tree passes its checks.
 # Why, limits, history: rationale/derivations/plugin-git-workflow.md § plugins/git-workflow/scripts/combine-branches.sh
 set -uo pipefail
@@ -70,6 +70,8 @@ git show-ref -q --verify "refs/heads/$into" && die 3 "$into already exists here;
 on_remote=$(git for-each-ref --format='%(refname:short)' "refs/remotes/*/$into")
 [ -z "$on_remote" ] || die 3 "$(printf '%s' "$on_remote" | head -n 1) already exists; pushing $into would collide, pick another --into name (nothing changed)"
 dirty=$(git status --porcelain --untracked-files=all 2>/dev/null) || die 3 "git status failed; nothing changed"
+# .cc-artifacts/ holds what these plugins write, not the user's work.
+dirty=$(printf '%s\n' "$dirty" | grep -vE '^\?\? "?\.cc-artifacts/')
 [ -z "$dirty" ] || die 3 "uncommitted or untracked files; the merges run in this checkout, so commit or move them first (nothing changed):
 $(printf '%s\n' "$dirty" | head -n 10)"
 for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply BISECT_LOG; do

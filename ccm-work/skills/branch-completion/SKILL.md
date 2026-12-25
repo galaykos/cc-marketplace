@@ -1,7 +1,17 @@
 ---
 name: branch-completion
-description: Use when implementation on a development branch is finished and the work needs a destination, when several branches or PRs should be combined into one PR, or when the next milestone is stacked on a branch not yet merged — full-suite verification gate, then merge / PR / keep / discard as explicit evidence-backed choices, executed end to end with no zombie branches. Also worktrees and review comments.
+description: Use when the work on a branch is done and needs a destination ("open a PR", "merge it", "ship this branch"), when PR review comments need answering or acting on, when several branches or PRs should become one, when the next milestone stacks on a branch not yet merged, or when two pieces of work must not share a checkout — a hotfix while a feature is half done, a worktree.
 ---
+
+## Guides in this skill
+
+When the task fits a row, read that guide first. What this page says about skipping is about its own subject and
+does not bind a guide. A `references/...` path inside a guide is relative to that guide's own folder.
+
+| When | Guide |
+|---|---|
+| Acting on review comments, or asking for a review | `references/review-exchange/guide.md` |
+| Work that needs its own worktree | `references/worktree-isolation/guide.md` |
 
 ## Done code is not a done branch
 
@@ -16,7 +26,7 @@ states is inventory: unmerged branches age into conflict farms, and every
 Before any destination talk, run the project's full check suite — tests, lint, type-check,
 build, whatever the repo defines — not just the tests near the change; local passes compose
 into global failures, as in ccm-work's completion gate. A pass of that exact command at the branch's head on this
-exact tree counts — `parts/git-workflow/scripts/receipt-fresh.sh --name suite --root <worktree> --cmd "<suite command>"` prints `fresh:`
+exact tree counts — `bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/receipt-fresh.sh" --name suite --root <worktree> --cmd "<suite command>"` prints `fresh:`
 with that head — and the report says `Reused:` and names the receipt log; the post-merge suite never reuses. A red
 suite ends the conversation: report the failures and fix first; never present destinations for a red branch.
 
@@ -181,8 +191,8 @@ progress: resolve it from both sides' intent (Merge protocol, step 2), `git comm
 the merges it printed for the rest. It pushes, opens, closes and deletes nothing. It prints the push,
 `gh pr create` and `gh pr close` commands: run the full suite on the combined branch, push and open
 the PR when the user says so, and close the source PRs only after the combined one merges. Exit
-codes: the script's header. Standing: **gate** for the script
-(`scripts/__tests__/combine-branches.test.sh`); **recorded** for running it and for that order.
+codes: the script's header. Standing: **gate** for the script,
+tested in the marketplace repository; **recorded** for running it and for that order.
 
 ## Keep-open protocol
 
@@ -201,7 +211,7 @@ Only then: remove the worktree, `git branch -D <branch>`, report what died.
 ## Refresh the project map
 
 If the repo carries a brain map — `.cc-artifacts/brain/INDEX.md`, or a committed `brain/INDEX.md`
-from before 2026-11-14 — whose `built:` stamp is behind the merged result, offer `/brain index`
+from before 2026-11-14 — whose `built:` stamp is behind the merged result, offer `/ccm-work:brain index`
 (incremental) alongside the destination step — a branch finish is exactly when the map went
 stale. Never run it unasked; it rewrites the map.
 
@@ -209,14 +219,14 @@ stale. Never run it unasked; it rewrites the map.
 
 Plugins of this marketplace write into the project — mockups, preview state, scratch entries,
 run markers; since 2026-11-14 all under `.cc-artifacts/`, the inventory's first row.
-`parts/git-workflow/scripts/scratch-ignore.sh --check` reads `references/marketplace-scratch.tsv` (pattern, plugin,
+`bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/scratch-ignore.sh" --check` reads `references/marketplace-scratch.tsv` (pattern, plugin,
 kind, location, the file that writes it) and exits 1 when a `scratch` or `cleaned` path is on disk
 and neither ignored nor tracked; `--apply` writes one managed block into `.gitignore`, rewritten
 in place, never a tracked path (that is warned, not ignored). `legacy` rows are what older
 versions wrote; `state` rows (the older `brain/`, `design-system/`, `research/`) are left to the team.
 `plugin-data` rows are legacy in-repo paths of hook state now under `${CLAUDE_PLUGIN_DATA}`,
 kept in the block so old dirs stay ignored; `home` rows (`~/…`) are never touched.
-Standing: **gate** for the script's verdict (`scripts/__tests__/scratch-ignore.test.sh`);
+Standing: **gate** for the script's verdict;
 **recorded** for running it — `/ccm-work:finish` tells the model to, and "Leave it"
 continues. The inventory is **recorded** — a plugin that starts writing a new directory
 must add its row, and nothing proves the list complete.
@@ -254,12 +264,3 @@ from inside the worktree being removed; `cd` to the main checkout root first.
   default branch is reached only through review.
 - Committing directly on the default branch, then finishing it in place instead
   of moving the work to a branch and opening a PR.
-
-## Guides in this skill
-
-Read the one that fits before you work on it.
-
-| When | Guide |
-|---|---|
-| Acting on review comments, or asking for a review | `references/review-exchange/guide.md` |
-| Work that needs its own worktree | `references/worktree-isolation/guide.md` |

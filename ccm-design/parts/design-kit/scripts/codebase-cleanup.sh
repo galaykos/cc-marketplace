@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # codebase-cleanup.sh — remove every scratch file codebase-scaffold.sh wrote; --verify only lists leftovers and exits 1. dk.sh runs both from the project root.
-# Catches: any path holding `__design-kit__`, and every marked line in a .css or a routes/web.php, outside node_modules, vendor, .git, .cc-artifacts, .design-kit; each file's bytes come back.
+# Catches: any path holding `__design-kit__` (`%5F_design-kit__` on Next.js), and every marked line in a .css or a routes/web.php, outside node_modules, vendor, .git, .cc-artifacts, .design-kit and the framework caches .next and .nuxt; each file's bytes come back.
 # Misses: a scratch edit to an unmarked existing file (a provider in app.tsx, a route in another file), which `git status` shows; a mark under node_modules or vendor; anything above the cwd.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/codebase-cleanup.sh
 set -euo pipefail
@@ -11,14 +11,14 @@ case "${1:-}" in --verify) verify=1 ;; "") ;; -h|--help) sed -n '2,5p' "$0"; exi
 
 leftovers=()
 while IFS= read -r p; do leftovers+=("$p"); done < <(
-  find . \( -name node_modules -o -name vendor -o -name .git -o -name .cc-artifacts -o -name .design-kit \) -prune -o -path '*__design-kit__*' -print 2>/dev/null | sort
+  find . \( -name node_modules -o -name vendor -o -name .git -o -name .cc-artifacts -o -name .design-kit -o -name .next -o -name .nuxt \) -prune -o \( -path '*__design-kit__*' -o -path '*%5F_design-kit__*' \) -print 2>/dev/null | sort
 )
 marked=()  # real files carrying marked lines: a routes/web.php at any depth (an app in a subdirectory) and an entry stylesheet
 while IFS= read -r f; do marked+=("${f#./}"); done < <(
   { grep -rlF --include=web.php --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=.git \
-      --exclude-dir=.cc-artifacts --exclude-dir=.design-kit --exclude-dir=__design-kit__ "$MARK" . | grep -E '(^|/)routes/web\.php$'
+      --exclude-dir=.cc-artifacts --exclude-dir=.design-kit --exclude-dir=.next --exclude-dir=.nuxt --exclude-dir=__design-kit__ "$MARK" . | grep -E '(^|/)routes/web\.php$' || true  # no match may not end the list before the stylesheets
     grep -rlF --include='*.css' --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=.git \
-      --exclude-dir=.cc-artifacts --exclude-dir=.design-kit --exclude-dir=__design-kit__ "$MARK" . ; } 2>/dev/null | sort -u
+      --exclude-dir=.cc-artifacts --exclude-dir=.design-kit --exclude-dir=.next --exclude-dir=.nuxt --exclude-dir=__design-kit__ "$MARK" . ; } 2>/dev/null | sort -u
 )
 hits=0
 for f in "${marked[@]:-}"; do [ -n "$f" ] && hits=$(( hits + $(grep -cF "$MARK" "$f") )); done

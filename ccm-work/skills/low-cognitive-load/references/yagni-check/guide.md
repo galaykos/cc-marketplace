@@ -37,7 +37,7 @@ does — will likely need a different shape than the one you guessed.
   concrete type, a repository interface with one backing store, a base class with one subclass
   that overrides nothing meaningful.
 - **"While I'm in here" scope creep.** Generalizing a function to handle inputs the current
-  feature never produces, because it was easy to do while already editing that code. (Admission law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository, not installed) "The four laws".)
+  feature never produces, because it was easy to do while already editing that code.
 
 ## The "delete until it hurts" test
 
@@ -142,7 +142,7 @@ Audit the file, module or design the user named, or the current uncommitted diff
    every use of which a proposal removes; print
    `net: −0 lines` when nothing was found, and omit the dependency half for a design description.
 5. Do not flag genuine handling of current, real requirements (error handling, validation,
-   tests) — only flag flexibility with no current caller or need. (Admission law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository, not installed) "The four laws".)
+   tests) — only flag flexibility with no current caller or need.
 
 6. When violations were found, ask via AskUserQuestion: "Apply these
    deletions/simplifications now (Recommended)" / "Skip — report only".

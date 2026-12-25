@@ -104,11 +104,9 @@ Rules:
   `/ccm-code:review` dispatches as its structural pass on a diff that row picks, when
   ccm-work is installed (the review says so when it is not);
   `/ccm-work:low-cognitive-load` is the user's to run. Deep security audits to
-  /ccm-code:security-audit; framework-idiom detail to the per-stack review command when its
-  plugin is installed. On the concern axis —
-  swallowed catches, races and retry idempotency, silent catch blocks, missing
-  timeouts — the owning plugin reports it if installed:
-  resilience (error-handling, concurrency, observability and performance audits included).
+  /ccm-code:security-audit; framework-idiom detail to `/ccm-code:review`, which loads the
+  stack skills, unless the dispatch gave you one to apply. Swallowed catches, races, unsafe
+  retries and missing timeouts are yours to report: no other reviewer is dispatched for them.
 - Outside refute mode, end with one line: merge-ready, merge-after-criticals, or rework — and why
   in ten words or fewer, plus `comment pass skipped — no diff` when 5b did not run. When a
   pass the review owed did not run (5b without a diff and the short lane are not owed) or a

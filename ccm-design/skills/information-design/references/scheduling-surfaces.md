@@ -14,8 +14,8 @@ The "without it" failures are an inference, not a measurement.
 1. **DST-safe date maths.**
    - Never add 86,400,000 ms for "one day". A DST transition day lasts 23 or 25 hours.
    - Do calendar arithmetic in the event's zone with a zone-aware API:
-     - Temporal's `ZonedDateTime`. It ships in Chrome 144+ and Firefox 139+, but Safari has it
-       only in preview, so it is not Baseline and needs a polyfill.
+     - Temporal's `ZonedDateTime`. It ships in Chrome 144+, Firefox 139+ and Safari 27.3+
+       (December 2026), so older browsers still need a polyfill.
      - `@date-fns/tz` (`TZDate`), or Luxon.
    - Build each day column from a calendar date, never from midnight plus n × 24 h.
    - *Without it:* after a DST change, every event in the week view shifts by an hour, and one
@@ -44,8 +44,8 @@ The "without it" failures are an inference, not a measurement.
 ## Interaction
 
 4. **Drag-move and resize need two other routes.**
-   - **Keyboard.** With an event focused, a key picks it up, arrows move it by one grid slot
-     (Shift+arrows resize it), Enter drops it and Escape cancels. Each step is announced
+   - **Keyboard.** With an event focused, Space picks it up, arrows move it by one grid slot
+     (Shift+arrows resize it), Space drops it and Escape cancels. Each step is announced
      ("Tue 10:30–11:00").
    - **A non-drag dialog.** Enter opens an edit dialog with date, start, end or duration, and
      zone fields. This is the SC 2.5.7 route, and it is the one screen-reader users actually

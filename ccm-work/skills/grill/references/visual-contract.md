@@ -102,7 +102,7 @@ outside local. **Data**: a seeder or factory per walked state, failure and empty
 a state needing a key or a second actor is named not walked, with its covering test. The
 row is also a success criterion, so coverage-check expects the access card. Milestone
 form: ccm-work's `skills/overseer/references/acceptance.md` Protocol step 2; cite, do not
-copy (why: `rationale/2026-09-26-taskmaster-prose-derivations.md`). **Standing:**
+copy. **Standing:**
 agent-graded; an UNKNOWN value blocks the spec (`spec-ledger-lint.sh`, gate).
 
 ## Approval

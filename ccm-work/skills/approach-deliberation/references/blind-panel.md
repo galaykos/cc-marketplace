@@ -56,10 +56,9 @@ Each take returns in a fixed shape:
 No dissent field. A blind agent cannot dissent from takes it never saw;
 disagreement is computed at synthesis, never reported by a persona.
 
-When the ccm-work plugin is installed, phrase the dispatches per its
-delegation-contracts skill's "Prompt contract" and "Compressed returns" sections
-only — its evidence rules have a writing agent run verify commands, which a lens
-cannot; otherwise the contract above suffices.
+Phrase the dispatches per the "Prompt contract" and "Compressed returns" sections of
+`ccm-work:delegation-contracts` only: its evidence rules have a writing agent run verify
+commands, which a lens cannot.
 
 ## Synthesis — inline, main thread
 
@@ -84,9 +83,9 @@ cannot; otherwise the contract above suffices.
    grounded takes, never as consensus. Standing: agent-graded.
 2. Synthesize ONE pick — what was taken from whom, what was given up. Same output
    shape as the inline slate, so downstream handling is identical, and the same
-   step-4 bar: it elevates UX, DX and AX without breaking anything. With
-   plan-before-code (ccm-work) installed the pick honors its scope lock —
-   debt arguments never widen the change.
+   step-4 bar: it elevates UX, DX and AX without breaking anything. The
+   pick honors the scope lock of `plan-before-code`: debt arguments never widen the
+   change.
 3. Then the body's proceed rule and kill-trigger apply unchanged. A **structural
    split** — plans differing in file-level shape, different modules created,
    different migration topology — is surfaced as competing options rather than

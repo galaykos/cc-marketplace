@@ -86,7 +86,8 @@ a before and an after number for each fix, or "not measured" and why.
    `discriminating` closes the card; `vacuous`/`invalid-control` counts as a failed
    re-verification under the two-strike rule (§ Delegating parallel groups): one
    re-dispatch, then reclaim the card for inline execution where the inner-loop 3-cycle
-   ceiling applies; exit 5 (isolation failure) halts. The standard exemptions apply (a manual/visual
+   ceiling applies; exit 5 halts, unless it says `--auto` found no edit (run it again
+   with `--mutate`). The standard exemptions apply (a manual/visual
    line, or a card declaring no single implementation file → `--skip "<why>"` with the same
    `--record-dir` and `--card`, `references/negative-control.md` § Exemptions) — never a silent pass.
 7. **Worker check.** After each worker returns, run `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/worker-check.sh" --since <sha before the card>`.

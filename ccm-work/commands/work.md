@@ -63,9 +63,7 @@ and show which and the steps ahead before anything runs.
      Name every signal whose plugin is not installed. Then write the phase file with
      ccm-work's writer, never by hand —
      `bash "${CLAUDE_PLUGIN_ROOT}/parts/code-architecture/scripts/phase.sh" write build --owner ccm-work:work --session "${CLAUDE_SESSION_ID}"`.
-     It runs the copy of ccm-work's `parts/taskmaster/scripts/phase-sentinel.sh` the plugin registry records for
-     this project, else the newest cached one (said on stderr); with no ccm-work installed it
-     writes the same file itself. Do the work, reading a primed path when the work reaches
+     It runs `parts/taskmaster/scripts/phase-sentinel.sh`. Do the work, reading a primed path when the work reaches
      that surface; verify it; then clear it
      (`bash "${CLAUDE_PLUGIN_ROOT}/parts/code-architecture/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"`; never
      delete the file yourself, nor another session's). No other lane writes it: the receiving commands write their own.

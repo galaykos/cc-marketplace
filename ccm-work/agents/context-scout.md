@@ -1,6 +1,6 @@
 ---
 name: context-scout
-description: Delegate when a taskmaster interrogation starts in a large or unfamiliar codebase — scans it for task-relevant facts so clarifying questions are grounded, leaving only the questions the user alone can answer.
+description: Delegate when a /ccm-work:task interrogation starts in a large or unfamiliar codebase — scans it for task-relevant facts so clarifying questions are grounded, leaving only the questions the user alone can answer.
 tools: Read, Grep, Glob
 model: inherit
 effort: high

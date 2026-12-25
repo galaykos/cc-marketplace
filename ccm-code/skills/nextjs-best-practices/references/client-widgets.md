@@ -8,9 +8,9 @@
 
 Standing: **recorded** — loaded with `nextjs-best-practices` (the `/ccm-code:review`
 fan-in or the router) and cited from the `web-developer` agent's domain checklist. No
-script checks a rule here. `evals/tiptap-next-ssr` (run by hand, not in CI) grades the
-Tiptap SSR break and rule 4: on 2026-09-26, 5 runs per arm, the control arm scored 5/5
-SSR-safe and 3/5 saved-HTML safe, this file's arm 5/5 and 5/5. So the Tiptap break has
+script checks a rule here. Measured on 2026-09-26, 5 runs per arm, for the Tiptap SSR
+break and rule 4: without this file 5/5 SSR-safe and 3/5 saved-HTML safe, with it 5/5
+and 5/5. So the Tiptap break has
 shown no control failure, rule 4 has (2 of 5), and the MapLibre break is unmeasured.
 
 These live in one file, not per framework, because the library owns its DOM subtree

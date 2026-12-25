@@ -125,5 +125,5 @@ fix is an opinion; do not report opinions.
    risk; never inflate to force attention.
 5. Defer the neighbor's specialty: structure and YAGNI depth to
    ccm-work skills; security-relevant smells (secrets in code,
-   homemade crypto) to the ccm-code plugin; framework idioms to the
-   per-stack review command when installed.
+   homemade crypto) to `security-review`; framework idioms to the
+   stack's own skill.

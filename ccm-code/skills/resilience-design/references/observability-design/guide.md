@@ -124,7 +124,7 @@ web server can write bytes while every real request fails behind it.
 ## Boundaries
 
 Standing: recorded — owns what application code emits. Node, ingress and pipeline
-telemetry is the ccm-code plugin; designing the failure paths is `resilience-design` (`/ccm-code:resilience-review` audits them);
+telemetry is `devops-practices`; designing the failure paths is `resilience-design` (`/ccm-code:resilience-review` audits them);
 secrets beyond keep-it-out-of-logs is `/ccm-code:security-audit`.
 
 ## Anti-patterns
@@ -134,8 +134,8 @@ secrets beyond keep-it-out-of-logs is `/ccm-code:security-audit`.
   island.
 - error-level everything — the log level that cried wolf.
 - Silent catch blocks — an exception swallowed with no log, metric, or
-  span event; the incident with no evidence. ccm-code's
-  error-handling-design also reports catches: it owns whether the catch
+  span event; the incident with no evidence.
+  `error-handling-design` also reports catches: it owns whether the catch
   should EXIST, this owns what a kept one EMITS. One finding, one owner.
 - user_id as a metric label — the dashboard that OOMed the monitoring
   stack.

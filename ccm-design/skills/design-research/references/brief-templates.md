@@ -35,7 +35,7 @@ verbatim; the build matches a real family against it and records both.
 Filled example:
 
 ```
-Deep indigo primary, warm-editorial and calm, echoing Linear's restraint; light-first
+Oxblood primary, warm-editorial and calm, echoing a printed almanac's restraint; light-first
 with a real dark mode; neutral low-chroma surfaces; type one variable family,
 weight-driven + `opsz` axis and tabular figures + Latin-ext + open licence + 100 KB
 ceiling, avoiding Inter and Geist; slightly-rounded corners; bordered depth over heavy

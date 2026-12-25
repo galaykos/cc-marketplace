@@ -17,10 +17,12 @@ Every tier-3 surface ships two renders:
 2. **The 3D upgrade** — the WebGL scene, loaded only after the fallback is on screen and
    the load is affordable. The upgrade replaces the fallback in place; a failed or
    deferred load must **leave the fallback showing — which only happens behind an error
-   boundary.** A lazy `import()` that rejects, or a lost/failed WebGL context, throws
+   boundary.** A lazy `import()` that rejects, or a WebGL context that cannot be created, throws
    *during render*; without a boundary that throw unmounts the React tree (a blank page).
    A `Suspense` / loading fallback does NOT catch it — a loading fallback is not a failure
    fallback. Wrap the scene in an error boundary whose fallback is the same static poster.
+   A context lost later throws nothing: the canvas goes blank and fires `webglcontextlost`, so keep
+   the poster painted under the canvas (`../../threejs-best-practices/references/webgl-first-site.md` § 6).
 
 If you cannot produce the static fallback, you are not ready to ship the 3D — the
 fallback is the source of truth for the surface, the scene is the enhancement.
@@ -103,9 +105,9 @@ static fallback; the frozen scene is only for an explicit opt-in.
 - [ ] Scene freezes to one static frame under `prefers-reduced-motion: reduce`.
 - [ ] An animated surface pauses its render loop off-screen (`frameloop→never` / unmount),
       not just disposed on unmount.
-- [ ] The scene sits behind an error boundary so a rejected chunk import or a WebGL context
-      loss falls back to the poster, not a blank/unmounted tree (a `Suspense` fallback does
-      not catch a render-time throw).
+- [ ] The scene sits behind an error boundary so a rejected chunk import or a failed WebGL
+      context falls back to the poster, not a blank/unmounted tree (a `Suspense` fallback does
+      not catch a render-time throw); the poster stays under the canvas for a context lost later.
 - [ ] Renderer reused and disposed on unmount (per `threejs-best-practices`).
 - [ ] Scene-first arrival, if any, is recorded and meets the arrival contract; a loop
       running past five seconds has a visible pause control (`../SKILL.md`).

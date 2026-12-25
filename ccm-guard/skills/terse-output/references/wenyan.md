@@ -59,11 +59,9 @@ latin layer at the same level's budget. Ambiguity is a defect; register is a
 preference.
 
 **Verdicts and gate acknowledgements are always latin**, at every wenyan level.
-Not for readability: hooks in this marketplace grep the assistant's own words in
-English. `scripts/done-gate.sh` blocks a turn unless a failing gate is acknowledged
-with words like `fail`, `failing`, `blocked` — an honest 敗 never matches, so the
-honest turn is the one that gets blocked. This plugin's `parts/candor/hooks/gate.sh` (clause 3, the
-evidence clause) fires on claims like `done`, `fixed`, `verified` — a 成 never matches, so the gate
+Not for readability: this plugin's Stop gate, `parts/candor/hooks/gate.sh`, reads the assistant's
+own words in English. Its evidence clause takes `tests failing`, `blocked` or `did not run`
+as an honest red report; 敗 never matches, so an honest turn can be sent back. The same clause fires on claims like `done`, `fixed`, `verified` — a 成 never matches, so the gate
 silently disarms itself for the whole session. Write the verdict line, the
 completion claim, and any acknowledgement of a red check in English; the rest of
 the message stays 文言.
