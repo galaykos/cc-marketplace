@@ -1,0 +1,443 @@
+# ccm-code, the review side: /ccm-code:review and its reviewers, security, resilience, API.
+@@ ccm-code/commands/review.md
+<old>
+3. Else review the working tree against the default branch
+   (`git diff $(git merge-base HEAD origin/HEAD 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD origin/master 2>/dev/null || echo HEAD~1)`;
+   `origin/HEAD` is unset in some clones and can name a branch renamed since).
+<new>
+3. Else review the working tree against the default branch, untracked files included
+   (`git diff $(git merge-base HEAD origin/HEAD 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD origin/master 2>/dev/null || git merge-base HEAD main 2>/dev/null || git merge-base HEAD master 2>/dev/null || echo HEAD~1)`;
+   `origin/HEAD` is unset in some clones and can name a branch renamed since). With only
+   `HEAD~1` left, or no `origin` and nothing differing, review `HEAD~1` and say that just the
+   last commit was read.
+<end>
+<old>
+reported, never ratcheted; a baseline written before the sixth category shows
+`-` for it and cannot fail. The shortcut count
+<new>
+reported, never ratcheted. The shortcut count
+<end>
+<old>
+(`.ts`/`.tsx`/`.jsx`/`.vue` →
+no language plugin, the baseline covers language-level review; ccm-code's
+react-native and vite skills per their manifest markers; markup/utility classes touched → the matching ui-ux stack
+skill + a11y-audit;
+<new>
+(`.ts`/`.tsx`/`.jsx`/`.vue` →
+ccm-code's react-native and vite skills per their manifest markers, and its `frontend-reviewer`
+agent when component state, effects, keys or data fetching changed; markup/utility classes touched →
+ccm-design's tailwind-best-practices, shadcn-best-practices or reui-best-practices, whichever the
+project uses, + a11y-audit, and its `ui-ux-reviewer` agent when layout or styles changed; an import of
+another UI library (MUI, PrimeReact, Astryx, Aceternity) → ccm-design's
+component-libraries skill and that library's guide;
+<end>
+<old>
+is in the manifests
+(an Inertia page is a `.vue`/`.tsx` file the language row above sends nowhere);
+<new>
+is in the manifests;
+<end>
+<old>
+ccm-code's sql skill, plus its
+mariadb skill when that engine is detected;
+<new>
+ccm-code's sql skill, plus its
+MariaDB guide when that engine is detected (`${CLAUDE_PLUGIN_ROOT}/skills/sql-best-practices/references/mariadb-best-practices/guide.md`);
+<end>
+<old>
+→ ccm-design's threejs-best-practices;
+<new>
+→ ccm-design's threejs-best-practices;
+authentication, authorization, sessions, tokens, uploads, webhooks, secrets, personal data, or user
+input reaching a query, a shell, a URL fetch or HTML → ccm-code's security-review skill (its
+data-privacy guide for personal data), plus api-auth for token, OAuth or scope code;
+<end>
+<old>
+plugins in one closing line instead. This list is the
+contract behind every per-stack command's hand-up clause ("the aggregator reaches
+this plugin's rubric too"): a plugin that ships a review command and is not named
+here is a defect in this file, not in that command. That holds for a plugin shipping
+review AGENTS and no review command too.
+<new>
+plugins in one closing line instead.
+<end>
+<old>
+nothing
+checks that a dispatch named the file. The sweep line is a **gate** for what it removes
+(`scripts/__tests__/rv-sweep.test.sh` runs it from this file); running it is agent-graded.
+<new>
+nothing
+checks that a dispatch named the file or that the sweep ran.
+<end>
+<old>
+skill named `code-review` (2.1.259+) that
+<new>
+skill named `code-review` that
+<end>
+<old>
+slash form,
+which collides with this plugin's namespace — on the scope
+<new>
+slash form — on the scope
+<end>
+<old>
+The built-in reuses the level the user last typed (2.1.223+) and keeps a typed
+`--max-findings` (2.1.288+) until `--max-findings default`; that saved choice is the user's own
+setting for this pass, and this command takes no level argument to replace it with. Passing
+one would not overwrite it (on 2.1.300 the host saves both only when the user types
+`/code-review`, never on a Skill-tool call), but it would swap the user's depth for a guess.
+When
+<new>
+The built-in reuses the level the user last typed, and a typed `--max-findings` until
+`--max-findings default`; passing either here would swap the user's depth for a guess.
+When
+<end>
+<old>
+correctness pass (item 2 below); do the hunk read
+<new>
+correctness pass (item 2 below), graded on this command's scale: an
+unlabelled finding is `high`, or `critical` when it fits that definition, and a labelled nit
+`low`; do the hunk read
+<end>
+<old>
+critical first — the marketplace-wide scale the chassis reviews use, so
+  fan-in output merges with theirs on severity. A four-field
+<new>
+critical first. A four-field
+<end>
+<old>
+step 2 also claims: `resilience`
+    (missing
+<new>
+step 2 also claims: the resilience skills
+    (missing
+<end>
+<old>
+When `ccm-code` is installed, LOAD only
+    the skills
+<new>
+Load only
+    the skills
+<end>
+<old>
+in which nobody runs the rubric. When `ccm-code` is absent, this
+    review keeps the finding under step 2. The swallowed catch alone had four
+    claimants; it is reported once, under one owner.
+<new>
+in which nobody runs the rubric.
+<end>
+<old>
+Security-deep issues → `/ccm-code:security-audit`.
+<new>
+Dependency advisories, committed secrets and semgrep → `/ccm-code:security-audit`, which the
+    closing line names when the security row above fired.
+<end>
+<old>
+`ccm-work:task-executor if installed → inline` — never leave the user to retype
+findings, and never apply a list of this size inline when a scope-locked executor
+with its own verify-fix loop is available. This plugin ships a REVIEWER, not a
+worker, so `task-executor` is the head of the chain rather than its second rung.
+<new>
+`ccm-work:task-executor if installed → this plugin's workers → inline` — never leave the user
+to retype findings, and never apply a list of this size inline when a worker is available. For
+this plugin's workers, group the findings by file, one dispatch per group: `backend-engineer` for
+`.php`, `database-engineer` for SQL and migrations, `devops-engineer` for CI and container files,
+`security-engineer` for a security finding, `web-developer` for other web code.
+<end>
+<old>
+Standing of the ratchet: not a gate against the model itself — `--update-baseline`
+is runnable by any session, so the line can be reset by the same session that crossed
+it. The rule that follows is `recorded`: no hook asks before `--update-baseline` runs
+or the baseline file is written. Never run
+<new>
+Standing of the ratchet: `recorded` — any session can run `--update-baseline`, and no hook asks
+first, so the session that crossed the line can reset it. Never run
+<end>
+<old>
+so patches and saved structural passes
+do not pile up (a sweep of nothing is silent and exits 0):
+<new>
+so patches and saved structural passes
+do not pile up:
+<end>
+<old>
+the prose is what the stack fan-in merges on,
+  and dropping it would break every plugin that reads this format. Map
+<new>
+the prose is what the stack fan-in merges on.
+  Map
+<end>
+@@ ccm-code/commands/scaffold.md
+<old>
+static chain `ccm-code:backend-engineer` → `ccm-work:task-executor` if installed → inline — never
+   dead-end
+<new>
+static chain `ccm-code:backend-engineer` when the files are `.php` →
+   `ccm-code:web-developer` for other web code → `ccm-work:task-executor` if installed → inline — never
+   dead-end
+<end>
+@@ ccm-code/commands/api-review.md
+<old>
+If the scope includes files
+   outside this plugin's surface and `/ccm-code:review` is installed, hand the WHOLE
+   scope to it and stop. It is
+<new>
+If the scope includes files
+   other than the API files step 1 lists (for GraphQL and gRPC: schemas, resolvers, `.proto`)
+   and their tests, hand the WHOLE scope to `/ccm-code:review` and stop. It is
+<end>
+<old>
+every matching stack skill — this plugin's included — in one pass;
+<new>
+every matching stack skill, `api-design` included, in one pass;
+<end>
+<old>
+the aggregator reaches this plugin's rubric too.
+<new>
+the aggregator applies this rubric too.
+<end>
+<old>
+`ccm-code:backend-engineer if installed and the fixes land in .php files →
+ccm-code:web-developer if installed → ccm-work:task-executor if installed →
+inline` — api-design ships no worker agent of its own, so naming the chain is the
+only thing
+<new>
+`ccm-code:backend-engineer when the fixes land in .php files → ccm-code:web-developer for
+other web code → ccm-work:task-executor if installed → inline` — naming the chain is the
+only thing
+<end>
+@@ ccm-code/commands/comment-review.md
+<old>
+against this plugin's rubric — audit it
+<new>
+against the `comment-discipline` skill — audit it
+<end>
+<old>
+the aggregator reaches this plugin's rubric too.
+<new>
+the aggregator applies the comment rules too.
+<end>
+@@ ccm-code/commands/resilience-review.md
+<old>
+against this plugin's rubrics — audit it
+<new>
+against the rubrics below — audit it
+<end>
+<old>
+which no check reads back; the scoring itself is a
+   **gate** where run, by `scripts/__tests__/diff-risk.test.sh` in CI.
+<new>
+which no check reads back.
+<end>
+<old>
+**Hand up when the scope is not this plugin's alone.** If the resolved scope contains
+   files outside this plugin's surface (a file
+<new>
+**Hand up when the scope is wider than these rubrics.** If the resolved scope contains
+   files outside them (a file
+<end>
+<old>
+table names) and `/ccm-code:review` is installed, hand the
+   WHOLE scope to it,
+<new>
+table names), `/ccm-code:review` takes it: hand the
+   WHOLE scope to it,
+<end>
+<old>
+the fan-in that loads ccm-code's sql skill and the laravel /
+   web-dev stack skills for whatever
+<new>
+the fan-in that loads the SQL, Laravel, Next.js,
+   React Native and Vite skills for whatever
+<end>
+@@ ccm-code/commands/security-audit.md
+<old>
+through the Skill tool over the scope and fold its hits in —
+<new>
+through the Skill tool over the scope, skip its closing question
+(this command makes the one offer) and fold its hits in —
+<end>
+@@ ccm-code/agents/code-reviewer.md
+<old>
+framework-idiom detail to the per-stack review command when its
+  plugin is installed. On the concern axis —
+  swallowed catches, races and retry idempotency, silent catch blocks, missing
+  timeouts — the owning plugin reports it if installed:
+  resilience (error-handling, concurrency, observability and performance audits included).
+<new>
+framework-idiom detail to `/ccm-code:review`, which loads the
+  stack skills, unless the dispatch gave you one to apply. Swallowed catches, races, unsafe
+  retries and missing timeouts are yours to report: no other reviewer is dispatched for them.
+<end>
+@@ ccm-code/agents/backend-engineer.md
+<old>
+`mariadb-best-practices` when the database engine is MariaDB. When
+<new>
+the guide `${CLAUDE_PLUGIN_ROOT}/skills/sql-best-practices/references/mariadb-best-practices/guide.md`
+when the database engine is MariaDB. When
+<end>
+<old>
+which loads ccm-code's
+  sql and mariadb skills on SQL and migrations.
+<new>
+which loads
+  `sql-best-practices` and its MariaDB guide on SQL and migrations.
+<end>
+@@ ccm-code/agents/security-engineer.md
+<old>
+checklist is the `security-review` skill. When a dispatch
+<new>
+checklist is the `security-review` skill, plus `api-auth` when the fix
+touches tokens, OAuth or OIDC, scopes or refresh rotation. When a dispatch
+<end>
+@@ ccm-code/skills/performance-tuning/SKILL.md
+<old>
+which loads ccm-code's sql skill (and the
+  MariaDB dialect skill when detected). This
+<new>
+which loads `sql-best-practices` (and its
+  MariaDB guide when detected). This
+<end>
+<old>
+which loads the
+  laravel and web-dev stack skills. Recommend
+<new>
+which loads the
+  Laravel, Next.js, React Native and Vite skills. Recommend
+<end>
+@@ ccm-code/skills/concurrency-safety/SKILL.md
+<old>
+are the ccm-code
+plugin's sql and mariadb skills; retry
+<new>
+are
+`sql-best-practices` and its MariaDB guide; retry
+<end>
+@@ ccm-code/skills/api-auth/SKILL.md
+<old>
+(Laravel Gate/Policy usage) → the ccm-code plugin.
+<new>
+(Laravel Gate/Policy usage) → `laravel-best-practices`.
+<end>
+<old>
+→ `secret-scanning` / devops.
+<new>
+→ `ccm-guard:secret-scanning` / `devops-practices`.
+<end>
+@@ ccm-code/skills/security-review/SKILL.md
+<old>
+and the task-runner reviewer map.
+<new>
+and ccm-work's reviewer map.
+<end>
+@@ ccm-code/skills/security-review/references/data-privacy/guide.md
+<old>
+- Secret/credential handling → `secret-scanning`.
+<new>
+- Secret/credential handling → `ccm-guard:secret-scanning`.
+<end>
+@@ ccm-code/skills/code-smells/SKILL.md
+<old>
+homemade crypto) to the ccm-code plugin; framework idioms to the
+   per-stack review command when installed.
+<new>
+homemade crypto) to `security-review`; framework idioms to the
+   stack's own skill.
+<end>
+@@ ccm-code/skills/resilience-design/SKILL.md
+<old>
+failover are the ccm-code plugin; injection
+<new>
+failover belong to the `devops-engineer` agent; injection
+<end>
+@@ ccm-code/skills/resilience-design/references/observability-design/guide.md
+<old>
+telemetry is the ccm-code plugin; designing
+<new>
+telemetry is `devops-practices`; designing
+<end>
+<old>
+with no evidence. ccm-code's
+  error-handling-design also
+<new>
+with no evidence.
+  `error-handling-design` also
+<end>
+@@ ccm-code/skills/api-design/SKILL.md
+<old>
+mid-scroll — the ccm-code plugin's `sql-best-practices` keyset
+<new>
+mid-scroll — the `sql-best-practices` keyset
+<end>
+<old>
+The deeper skill is the ccm-code plugin's `concurrency-safety`.
+<new>
+The deeper skill is `concurrency-safety`.
+<end>
+@@ ccm-code/skills/analyzer-triage/SKILL.md
+<old>
+removed after baseline testing (`rationale/stack-skill-baselines.md`,
+`rationale/measured-zero-shapes.md`). What
+<new>
+removed after baseline testing. What
+<end>
+<old>
+**Gate** for the detector's own contract — `scripts/__tests__/detect-analyzers.test.sh`
+runs on every PR through the repo-wide plugin-harness glob, and asserts that an
+analyzer-free project
+<new>
+**Gate** for the detector's own contract: tests in the marketplace repository assert that an
+analyzer-free project
+<end>
+@@ ccm-code/skills/analyzer-triage/references/deps.md
+<old>
+The detector's records are a **gate**
+(`scripts/__tests__/detect-analyzers.test.sh`).
+<new>
+The detector's records are a **gate**, tested
+in the marketplace repository.
+<end>
+@@ ccm-code/skills/comment-discipline/SKILL.md
+<old>
+4 for the 0.25.0 ceiling — the number only; the newer file
+types, the short rule and the exact compare stay — 10 for 1:1,
+<new>
+4 for 0.4:1, 10 for 1:1,
+<end>
+@@ ccm-code/skills/comment-discipline/references/hook-limits.md
+<old>
+warning's emission is pinned by `scripts/__tests__/elision-guard.test.sh` (a CI step); its
+<new>
+warning's emission is tested in the marketplace repository; its
+<end>
+<old>
+(`/ccm-code:comment-review`). The
+CHANGELOG's 0.29.0 entry has what the change was measured on.
+<new>
+(`/ccm-code:comment-review`).
+<end>
+<old>
+since that hook's previous call (the
+byte-locked `templates/blocks/bash-write-effects.md`, at most 8) and
+<new>
+since that hook's previous call (at most 8) and
+<end>
+<old>
+Standing:
+**gate** — the `effects:` cases of
+`scripts/smoke/comment-density-tests.sh` and `scripts/smoke/comment-discipline-hook-tests.sh`.
+<new>
+Standing:
+**gate**.
+<end>
+<old>
+(`conventions-hook.test.sh`, **gate**).
+<new>
+(**gate**).
+<end>
+<old>
+Standing: the line is a **gate** through the plugin's harness
+(`scripts/__tests__/conventions-hook.test.sh`) for
+<new>
+Standing: the line is a **gate**, tested for
+<end>

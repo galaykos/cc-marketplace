@@ -1,0 +1,445 @@
+# ccm-work, the rest: approaches, architecture, git, debugging, testing, brain, harvest, and the coding entry.
+@@ ccm-work/skills/approach-deliberation/references/pattern-selection/guide.md
+<old>
+4. Open `references/catalog.md` for
+<new>
+4. Open `references/catalog.md` beside this guide for
+<end>
+<old>
+`references/catalog.md` (this skill's directory) carries the intent, a minimal structure, a
+<new>
+`references/catalog.md`, in this guide's own folder, carries the intent, a minimal structure, a
+<end>
+@@ ccm-work/parts/approaches/hooks/remind.sh
+<old>
+"$msg" '/ccm-work:approach-deliberation'
+<new>
+"$msg" '/ccm-work:approach-deliberation, its build-vs-buy guide'
+<end>
+@@ ccm-work/skills/approach-deliberation/SKILL.md
+<old>
+(what to build, for whom) → taskmaster brainstorm. This
+  skill starts after WHAT is settled.
+<new>
+(what to build, for whom) → `/ccm-work:brainstorm`. This
+  skill starts after WHAT is settled.
+<end>
+<old>
+→ this plugin's
+  pattern-selection guide (`/ccm-work:approach-deliberation`).
+<new>
+→ the pattern-selection
+  guide (`references/pattern-selection/guide.md`).
+<end>
+<old>
+criterion) → ccm-work grill first when installed; deliberating an ambiguous goal
+produces confident nonsense.
+<new>
+criterion) → `ccm-work:grill` first; deliberating an ambiguous goal produces confident
+nonsense.
+<end>
+<old>
+6. Hand the winner to plan-before-code (ccm-work) for the file-level plan when
+   that plugin is installed; else outline the file-level plan inline.
+<new>
+6. Hand the winner to `ccm-work:plan-before-code` for the file-level plan.
+<end>
+@@ ccm-work/skills/approach-deliberation/references/strategies.md
+<old>
+Neighbors: red-green-refactor lives in the ccm-work plugin (TDD workflow);
+hypothesis-and-bisect debugging lives in the ccm-work plugin; deciding
+<new>
+Neighbors: red-green-refactor is the tdd guide of `testing-best-practices`;
+hypothesis-and-bisect debugging is `systematic-debugging`; deciding
+<end>
+@@ ccm-work/skills/approach-deliberation/references/rollout-planning/guide.md
+<old>
+concurrent indexes) is the ccm-code plugin's skills,
+ccm-code:sql-best-practices and ccm-code:sql-best-practices (mariadb-best-practices guide).
+<new>
+concurrent indexes) is `ccm-code:sql-best-practices`, with its
+mariadb-best-practices guide on MariaDB.
+<end>
+<old>
+(as /ccm-work:run would, when ccm-work is
+installed, else run the steps inline); auth,
+<new>
+(as /ccm-work:run would); auth,
+<end>
+@@ ccm-work/skills/low-cognitive-load/SKILL.md
+<old>
+adding a new one is a build-vs-buy decision, which
+   the `ccm-work` plugin covers when installed.
+<new>
+adding a new one is a build-vs-buy decision: read
+   the build-vs-buy guide of `approach-deliberation`.
+<end>
+<old>
+beside the description's own match. skill-router routed it after every source edit
+until its 0.32.0, which removed the row: nothing suggests it after an edit now.
+<new>
+beside the description's own match. Nothing suggests it after an edit.
+<end>
+@@ ccm-work/skills/consult/SKILL.md
+<old>
+  ccm-work plugin's three-failures hard stop — a consult at two failures is
+<new>
+  three-failures hard stop of `systematic-debugging` — a consult at two failures is
+<end>
+@@ ccm-work/skills/systematic-debugging/SKILL.md
+<old>
+The task-runner park rule, applied to diagnosis: after three fix cycles that
+<new>
+The park rule of `task-execution`, applied to diagnosis: after three fix cycles that
+<end>
+<old>
+When the
+ccm-work plugin is installed, `/ccm-work:consult` is that escalation made
+cheap — it accepts
+<new>
+`/ccm-work:consult`
+is that escalation made cheap — it accepts
+<end>
+@@ ccm-work/skills/plan-before-code/SKILL.md
+<old>
+(taskmaster grill `references/contracts.md`)
+<new>
+(the `grill` skill's `references/contracts.md`)
+<end>
+<old>
+Auto-reload — see the
+  ccm-work plugin's visual-decisions skill when
+  installed; plain `file://` open works too).
+<new>
+Auto-reload — see
+  `ccm-work:visual-decisions`; plain `file://` open works too).
+<end>
+<old>
+Standing: gate for what step 1 prints (`scripts/__tests__/decision-record.test.sh` runs it from
+this file in repos holding
+<new>
+Standing: gate for what step 1 prints (a test in the marketplace repository runs it from this
+file in repos holding
+<end>
+@@ ccm-work/skills/testing-best-practices/references/tdd/guide.md
+<old>
+What to assert and which framework idioms to use live in
+testing-best-practices; this skill is the workflow that produces the tests.
+<new>
+What to assert and which framework idioms to use live in this skill's
+`SKILL.md`; this guide is the workflow that produces the tests.
+<end>
+@@ ccm-work/skills/coding-entry/SKILL.md
+<old>
+write a spec or cards (ccm-work), or execute a list (ccm-work).
+<new>
+write a spec or cards (`/ccm-work:task`), or execute a list (`/ccm-work:run`).
+<end>
+<old>
+Read /abs/path/to/laravel/skills/laravel-best-practices/SKILL.md
+<new>
+Read /abs/path/to/ccm-code/skills/laravel-best-practices/SKILL.md
+<end>
+<old>
+specs, cards and red-teams are `taskmaster`; scope lock and
+verify loops are `task-runner`; per-file routing stays `skill-router`; what the
+plan says is `plan-before-code`.
+<new>
+specs, cards and red-teams are `/ccm-work:task`; scope lock and
+verify loops are `/ccm-work:run`; per-file routing stays with ccm-guard's hooks; what the
+plan says is `plan-before-code`.
+<end>
+<old>
+buys a spec doc, an index, cards, and a review pass per card
+for a change one edit would have finished
+<new>
+buys a spec doc, an index, cards, and a range review and a
+red-team round at close, for a change one edit would have finished
+<end>
+<old>
+`/ccm-work:start` when installed, else `/ccm-work:task` | owns
+<new>
+`/ccm-work:start` | owns
+<end>
+@@ ccm-work/skills/system-design/SKILL.md
+<old>
+(paths, verbs, status, payloads) → `api-design`.
+<new>
+(paths, verbs, status, payloads) → `ccm-code:api-design`.
+<end>
+@@ ccm-work/skills/system-design/references/domain-modeling/guide.md
+<old>
+  `database-engineer` and the SQL plugins.
+<new>
+  `ccm-code:database-engineer` and `ccm-code:sql-best-practices`.
+<end>
+@@ ccm-work/skills/approach-deliberation/references/blind-panel.md
+<old>
+When the ccm-work plugin is installed, phrase the dispatches per its
+delegation-contracts skill's "Prompt contract" and "Compressed returns" sections
+only — its evidence rules have a writing agent run verify commands, which a lens
+cannot; otherwise the contract above suffices.
+<new>
+Phrase the dispatches per the "Prompt contract" and "Compressed returns" sections of
+`ccm-work:delegation-contracts` only: its evidence rules have a writing agent run verify
+commands, which a lens cannot.
+<end>
+<old>
+With
+   plan-before-code (ccm-work) installed the pick honors its scope lock —
+   debt arguments never widen the change.
+<new>
+The
+   pick honors the scope lock of `plan-before-code`: debt arguments never widen the
+   change.
+<end>
+@@ ccm-work/commands/compare.md
+<old>
+3. Plan = plan-before-code (ccm-work) when that plugin is installed, else
+   outline the file-level plan inline. If the comparison exposed product-shape
+   uncertainty, offer /ccm-work:brainstorm only when ccm-work is installed.
+<new>
+3. Plan = the `plan-before-code` skill from this plugin. If the comparison exposed
+   product-shape uncertainty, offer /ccm-work:brainstorm.
+<end>
+@@ ccm-work/commands/debug.md
+<old>
+with the report, offered only when ccm-work is installed / "Apply
+<new>
+with the report / "Apply
+<end>
+<old>
+`ccm-work:task-executor if installed → inline`
+<new>
+`ccm-work:task-executor → inline`
+<end>
+<old>
+run `/ccm-work:consult` with it when
+ccm-work is installed, else show it in the report.
+<new>
+run `/ccm-work:consult` with it.
+<end>
+@@ ccm-work/commands/flake-hunt.md
+<old>
+`ccm-work:test-engineer → ccm-work:task-executor if installed → inline`
+<new>
+`ccm-work:test-engineer → ccm-work:task-executor → inline`
+<end>
+@@ ccm-work/commands/finish.md
+<old>
+`phase.sh` runs ccm-work's `parts/taskmaster/scripts/phase-sentinel.sh`: the copy the plugin registry records for
+this project, else the newest cached one (said on stderr). With no ccm-work installed it writes
+the same file itself, silently. The sentinel is what makes
+<new>
+`phase.sh` runs `parts/taskmaster/scripts/phase-sentinel.sh`. The sentinel is what makes
+<end>
+@@ ccm-work/commands/work.md
+<old>
+It runs the copy of ccm-work's `parts/taskmaster/scripts/phase-sentinel.sh` the plugin registry records for
+     this project, else the newest cached one (said on stderr); with no ccm-work installed it
+     writes the same file itself. Do the work,
+<new>
+It runs `parts/taskmaster/scripts/phase-sentinel.sh`. Do the work,
+<end>
+@@ ccm-work/skills/harvest/SKILL.md
+<old>
+when the ccm-work plugin's map exists
+  (`.cc-artifacts/brain/INDEX.md`)
+<new>
+when the brain map exists
+  (`.cc-artifacts/brain/INDEX.md`)
+<end>
+<old>
+(only when the ccm-work plugin's map exists)
+<new>
+(only when the brain map exists)
+<end>
+<old>
+tell the user no `/brain index` is needed
+<new>
+tell the user no `/ccm-work:brain index` is needed
+<end>
+@@ ccm-work/parts/brain/hooks/inject.sh
+<old>
+run /brain index to create one.
+<new>
+run /ccm-work:brain index to create one.
+<end>
+<old>
+run the incremental /brain index refresh
+<new>
+run the incremental /ccm-work:brain index refresh
+<end>
+<old>
+offer /brain index to refresh.
+<new>
+offer /ccm-work:brain index to refresh.
+<end>
+@@ ccm-work/commands/brain.md
+<old>
+
+# /brain
+
+<new>
+
+# /ccm-work:brain
+
+<end>
+<old all>
+`/brain index
+<new>
+`/ccm-work:brain index
+<end>
+<old>
+`/brain decisions`
+<new>
+`/ccm-work:brain decisions`
+<end>
+@@ ccm-work/agents/indexer.md
+<old all>
+`/brain index
+<new>
+`/ccm-work:brain index
+<end>
+<old>
+`/brain <area>`
+<new>
+`/ccm-work:brain <area>`
+<end>
+@@ ccm-work/skills/branch-completion/SKILL.md
+<old>
+offer `/brain index`
+<new>
+offer `/ccm-work:brain index`
+<end>
+<old>
+`parts/git-workflow/scripts/receipt-fresh.sh --name suite
+<new>
+`bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/receipt-fresh.sh" --name suite
+<end>
+<old>
+`parts/git-workflow/scripts/scratch-ignore.sh --check` reads
+<new>
+`bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/scratch-ignore.sh" --check` reads
+<end>
+<old>
+Standing: **gate** for the script
+(`scripts/__tests__/combine-branches.test.sh`); **recorded**
+<new>
+Standing: **gate** for the script,
+tested in the marketplace repository; **recorded**
+<end>
+<old>
+Standing: **gate** for the script's verdict (`scripts/__tests__/scratch-ignore.test.sh`);
+<new>
+Standing: **gate** for the script's verdict;
+<end>
+@@ ccm-work/skills/branch-completion/references/destination-ahead.md
+<old>
+an unresolved `critical` review finding, or
+<new>
+an unresolved or rejected `critical` review finding, or
+<end>
+@@ ccm-work/skills/where-we-stand/SKILL.md
+<old>
+the script's output is a gate (`scripts/__tests__/where-we-stand.test.sh`); running it
+and reporting all of it is agent-graded.
+<new>
+the script's output is a gate, tested in the marketplace repository; running it and
+reporting all of it is agent-graded.
+<end>
+@@ ccm-work/skills/branch-completion/references/review-exchange/guide.md
+<old>
+Standing: **gate** for the listing (`scripts/__tests__/review-threads.test.sh` pins the filter and
+the quoting); **recorded**
+<new>
+Standing: **gate** for the listing, whose filter and quoting are tested in the marketplace
+repository; **recorded**
+<end>
+@@ ccm-work/commands/clean-gone.md
+<old>
+Gate for the classification: `scripts/__tests__/gone-branches.test.sh` builds
+merged,
+<new>
+Gate for the classification: a test in the marketplace repository builds
+merged,
+<end>
+@@ ccm-work/skills/drift-review/SKILL.md
+<old>
+two lines make and remove (`scripts/__tests__/drift-review-cleanup.test.sh` runs them from
+  this file); running them
+<new>
+two lines make and remove (a test in the marketplace repository runs them from this
+  file); running them
+<end>
+<old>
+progress. With ccm-work installed, its `protect-tests` hook asks before an Edit that drops
+  assertion lines or changes an expected literal (gate); a Write or Bash rewrite, an assertion
+  moved into a helper, or one loosened in meaning (`toBe` → `toBeTruthy`) is yours to catch here;
+<new>
+progress. This plugin's `protect-tests` hook only notes an Edit that drops assertion lines or
+  changes an expected literal, once per file, and lets it through: check each one here, and also
+  a Write or Bash rewrite, an assertion moved into a helper, or one loosened in meaning
+  (`toBe` → `toBeTruthy`);
+<end>
+@@ ccm-work/skills/low-cognitive-load/references/solid-principles/guide.md
+<old>
+default posture. (Admission law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository, not installed) "The four laws".)
+<new>
+default posture.
+<end>
+@@ ccm-work/skills/low-cognitive-load/references/yagni-check/guide.md
+<old all>
+ (Admission law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository, not installed) "The four laws".)
+<new>
+<end>
+@@ ccm-work/skills/plan-before-code/references/surgical-edits.md
+<old>
+ (Admission law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository, not installed) "The four laws".)
+<new>
+<end>
+@@ ccm-work/skills/work-verification/SKILL.md
+<old>
+## Verification is proportional, not theatrical (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository, not installed) "The four laws".)
+<new>
+## Verification is proportional, not theatrical
+<end>
+@@ ccm-work/skills/coding-entry/references/skill-map.md
+<old>
+guarantees that one goes stale — the same
+reasoning `scripts/validate.sh` states about its own shared patterns — so this file covers
+only what
+<new>
+guarantees that one goes stale, so this file covers
+only what
+<end>
+<old>
+only that the surface exists. Both rows were
+already emitted by `ccm-guard/parts/skill-router/hooks/prime.sh` and missing here — the drift this map's
+own header warns about, found by `pc_prime_coverage` rather than by reading.
+<new>
+only that the surface exists.
+<end>
+@@ ccm-work/commands/coding-task.md
+<old>
+follow it with $ARGUMENTS verbatim.
+<new>
+follow it with $ARGUMENTS verbatim.
+Read expands no variables: in that file the plugin-root variable stands for `${CLAUDE_PLUGIN_ROOT}`, the
+session-id variable for `${CLAUDE_SESSION_ID}` and the arguments variable for the text above.
+<end>
+@@ ccm-work/parts/git-workflow/scripts/combine-branches.sh
+<old>
+(not a repository, uncommitted or untracked files, an operation in progress,
+<new>
+(not a repository, uncommitted or untracked files other than untracked ones under .cc-artifacts/, an operation in progress,
+<end>
+<old>
+die 3 "git status failed; nothing changed"
+
+<new>
+die 3 "git status failed; nothing changed"
+# .cc-artifacts/ holds what these plugins write, not the user's work.
+dirty=$(printf '%s\n' "$dirty" | grep -vE '^\?\? "?\.cc-artifacts/')
+
+<end>

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "e55e18ac5f6d8f87f6d9b6b0476bafd7aa701ead001fdf7c782db5776f2bf33a",
-    "reason": "build-ccm.py, its test, README and rationale; the port is built from plugins/, not from the ccm build."
+    "digest": "250b01563ac78adfbaa4daf092137d0b9975f172023bb1de91a1ebd5da5941e0",
+    "reason": "The ccm-* build, its edits and its harness are not in the Codex port; plugins/ is unchanged."
   },
   "all-plugins": {
     "decision": "claude-only",

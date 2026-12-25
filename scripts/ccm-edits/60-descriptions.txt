@@ -1,0 +1,192 @@
+# Descriptions and when_to_use of the built entries: the words a user types, and which neighbour owns the rest. Hosts of guides are in build-ccm.py DESCRIPTIONS.
+@@ ccm-design/skills/information-design/SKILL.md
+<old>
+description: Use when designing or reviewing data-dense CRM, SaaS, or admin surfaces — dashboards, tables, list views, stat/KPI tiles: hierarchy, density, chart vs table vs stat-tile. Chart form and color defer to the dataviz skill.
+<new>
+description: Use when building or reviewing a screen people work in all day — a CRM, admin panel, back office or SaaS app: dashboards, tables, list and record pages, KPI tiles, a kanban or pipeline board, a calendar, booking or Gantt view, a map, data that updates live, a chat panel for an AI assistant. Also when a screen shows too much or too little, or you must pick chart, table or stat tile. Chart form and colour: the dataviz skill.
+<end>
+@@ ccm-code/skills/devops-practices/SKILL.md
+<old>
+description: Use when writing or reviewing CI/CD pipelines, Kubernetes manifests, deployment strategy, or secrets handling. Local docker-compose dev environments belong to this plugin's compose-init skill; in-code instrumentation belongs to resilience-design.
+<new>
+description: Use when writing, reviewing or fixing a CI/CD pipeline (GitHub Actions, GitLab CI, Jenkins, CircleCI), Kubernetes manifests or a Helm chart, when reading a terraform plan before apply, or when deciding how a release reaches production: rolling, blue-green, canary, rollback, secrets. Dockerfiles and compose files are docker-best-practices; a local dev stack is compose-init; logs, metrics and alerts are resilience-design.
+<end>
+@@ ccm-code/skills/concurrency-safety/SKILL.md
+<old>
+description: Use when code has concurrent writers or retried operations — race conditions, check-then-act, optimistic vs pessimistic locking, distributed locks, retry idempotency. Broker delivery, outbox, DLQ → this plugin's resilience-design skill (event-driven guide).
+<new>
+description: Use when two requests, workers or users can change the same thing at once, or an operation may run twice — a double charge, a duplicate row, a double click on pay, a lost update, check-then-act, a retried job or webhook: locking, transactions, unique constraints, idempotency keys. Broker delivery, outbox and dead letters: resilience-design.
+<end>
+@@ ccm-code/skills/api-design/SKILL.md
+<old>
+description: Use when designing or reviewing your own REST API — resource naming, status codes, RFC 9457 problem+json, pagination, filtering, versioning, breaking changes, Idempotency-Key, Laravel apiResource/FormRequest.
+when_to_use: Also a GraphQL or gRPC schema (.graphql, .proto), and docs a change left untrue: README, CHANGELOG, examples, links.
+<new>
+description: Use when designing or reviewing your own REST API — resource naming, status codes, RFC 9457 problem+json, pagination, filtering, versioning, breaking changes, Idempotency-Key, Laravel apiResource/FormRequest.
+when_to_use: Also a GraphQL or gRPC schema (.graphql, .proto). README, CHANGELOG or examples gone stale: /ccm-code:drift.
+<end>
+@@ ccm-code/commands/drift.md
+<old>
+description: "Scan the current change (or repo) for documentation drift — README claims, changelog gaps, stale examples, dead links — and list exact fixes."
+<new>
+description: "Scan the current change (or repo) for documentation drift — README claims, changelog gaps, stale examples, dead links — and list exact fixes."
+when_to_use: Use when the user says the docs, README or CHANGELOG are out of date, or a change altered behaviour, a flag, a version or a path that a document describes.
+<end>
+@@ ccm-work/skills/overseer/SKILL.md
+<old>
+description: Use when /ccm-work:start or /ccm-work:resume runs, or a program is open under .cc-artifacts/overseer/ — the product-owner loop for a whole product ("build a CRM", "clone Tinder") across sessions and branches: discover, clarify once, roadmap, brief the pipeline per milestone, accept only browser-proven work. Not for a single task — that is taskmaster.
+<new>
+description: Use when /ccm-work:start or /ccm-work:resume runs, or a program is open under .cc-artifacts/overseer/ and its next milestone is due — the product-owner loop across sessions and branches: discover, clarify once, roadmap, brief, accept only browser-proven work. A whole-product ask with no program open: ccm-work:work, which prints the start line. A single task: /ccm-work:task.
+<end>
+@@ ccm-design/commands/craft.md
+<old>
+description: Create a crafted web app (CRM, SaaS, landing page) end to end by chaining the marketplace's UI and motion surfaces.
+<new>
+description: Create or redesign a website, homepage, landing page or crafted web app end to end — concept, tokens, sections, art, motion, build and audit in one run.
+when_to_use: Use when the user asks for a whole site or page whose look matters ("make me a website for my bakery", "redo our homepage"). One component or a restyle: /ccm-design:build.
+<end>
+@@ ccm-design/skills/creative-direction/SKILL.md
+<old>
+description: Use before a craft build to fight generic, thin results on a landing page, SaaS, CRM, or app — work-type archetype, a divergent concept via the creative-director agent, a content-depth budget, palette bias. Feeds design-research, never replaces it.
+<new>
+description: Use when a website, homepage, landing page, SaaS, CRM or app must not look generic ("looks like every AI site", "make it feel premium", "it's boring") or a redesign has no idea behind it, and no concept is chosen yet — work type, one divergent concept, voice, content depth, palette direction. Runs before design-research, never instead of it.
+<end>
+@@ ccm-code/skills/inertia-best-practices/SKILL.md
+<old>
+description: Use when writing or reviewing Inertia.js code in a Laravel app with the Vue, React or Svelte adapter. Prop hygiene, partial reloads, lazy vs deferred props, useForm, shared data, SSR. Its v1/v2/v3 and adapter advice is pinned to the installed packages.
+<new>
+description: Use when writing or reviewing Inertia.js pages in a Laravel app with the Vue, React or Svelte adapter — props, partial reloads, lazy vs deferred props, useForm, shared data, SSR, or a page that must update live without a refresh (Echo, Reverb, polling). Its v1/v2/v3 and adapter advice is pinned to the installed packages.
+<end>
+@@ ccm-code/skills/performance-tuning/SKILL.md
+<old>
+description: Use when optimizing or profiling what is slow or heavy — endpoint, query, job, page, bundle, memory — or reviewing a change for performance: measure before/after, N+1, payload, Core Web Vitals, cache correctness (stampede, TTL, eviction), load tests. Index/schema design is ccm-code's.
+<new>
+description: Use when something is slow or heavy — a page, endpoint, query, job, bundle, memory that keeps growing — or a change is reviewed for performance: measure before and after, N+1, payload, Core Web Vitals, Lighthouse, cache correctness (stampede, TTL, eviction), load tests. Index and schema design: sql-best-practices.
+<end>
+@@ ccm-code/skills/compose-init/SKILL.md
+<old>
+description: Use when generating docker-compose.yml and a Dockerfile to run a project locally — every service and image tag derived from manifest evidence, exact minor tags pinned, healthchecks wired, then boot and verify. Consumes ccm-code's inventory when installed.
+<new>
+description: Use when the user wants this project running locally in Docker — "dockerize this", "new laptop, get the db and redis up" — and docker-compose.yml, plus a Dockerfile if needed, must be generated from the project's own manifests. Writing or auditing an existing Dockerfile or compose file: docker-best-practices.
+<end>
+@@ ccm-work/skills/code-redteam/SKILL.md
+<old>
+description: Use during a boosted (ultra/goal) task-runner run only, when it produced code and the diff must be red-teamed before trust. N=3 blind refuter panel plus completeness-critic over the SHIPPED code, not just spec/cards. An ad-hoc diff → /ccm-code:review.
+<new>
+description: Use when a /ccm-work:run run closes and its code must be red-teamed before trust: the test-teeth lens once on every range run (the default); on a boosted (ultra/goal) run the full panel, three blind refuters plus a completeness critic, at each milestone and at the end. It attacks the shipped code, not the spec or cards. An ad-hoc diff: /ccm-code:review.
+<end>
+@@ ccm-work/skills/experience-walkthrough/SKILL.md
+<old>
+description: Use after per-screen visual decisions in a taskmaster run only, when the clarified task spans a whole experience (multiple screens, states, or a cross-screen flow). One clickable end-to-end demo on the live preview URL. Gaps feed the ambiguity ledger before the spec freezes.
+<new>
+description: Use after the per-screen visual decisions of a /ccm-work:task run, when the clarified task spans a whole experience (several screens, states or a cross-screen flow) — one clickable end-to-end demo on the live preview URL, so gaps reach the ambiguity ledger before the spec freezes.
+<end>
+@@ ccm-design/skills/design/SKILL.md
+<old>
+description: Use when drafting UI directions for a screen, flow, landing page or feature before any code — 2-6 artboards on one local canvas with editable text and adjustment knobs, the pick and edits sent back from the viewer. Structural divergence, real content, one signature element, a11y floor. Reached by /ccm-design:design.
+<new>
+description: Use when asked for mockups, wireframes or a few design options for a screen, flow, landing page or feature before any code — 2-6 artboards that differ in structure on one local canvas, text editable, adjustment knobs, the pick and edits sent back from the viewer. Real content, one signature element, a11y floor. Not for a colour choice alone (/ccm-design:theme).
+<end>
+@@ ccm-design/skills/a11y-audit/SKILL.md
+<old>
+description: Use when writing or reviewing UI markup, styles, or interactions — a WCAG 2.2 AA checklist: semantics, contrast, keyboard access, focus, forms, media, and the ARIA rules that prevent well-meant attributes from making things worse.
+<new>
+description: Use when writing or reviewing UI markup, styles, or interactions, or when asked about accessibility (a11y, screen readers, keyboard use) — a WCAG 2.2 AA checklist: semantics, contrast, focus, forms, media, and the ARIA rules that prevent well-meant attributes from making things worse.
+<end>
+@@ ccm-design/commands/audit.md
+<old>
+description: "Audit UI code against WCAG 2.2 AA — semantic structure, contrast, keyboard, focus, forms, ARIA — one line per violation with fix."
+<new>
+description: "Audit UI code for accessibility against WCAG 2.2 AA — semantic structure, contrast, keyboard, focus, forms, ARIA — one line per violation with fix."
+<end>
+@@ ccm-work/skills/ultra/SKILL.md
+<old>
+description: Use when a taskmaster run EXPLICITLY asks for Extreme Boost ("ultra-task") or boost + hands-off ("ultra-goal"). As FIRST token of a taskmaster command's args — bare `ultra` (boost), `goal` (boost + hands-off), `goal-lean` (hands-off, no boost). Or an `Ultra:`/`Goal: true` index marker. Hyphen optional; another command's token never fires.
+<new>
+description: Use when a /ccm-work:task run EXPLICITLY asks for Extreme Boost ("ultra-task") or boost + hands-off ("ultra-goal"). As FIRST token of the args of /ccm-work:task, brainstorm, coverage or redteam — bare `ultra` (boost), `goal` (boost + hands-off), `goal-lean` (hands-off, no boost). Or an `Ultra:`/`Goal: true` index marker. Hyphen optional; another command's token never fires.
+<end>
+@@ ccm-work/skills/consult/SKILL.md
+<old>
+description: Use when a session is stuck after repeated failed fix attempts, or before an irreversible action (destructive command, schema drop, force-push, history rewrite) — a blind consultant at or above the session tier returns an independent take, risks, one alternative. Advice only — never blocks.
+<new>
+description: Use when a session is stuck after repeated failed fix attempts, before an irreversible action (destructive command, schema drop, force-push, history rewrite), or when the user asks for a second opinion — a blind consultant at or above the session tier returns an independent take, risks, one alternative. Advice only — never blocks.
+<end>
+@@ ccm-code/commands/review.md
+<old>
+description: Review any diff for bugs and smells, fanning in every installed stack review — severity-sorted one-line findings; never run the per-stack commands separately.
+<new>
+description: Review a diff, PR, branch, path or commit range before it merges — bugs, smells, conventions, added comments and the rules of every stack it touches in one pass, with a second reader trying to refute each high finding. --debt counts technical debt against a baseline instead.
+when_to_use: Use when asked to review code or changes ("review my diff before I push", "look over this PR"), not for a design or a spec.
+<end>
+@@ ccm-code/commands/api-review.md
+<old>
+description: Review API routes, controllers, or OpenAPI specs against api-design
+<new>
+description: Review API routes, controllers, resources, or an OpenAPI, GraphQL or proto schema against the contract rules; for endpoints that do not exist yet, draft the contract as a page to approve before any code.
+<end>
+@@ ccm-code/agents/web-developer.md
+<old>
+description: Use PROACTIVELY for general web implementation work — routing, REST/API integration, forms and validation, state management, SSR/CSR decisions — when no single framework plugin owns the task.
+<new>
+description: Use PROACTIVELY for general web implementation work — routing, REST/API integration, forms and validation, state management, SSR/CSR decisions — when no narrower worker fits: PHP/Laravel goes to backend-engineer, look and layout to ccm-design:ui-ux-engineer.
+<end>
+@@ ccm-work/skills/coding-entry/SKILL.md
+<old>
+description: Use before the first edit of ad-hoc coding work typed straight into a session — loads the comment rules, primes the other house-rule and stack skills by path, and decides in one line whether the task proceeds inline or belongs in the taskmaster pipeline. Not for work that already has a spec or cards.
+<new>
+description: Use before the first edit of ad-hoc coding work typed straight into a session — loads the comment rules, primes the other house-rule and stack skills by path, and decides in one line whether the task proceeds inline or belongs in the /ccm-work:task pipeline. Not for work that already has a spec or cards.
+<end>
+@@ ccm-work/skills/task-execution/SKILL.md
+<old>
+description: Use when executing a list of defined tasks (taskmaster cards, a plan's sequence) — one task at a time, scope locked, bounded implement-verify-fix loop per task, status tracking, halt-with-evidence instead of drifting.
+<new>
+description: Use when executing a list of defined tasks (/ccm-work:task cards, a plan's sequence) — one task at a time, scope locked, bounded implement-verify-fix loop per task, status tracking, halt-with-evidence instead of drifting.
+<end>
+@@ ccm-design/agents/craft-reviewer.md
+<old>
+description: Use PROACTIVELY when auditing a crafted web app's motion and asset gates — spawned by the craft-layer audit flow. A11y and performance are deferred to their owning tools, not re-checked.
+<new>
+description: Use PROACTIVELY when auditing a crafted web app's motion and asset gates — spawned by /ccm-design:craft-audit. A11y and performance are deferred to their owning tools, not re-checked.
+<end>
+@@ ccm-design/commands/motion-kit.md
+<old>
+description: List the craft-layer motion kit, install its primitives into this project, or audit the project's durations and easings into tokens
+<new>
+description: List the motion kit, install its primitives into this project, or audit the project's durations and easings into tokens
+<end>
+@@ ccm-work/commands/brainstorm.md
+<old>
+description: Shape a fuzzy idea into an approved design doc, then hand off to the taskmaster pipeline
+<new>
+description: Shape a fuzzy idea into an approved design doc, then hand off to the /ccm-work:task pipeline
+<end>
+@@ ccm-work/commands/redteam.md
+<old>
+description: Red-team a frozen taskmaster spec — a blind adversary hunts edge cases, assumptions, conflicts, failure/security gaps; resolve each before cards
+<new>
+description: Red-team a frozen /ccm-work:task spec — a blind adversary hunts edge cases, assumptions, conflicts, failure/security gaps; resolve each before cards
+<end>
+@@ ccm-work/agents/context-scout.md
+<old>
+description: Delegate when a taskmaster interrogation starts in a large or unfamiliar codebase — scans it for task-relevant facts so clarifying questions are grounded, leaving only the questions the user alone can answer.
+<new>
+description: Delegate when a /ccm-work:task interrogation starts in a large or unfamiliar codebase — scans it for task-relevant facts so clarifying questions are grounded, leaving only the questions the user alone can answer.
+<end>
+@@ ccm-work/agents/spec-adversary.md
+<old>
+description: Spawned by the spec-redteam skill to attack a frozen taskmaster spec for holes before it becomes cards — edge cases, known bugs, assumptions, conflicts, failure/security gaps, visual coherence. Read-only; returns holes plus spec fixes.
+<new>
+description: Spawned by the spec-redteam skill to attack a frozen /ccm-work:task spec for holes before it becomes cards — edge cases, known bugs, assumptions, conflicts, failure/security gaps, visual coherence. Read-only; returns holes plus spec fixes.
+<end>
+@@ ccm-work/agents/indexer.md
+<old>
+description: Spawned by /brain index to scan the codebase and (re)build the brain map in .cc-artifacts/brain/ — INDEX.md, per-area <area>.md, decisions.md. Incremental by default; never writes outside .cc-artifacts/brain/.
+<new>
+description: Spawned by /ccm-work:brain index to scan the codebase and (re)build the brain map in .cc-artifacts/brain/ — INDEX.md, per-area <area>.md, decisions.md. Incremental by default; never writes outside .cc-artifacts/brain/.
+<end>
+@@ ccm-work/commands/brain.md
+<old>
+description: Read and build the project brain codebase map — /brain prints the map, /brain <area> prints one area, /brain index refreshes changed areas (--full rebuilds all).
+<new>
+description: Read and build the project brain codebase map — /ccm-work:brain prints the map, /ccm-work:brain <area> prints one area, /ccm-work:brain index refreshes changed areas (--full rebuilds all).
+<end>

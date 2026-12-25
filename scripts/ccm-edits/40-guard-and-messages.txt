@@ -1,0 +1,651 @@
+# ccm-guard, and what every hook of the four says to the user and the model.
+@@ ccm-guard/parts/ask-ledger/hooks/ledger.sh
+<old>
+names after `or`, a filler word
+<new>
+names after `or`, `look like`, `similar to` or `inspired by`, a filler word
+<end>
+<old>
+mid-clause proper nouns with A+B+C split
+<new>
+mid-clause proper nouns with A+B+C split and adjacent ones joined, three words at most
+<end>
+<old>
+)?([^A-Za-z]|\$)/\\1\\3/g; s/$cm//g;
+<new>
+)?([^A-Za-z]|\$)/\\1\\3/g; s/(^|[^A-Za-z])(((looks?|feels?|works?|acts?|behaves?|just|something|anything|styled|apps?|sites?|websites?|pages?|tools?|vibe) +)like|like +(on|in|how)|similar +to|inspired +by|in +the +style +of)[[:space:]][^,;:.!?$cm]*/\\1/g; s/$cm//g;
+<end>
+<old>
+    printf '%s\n' "$bare" | awk '
+      # A Markdown heading
+<new>
+    printf '%s\n' "$bare" | awk '
+      function flush() { if (name != "") print name; name = ""; words = 0 }
+      # A Markdown heading
+<end>
+<old>
+w[j+1] ~ /^[a-z]/) continue
+            if (t ~ /^\(?[A-Z][A-Za-z0-9+#.-]{1,}[,)]?$/){ gsub(/[(),]/,"",t)
+              if (t ~ /^[A-Z][0-9]+$/) continue
+              if (t ~ /\+[A-Za-z]/){ k=split
+<new>
+w[j+1] ~ /^[a-z]/) { flush(); continue }
+            if (t ~ /^\(?[A-Z][A-Za-z0-9+#.-]{1,}[,)]?$/ && t !~ /^(And|Or|The|For|Of|With|To|In|On)$/){ last=(t ~ /[,)]$/); if (t ~ /^\(/) flush(); gsub(/[(),]/,"",t)
+              if (t ~ /^[A-Z][0-9]+$/) { flush(); continue }
+              if (t ~ /\+[A-Za-z]/){ flush(); k=split
+<end>
+<old>
+              print t } } } }'
+<new>
+              name=name (name=="" ? "" : " ") t; if (last || ++words == 3) flush(); continue }
+            flush() }
+          flush() } }'
+<end>
+<old>
+    kept=""; scanned=0
+    while IFS= read -r cand; do
+      [ -n "$cand" ] || continue
+      if [ "$scanned" -lt 24 ]; then
+        scanned=$((scanned + 1))
+        # -i: the repo spells a name as a slug, column or class (`laravel/framework`, `payments`). Status >1 is an error and only that falls to rg.
+        git -C "$root" grep -qliF -- "$cand" >/dev/null 2>&1
+        case $? in
+          0) continue ;;
+          1) ;;
+          *) command -v rg >/dev/null 2>&1 \
+               && rg -qiF --max-count 1 -- "$cand" "$root" >/dev/null 2>&1 && continue ;;
+        esac
+      fi
+<new>
+    kept=""; scanned=0
+    in_repo() {
+      [ "$scanned" -lt 24 ] || return 1
+      scanned=$((scanned + 1))
+      # -i: the repo spells a name as a slug, column or class (`laravel/framework`, `payments`). Status >1 is an error and only that falls to rg.
+      git -C "$root" grep -qliF -- "$1" >/dev/null 2>&1
+      case $? in
+        0) return 0 ;;
+        1) return 1 ;;
+        *) command -v rg >/dev/null 2>&1 && rg -qiF --max-count 1 -- "$1" "$root" >/dev/null 2>&1 ;;
+      esac
+    }
+    joined='^[A-Z][^ ]*( [A-Z][^ ]*)+$'
+    while IFS= read -r cand; do
+      [ -n "$cand" ] || continue
+      in_repo "$cand" && continue
+      # An unquoted joined name (Laravel Config) is not new either when the repo has each of its words.
+      if [[ $cand =~ $joined ]]; then
+        case "$scrub" in
+          *[\"\']"$cand"[\"\']*) ;;
+          *) known=1; for word in $cand; do in_repo "$word" || { known=""; break; }; done
+             [ -z "$known" ] || continue ;;
+        esac
+      fi
+<end>
+@@ ccm-work/parts/taskmaster/hooks/remind.sh
+<old>
+marketplace|skill-router)
+<new>
+marketplace|skill-router|ccm-(work|code|design|guard))
+<end>
+<old>
+      msg='ccm-work: a small, clear ask needs no questions: do it inline with /ccm-work:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
+      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='ccm-work: a small, clear ask needs no questions: do it inline. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them'
+      printf '%s (%s).\n' "$msg" '/ccm-work:task'
+      [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: /ccm-work:start.'
+<new>
+      # ultra.sh speaks for a prompt it boosts and sends it to the pipeline: no line here points away from that.
+      boost=$(printf '%s' "$head" | cut -c1-200)
+      printf '%s' "$boost" | grep -qiE '\bultra-?(task|goal)\b([^-]|$)' \
+        && ! printf '%s' "$boost" | grep -qiE "(do not|don't|never|without|avoid|not) +[a-z ]{0,12}ultra|ultra-?(task|goal) +active" && exit 0
+      msg='ccm-work: a small, clear ask needs no questions: do it inline with /ccm-work:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, or an intake line came with it, ask in rounds, as the full pipeline does'
+      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='ccm-work: a small, clear ask needs no questions: do it inline. If it is vague, ask your open questions in one batch before the first edit. If it is large, or an intake line came with it, ask in rounds, as the full pipeline does'
+      printf '%s (%s).\n' "$msg" '/ccm-work:task'
+      [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: the user types /ccm-work:start.'
+      # The build-vs-buy test of approaches/hooks/remind.sh, whose own line yields to this one on every prompt that holds one of its verbs.
+      bvb_v='\b(build|implement|write|create)\b|roll[[:space:]-]*(my|our|your)?[[:space:]-]*own|from[[:space:]]scratch|hand[[:space:]-]*roll'; bvb_n='\b(auth(entic\w*|ori[sz]\w*)?|login|session|oauth2?|jwt|password[[:space:]]hash|parser|tokeni[sz]er|date[[:space:]-]*(lib|library|math|parsing)|time[[:space:]]?zone|queu(e|e?ing)|job[[:space:]]queue|message[[:space:]]broker|cache|rate[[:space:]-]*limit(er|ing)?|state[[:space:]]machine|pdf|csv[[:space:]]parser|email[[:space:]]sending|smtp|payment|billing|encryption|crypto(graph\w*)?|hashing|search[[:space:]]engine|full[[:space:]-]*text[[:space:]]search|orm|scheduler|cron(job|tab)?|websocket|pub[[:space:]-]*sub|i18n|internationali[sz]ation|feature[[:space:]]flag|markdown[[:space:]]parser|diff(ing)?[[:space:]]algorithm|uuid|slug(ify)?)s?\b'
+      printf '%s' "$head" | grep -qiE "($bvb_v)[^.,;:!?]{0,40}($bvb_n)|($bvb_n)[^.,;:!?]{0,40}($bvb_v)" \
+        && ! printf '%s' "$head" | tr 'A-Z' 'a-z' | sed -E 's/(my|our|your)[[:space:]-]+own([^a-z]|$)/ /g' | grep -qE '\b(our|existing|current)([[:space:]]+[a-z0-9-]+){0,2}[[:space:]]+(gateway|provider|processor|vendor|sdk)s?\b' \
+        && printf '%s\n' 'It names something a library or service may already do: check for one before writing it by hand (/ccm-work:approach-deliberation, its build-vs-buy guide).'
+<end>
+@@ ccm-work/parts/approaches/hooks/remind.sh
+<old>
+marketplace|skill-router)
+<new>
+marketplace|skill-router|ccm-(work|code|design|guard))
+<end>
+<old>
+msg='build-vs-buy: before writing this by hand
+<new>
+msg='ccm-work: before writing this by hand
+<end>
+<old>
+  cc_phase_guard 'ccm-work:remind' || exit 0
+
+<new>
+  cc_phase_guard 'ccm-work:remind' || exit 0
+  # In the phases the taskmaster reminder speaks in, it carries this advice on a prompt with one of these verbs; a relay it leaves alone.
+  case "$cc_phase_now:$prompt" in
+    :'<hc from='* | understand:'<hc from='* | shape:'<hc from='*) ;;
+    :* | understand:* | shape:*) [ -f "${CLAUDE_PLUGIN_ROOT:-}/../taskmaster/hooks/remind.sh" ] && printf '%s' "$head" | grep -qiE '\b(build|implement|write|create)\b' && exit 0 ;;
+  esac
+
+<end>
+@@ ccm-work/parts/approaches/hooks/consult-remind.sh
+<old>
+marketplace|skill-router)
+<new>
+marketplace|skill-router|ccm-(work|code|design|guard))
+<end>
+<old>
+
+{
+  is_machinery_prompt() {
+<new>
+
+# Shared block templates/blocks/prompt-shape.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/prompt-shape.md
+# Prompt-shape tests for a UserPromptSubmit hook; each reads only its arguments (cc_prompt_unpaste, cc_prompt_unrelay,
+#   cc_prompt_auth_surface: stdin; cc_prompt_scheduled: the file it names) and writes nothing.
+# cc_prompt_frame <prompt>: status 0 when <prompt> opens as a harness frame or a host /loop tick, or a line opens with the hand-back marker.
+# cc_prompt_scheduled <prompt> <transcript>: status 0 when <transcript> holds a ScheduleWakeup or CronCreate call whose prompt is
+#   <prompt> exactly: a timer re-delivering an earlier ask, which the hook payload does not mark. Needs jq.
+# cc_prompt_auth_surface: filter for paths; prints each stdin line naming an auth, secret, payment or migration surface (not `author`;
+#   sign-up only as a word or a camelCase part, so not DesignUpdates).
+# cc_prompt_auth_ask <text>: status 0 when <text> names an auth, account, invite, secret or payment surface as a word, camelCase split;
+#   no bare session, token, guard or crypt (design tokens, a session retro, a guard clause).
+# cc_prompt_unpaste: filter; cuts each <pasted_content …>…</pasted_content …> span, keeps text beside a tag, drops lines it emptied;
+#   an opening tag with no closing tag after it cuts only itself.
+# cc_prompt_unrelay: filter; prints what follows the leading <hc from=…>…</hc> coordinator relays (nesting counted, the blank space after
+#   each dropped); a relay with no closing tag leaves nothing, and text not opening with a relay passes through whole.
+# cc_prompt_unbutton: filter; text opening the desktop app's Create PR button (<create-pr-command>…</create-pr-command>) prints only what
+#   follows its closing tag, leading blank space dropped; the button with nothing typed after it, or with no closing tag, passes through whole.
+# cc_prompt_ship_only <text> <verb-ERE>: status 0 when every <verb-ERE> match is create, add, open or make governing a PR, pull request
+#   or commit, or a branch, push, merge, tag or release once a PR, commit, `git` or a name beside the noun marks the text as git work;
+#   a hyphen-, slash-, dot- or underscore-joined name (fix-login, feature/add-auth) is one word, holds no verb, may follow the noun.
+#   Also 0 for text opening <create-pr-command>: the desktop app's Create PR button, a ship ask whose steps the host wrote.
+# cc_prompt_question <text> <verb-ERE>: status 0 when <text> ends in `?` and holds no <verb-ERE> match and no request (can/could
+#   you|someone, please, why, any idea), or holds a hands-off ask (don't work on it, don't change anything yet) and, outside it, no match
+#   opening a clause or following to, please, a modal or a conjunction (`the deploy` is a noun, `then deploy` an ask).
+cc_prompt_frame() {
+  case "${1:-}" in
+    '<system-reminder>'*|'<task-notification'*|'[SYSTEM NOTIFICATION'*|'Stop hook feedback:'*) return 0 ;;
+    'Another Claude session sent a message:'*|'<agent-message'*|'<cross-session-message'*) return 0 ;;
+    '<ci-monitor-event'*|'<side-sessions-event'*) return 0 ;;
+    '# Autonomous loop check'*|'# Autonomous loop tick'*|'# /loop tick'*) return 0 ;;
+    *'[Subagent hand-back]'*) printf '%s\n' "$1" | grep -qE '^[*_[:space:]]*\[Subagent hand-back\]' ;;
+    *) return 1 ;;
+  esac
+}
+cc_prompt_scheduled() {
+  local n
+  [ -n "${1:-}" ] && [ -f "${2:-}" ] || return 1
+  n=$(printf '%s' "$1" | jq -Rs . 2>/dev/null) && [ -n "$n" ] || return 1
+  grep -F -- "\"prompt\":$n" "$2" 2>/dev/null | grep -qE '"name":"(ScheduleWakeup|CronCreate)"'
+}
+cc_prompt_auth_surface() {
+  LC_ALL=C awk '{ l = " " tolower($0) " " } l ~ /auth[^o]|authori[sz]|login|passw|token|secret|credential|polic|permission|role|guard|middleware|impersonat|session|oauth|webhook|payment|crypt|registration|[^a-z]sign[-_ ]?up|[ \/]migrations\// || /Sign[-_]?[Uu]p/'
+}
+cc_prompt_auth_ask() {
+  printf '%s\n' "${1:-}" | sed -E 's/([a-z])([A-Z])/\1 \2/g' | grep -qiE "(^|[^a-z])((un|re|o)?auth(ori[sz]|[^o]|$)|log[- ]?(in|out)|logged[- ]?(in|out)|sign(ed)?[-_ ]?(in|up|out)s?([^a-z]|$)|pass(w|key)|secrets?([^a-z]|$)|credential|polic|permission|roles?([^a-z]|$)|middleware|impersonat|webhook|payment|(en|de|b)crypt|cryptograph|registration|accounts?([^a-z]|$)|invit(e|ation)|(api|access|refresh|bearer|reset)[-_ ]?(tokens?|keys?)|session[-_ ]?(cookie|token|id|fixation|hijack)|(2fa|mfa|two[- ]factor|sso|saml|jwts?|[cx]srf)([^a-z]|$))|(^|/)migrations/"
+}
+cc_prompt_unpaste() {
+  awk '{ a[NR] = $0; if (index($0, "</pasted_content")) z = NR }
+    END { for (n = 1; n <= NR; n++) { out = ""; line = a[n]; cut = p
+      while (1) {
+        if (p) { j = index(line, "</pasted_content"); if (!j) break
+                 line = substr(line, j); k = index(line, ">"); line = k ? substr(line, k + 1) : ""; p = 0 }
+        else { i = index(line, "<pasted_content"); if (!i) { out = out line; break }
+               out = out substr(line, 1, i - 1) " "; line = substr(line, i); cut = 1
+               if (n < z + 0 || index(line, "</pasted_content")) p = 1
+               else { k = index(line, ">"); if (!k) { out = out line; break }; line = substr(line, k + 1) } } }
+      if (!cut || out ~ /[^[:space:]]/) print out } }'
+}
+cc_prompt_unrelay() {
+  LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0
+    while (substr(s, 1, 9) == "<hc from=") { d = 0
+      while (1) { a = index(s, "<hc from="); b = index(s, "</hc>"); if (!b) { s = ""; break }
+        if (a && a < b) { d++; s = substr(s, a + 9) } else { d--; s = substr(s, b + 5); if (d <= 0) break } }
+      sub(/^[ \t\r\n]+/, "", s) }
+    printf "%s", s }'
+}
+cc_prompt_unbutton() {
+  LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0; b = index(s, "</create-pr-command>")
+    if (substr(s, 1, 19) == "<create-pr-command>" && b) { t = substr(s, b + 20); sub(/^[ \t\r\n]+/, "", t); if (t != "") s = t }
+    printf "%s", s }'
+}
+cc_prompt_ship_only() {
+  local t v s n
+  [ -n "${2:-}" ] || return 1
+  case "${1:-}" in '<create-pr-command>'*) return 0 ;; esac
+  t=$(printf '%s' "${1:-}" | tr '\n' ' ' | sed -E 's#[[:alnum:]]+([-/_.][[:alnum:]]+)+#x#g; s/ +([Aa]nd|[Tt]hen|&) +/ ; /g')
+  v=$(printf '%s' "$t" | grep -oiE "($2)" | grep -c .)
+  n='prs?|pull[ -]requests?|commits?'
+  printf '%s' "$t" | grep -qiE "(^|[^a-z])($n|git|(x|feature|hotfix|release) +(branch(es)?|tags?|releases?))([^a-z]|$)|(^|[^a-z])(branch(es)?|tags?|releases?) +x([^a-z]|$)" \
+    && n="$n|branch(es)?|push(es)?|merges?|tags?|releases?"
+  s=$(printf '%s' "$t" | grep -oiE "($2)( +(a|an|the|new|draft|this|that|my|our|feature|hotfix|release|git|remote|local|separate|fresh))*( +[^ .,;:!?]+)? +($n)( +x)?( *([.,;:!?]|$)| +(for|from|off|against|called|named)([^a-z]|$))" \
+    | grep -ciE '^(create|add|open|make)([^a-z]|$)')
+  [ "${v:-0}" -gt 0 ] && [ "${s:-0}" -ge "$v" ]
+}
+cc_prompt_question() {
+  local t h
+  [ -n "${2:-}" ] || return 1
+  t=$(printf '%s' "${1:-}" | tr '\n' ' ' | sed 's/[[:space:]]*$//')
+  case "$t" in *'?') printf '%s' "$t" | grep -qiE "($2)|(^|[^a-z])((can|could|would|will) +(you|u|we|someone|anyone)|please|why|any +ideas?)([^a-z]|$)" || return 0 ;; esac
+  h="(^|[^a-z])(don't|don’t|dont|do not|never)( +start)? +work(ing)? on +(anything|it|this|that)( *[.,;:!?]| +(yet|for now|until|before)([^a-z]|$)| *$)|(^|[^a-z])(don't|don’t|dont|do not) +(touch|change|edit|modify|build|code|write|fix|make|implement) +anything +(yet|for now|until|before)([^a-z]|$)|^[[:space:]]*(please,? +)?(don't|don’t|dont|do not) +(touch|change|edit|modify|build|code|write|fix|make|implement) +anything[[:space:][:punct:]]*$"
+  printf '%s' "$t" | grep -qiE "$h" || return 1
+  ! printf '%s' "$t" | tr 'A-Z' 'a-z' | sed -E "s#$h# ; #g" \
+    | grep -qiE "(^|[.,;:!?]|(^|[^a-z])(and|but|then|so|also|first|just|now|please|to|should|must|can|could|will|would|let'?s))[^a-z0-9]*($2)"
+}
+
+{
+  is_machinery_prompt() {
+<end>
+<old>
+  # Only the head outside fences and backtick spans counts: a pasted log or quote buries its keywords.
+  scrub=$(printf '%s' "$prompt" | awk
+<new>
+  # A harness frame (hand-back, notification, /loop tick) is not the user's ask, and a <pasted_content> span is reference.
+  cc_prompt_frame "$prompt" && exit 0
+  # Only the head outside fences and backtick spans counts: a pasted log or quote buries its keywords.
+  scrub=$(printf '%s' "$prompt" | cc_prompt_unbutton | cc_prompt_unpaste | awk
+<end>
+<old>
+|migrate:fresh|delete all)'; then
+    # MONOTONIC
+<new>
+|migrate:fresh|delete all)'; then
+    # A /loop or ScheduleWakeup re-fire repeats an earlier ask on a timer, and nobody is there to answer.
+    cc_prompt_scheduled "$prompt" "$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)" && exit 0
+    # MONOTONIC
+<end>
+@@ ccm-work/parts/debugging/hooks/remind.sh
+<old>
+marketplace|skill-router)
+<new>
+marketplace|skill-router|ccm-(work|code|design|guard))
+<end>
+@@ ccm-code/parts/api-design/hooks/remind.sh
+<old>
+marketplace|skill-router)
+<new>
+marketplace|skill-router|ccm-(work|code|design|guard))
+<end>
+@@ ccm-guard/parts/skill-router/hooks/route-prompt.sh
+<old>
+marketplace|skill-router)
+<new>
+marketplace|skill-router|ccm-(work|code|design|guard))
+<end>
+<old>
+  [ -n "$work$pivot" ] || exit 0
+
+<new>
+  # Verbs that are nouns as often (the update is live, a rename) count only where they open a clause or follow please, to, you or then, with something to act on.
+  asks_change() {
+    printf '%s' "$head" | tr 'A-Z' 'a-z' | awk '
+      { gsub(/hook up/, "hookup"); gsub(/get rid of/, "getrid"); gsub(/clean up/, "cleanup"); gsub(/sort out/, "sortout"); gsub(/[.,;:!?()]+/, " | ")
+        n = split($0, w, /[ \t]+/)
+        for (i = 1; i < n; i++)
+          if (w[i] ~ /^(change|update|remove|delete|replace|swap|move|rename|upgrade|convert|generate|bump|hookup|getrid|cleanup|sortout)$/ \
+              && (i == 1 || w[i - 1] ~ /^(\||please|pls|plz|to|you|lets|let\047s|then|just|now|also)$/) \
+              && w[i + 1] !~ /^(\||is|are|was|were|has|have|had|will|did|does|went|looks?|seems?|works?|worked|failed|fails|broke|done|of|on|in|and|or)$/) exit 10 }' >/dev/null
+    [ $? = 10 ]
+  }
+  [ -n "$work" ] || { asks_change && work=1; }
+  [ -n "$work$pivot" ] || exit 0
+
+<end>
+@@ ccm-work/parts/taskmaster/hooks/intake.sh
+<old>
+# intake_armed: status 0 when a prompt intake_scan kept asks to build or redesign a product surface.
+<new>
+# intake_hands_off <head>: status 0 when ultra.sh reads <head> as ultra-goal, a run that takes every answer itself.
+intake_hands_off() {
+  local h
+  h=$(printf '%s' "$1" | cut -c1-200)
+  printf '%s' "$h" | grep -qiE '\bultra-?goal\b([^-]|$)' \
+    && ! printf '%s' "$h" | grep -qiE "(do not|don't|never|without|avoid|not) +[a-z ]{0,12}ultra|ultra-?goal +active"
+}
+
+# intake_armed: status 0 when a prompt intake_scan kept asks to build or redesign a product surface, outside an ultra-goal run.
+<end>
+<old>
+    printf '%s' "$j" | grep -qiE "$intake_verbs" || continue
+<new>
+    printf '%s' "$j" | grep -qiE "$intake_verbs|\b(web-?sites?|sites?|landing|homepages?|(web-?)?apps?|storefront|portfolio)\b" || continue
+<end>
+<old>
+    h=$(intake_head "$p") || continue
+
+<new>
+    h=$(intake_head "$p") || continue
+    intake_hands_off "$h" && return 1
+
+<end>
+<old>
+    mkdir "$dir/cc-intake-told-$key" 2>/dev/null || exit 0
+
+<new>
+    mkdir "$dir/cc-intake-told-$key" 2>/dev/null || exit 0
+    intake_hands_off "$head" && {
+      printf '%s\n' 'ccm-work intake: a hands-off run that builds or redesigns a product surface. Do not ask: before any plan, state an assumption for the audience and buyer, the one message the first screen must land, the references, the art medium and which tools for it are on this machine (check, e.g. Blender), the voice, and what "done" and "marketable" mean here, and write each to the goal ledger.'
+      exit 0
+    }
+
+<end>
+<old>
+Every verb cc_build_ask knows: intake_armed drops a prompt that holds none of them.
+<new>
+Every verb cc_build_ask knows: intake_armed drops a prompt that holds none of them and names no surface.
+<end>
+<old>
+#   or repair is no ask without a fresh or rework signal.
+<new>
+#   or repair is no ask without a fresh or rework signal.
+#   Or no verb at all: a first sentence of 12 words or fewer that is a site, landing page, app, storefront or portfolio, plain adjectives
+#   before it, then "for a|an|my|our" or "with my|our", and no bug, engineering or state word (is, returns, broken) after that.
+<end>
+<old>
+#   no fresh-folder signal; a fix-led prompt
+<new>
+#   no fresh-folder signal; a verbless ask with neither of those owners ("landing page for coffee lovers"); a fix-led prompt
+<end>
+<old>
+    BEGIN {
+      n = split("build create
+<new>
+    # "landing page for a gym", "a portfolio site with my photos": the first sentence names a surface and its owner, and holds no verb.
+    function noun_ask(  k, i, j, m, u) {
+      for (k = 1; k <= ns && sen[k] !~ /[a-z]/; k++) ;
+      if (k > ns || !asked[k]) return 0
+      x = sen[k]; sub(/^[^a-z]+/, "", x); sub(/[^a-z0-9]+$/, "", x)
+      m = split(x, u, /[^a-z0-9\047-]+/)
+      if (m > 12) return 0
+      for (i = 1; i <= 5 && !(u[i] in lead); i++) if (!(u[i] in plain) && !(u[i] in adj)) return 0
+      if (!(u[i] in lead)) return 0
+      while ((u[i + 1] in lead) || u[i + 1] == "page") i++
+      if (!((u[i + 1] == "for" && u[i + 2] ~ /^(an?|my|our)$/) || (u[i + 1] == "with" && u[i + 2] ~ /^(my|our)$/)) || i + 3 > m) return 0
+      for (j = i + 3; j <= m; j++) if (u[j] in state) return 0
+      return 1
+    }
+    BEGIN {
+      n = split("a an another new marketing personal business company corporate one-page single-page multi-page online product promo event static", a, " "); for (i = 1; i <= n; i++) plain[a[i]] = 1
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+      n = split("build create
+<end>
+<old>
+      for (k = 1; k <= ns; k++) {
+        if (!asked[k]) continue
+<new>
+      if (noun_ask()) { found = 1; exit }
+      for (k = 1; k <= ns; k++) {
+        if (!asked[k]) continue
+<end>
+@@ ccm-design/parts/craft-layer/hooks/look-first.sh
+<old>
+#   or repair is no ask without a fresh or rework signal.
+<new>
+#   or repair is no ask without a fresh or rework signal.
+#   Or no verb at all: a first sentence of 12 words or fewer that is a site, landing page, app, storefront or portfolio, plain adjectives
+#   before it, then "for a|an|my|our" or "with my|our", and no bug, engineering or state word (is, returns, broken) after that.
+<end>
+<old>
+#   no fresh-folder signal; a fix-led prompt
+<new>
+#   no fresh-folder signal; a verbless ask with neither of those owners ("landing page for coffee lovers"); a fix-led prompt
+<end>
+<old>
+    BEGIN {
+      n = split("build create
+<new>
+    # "landing page for a gym", "a portfolio site with my photos": the first sentence names a surface and its owner, and holds no verb.
+    function noun_ask(  k, i, j, m, u) {
+      for (k = 1; k <= ns && sen[k] !~ /[a-z]/; k++) ;
+      if (k > ns || !asked[k]) return 0
+      x = sen[k]; sub(/^[^a-z]+/, "", x); sub(/[^a-z0-9]+$/, "", x)
+      m = split(x, u, /[^a-z0-9\047-]+/)
+      if (m > 12) return 0
+      for (i = 1; i <= 5 && !(u[i] in lead); i++) if (!(u[i] in plain) && !(u[i] in adj)) return 0
+      if (!(u[i] in lead)) return 0
+      while ((u[i + 1] in lead) || u[i + 1] == "page") i++
+      if (!((u[i + 1] == "for" && u[i + 2] ~ /^(an?|my|our)$/) || (u[i + 1] == "with" && u[i + 2] ~ /^(my|our)$/)) || i + 3 > m) return 0
+      for (j = i + 3; j <= m; j++) if (u[j] in state) return 0
+      return 1
+    }
+    BEGIN {
+      n = split("a an another new marketing personal business company corporate one-page single-page multi-page online product promo event static", a, " "); for (i = 1; i <= n; i++) plain[a[i]] = 1
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+      n = split("build create
+<end>
+<old>
+      for (k = 1; k <= ns; k++) {
+        if (!asked[k]) continue
+<new>
+      if (noun_ask()) { found = 1; exit }
+      for (k = 1; k <= ns; k++) {
+        if (!asked[k]) continue
+<end>
+@@ ccm-design/parts/craft-layer/hooks/render-nudge.sh
+<old>
+#   or repair is no ask without a fresh or rework signal.
+<new>
+#   or repair is no ask without a fresh or rework signal.
+#   Or no verb at all: a first sentence of 12 words or fewer that is a site, landing page, app, storefront or portfolio, plain adjectives
+#   before it, then "for a|an|my|our" or "with my|our", and no bug, engineering or state word (is, returns, broken) after that.
+<end>
+<old>
+#   no fresh-folder signal; a fix-led prompt
+<new>
+#   no fresh-folder signal; a verbless ask with neither of those owners ("landing page for coffee lovers"); a fix-led prompt
+<end>
+<old>
+    BEGIN {
+      n = split("build create
+<new>
+    # "landing page for a gym", "a portfolio site with my photos": the first sentence names a surface and its owner, and holds no verb.
+    function noun_ask(  k, i, j, m, u) {
+      for (k = 1; k <= ns && sen[k] !~ /[a-z]/; k++) ;
+      if (k > ns || !asked[k]) return 0
+      x = sen[k]; sub(/^[^a-z]+/, "", x); sub(/[^a-z0-9]+$/, "", x)
+      m = split(x, u, /[^a-z0-9\047-]+/)
+      if (m > 12) return 0
+      for (i = 1; i <= 5 && !(u[i] in lead); i++) if (!(u[i] in plain) && !(u[i] in adj)) return 0
+      if (!(u[i] in lead)) return 0
+      while ((u[i + 1] in lead) || u[i + 1] == "page") i++
+      if (!((u[i + 1] == "for" && u[i + 2] ~ /^(an?|my|our)$/) || (u[i + 1] == "with" && u[i + 2] ~ /^(my|our)$/)) || i + 3 > m) return 0
+      for (j = i + 3; j <= m; j++) if (u[j] in state) return 0
+      return 1
+    }
+    BEGIN {
+      n = split("a an another new marketing personal business company corporate one-page single-page multi-page online product promo event static", a, " "); for (i = 1; i <= n; i++) plain[a[i]] = 1
+      n = split("is are was were be been isn isn\047t aren\047t has have had does do did don\047t doesn\047t didn\047t will won\047t can can\047t cannot could should would keeps keep shows show returns return throws throw looks look loads works work worked fails fail failed failing breaks break broke broken down slow slower stopped stops stuck takes needs says gives gets got went goes crashes crashed overflows flickers jumps missing wrong live done finished ready shipped launched deployed merged bug bugs crash error errors issue issues typo typos test tests testing config migration migrations deploy deployment debugging staging server endpoint api route schema queue worker webhook pipeline container leak hotfix ticket branch commit log logs refactor regression", a, " "); for (i = 1; i <= n; i++) state[a[i]] = 1
+      n = split("build create
+<end>
+<old>
+      for (k = 1; k <= ns; k++) {
+        if (!asked[k]) continue
+<new>
+      if (noun_ask()) { found = 1; exit }
+      for (k = 1; k <= ns; k++) {
+        if (!asked[k]) continue
+<end>
+@@ ccm-work/parts/taskmaster/hooks/preview-guard.sh
+<old>
+"Turn this guard off with the /config option cc_preview_guard, or CC_PREVIEW_GUARD=off "
+<new>
+"ccm-work and ccm-design each have this guard: turn cc_preview_guard off in /config for each one installed, or set CC_PREVIEW_GUARD=off "
+<end>
+@@ ccm-design/parts/ui-ux/hooks/preview-guard.sh
+<old>
+"Turn this guard off with the /config option cc_preview_guard, or CC_PREVIEW_GUARD=off "
+<new>
+"ccm-work and ccm-design each have this guard: turn cc_preview_guard off in /config for each one installed, or set CC_PREVIEW_GUARD=off "
+<end>
+@@ ccm-guard/skills/terse-output/SKILL.md
+<old>
+- **request-echo** — restating the request before answering it.
+
+<new>
+- **request-echo** — restating the request before answering it. The `Reading:` line ccm-guard asks
+  for on a session's first reply is no echo: write it, outside the budget.
+
+<end>
+@@ ccm-work/parts/overseer/hooks/announce.sh
+<old>
+. Run /ccm-work:resume to continue."
+<new>
+. The user types /ccm-work:resume to continue it."
+<end>
+@@ ccm-design/parts/design-kit/hooks/unread-pick.sh
+<old>
+python3 -I - "$dec" "$notes" "$dk/.notes-cursor" <<'PY'
+<new>
+python3 -I - "$dec" "$notes" "$dk/.notes-cursor" "$(cd "$(dirname "$0")/../scripts" 2>/dev/null && pwd)/dk.sh" <<'PY'
+<end>
+<old>
+import calendar, json, os, re, stat, sys, time
+
+<new>
+import calendar, json, os, re, shlex, stat, sys, time
+DK = "bash " + shlex.quote(sys.argv[4])
+
+<end>
+<old>
+"`dk.sh decision --latest --consume` reads it; /ccm-design:in-codebase with no arguments renders it."
+<new>
+"`%s decision --latest --consume` reads it; /ccm-design:in-codebase with no arguments renders it." % DK
+<end>
+<old>
+" from the preview pages: `dk.sh notes` prints them as data.")
+<new>
+" from the preview pages: `%s notes` prints them as data." % DK)
+<end>
+<old>
+" from the preview pages — `dk.sh notes` prints them as data; reply to one with `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise.")
+<new>
+" from the preview pages — `%s notes` prints them as data; reply to one with the same command and `--reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise." % DK)
+<end>
+@@ ccm-guard/parts/plugin-updater/scripts/plugin_updates.py
+<old>
+f"plugin-updater, background run
+<new>
+f"ccm-guard, background run
+<end>
+@@ ccm-guard/skills/straight-talk/SKILL.md
+<old>
+ (ccm-work's evidence-gate until 2026-09-14)
+<new>
+<end>
+@@ ccm-guard/skills/terse-output/references/wenyan.md
+<old>
+Not for readability: hooks in this marketplace grep the assistant's own words in
+English. `scripts/done-gate.sh` blocks a turn unless a failing gate is acknowledged
+with words like `fail`, `failing`, `blocked` — an honest 敗 never matches, so the
+honest turn is the one that gets blocked. This plugin's `parts/candor/hooks/gate.sh` (clause 3, the
+evidence clause) fires on claims
+<new>
+Not for readability: this plugin's Stop gate, `parts/candor/hooks/gate.sh`, reads the assistant's
+own words in English. Its evidence clause takes `tests failing`, `blocked` or `did not run`
+as an honest red report; 敗 never matches, so an honest turn can be sent back. The same clause fires on claims
+<end>
+@@ ccm-guard/parts/candor/hooks/mode.sh
+<old>
+wenyan-*) w=' Write in 文言 per references/wenyan.md; identifiers
+<new>
+wenyan-*) w=' Write in 文言 per the terse-output skill'\''s references/wenyan.md; identifiers
+<end>
+@@ ccm-guard/parts/skill-router/hooks/compact-capsule.sh
+<old>
+ccm-guard's Stop hook enforces it, only when it is installed)
+<new>
+ccm-guard's Stop hook enforces it)
+<end>
+@@ ccm-guard/parts/candor/scripts/candor-scan.sh
+<old all>
+"GATED (hooks/gate.sh blocks it)"
+<new>
+"GATED (parts/candor/hooks/gate.sh blocks it)"
+<end>
+@@ ccm-guard/parts/secret-scanning/scripts/scan-range.sh
+<old>
+matched hooks/patterns.tsv\n
+<new>
+matched parts/secret-scanning/hooks/patterns.tsv\n
+<end>
+@@ ccm-guard/parts/candor/hooks/gate.sh
+<old>
+say "[ccm-guard] hooks/cite.sh not loaded
+<new>
+say "[ccm-guard] parts/candor/hooks/cite.sh not loaded
+<end>
+<old>
+      "no file named"*)
+        if [ "$SECONDS"
+<new>
+      "no file named"*)
+        # Only the transcript shows a path a tool opened or printed outside this tree: with none to read, the miss proves nothing.
+        if [ -z "$have_tail" ]; then r=""
+        elif [ "$SECONDS"
+<end>
+@@ ccm-guard/skills/secret-scanning/SKILL.md
+<old>
+family and, since 0.9.0, `Bash`:
+<new>
+family and `Bash`:
+<end>
+@@ ccm-code/parts/code-review/hooks/scan.sh
+<old>
+printf "comment-discipline: %d added
+<new>
+printf "ccm-code comment-discipline: %d added
+<end>
+<old>
+msg="elision-guard: this write
+<new>
+msg="ccm-code elision-guard: this write
+<end>
+<old>
+ew="${ew:+$ew }elision-guard: 
+<new>
+ew="${ew:+$ew }ccm-code elision-guard: 
+<end>
+@@ ccm-code/parts/code-review/hooks/density.sh
+<old all>
+printf "comment-discipline: %s 
+<new>
+printf "ccm-code comment-discipline: %s 
+<end>
+@@ ccm-code/parts/code-review/hooks/verbosity.sh
+<old>
+printf 'comment-discipline: this session
+<new>
+printf 'ccm-code comment-discipline: this session
+<end>
+@@ ccm-code/parts/database/hooks/guard.sh
+<old all>
+reason="destructive-SQL guard: 
+<new>
+reason="ccm-code destructive-SQL guard: 
+<end>
+@@ ccm-code/skills/comment-discipline/references/hook-limits.md
+<old>
+The refusal starts `elision-guard:`
+<new>
+The refusal starts `ccm-code elision-guard:`
+<end>
+@@ ccm-guard/parts/ask-ledger/hooks/gate.sh
+<old>
+      printf 'done\n' > "$dir/reading"
+    elif [ "$rstate" = asked ]; then
+<new>
+      printf 'done\n' > "$dir/reading"
+    # With no transcript to read (claude -p --no-session-persistence), what an earlier reply opened with is unknown.
+    elif [ ! -f "$tp" ] || [ ! -r "$tp" ]; then :
+    elif [ "$rstate" = asked ]; then
+<end>
+<old>
+Silent with no ledger, no final message, or, for names only,
+<new>
+Silent with no ledger, no final message, for Reading with no readable transcript, or, for names only,
+<end>

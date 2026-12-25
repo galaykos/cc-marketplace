@@ -1,0 +1,497 @@
+# ccm-work, the run: receipts, the close, negative control, red-team round, tracks.
+@@ ccm-work/parts/task-runner/scripts/check-receipt.sh
+<old>
+  [ "$HAS_WANT" = 0 ] || [ "$(field '.checks[$n].cmd | strings')" = "$WANT" ] || stale "recorded command differs: $cmd"
+<new>
+  # The run records a whole check as bash -c '<check>', and a caller asks for the check itself.
+  [ "$HAS_WANT" = 0 ] || [ "$(field '.checks[$n].cmd | strings')" = "$WANT" ] || [ "$(field '.checks[$n].cmd | strings')" = "$(words bash -c "$WANT")" ] || stale "recorded command differs: $cmd"
+<end>
+@@ ccm-work/parts/git-workflow/scripts/receipt-fresh.sh
+<old>
+command -v jq >/dev/null 2>&1 || stale "jq is not installed, so the receipt cannot be read"
+<new>
+# Copy of parts/task-runner/scripts/check-receipt.sh words: each argument as the receipt records it.
+words() {
+  local a q out=""
+  for a in "$@"; do
+    case "$a" in
+      "" | *[!A-Za-z0-9_./:@%+,-]*)
+        q=""
+        while [[ $a == *"'"* ]]; do q="$q${a%%"'"*}'\\''"; a=${a#*"'"}; done
+        a="'$q$a'" ;;
+    esac
+    out="$out${out:+ }$a"
+  done
+  printf '%s' "$out"
+}
+
+command -v jq >/dev/null 2>&1 || stale "jq is not installed, so the receipt cannot be read"
+<end>
+<old>
+[ "$has_want" = 0 ] || [ "$(field '.checks[$n].cmd')" = "$want" ] || stale "recorded command differs: $cmd"
+<new>
+# The run records a whole suite as bash -c '<suite>', and a caller asks for the suite itself.
+[ "$has_want" = 0 ] || [ "$(field '.checks[$n].cmd')" = "$want" ] || [ "$(field '.checks[$n].cmd')" = "$(words bash -c "$want")" ] || stale "recorded command differs: $cmd"
+<end>
+@@ ccm-work/skills/task-execution/references/range-verification.md
+<old>
+1. The worker runs the card's verify through the receipt recorder, never bare:
+   `bash <plugin root>/parts/task-runner/scripts/check-receipt.sh run --name card-<id> -- <verify command>`.
+   Put that line in the worker prompt with the plugin root resolved to an absolute path.
+<new>
+1. The worker runs the card's verify through the receipt recorder, never bare, the whole command as one argument:
+   `bash <plugin root>/parts/task-runner/scripts/check-receipt.sh run --name card-<id> -- bash -c '<verify command>'`
+   (write a `'` inside it as `'\''`). Unquoted, the shell splits `a && b` and only `a` is recorded.
+   Put that line in the worker prompt with the plugin root resolved to an absolute path.
+<end>
+<old>
+`check-receipt.sh check --name card-<id> --cmd "<verify command>"`.
+<new>
+`check-receipt.sh check --name card-<id> --cmd '<verify command>'`,
+   the command itself without the `bash -c`.
+<end>
+<old>
+`check-receipt.sh run --name suite -- <suite>`.
+<new>
+`check-receipt.sh run --name suite -- bash -c '<whole suite>'`.
+<end>
+@@ ccm-work/skills/overseer/references/acceptance.md
+<old>
+`check-receipt.sh run --name <name> -- <it>`
+<new>
+`check-receipt.sh run --name <name> -- bash -c '<it>'`
+<end>
+@@ ccm-work/skills/task-execution/references/run-close.md
+<old>
+## Both completion gates
+<new>
+## The red-team round
+
+Under `Verify: range`, or with no index and neither `--per-card` nor `--crew`, next run one round of the `code-redteam`
+skill over `<start_sha>..HEAD` with its test-teeth lens, the prompt opening `RT-LENS: teeth-<HEAD12>`. A boosted run owes
+the full panel here instead (`boost-execution.md`). It comes before the gates because its fixes are commits, which make the
+suite receipt and the behavioral-gate verdict stale; mark those commits with the new HEAD as above. A diff of docs and data
+files alone needs no round.
+
+## Both completion gates
+<end>
+@@ ccm-work/commands/run.md
+<old>
+   `close-run.sh --check`, the whole-range review, both completion gates (the full suite and the behavioral-gate), one
+   `close-run.sh` call, the completion report.
+<new>
+   `close-run.sh --check`, the whole-range review, the red-team round a range or boosted run owes, both completion gates
+   (the full suite and the behavioral-gate), one `close-run.sh` call, the completion report.
+<end>
+@@ ccm-work/skills/code-redteam/SKILL.md
+<old>
+Spawn exactly three blind refuters over the diff, independent
+<new>
+On a range run with no boost, the default, spawn one refuter with lens 3 below, its prompt
+opening `RT-LENS: teeth-<HEAD12>`, for one round (task-execution
+`references/range-verification.md` § At close). The three-lens panel, the critic and the
+repeat rounds are for a boosted run.
+
+On a boosted run, spawn exactly three blind refuters over the diff, independent
+<end>
+<old>
+On a
+non-boosted run it is a deliberate no-op — there is no marker, so no code red-team fires.
+<new>
+On a
+range run with no boost, `boost=off` included, it runs once, at close, with the test-teeth
+lens alone. On a per-card run with no boost it does not run: each card had its negative control.
+<end>
+@@ ccm-work/skills/verification-panels/SKILL.md
+<old>
+| 3 at any radius: its N is
+<new>
+| 3 at any radius, 1 (the test-teeth lens) on a range run with no boost: its N is
+<end>
+@@ ccm-work/skills/task-execution/references/negative-control.md
+<old>
+**`--record-dir` and `--card` are not optional.**
+<new>
+`--auto` makes the first of eight edits that changes the file: a `true`, `false` or whole-number return,
+`===`, `==`, `!=`, `>=`, `<=`. A target with none of them exits 5, "`--auto` found no feature-disabling
+edit". That is not a halt: run it again with `--mutate '<sed expression>'` in place of `--auto`, one edit
+that switches the feature off, such as `--mutate 's/return a+b/return a-b/'`.
+
+**`--record-dir` and `--card` are not optional.**
+<end>
+<old>
+| 5 | isolation/restore failure | halt-with-evidence (do not flip; the gate could not run safely) |
+<new>
+| 5 | `--auto` found no edit; or the baseline is red in the copy, or the isolation failed | the first: run again with `--mutate`. The others: halt-with-evidence (do not flip; the gate could not run safely) |
+<end>
+@@ ccm-work/skills/task-execution/SKILL.md
+<old>
+exit 5 → halt (stderr prose, empty stdout — branch on the code)
+<new>
+exit 5 → halt, or `--mutate` when `--auto` found no edit (that page)
+<end>
+@@ ccm-work/skills/task-execution/references/routing.md
+<old>
+exit 5 (isolation failure) halts.
+<new>
+exit 5 halts, unless it says `--auto` found no edit (run it again
+   with `--mutate`).
+<end>
+@@ ccm-work/skills/track-orchestration/references/algorithm.md
+<old>
+   --card <cardId>` (a manual/visual verify
+   line,
+<new>
+   --card <cardId>` (exit 5 saying `--auto` found no edit: the same call with
+   `--mutate '<sed expression>'` in place of `--auto`; a manual/visual verify
+   line,
+<end>
+@@ ccm-work/skills/parallel-planning/references/dispatch-selection.md
+<old>
+- **Interactive:** display the recommended mechanism and pre-select it at the existing
+  Run-now gate (`plan.md` step 4 / `run` handoff). The user still confirms. Never a
+  silently spawned worktree fleet.
+<new>
+- **Interactive:** the user confirms before any worktree exists. After `/ccm-work:dry-run`, its
+  step 4 question is that confirmation. A plain `/ccm-work:run` has no such question, so ask one
+  with AskUserQuestion before registering: "These N milestones do not depend on each other. Run
+  them side by side in separate worktrees?" with "Yes, side by side (Recommended)" / "No, one
+  after the other". Headless: run them one after the other.
+<end>
+@@ ccm-work/commands/run.md
+<old>
+with no `--tracks`, honor `parallel-planning`'s `Dispatch:` recommendation:
+<new>
+with no `--tracks` and three or more tasks, load `parallel-planning`, show its table
+as the run plan without its offer to pick, and honor its `Dispatch:` recommendation:
+<end>
+@@ ccm-work/skills/track-orchestration/references/algorithm.md
+<old>
+2. Run **one** full project check suite on the merged run branch, through
+<new>
+2. First `close-run.sh --check` and the whole-range review with `RV-RANGE: <HEAD12>` (task-execution
+   `references/run-close.md`, its first two sections), its fixes committed. Then run **one** full project
+   check suite on the merged run branch, through
+<end>
+@@ ccm-work/skills/parallel-planning/SKILL.md
+<old>
+Cards: `parts/task-runner/scripts/plan-overlap.sh --dir <dir>` does 1-2.
+<new>
+Cards: `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/plan-overlap.sh" --dir <dir>` does 1-2.
+<end>
+@@ ccm-work/skills/track-orchestration/SKILL.md
+<old>
+This file is the contract those references implement.
+<new>
+This file is the contract those references implement.
+Every `parts/…` path in this skill and its references is under `${CLAUDE_PLUGIN_ROOT}`.
+<end>
+@@ ccm-work/skills/track-orchestration/references/eligibility.md
+<old>
+# Milestone eligibility
+<new>
+# Milestone eligibility
+
+Read expands no variables: a `parts/…` path on this page is under this plugin's folder, the one that holds
+the `skills/` directory this file is in.
+<end>
+@@ ccm-work/skills/parallel-planning/references/dispatch-selection.md
+<old>
+# Dispatch selection — S-card batching and auto-pick mechanism
+<new>
+# Dispatch selection — S-card batching and auto-pick mechanism
+
+Read expands no variables: a `parts/…` path on this page is under this plugin's folder, the one that holds
+the `skills/` directory this file is in.
+<end>
+@@ ccm-work/skills/task-execution/references/negative-control.md
+<old>
+`--skip "control-not-applicable: <why>"`, and rely on the behavioral-gate +
+  reviewer pass.
+<new>
+`--skip "control-not-applicable: <why>"`, and rely on the behavioral-gate +
+  reviewer pass.
+- **The verify runs outside the copy** (`docker exec`, `docker compose exec`, `sail`, a served URL): it
+  never sees the mutated file, so `vacuous` says nothing about the test. Skip the same way,
+  `--skip "control-not-applicable: the suite runs in <container>, not in the copy"`, and leave the
+  verify as it is.
+<end>
+@@ ccm-work/skills/task-execution/references/reviewer-routing.md
+<old>
+`ccm-design:a11y-audit` is preloaded by those two agents; prime it
+only for other reviewers — a `frontend`/`ui-ux` card falling back to `code-reviewer`.
+<new>
+`ccm-design:a11y-audit` is preloaded by `ccm-code:frontend-reviewer` and `ccm-design:ui-ux-reviewer`; prime it
+only for other reviewers — a `frontend`/`ui-ux` card falling back to `code-reviewer`.
+<end>
+@@ ccm-work/skills/task-execution/references/run-close.md
+<old>
+On a green completion report, if the ccm-work plugin is
+installed, ask ONE AskUserQuestion, "The run passed.
+<new>
+On a green completion report, ask one AskUserQuestion, "The run passed.
+<end>
+<old>
+and candor sends back a pass
+<new>
+and ccm-guard's Stop gate sends back a pass
+<end>
+@@ ccm-work/skills/behavioral-gate/SKILL.md
+<old>
+Candor's **Stop
+hook** (clause 4 of ccm-guard's `parts/candor/hooks/gate.sh`,
+<new>
+ccm-guard's **Stop
+hook** (clause 4 of its `parts/candor/hooks/gate.sh`,
+<end>
+@@ ccm-work/skills/verify-teeth/SKILL.md
+<old>
+Layers 2 and 3 run during execution and belong to `task-runner`
+<new>
+Layers 2 and 3 run during execution and belong to the run
+<end>
+@@ ccm-work/skills/delegation-contracts/references/role-floors.md
+<old>
+role-floors.md` (task-runner itself)
+<new>
+role-floors.md` (ccm-work itself)
+<end>
+<old>
+4. `plugins/task-runner/skills/delegation-contracts/references/role-floors.md`
+5. Miss
+<new>
+4. Miss
+<end>
+@@ ccm-work/skills/verification-panels/references/dispatch-tier.md
+<old>
+taskmaster the goal-mode
+ledger and the `Ultra:`/`Goal:` index markers, task-runner the assessment recipe and
+its "never emits task cards" rule, craft-layer the six bindings
+<new>
+`ultra` the goal-mode
+ledger and the `Ultra:`/`Goal:` index markers, ultra-assess the assessment recipe and
+its "never emits task cards" rule, `ultra-craft` the six bindings
+<end>
+@@ ccm-work/skills/delegation-contracts/references/tree-wide-gates.md
+<old>
+craft-layer states its semantics
+<new>
+ccm-design states its semantics
+<end>
+@@ ccm-work/skills/verification-panels/references/ultra-assess.md
+<old>
+three independently-installed plugins
+<new>
+two independently-installed plugins
+<end>
+@@ ccm-work/skills/delegation-contracts/SKILL.md
+<old>
+`/<stack>:review` backstops.
+<new>
+`/ccm-code:review` backstops.
+<end>
+<old>
+Fleet gaps, delegation retrofit, the apply-fixes contract: `references/fleet-and-apply.md`.
+<new>
+Who owns which fan-out rule: `references/fleet-and-apply.md`.
+<end>
+@@ ccm-work/skills/delegation-contracts/references/fleet-and-apply.md
+<old>
+# Fleet gaps, delegation retrofit, and the apply-fixes contract
+
+Read on demand from `../SKILL.md`. The authoring side (naming taxonomy, PROACTIVE-trigger
+arbitration) lives in `.claude/skills/authoring-agents/references/naming-and-triggers.md`
+(in the marketplace repository).
+
+---
+
+## Mapping the existing fleet
+
+Recount it; do not read it from here. `ls plugins/*/agents/` IS the map — a copied
+inventory goes stale and sends a reader to build what already exists.
+
+A domain with a reviewer and no
+worker has the **review-without-worker gap**: its `/…:review` produces a fix list with
+nothing to hand it to. Close it with the shared executor — a domain engineer only where
+the fix carries idioms a generic executor lacks.
+
+
+## Adding delegation to a review-only plugin
+
+1. Decide: does the fix need domain idioms a generic executor lacks? **No** → wire
+   the review command's "apply the fixes" to the shared task-runner executor; add no
+   agent. **Yes** → author one `<domain>-engineer` worker.
+2. If a reviewer is also missing and the review currently runs inline, author one
+   `<domain>-reviewer` with a single-surface PROACTIVELY trigger.
+3. Apply the standing rider below to every agent added.
+
+
+## The apply-fixes contract
+
+Reviewers report; they do not each grow a fixer. Every `/…:review` that ends with
+"Apply the fixes now" routes to the ONE shared executor in `task-runner` — scope-
+locked, bounded verify-fix, evidence-returning. Do not add a `<domain>-fixer` per
+plugin: that is the review-without-worker anti-pattern inverted into fixer sprawl,
+and it re-creates the cross-plugin-ownership orphan (install one plugin, its fixer
+lives in another). Domain **engineers** exist only where the fix carries real domain
+idioms a generic executor lacks (backend dialects, instrumentation, a11y remediation);
+everything else is the shared executor's job.
+
+
+## Standing rider: version
+
+A new agent is not done when its file is written. It must also **bump** its plugin's
+`plugin.json` version (`check-version-bumps.sh` gates CI). There is no bundle to join:
+the suites that advertised worker agents were retired 2026-09-26.
+
+## Fan-out doctrine — who owns which rule
+<new>
+# Fan-out doctrine — who owns which rule
+<end>
+<old>
+execution-time scheduling to task-runner, card authoring to taskmaster.
+<new>
+execution-time scheduling to parallel-planning and task-execution, card authoring to task-cards.
+<end>
+@@ ccm-work/skills/task-execution/references/run-close.md
+<old>
+(`complete`, `merged`, `✅` in a run started before 0.68.10)
+<new>
+(`complete`, `merged`, `✅` in an index an older release wrote)
+<end>
+<old>
+Standing: **gate** (`scripts/__tests__/close-run.test.sh`) for what
+<new>
+Standing: **gate** for what
+<end>
+@@ ccm-work/skills/task-execution/references/negative-control.md
+<old>
+(0.66.0; ccm-guard's gate checks the name is there)
+<new>
+(ccm-guard's gate checks the name is there)
+<end>
+@@ ccm-work/skills/task-execution/references/run-start.md
+<old>
+Why range is the
+default and what a range run gives up: `rationale/derivations/plugin-task-runner.md` §
+`plugins/task-runner/commands/run.md`. Standing: agent-graded for writing the line; the
+<new>
+Why range is the
+default: `range-verification.md` § Why. Standing: agent-graded for writing the line; the
+<end>
+@@ ccm-work/skills/task-execution/references/ui-walk.md
+<old>
+No per-card check sees a rendered page (why: `rationale/2026-09-25-task-runner-prose-derivations.md`).
+<new>
+No per-card check sees a rendered page.
+<end>
+@@ ccm-work/skills/task-execution/references/reviewer-routing.md
+<old>
+On a UI diff (why: `rationale/2026-09-26-task-runner-prose-derivations.md`):
+<new>
+On a UI diff:
+<end>
+<old>
+Standing: gate for the file (`rv-hooks.test.sh` 2i, `register-run.test.sh`); agent-graded
+<new>
+Standing: gate for the file; agent-graded
+<end>
+@@ ccm-work/skills/task-execution/references/range-verification.md
+<old>
+range review then found critical (`rationale/session-retro-2026-11-05.md`, § 1).
+<new>
+range review then found critical.
+<end>
+@@ ccm-work/skills/delegation-contracts/references/tree-wide-gates.md
+<old>
+one gate fixes both
+(observed cases: `rationale/2026-09-26-task-runner-prose-derivations.md`).
+<new>
+one gate fixes both.
+<end>
+@@ ccm-work/skills/verification-panels/references/dispatch-tier.md
+<old>
+ (why: `rationale/2026-09-25-task-runner-prose-derivations.md`)
+<new>
+<end>
+@@ ccm-work/skills/code-redteam/SKILL.md
+<old>
+The count itself: gate, `rv-hooks.test.sh` 2f'.
+<new>
+The count itself: gate.
+<end>
+@@ ccm-work/skills/behavioral-gate/SKILL.md
+<old>
+A shell script is not a doc type (0.66.0): a
+<new>
+A shell script is not a doc type: a
+<end>
+<old>
+whatever count it printed (0.66.0; a red suite read `covered` before), a coverage
+<new>
+whatever count it printed, a coverage
+<end>
+<old>
+else the last line (0.68.11;
+   standing: gate, `behavioral-gate.test.sh`
+   no-failing-test-named cases). So is
+<new>
+else the last line
+   (standing: gate). So is
+<end>
+<old>
+own red summary (0.68.16; standing: gate, its WR cases).
+<new>
+own red summary (standing: gate).
+<end>
+<old>
+needs `--runner` (0.67.1; standing: gate, `behavioral-gate.test.sh` 3d).
+<new>
+needs `--runner` (standing: gate).
+<end>
+@@ ccm-work/skills/behavioral-gate/references/runners.md
+<old>
+2. Every run is capped (SKILL.md step 2): a hang is a verdict, not a block. **Red is a fail (0.66.0):** a count
+with a non-zero exit is `failing-suite` (exit 2), so each "covered" below needs exit 0 as well; pytest's
+stats line (`1 failed, 2 passed in 0.12s`) and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that
+exits 0; a `3 subtests passed` item and `in 0.12 seconds` end a stats line too. Under a wrapper exiting 0, quieter reds read red as well (0.68.11):
+an `F` or `E` letter in `pytest -qq`'s progress line, a `FAILED <path>.py::<test>` or `ERROR <path>.py::<test>` line, unittest's `FAILED (failures=1)`;
+a log line opening `ERROR` with no `.py::` test after it is prose. **Every other runner too (0.68.16):** a wrapper
+(a package.json script, `--runner`, `--runner-for`) that exits 0 over a runner's own red summary is `failing-suite`: jest's
+`Tests:`/`Test Suites:` total, vitest's and its `Errors`, mocha's `N failing` under `N passing`, `node --test`'s `fail N`/`cancelled N`, a TAP
+`not ok` in output with a plan, bun's `N fail` or `Bailed out`, Playwright's `N failed` and the tests under it or its errors outside a test, go's `FAIL <pkg> <time>` or a last line `FAIL`,
+gotestsum's `DONE`, Pest's `Tests:`, PHPUnit's, `test result: FAILED.` or cargo's `error: test failed`, nextest's `Summary`, rspec's and minitest's totals,
+Surefire's and Gradle's, pytest's and unittest's. The whole line counts, after a docker compose, `[tag]`, `a:b:` or `pnpm -r` prefix; a test's
+name or a "1 failed" it prints does not. The exit 0 of a runner the gate starts itself stands, pytest and PHPUnit excepted. A pytest session echoed
+from a pytester test (`-s`, `-rP`) is left out. Misses: the script's header. Standing: gate, `behavioral-gate.test.sh` WR. A non-zero exit
+after every test passed (a coverage threshold, a linter chained after the suite) is `failing-suite` too, logged as naming no failing
+test, with the last line naming fail, error or a threshold, else the last line (0.68.11). A linter's "Found 3 errors" printed before a green stats line is not a count, nor is prose with no stats line under a wrapper (0.67.1).
+Only the matched part of a line counts, so "1 failed attempt" before a stats-shaped tail is prose; pytest-sugar's and
+pytest-pretty's `Results (0.01s):` block, one indented `4 passed` per kind, stands in for the stats line (0.67.2); a kind there is one lowercase word. On the stats line a kind is any one word (a plugin's kind after pytest's own: `1 failed, 3 passed, 1 flaky-retry in 0.12s` reads red); a part right after a count item no part could start from (`job_1 failed, 3 passed in 0.12s`) voids its line, and a `-q` progress line or `Ran N tests` no longer stands in for it (0.67.3). Misses: a voided line loses a red part it holds; a red count before a two-word kind is lost, so `1 failed, 2 flaky retries, 3 passed in 0.12s` reads `covered` unless an `F` letter or a `FAILED`/`ERROR` line names the failure. Standing: gate, `behavioral-gate.test.sh` sib and redsib py cases.
+<new>
+2. Every run is capped (SKILL.md step 2): a hang is a verdict, not a block. A red run fails even when a
+wrapper (a package.json script, `--runner`, `--runner-for`) exits 0 over the runner's own red summary. The
+script's header lists the reds it misses.
+
+## A suite that runs only in a container
+
+Replace the built-in runner with `docker exec` and the container's name from `docker ps`:
+
+```
+--runner-for php 'docker exec -w "/app/$BG_TREE_REL" <container> timeout 1700 vendor/bin/pest::No tests found'
+--runner-for js 'docker exec -w "/app/$BG_TREE_REL" <container> timeout 1700 npx vitest run::No test files found'
+```
+
+- `/app` stands for the folder where the container mounts the repo root. The single quotes leave
+  `$BG_TREE_REL`, the isolated tree, for the gate to expand.
+- `docker compose exec` finds no running service there: compose names a project after the folder it
+  runs in, and the gate runs in the isolated tree. It works when the compose file sets `name:`.
+- The `timeout` runs inside the container, because the gate's own cap ends the client and not the suite.
+
+## The table
+<end>
+<old>
+is a usage error (exit 3, 0.68.11)
+<new>
+is a usage error (exit 3)
+<end>

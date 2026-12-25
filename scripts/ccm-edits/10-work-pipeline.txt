@@ -1,0 +1,517 @@
+# ccm-work, the task and program parts: task, brainstorm, the overseer and its program.sh.
+@@ ccm-work/skills/overseer/references/capability-map.md
+<old>
+`ccm-work` (`/brain`, the map)
+<new>
+`ccm-work` (`/ccm-work:brain`, the map)
+<end>
+<old>
+experience-walkthrough), `ccm-work` (compare, opinions), `ccm-design` (theme, build)
+<new>
+experience-walkthrough; `/ccm-work:compare`, `/ccm-work:opinions`), `ccm-design` (`/ccm-design:theme`, `/ccm-design:build`)
+<end>
+<old>
+`ccm-work` (task-cards, coverage-check, verify-teeth), `ccm-work` (plan-before-code)
+<new>
+`ccm-work` (task-cards, coverage-check, verify-teeth, plan-before-code)
+<end>
+<old>
+`ccm-work` (run, --tracks, task-executor), `ccm-code`, `ccm-code`, `ccm-design` (ui-ux-engineer), `ccm-design`, `ccm-code`, `ccm-code`, `ccm-work` (test-engineer), `ccm-code` (the `infra` kind), `ccm-design` (a per-milestone build tool
+<new>
+`ccm-work` (`/ccm-work:run`, `--tracks`, task-executor, test-engineer), `ccm-code` (backend-engineer, web-developer, database-engineer, security-engineer; devops-engineer for the `infra` kind), `ccm-design` (ui-ux-engineer, the component-libraries skill; `/ccm-design:craft`, a per-milestone build tool
+<end>
+<old>
+`ccm-work`, `ccm-work` (work-verification, drift-review), `ccm-work` (behavioral-gate)
+<new>
+`ccm-work` (testing-best-practices, work-verification, drift-review, behavioral-gate)
+<end>
+<old>
+`ccm-code` (the fan-in; loads the laravel, web-dev, database and ui-ux skills the diff touches — their own review commands were retired 2026-09-14), `ccm-design` (audit), `ccm-code`, `ccm-code` (`--concern`), `ccm-code`
+<new>
+`ccm-code` (`/ccm-code:review`, the fan-in, which loads the stack skills the diff touches; `/ccm-code:security-audit`, `/ccm-code:resilience-review --concern <name>`, `/ccm-code:api-review`), `ccm-design` (`/ccm-design:audit`, ui-ux-reviewer)
+<end>
+<old>
+(`/ccm-work:finish`, skills `branch-completion`, `branch-completion` (worktree-isolation guide))
+<new>
+(`/ccm-work:finish`, the `branch-completion` skill and its worktree-isolation guide)
+<end>
+<old>
+| guard | `ccm-guard`, `ccm-guard` |
+<new>
+| guard | `ccm-guard` (secret scanning, the claim gate) |
+<end>
+<old>
+`${CLAUDE_PLUGIN_ROOT}/parts/overseer/kinds.tsv`, one row per kind.
+<new>
+`parts/overseer/kinds.tsv` in this plugin's folder, one row per kind.
+<end>
+<old>
+| marketing-page | craft-layer direction ·
+<new>
+| marketing-page | creative-direction or section-decisions ·
+<end>
+@@ ccm-work/commands/taskmaster.md
+<old>
+execute it with $ARGUMENTS verbatim — same pipeline, same boost preamble, same
+steps. This file restates none of it (scripts/validate.sh enforces this shape).
+<new>
+execute it with $ARGUMENTS verbatim — same pipeline, same boost preamble, same steps.
+Read expands no variables: in that file the plugin-root variable stands for
+`${CLAUDE_PLUGIN_ROOT}`, the session-id variable for `${CLAUDE_SESSION_ID}` and the
+arguments variable for the text above.
+<end>
+@@ ccm-work/skills/overseer/references/dispatch-prompts.md
+<old>
+
+A delegate sees your prompt, its own agent file
+<new>
+
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
+A delegate sees your prompt, its own agent file
+<end>
+<old>
+<skill abs paths — craft-layer creative-direction, section-decisions,
+<new>
+<skill abs paths — ccm-design's creative-direction, section-decisions,
+<end>
+<old>
+When `ccm-work` is installed, `cat` its
+`delegation-contracts/references/discipline-preamble.md` (the
+`references/` beside `skill-path.sh ccm-work delegation-contracts`'s result) into the
+prompt — never retype it; a retyped preamble drifts clause by clause. When none resolves,
+`dispatch check` says the canonical file was not found and counts numbered clauses instead:
+write nine or more (scope lock, the exact verify, halt after three failed fixes, the tests
+for the change with the full suite left to the orchestrator, report a mis-specified card rather than reinterpret it, match the file's idiom, name
+what no test covers, the smallest change, a data-only return). Write each prompt to
+<new>
+`cat` this plugin's
+`skills/delegation-contracts/references/discipline-preamble.md` into a worker's prompt;
+never retype it, because a retyped preamble drifts clause by clause. Write each prompt to
+<end>
+<old>
+cat-ed in verbatim, or the nine-clause fallback — top of this reference>
+<new>
+cat-ed in verbatim — top of this reference>
+<end>
+@@ ccm-work/skills/task-cards/references/index-markers.md
+<old>
+
+Read this when a run is boosted, or when
+<new>
+
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+
+Read this when a run is boosted, or when
+<end>
+<old>
+; candor reads it (**gate**)
+<new>
+; ccm-guard reads it (**gate**)
+<end>
+@@ ccm-work/skills/overseer/SKILL.md
+<old>
+`program.sh init` refuses a session opened in another directory
+<new>
+`program.sh init` refuses a session opened outside the project
+<end>
+<old>
+Size M and up with ccm-work installed: `/ccm-work:task <brief>`
+<new>
+Size M and up: `/ccm-work:task <brief>`
+<end>
+<old>
+With ccm-work installed, offer `/ccm-work:finish`; else offer three
+   destinations via AskUserQuestion, each spelled out: **merge locally** (into the base,
+   no review), **push and open a PR**, **keep the branch open**.
+   Hands-off or headless: keep the branch and record the
+   next command.
+<new>
+Offer `/ccm-work:finish`, which asks where the branch goes. Declined,
+   hands-off or headless: keep the branch and record the command.
+<end>
+<old>
+Apply `ccm-work:delegation-contracts` when installed (minimal
+<new>
+Apply `ccm-work:delegation-contracts` (minimal
+<end>
+@@ ccm-work/parts/overseer/scripts/program.sh
+<old>
+  [ "$enc" = "$want" ] && return 0
+<new>
+  case "$enc" in "$want" | "$want"-*) return 0 ;; esac   # a folder inside the project counts; so does a sibling <root>-x, encoded alike
+<end>
+<old>
+[.at, $id, "status → " + .status]
+<new>
+[.at, $id, (if .status then "status → " + .status else "re-scored" + (if .size then " size " + .size else "" end) + (if .rigour then " rigour " + .rigour else "" end) end)]
+<end>
+<old>
+    pre="${OVERSEER_PREAMBLE:-}"
+    # Resolved like a skill pin (skill-path.sh), never `find | sort -V`: across two marketplaces that picks the wrong version.
+    if [ -z "$pre" ]; then sp=$(bash "$(dirname "$0")/skill-path.sh" ccm-work delegation-contracts --project "$root" 2>/dev/null) && pre="$(dirname "$sp")/references/discipline-preamble.md"; fi
+<new>
+    pre="${OVERSEER_PREAMBLE:-$(dirname "$0")/../../../skills/delegation-contracts/references/discipline-preamble.md}"
+<end>
+<old>
+($skill/SKILL|[a-z0-9-]+/references/$skill/guide)
+<new>
+($skill/SKILL|$skill/references/[a-z0-9-]+/guide|[a-z0-9-]+/references/$skill/guide)
+<end>
+@@ ccm-work/skills/visual-decisions/SKILL.md
+<old>
+--page <dated file>`
+<new>
+--page <its file name, no folder>`
+<end>
+<old>
+by taskmaster otherwise;
+<new>
+by you otherwise;
+<end>
+<old>
+`scripts/__tests__/shell-controls.test.sh` for order and hiding.
+<new>
+a test in the marketplace repository for order and hiding.
+<end>
+<old>
+are a gate (the harness above);
+<new>
+are a gate (the same test);
+<end>
+<old>
+on their fixtures (`scripts/__tests__/preview-check.test.sh`); running it
+<new>
+on their fixtures; running it
+<end>
+<old>
+the scripts are a gate (`scripts/__tests__/preview-feedback.test.sh`), the bar a gate
+  (`scripts/__tests__/viewer.test.sh`, `attack.test.sh`); acting on rows is agent-graded.
+<new>
+the scripts and the bar are a gate; acting on rows is agent-graded.
+<end>
+<old>
+arrives as a new row (gate:
+  `scripts/__tests__/serve.test.sh`).
+<new>
+arrives as a new row (gate).
+<end>
+@@ ccm-work/skills/overseer/references/product-judgment.md
+<old>
+The `ui-ux` motion skill carries the
+<new>
+`ccm-design:motion-best-practices` carries the
+<end>
+@@ ccm-work/commands/resume.md
+<old>
+ran: hand over to `/ccm-work:start`, which re-opens Discover → Clarify → Charter.
+<new>
+ran: take the skill's **Discover** step with the recorded goal and go on from there
+   (Clarify, Charter and roadmap). Only the user can start `/ccm-work:start`.
+<end>
+@@ ccm-work/skills/overseer/references/state.md
+<old>
+ran: go back to `/ccm-work:start`, which re-inits a program with no milestones.
+<new>
+ran: take the skill's Discover step with the recorded goal and go on from there.
+<end>
+<old>
+untouched (**gate**,
+`scripts/__tests__/program.test.sh`). From then on
+<new>
+untouched (**gate**). From then on
+<end>
+@@ ccm-work/commands/start.md
+<old>
+print its board and route to `/ccm-work:resume` (or to
+<new>
+print its board and tell the user to type `/ccm-work:resume` (or run
+<end>
+<old>
+(Skill tool;
+   ccm-work not installed: say so and offer only the program). Headless
+<new>
+(Skill
+   tool). Headless
+<end>
+@@ ccm-work/skills/grill/SKILL.md
+<old>
+ccm-work plugin installed → follow
+   `ccm-work:approach-deliberation`
+<new>
+Follow
+   `ccm-work:approach-deliberation`
+<end>
+<old>
+ Absent → 2–3 inline and pick.
+<new>
+<end>
+@@ ccm-work/skills/grill/references/contracts.md
+<old>
+(ccm-work `plan-before-code`
+when installed, inline otherwise)
+<new>
+(the `plan-before-code`
+skill)
+<end>
+@@ ccm-work/skills/spec-redteam/SKILL.md
+<old>
+(`plan-before-code`
+when ccm-work is installed) writes
+<new>
+(`plan-before-code`)
+writes
+<end>
+@@ ccm-work/skills/coverage-check/SKILL.md
+<old>
+`/ccm-work:task` with ccm-work installed and no run yet authorized it also
+<new>
+`/ccm-work:task` with no run yet authorized it also
+<end>
+@@ ccm-work/commands/task.md
+<old>
+Use the plan-before-code skill when the
+   ccm-work plugin is installed; do it inline otherwise. Then red-team the
+<new>
+Use the plan-before-code
+   skill. Then red-team the
+<end>
+<old>
+- If the ccm-work plugin is installed and nothing above settled it, ask via
+<new>
+- If nothing above settled it, ask via
+<end>
+<old>
+
+   - Without ccm-work installed, give the card paths and note each card is
+     designed to run in a fresh session.
+<new>
+<end>
+<old>
+Extreme Boost fires ONLY when $ARGUMENTS *begins* with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
+<new>
+Extreme Boost fires only when the arguments begin with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contain the explicit
+<end>
+<old>
+at any step. If $ARGUMENTS is
+still an idea
+<new>
+at any step. If the ask is
+still an idea
+<end>
+@@ ccm-work/commands/brainstorm.md
+<old>
+ccm-work plugin installed → follow `ccm-work:approach-deliberation`,
+<new>
+Follow `ccm-work:approach-deliberation`,
+<end>
+<old>
+Absent → propose 2–3 yourself with their tradeoffs, recommendation first and argued. Draft them
+before you pick one. Draft them blind to each other:
+<new>
+Draft the candidates before you pick one, blind to each other:
+<end>
+<old>
+`ccm-work:system-design` when that
+plugin is installed; brainstorm's own job
+<new>
+`ccm-work:system-design`;
+brainstorm's own job
+<end>
+<old>
+Extreme Boost fires ONLY when $ARGUMENTS *begins* with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
+<new>
+Extreme Boost fires only when the arguments begin with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contain the explicit
+<end>
+<old>
+fixates on its first (sources:
+`rationale/derivations/plugin-taskmaster.md` § plugins/taskmaster/commands/brainstorm.md).
+<new>
+fixates on its first.
+<end>
+@@ ccm-work/skills/task-cards/SKILL.md
+<old>
+from the stack-scan inventory
+<new>
+from the `/ccm-code:report` inventory
+<end>
+@@ ccm-work/skills/ultra/SKILL.md
+<old>
+preceding a `/taskmaster:...` invocation)
+<new>
+preceding a `/ccm-work:task` invocation)
+<end>
+<old>
+the ccm-work plugin, whose rigour profile
+<new>
+the `overseer` skill, whose rigour profile
+<end>
+<old>
+three independently-installed plugins share no writable state
+<new>
+ccm-work and ccm-design install independently and share no writable state
+<end>
+@@ ccm-work/skills/task-cards/references/index-grammar.md
+<old>
+
+task-runner, candor and overseer read it.
+<new>
+
+the run scripts, ccm-guard and overseer read it.
+<end>
+<old all>
+candor clause 4
+<new>
+ccm-guard clause 4
+<end>
+<old>
+| candor, overseer, task-runner (prose) |
+<new>
+| ccm-guard, overseer, task-runner (prose) |
+<end>
+<old>
+**gate** in CI: `scripts/__tests__/index-grammar.test.sh` feeds one fixture to the lint and to every reader script
+<new>
+**gate** in the marketplace repository's CI: one fixture goes to the lint and to every reader script
+<end>
+@@ ccm-work/skills/overseer/references/worktree.md
+<old>
+`task-runner --tracks`
+<new>
+`/ccm-work:run --tracks`
+<end>
+@@ ccm-work/skills/visual-decisions/references/shell-authoring.md
+<old>
+  (`scripts/__tests__/shell-controls.test.sh`, on a page whose third block was
+  deleted);
+<new>
+  (tested on a page whose third block was deleted; the tests this page calls gates
+  are in the marketplace repository);
+<end>
+<old>
+gate (`scripts/__tests__/shell-controls.test.sh` for the switcher row and for
+the pass number a pick stores; `scripts/__tests__/preview-check.test.sh` for
+limits applied under `layout` and `creative` only).
+<new>
+gate (tested: the switcher row, the pass number a pick stores, and limits applied
+under `layout` and `creative` only).
+<end>
+<old>
+, check E7; fixtures in
+`scripts/__tests__/preview-check.test.sh`). The rest
+<new>
+, check E7). The rest
+<end>
+<old>
+(gate: `scripts/__tests__/shell-controls.test.sh`
+  for the shell, `scripts/__tests__/preview-check.test.sh` for the render
+  check, which reads the same rule).
+<new>
+(gate, tested for the shell and for the
+  render check, which reads the same rule).
+<end>
+<old>
+(gate: `scripts/__tests__/shell-controls.test.sh`, at 320 and 375 px with
+<new>
+(gate, tested at 320 and 375 px with
+<end>
+<old>
+(gate: the same harness, at 320 by 480 px
+<new>
+(gate, tested at 320 by 480 px
+<end>
+<old>
+- Gate, `scripts/__tests__/shell-controls.test.sh`: options in rule order
+<new>
+- Gate: options in rule order
+<end>
+<old>
+preview-check.sh`; fixtures in
+  `scripts/__tests__/preview-check.test.sh`): the four limits
+<new>
+preview-check.sh`): the four limits
+<end>
+<old>
+are a gate
+(`scripts/__tests__/shell-controls.test.sh`). That a `Project` rule
+<new>
+are a gate. That a `Project` rule
+<end>
+<old>
+preview-check.sh`; fixtures in
+`scripts/__tests__/preview-check.test.sh`).
+
+## Realistic
+<new>
+preview-check.sh`).
+
+## Realistic
+<end>
+<old>
+gate (`scripts/__tests__/shell-controls.test.sh`); no harness loads such a page
+<new>
+gate; no test loads such a page
+<end>
+<old>
+in that look is a gate
+(`scripts/__tests__/shell-controls.test.sh`). Writing those
+<new>
+in that look is a gate. Writing those
+<end>
+@@ ccm-work/skills/visual-decisions/references/real-components.md
+<old>
+survives (`scripts/__tests__/preview-cleanup.test.sh`
+over a fixture of every artifact shape), but
+<new>
+survives (tested over a fixture of every
+artifact shape), but
+<end>
+@@ ccm-work/skills/grill/references/visual-contract.md
+<old>
+cite, do not
+copy (why: `rationale/2026-09-26-taskmaster-prose-derivations.md`). **Standing:**
+<new>
+cite, do not
+copy. **Standing:**
+<end>
+@@ ccm-work/skills/task-cards/references/card-shape.md
+<old>
+ via the **gate** rows (why:
+`rationale/2026-09-26-taskmaster-prose-derivations.md`).
+<new>
+ via the **gate** rows.
+<end>
+@@ ccm-work/skills/ultra/references/dispatch-tiers.md
+<old>
+refusal in the other (derivation: `rationale/2026-09-26-taskmaster-prose-derivations.md`).
+<new>
+refusal in the other.
+<end>
+@@ ccm-work/skills/overseer/references/acceptance.md
+<old>
+suite-tested twice (`rationale/session-retro-2026-11-05.md` § 1a). Red
+<new>
+suite-tested twice. Red
+<end>
+@@ ccm-work/commands/coverage.md
+<old>
+Extreme Boost fires ONLY when $ARGUMENTS *begins* with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
+<new>
+Extreme Boost fires only when the arguments begin with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contain the explicit
+<end>
+@@ ccm-work/commands/redteam.md
+<old>
+Extreme Boost fires ONLY when $ARGUMENTS *begins* with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contains the explicit
+<new>
+Extreme Boost fires only when the arguments begin with a bare
+`ultra` (boost) or `goal` (boost + hands-off) token, or contain the explicit
+<end>

@@ -154,6 +154,9 @@ claude plugin list --json | jq -r '.[] | select(.enabled and (.id | test("^(?!cc
 for p in work code design guard; do claude plugin install ccm-$p@cc-plugins-marketplace --scope local; done
 ```
 
+The four also hold fixes the old plugins do not get: `scripts/ccm-edits/*.txt`, put in last by the build, with a check per script
+or hook fix in `scripts/ccm-edits/tests/`. At the switch the built files become the source and that folder goes.
+
 They load from the `ccm` branch, which holds only built files and is pushed by hand, so it can be older than `master`. To try a
 change before it is pushed, run `python3 scripts/build-ccm.py` and add `dist/ccm`, a marketplace of its own named `ccm`.
 

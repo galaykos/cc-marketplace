@@ -167,6 +167,8 @@ jobs:
         run: bash scripts/mod-tests.sh
       - name: Four-plugin build (strict validation, scratch install, cross-plugin lookups)
         run: bash scripts/smoke/ccm-build-tests.sh
+      - name: Four-plugin fixes (one check per script or hook fix of the build)
+        run: bash scripts/smoke/ccm-edits-tests.sh
       - name: doc staleness (warn-only)
         continue-on-error: true
         run: bash scripts/check-doc-staleness.sh

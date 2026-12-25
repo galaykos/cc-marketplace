@@ -1,0 +1,35 @@
+# Pages the model opens with Read: the host fills the plugin variable only in a skill's or command's own text.
+@@ ccm-work/skills/delegation-contracts/references/role-floors.md
+<old>
+# Role-tier floors
+<new>
+# Role-tier floors
+
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+<end>
+@@ ccm-work/skills/task-execution/references/negative-control.md
+<old>
+# Negative control — run-time red-before-green
+<new>
+# Negative control — run-time red-before-green
+
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+<end>
+@@ ccm-work/skills/task-execution/references/ui-walk.md
+<old>
+# UI walk — a browser pass when a UI group closes
+<new>
+# UI walk — a browser pass when a UI group closes
+
+Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
+the `skills/` directory this file is in. Write its absolute path into a command before running it.
+<end>
+@@ ccm-code/commands/review.md
+<old>
+(`analyzer-expert`,
+`devops-reviewer`) has Bash
+<new>
+(`analyzer-expert`) has Bash
+<end>

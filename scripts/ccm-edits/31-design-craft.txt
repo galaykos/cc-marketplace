@@ -1,0 +1,1405 @@
+# ccm-design: craft, motion kit, creative direction, design-kit scripts and shells.
+@@ ccm-design/parts/design-kit/scripts/codebase-scaffold.sh
+<old>
+&& [ -d app ]; then stack=next
+<new>
+&& { [ -d app ] || [ -d src/app ]; }; then stack=next
+<end>
+<old>
+app/layout.tsx app/layout.jsx app/globals.css; do
+<new>
+app/layout.tsx app/layout.jsx app/globals.css src/app/layout.tsx src/app/layout.jsx src/app/globals.css; do
+<end>
+<old>
+"$d_stack" "$slug" --components "$components" --brief "$brief" --lang "$d_lang" ${css:+--css "$css"} > "$1"
+<new>
+"$d_stack" "$slug" --components "$components" --brief "$brief" --lang "$d_lang" --dir "$(dirname "$1")" ${css:+--css "$css"} > "$1"
+<end>
+<old>
+    fill "app/__design-kit__/$slug/page.tsx" <<EOF
+<new>
+    # The App Router never serves a folder starting with _, so the first underscore is written %5F. A new root app/ would switch src/app off.
+    app=app; [ -d app ] || [ ! -d src/app ] || app=src/app
+    fill "$app/%5F_design-kit__/$slug/page.tsx" <<EOF
+<end>
+<old>
+    tw_source app/__design-kit__
+
+<new>
+    tw_source "$app/%5F_design-kit__"
+
+<end>
+<old>
+    fill "pages/__design-kit__/$slug.vue" <<EOF
+<new>
+    pages=pages; [ -d pages ] || [ ! -d app ] || pages=app/pages  # Nuxt 4 keeps its source in app/
+    fill "$pages/__design-kit__/$slug.vue" <<EOF
+<end>
+@@ ccm-design/parts/design-kit/scripts/scaffold-fill.py
+<old>
+"next": "app/__design-kit__/{slug}"
+<new>
+"next": "app/%5F_design-kit__/{slug}"
+<end>
+<old>
+        return "~/" + src_noext
+
+<new>
+        # ~ is the project root in Nuxt 3 and app/ in Nuxt 4; ~~ is the root in both
+        if not scratch_dir.startswith("app/"):
+            return "~/" + src_noext
+        return "~/" + src_noext[4:] if src_noext.startswith("app/") else "~~/" + src_noext
+
+<end>
+<old>
+def render(stack, slug, comps, brief, lang, root, css=""):
+<new>
+def render(stack, slug, comps, brief, lang, root, css="", where=""):
+<end>
+<old>
+    scratch_dir = STACK_DIR[stack].format(slug=slug)
+<new>
+    scratch_dir = where or STACK_DIR[stack].format(slug=slug)
+<end>
+<old>
+imported first so the strip is styled")
+
+<new>
+imported first so the strip is styled")
+    ap.add_argument("--dir", default="", help="the folder the page is written to, when it is not the stack's default (src/app, app/pages)")
+
+<end>
+<old>
+a.lang, a.root, a.css))
+<new>
+a.lang, a.root, a.css, a.dir))
+<end>
+@@ ccm-design/parts/design-kit/scripts/codebase-cleanup.sh
+<old>
+# Catches: any path holding `__design-kit__`,
+<new>
+# Catches: any path holding `__design-kit__` (`%5F_design-kit__` on Next.js),
+<end>
+<old>
+-prune -o -path '*__design-kit__*' -print
+<new>
+-prune -o \( -path '*__design-kit__*' -o -path '*%5F_design-kit__*' \) -print
+<end>
+<old>
+grep -E '(^|/)routes/web\.php$'
+
+<new>
+grep -E '(^|/)routes/web\.php$' || true  # no match may not end the list before the stylesheets
+
+<end>
+<old>
+\( -name node_modules -o -name vendor -o -name .git -o -name .cc-artifacts -o -name .design-kit \)
+<new>
+\( -name node_modules -o -name vendor -o -name .git -o -name .cc-artifacts -o -name .design-kit -o -name .next -o -name .nuxt \)
+<end>
+<old all>
+--exclude-dir=.cc-artifacts --exclude-dir=.design-kit --exclude-dir=__design-kit__
+<new>
+--exclude-dir=.cc-artifacts --exclude-dir=.design-kit --exclude-dir=.next --exclude-dir=.nuxt --exclude-dir=__design-kit__
+<end>
+<old>
+outside node_modules, vendor, .git, .cc-artifacts, .design-kit;
+<new>
+outside node_modules, vendor, .git, .cc-artifacts, .design-kit and the framework caches .next and .nuxt;
+<end>
+@@ ccm-design/parts/design-kit/scripts/dk.sh
+<old>
+check-ignore -q "__design-kit__/x" 2>/dev/null; then return 0; fi
+<new>
+check-ignore -q "__design-kit__/x" 2>/dev/null && git -C "$root" check-ignore -q "%5F_design-kit__/x" 2>/dev/null; then return 0; fi
+<end>
+<old>
+"$rel/" "__design-kit__/" ${legacy
+<new>
+"$rel/" "__design-kit__/" "%5F_design-kit__/" ${legacy
+<end>
+<old>
+#   dk scratch --detect|--create SLUG|--cleanup|--verify [--stack S]
+<new>
+#   dk scratch --detect|--create SLUG|--probe|--cleanup|--verify [--stack S]   --create and --probe end with the page's HTTP status
+<end>
+<old>
+fail() { log fail
+<new>
+probe() { # probe <url>: the status of one GET. Local names only: a Laravel APP_URL can be the live site.
+  python3 -I - "$1" <<'PY'
+import http.client, ssl, sys
+from urllib.parse import urlsplit
+try:
+    url = urlsplit(sys.argv[1])
+    host = url.hostname or ""
+    if host not in ("localhost", "127.0.0.1", "::1") and not host.endswith((".localhost", ".test")):
+        print("open: not checked, %s is not a local name" % (host or "no address"))
+        sys.exit(0)
+    if url.scheme == "https":
+        ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+        conn = http.client.HTTPSConnection(host, url.port, timeout=20, context=ctx)
+    else:
+        conn = http.client.HTTPConnection(host, url.port, timeout=20)
+    conn.request("GET", url.path or "/", headers={"Accept": "text/html"})
+    print("open: HTTP %d" % conn.getresponse().status)
+except (OSError, ValueError, http.client.HTTPException):
+    print("open: no answer; start the dev server, then run dk scratch --probe")
+PY
+}
+fail() { log fail
+<end>
+<old>
+fail "needs --detect|--create SLUG|--cleanup|--verify" "" 2; shift
+<new>
+fail "needs --detect|--create SLUG|--probe|--cleanup|--verify" "" 2; shift
+<end>
+<old>
+                bash "$here/codebase-scaffold.sh" --create "$slug" "$@" || fail "scaffold failed" "$slug" 1
+                ws_set scratch slug="$slug" at="$(now)" kept:=true; log ok "$slug" ;;
+<new>
+                rc=0; out="$(bash "$here/codebase-scaffold.sh" --create "$slug" "$@")" || rc=$?
+                [ -z "$out" ] || printf '%s\n' "$out"
+                [ "$rc" = 0 ] || fail "scaffold failed" "$slug" 1
+                open="$(sed -n 's/^open=//p' <<<"$out")"
+                ws_set scratch slug="$slug" at="$(now)" kept:=true open="$open"; log ok "$slug"
+                probe "$open" ;;
+      --probe) open="$(ws_get scratch.open)"; [ -n "$open" ] || fail "no scratch page was created here" "" 2
+               probe "$open"; log ok ;;
+<end>
+@@ ccm-design/parts/design-kit/scripts/handoff-drift.py
+<old>
+"__design-kit__", "dist"
+<new>
+"__design-kit__", "%5F_design-kit__", "dist"
+<end>
+@@ ccm-design/parts/design-kit/scripts/check.js
+<old>
+function lineRects(t) {
+<new>
+// Inside a closed <details>, its summary aside: the boxes keep their size while nothing in them is drawn.
+function folded(node) {
+  for (let d = node.parentElement?.closest('details:not([open])'); d; d = d.parentElement?.closest('details:not([open])')) {
+    if (!d.querySelector(':scope > summary')?.contains(node)) return true;
+  }
+  return false;
+}
+
+function lineRects(t) {
+<end>
+<old>
+    if (el.closest(NOT_TEXT) || esc.some((e) => e.el.contains(el))
+<new>
+    if (el.closest(NOT_TEXT) || folded(el) || esc.some((e) => e.el.contains(el))
+<end>
+<old>
+    if (esc.some((e) => e.el.contains(p)) || parked
+<new>
+    if (folded(t) || esc.some((e) => e.el.contains(p)) || parked
+<end>
+<old>
+    if (seen.size >= 5) break;
+    const p = t.parentElement;
+<new>
+    if (seen.size >= 5) break;
+    if (folded(t)) continue;
+    const p = t.parentElement;
+<end>
+<old>
+  for (const t of texts(scope, 3000)) {
+
+<new>
+  for (const t of texts(scope, 3000)) {
+    if (folded(t)) continue;
+
+<end>
+@@ ccm-design/parts/design-kit/scripts/film.py
+<old>
+        af = (f"loudnorm=I={a.target}:TP={a.tp}:LRA={a.lra}:measured_I={before['input_i']}:"
+              f"measured_TP={before['input_tp']}:measured_LRA={before['input_lra']}:"
+              f"measured_thresh={before['input_thresh']}:offset={before['target_offset']}:linear=true")
+        has_video
+<new>
+        has_video
+<end>
+<old>
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", a.input, "-af", af, "-ar", "48000"]
+        if a.out.lower().endswith((".mp4", ".m4a", ".mov")):
+            cmd += ["-c:a", "aac", "-b:a", "192k"]
+            cmd += ["-c:v", "copy", "-movflags", "+faststart"] if has_video else ["-vn"]
+        cmd.append(a.out)
+        res = run(cmd)
+        if res.returncode != 0:
+            die(f"ffmpeg loudnorm pass 2 failed: {res.stderr.strip()[:200]}", EXIT_FAIL)
+    after = loudnorm_measure(a.out, a.target, a.tp, a.lra) if a.out else before
+
+<new>
+        # The AAC encode peaks above the limiter's ceiling (0.3 to 1.4 dB measured on film.py music): limit lower until the encoded file holds it.
+        for room in (0, 0.7, 1.4, 2.1):
+            af = (f"loudnorm=I={a.target}:TP={a.tp - room}:LRA={a.lra}:measured_I={before['input_i']}:"
+                  f"measured_TP={before['input_tp']}:measured_LRA={before['input_lra']}:"
+                  f"measured_thresh={before['input_thresh']}:offset={before['target_offset']}:linear=true")
+            cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", a.input, "-af", af, "-ar", "48000"]
+            if a.out.lower().endswith((".mp4", ".m4a", ".mov")):
+                cmd += ["-c:a", "aac", "-b:a", "192k"]
+                cmd += ["-c:v", "copy", "-movflags", "+faststart"] if has_video else ["-vn"]
+            cmd.append(a.out)
+            res = run(cmd)
+            if res.returncode != 0:
+                die(f"ffmpeg loudnorm pass 2 failed: {res.stderr.strip()[:200]}", EXIT_FAIL)
+            after = loudnorm_measure(a.out, a.target, a.tp, a.lra)
+            if float(after["input_tp"]) <= a.tp + 0.1:
+                break
+    else:
+        after = before
+
+<end>
+@@ ccm-design/parts/design-kit/scripts/chromium.mjs
+<old>
+or pass --project <a dir that has it>; this script installs nothing.
+<new>
+or set NODE_PATH to a node_modules that has it; this script installs nothing.
+<end>
+@@ ccm-design/parts/craft-layer/template/motion-kit/core/env.js
+<old>
+/**
+ * Marks keyboard focus with the same attribute hover sets, so one CSS rule styles both.
+ * @param {HTMLElement} el
+ * @param {string} attr
+ * @returns {() => void}
+ */
+export function focusParity(el, attr) {
+  const on = () => {
+    let visible = true;
+    try {
+      visible = el.matches(':focus-visible');
+    } catch {
+      // :focus-visible unsupported: treat every focus as keyboard focus
+    }
+    if (visible) el.setAttribute(attr, 'active');
+  };
+  const off = () => el.removeAttribute(attr);
+  el.addEventListener('focus', on);
+  el.addEventListener('blur', off);
+  return () => {
+    el.removeEventListener('focus', on);
+    el.removeEventListener('blur', off);
+    off();
+  };
+}
+<new>
+/**
+ * True while the element, or a control inside it, holds keyboard focus.
+ * @param {HTMLElement} el
+ */
+export function hasKeyboardFocus(el) {
+  try {
+    return el.matches(':focus-visible') || el.querySelector(':focus-visible') !== null;
+  } catch {
+    // :focus-visible unsupported: treat every focus as keyboard focus
+    return el.contains(document.activeElement);
+  }
+}
+
+/**
+ * Marks keyboard focus, on the element or a control inside it, with the same attribute hover sets,
+ * so one CSS rule styles both.
+ * @param {HTMLElement} el
+ * @param {string} attr
+ * @returns {() => void}
+ */
+export function focusParity(el, attr) {
+  const on = () => {
+    if (hasKeyboardFocus(el)) el.setAttribute(attr, 'active');
+  };
+  /** @param {FocusEvent} e */
+  const off = (e) => {
+    if (!el.contains(/** @type {Node | null} */ (e.relatedTarget))) el.removeAttribute(attr);
+  };
+  el.addEventListener('focusin', on);
+  el.addEventListener('focusout', off);
+  return () => {
+    el.removeEventListener('focusin', on);
+    el.removeEventListener('focusout', off);
+    el.removeAttribute(attr);
+  };
+}
+<end>
+@@ ccm-design/parts/craft-layer/template/motion-kit/core/magnetic.js
+<old>
+import { adaptive, focusParity, noop, preserveStyle } from './env.js';
+<new>
+import { adaptive, focusParity, hasKeyboardFocus, noop, preserveStyle } from './env.js';
+<end>
+<old>
+else if (document.activeElement !== el) el.removeAttribute('data-magnetic');
+<new>
+else if (!hasKeyboardFocus(el)) el.removeAttribute('data-magnetic');
+<end>
+@@ ccm-design/parts/craft-layer/template/motion-kit/core/tilt.js
+<old>
+import { adaptive, focusParity, noop, preserveStyle } from './env.js';
+<new>
+import { adaptive, focusParity, hasKeyboardFocus, noop, preserveStyle } from './env.js';
+<end>
+<old>
+else if (document.activeElement !== el) el.removeAttribute('data-tilt');
+<new>
+else if (!hasKeyboardFocus(el)) el.removeAttribute('data-tilt');
+<end>
+@@ ccm-design/parts/craft-layer/template/motion-kit/core/split-text.js
+<old>
+  const style = getComputedStyle(el);
+  const clipped = [style.backgroundClip, style.getPropertyValue('-webkit-background-clip')].includes('text');
+
+<new>
+  /** @param {Element} n */
+  const clips = (n) => {
+    const style = getComputedStyle(n);
+    return [style.backgroundClip, style.getPropertyValue('-webkit-background-clip')].includes('text');
+  };
+  const clipped = clips(el) || [...el.querySelectorAll('*')].some(clips);
+
+<end>
+@@ ccm-design/parts/craft-layer/template/motion-kit/core/counter.js
+<old>
+ * @property {boolean} [startOnView] default true; false counts at once
+ */
+
+<new>
+ * @property {boolean} [startOnView] default true: counts when scrolled into view, and a number already on screen at the start keeps its value; false counts at once
+ */
+
+/** @param {Element} el */
+function onScreen(el) {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+}
+
+<end>
+<old>
+  const o = { from: 0, startOnView: true, ...options };
+
+<new>
+  const { from = 0, startOnView = true } = options;
+  const o = { ...options, from, startOnView };
+  const shownAlready = startOnView && (el.textContent ?? '').trim() !== '' && onScreen(el);
+
+<end>
+<old>
+  if (reduced) {
+    current = target;
+<new>
+  if (reduced || shownAlready) {
+    current = target;
+<end>
+@@ ccm-design/parts/craft-layer/template/motion-kit/core/index.d.ts
+<old>
+  /** default true */
+  startOnView?: boolean;
+<new>
+  /** default true: counts when scrolled into view, a number already on screen at the start keeps its value; false counts at once */
+  startOnView?: boolean;
+<end>
+@@ ccm-design/parts/craft-layer/template/craft-gates/playwright.config.ts
+<old>
+--config <plugin>/template/craft-gates/
+<new>
+--config <plugin>/parts/craft-layer/template/craft-gates/
+<end>
+@@ ccm-design/parts/craft-layer/template/craft-gates/divergence.mjs
+<old>
+${CLAUDE_PLUGIN_ROOT}/template/craft-gates/divergence.mjs
+<new>
+<plugin>/parts/craft-layer/template/craft-gates/divergence.mjs
+<end>
+@@ ccm-design/parts/craft-layer/template/craft-gates/finish-lint.mjs
+<old>
+${CLAUDE_PLUGIN_ROOT}/template/craft-gates/finish-lint.mjs
+<new>
+<plugin>/parts/craft-layer/template/craft-gates/finish-lint.mjs
+<end>
+@@ ccm-design/parts/craft-layer/template/craft-gates/gates.spec.ts
+<old all>
+$CLAUDE_PLUGIN_ROOT/template/craft-gates/
+<new>
+<plugin>/parts/craft-layer/template/craft-gates/
+<end>
+<old all>
+`commands/audit.md`
+<new>
+`commands/craft-audit.md`
+<end>
+@@ ccm-guard/parts/skill-router/rules.tsv
+<old>
+glob	**/__design-kit__/**	in-codebase	ccm-design	high
+<new>
+glob	**/__design-kit__/**	in-codebase	ccm-design	high
+glob	**/%5F_design-kit__/**	in-codebase	ccm-design	high
+<end>
+@@ ccm-work/skills/branch-completion/references/marketplace-scratch.tsv
+<old>
+§ MARK — scratch entry on the project's dev server; codebase-cleanup.sh removes it after the pick
+<new>
+§ MARK — scratch entry on the project's dev server; codebase-cleanup.sh removes it after the pick
+%5F_design-kit__/	design-kit	cleaned	project	design-kit/scripts/codebase-scaffold.sh § next — the same entry on Next.js, whose router skips a folder starting with _
+<end>
+@@ ccm-design/skills/film/references/roles.md
+<old all>
+"<plugin>/scripts/film.py"
+<new>
+"<plugin>/parts/design-kit/scripts/film.py"
+<end>
+@@ ccm-design/commands/craft-audit.md
+<old>
+CLAUDE_PLUGIN_ROOT=<craft-layer root> \
+<new>
+CLAUDE_PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" \
+<end>
+<old>
+**Delegate what craft-layer does not own**
+<new>
+**Delegate what this audit does not own**
+<end>
+<old>
+    Standing: recorded. craft-layer ships no writer — both its agents are read-only —
+    so route accepted fixes to `ccm-work:task-executor` when installed, else `ccm-design:ui-ux-engineer`
+    for markup/style/component work, else apply inline. Accessibility findings go to
+
+<new>
+    Standing: recorded. The auditing agents are read-only, so route accepted fixes to
+    `ccm-design:ui-ux-engineer` for markup, style, motion and component work, and to
+    `ccm-work:task-executor` when installed, else inline, for the rest: build config, manifests,
+    content files. Accessibility findings go to
+
+<end>
+<old>
+(`scripts/__tests__/fixtures/fixture-motion-{js,canvas,clean}.html`,
+   driven by `craft-gates.test.sh`) runs
+<new>
+(in the marketplace repository) runs
+<end>
+<old>
+`scripts/__tests__/layout-floors.test.sh` restates it and
+<new>
+a test in the marketplace repository
+   restates it and
+<end>
+@@ ccm-design/skills/design/SKILL.md
+<old>
+or "Build it now" with the
+   project's UI build command, or
+<new>
+or "Build it now" with
+   `/ccm-design:build`, or
+<end>
+<old>
+or the project's UI plugin's build command, the
+<new>
+or `/ccm-design:build`, the
+<end>
+<old>
+building → the UI plugin's build command. A
+<new>
+building → `/ccm-design:build`. A
+<end>
+<old>
+(ccm-design's asset-sourcing "Render it" lane when installed)
+<new>
+(the asset-sourcing skill's "Render it" lane)
+<end>
+<old>
+mockup page shares; why: `rationale/derivations/plugin-taskmaster.md` § count rule,
+in the marketplace repository), side
+<new>
+mockup page shares), side
+<end>
+@@ ccm-design/skills/design/references/host-route.md
+<old>
+with the project's UI build command, reading
+<new>
+with `/ccm-design:build`, reading
+<end>
+@@ ccm-design/commands/craft.md
+<old>
+(`ccm-design:shadcn-best-practices`, or `ccm-design:<library>-best-practices`, else
+   `ccm-design:component-libraries`), so it is restyled to THIS build's tokens rather than shipped
+   in its registry's dialect.
+<new>
+(`ccm-design:shadcn-best-practices`, `ccm-design:reui-best-practices`, else
+   `ccm-design:component-libraries`, which holds the MUI, PrimeReact, Astryx and Aceternity guides),
+   so it is restyled to THIS build's tokens rather than shipped in its registry's dialect.
+<end>
+<old>
+one option per axis, seeded by the log and excluding the options its last 5 rows used. The deck is
+   drawn from, never chosen from. An absent, empty or malformed log is EMPTY — warn, seed from
+   `printf '%s' "$brief$(date +%F)" | cksum`, carry on. You draw
+<new>
+one option per axis, seeded from `printf '%s' "$brief$(date +%F)" | cksum` and excluding the options
+   the log's last 5 rows used. The deck is drawn from, never chosen from. An absent, empty or
+   malformed log excludes nothing: warn and carry on. You draw
+<end>
+@@ ccm-design/skills/design-research/references/brief-templates.md
+<old>
+Deep indigo primary, warm-editorial and calm, echoing Linear's restraint; light-first
+<new>
+Oxblood primary, warm-editorial and calm, echoing a printed almanac's restraint; light-first
+<end>
+@@ ccm-design/skills/creative-direction/references/concept-deck.md
+<old>
+3. When the log is absent, empty or malformed, the main thread seeds from the brief text
+   plus today's date: the first field of `printf '%s' "$brief$(date +%F)" | cksum`. A missing
+   log is a first run, never an error.
+
+<new>
+3. Seed every run, log or no log, from the brief text plus today's date: the first field of
+   `printf '%s' "$brief$(date +%F)" | cksum`. The log decides only what step 2 excludes. An
+   absent, empty or malformed log excludes nothing: it is a first run, never an error.
+
+<end>
+<old>
+   From a seed, read the axes as
+<new>
+   Read the axes from the seed as
+<end>
+<old>
+Banned vocabulary: SHEET, TITLE BLOCK, "REV A", "DRAWN BY", SCALE 1:1, first angle projection
+<new>
+Banned vocabulary: "SHEET 1 OF", "TITLE BLOCK", "REV A", "DRAWN BY", "SCALE 1:1", "first angle projection"
+<end>
+<old>
+quotes stripped. `/ccm-design:craft-audit`, `craft-reviewer` and
+<new>
+quotes stripped. `/ccm-design:craft` step 7, `craft-reviewer` and
+<end>
+<old>
+2. Its terms are the input to ONE tree-wide grep the audit runs over the whole shipped
+   tree, after every parallel builder has finished. N builders
+<new>
+2. Its terms are the input to one grep over the whole shipped tree. `/ccm-design:craft` step 7
+   runs it after every parallel builder has finished; `craft-reviewer` runs it on an audit of its
+   own. N builders
+<end>
+@@ ccm-design/skills/creative-direction/SKILL.md
+<old>
+So the caller reads the run log, seeds from the first field of
+`printf '%s' "$brief$(date +%F)" | cksum` when the log is absent, empty or malformed, draws per
+
+<new>
+So the caller reads the run log for what to exclude, seeds from the first field of
+`printf '%s' "$brief$(date +%F)" | cksum`, draws per
+
+<end>
+<old>
+The `/ccm-design:craft` command owns the seam: it classifies
+<new>
+Loaded with no craft run open, for a page the user wants built: run `/ccm-design:craft` with their
+request, which calls this skill as step 0. That command owns the seam: it classifies
+<end>
+<old>
+(section-count + per-section word floors + a typed-slot specificity rule)
+<new>
+(section-count range + copy-volume guidance + a typed-slot specificity rule)
+<end>
+<old>
+Typography carries the largest single weight in the only published award rubric, and it
+is the field a build most often defaults into.
+<new>
+Design carries the largest single weight (40%) in the only published award rubric, type is a large
+part of it, and it is the field a build most often defaults into.
+<end>
+@@ ccm-design/agents/creative-director.md
+<old>
+and the five-axis DRAW — plus,
+when the run log was absent, empty or malformed, the seed it came from. The caller
+<new>
+and the five-axis DRAW
+with its seed and lens carry. The caller
+<end>
+<old>
+ROTATE the lens that separates them, seeded from
+   `<project>/.cc-artifacts/craft-layer/run-log.md` (row count modulo the list below; a log absent,
+   empty or malformed → the carry left after the draw's fifth axis, modulo the list; your
+   dispatch passes it with the seed, and a dispatch without it means the seed divided by
+   32,256, whole-number. The seed itself would repeat axis 1's index):
+<new>
+ROTATE the lens that separates them: the carry left after
+   the draw's fifth axis, modulo the list below. Your dispatch passes it with the seed; a dispatch
+   without it means the seed divided by 32,256, whole-number. The seed itself would repeat axis 1's
+   index:
+<end>
+@@ ccm-design/agents/craft-reviewer.md
+<old>
+      per agent — terms read from
+<new>
+      per agent — matched word-bounded and case-insensitively, a quoted phrase whole
+      (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/concept-deck.md` § Recording what the
+      build may NOT be); terms read from
+<end>
+@@ ccm-design/skills/creative-direction/references/archetypes.md
+<old>
+| medium | medium | drawn, with no bias applied | drawn, with no bias applied |
+<new>
+| medium | medium | none: the concept orders the owed slots | drawn, with no bias applied |
+<end>
+<old>
+- **Composition bias** weights the Axis 1 draw in `concept-deck.md` and reaches the build task
+  as a named structure, not as an adjective.
+<new>
+- **Composition bias** does not weight the Axis 1 draw, which is uniform (`concept-deck.md`): a
+  drawn option outside the row's bias is kept with a one-line reason. It reaches the build task
+  as a named structure, not as an adjective.
+<end>
+<old>
+Spine is now the SECOND
+dial `general` leaves to the draw, for the same reason as the first: there is no neutral
+section order, only the common one. Composition is likewise a dial `general` does
+NOT set to a middle value — there is
+<new>
+So `general`
+sets no spine: the concept orders the slots `offer-contract.md` owes, because there is no neutral
+section order, only the common one. Composition is likewise a dial `general` does
+not set to a middle value — there is
+<end>
+<old>
+`general` leaves Axis 1 to the draw unweighted. The agent
+<new>
+`general` takes the Axis 1 draw as it falls. The agent
+<end>
+@@ ccm-design/skills/asset-sourcing/references/sourcing-decision.md
+<old>
+4. **Perf / bundle** — the shipped weight and runtime cost. This axis REUSES the
+   existing budgets — sprite/webgl weight and the Tier-3 poly/texture budget in
+   `../../threejs-best-practices/SKILL.md`, imagery/icon/font weight in
+   `/ccm-code:resilience-review --concern performance`. No new byte numbers are invented here; a source that cannot
+   meet the kind's existing budget fails this axis.
+<new>
+4. **Perf / bundle** — the shipped weight and runtime cost, against the budgets in
+   `../../motion-tiers/references/tier-budgets.md`: the 3D bundle (tier 3), sprites and rendered
+   art (tier 4), Lottie and Rive files (tier 5). A font answers to the KB ceiling in its spec
+   (`../../creative-direction/references/type-strategy.md`). A source over its budget fails this
+   axis. This plugin sets no cap for polygons, textures or photos: measure those, record the
+   number, and never quote a cap as if one existed.
+<end>
+@@ ccm-design/skills/asset-sourcing/SKILL.md
+<old>
+- Three.js / R3F 3D correctness and the Tier-3 poly/texture budget:
+  `../threejs-best-practices/SKILL.md`.
+<new>
+- Three.js / R3F 3D correctness: `../threejs-best-practices/SKILL.md`; the Tier-3 bundle budget:
+  `../motion-tiers/references/tier-budgets.md`.
+<end>
+<old>
+- Modal mechanics (focus-trap, enter/exit, reduced-motion): `motion-tiers`,
+  `../motion-tiers/references/interaction-fx.md`,
+  `../motion-tiers/references/page-transitions.md`.
+<new>
+- Modal mechanics: enter/exit and its reduced-motion form in `../motion-best-practices/SKILL.md`
+  § CSS transitions and entry/exit effects; focus containment and return in
+  `../a11y-audit/SKILL.md` § Keyboard and § Focus management.
+<end>
+<old>
+`parts/craft-layer/template/render-kit/examples/hero-dock.py`
+<new>
+`${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/render-kit/examples/hero-dock.py`
+<end>
+<old>
+two slices `parts/craft-layer/template/craft-gates/divergence.mjs` reads
+<new>
+two slices `${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/craft-gates/divergence.mjs` reads
+<end>
+<old>
+(`scripts/__tests__/render-kit.test.sh`; the render half
+<new>
+(a test in the marketplace repository; the render half
+<end>
+@@ ccm-design/skills/asset-sourcing/references/vector-3d.md
+<old>
+ALL
+perf / poly / texture / budget numbers live in Tier 3
+(`../../motion-tiers/references/tier-budgets.md` +
+`../../motion-tiers/references/webgl-3d.md`) and `../../threejs-best-practices/SKILL.md`.
+**No perf recipes here** — cite those.
+<new>
+The
+bundle budget lives in `../../motion-tiers/references/tier-budgets.md`, the loading contract in
+`../../motion-tiers/references/webgl-3d.md`, draw calls and disposal in
+`../../threejs-best-practices/SKILL.md`. **No perf recipes here** — cite those.
+<end>
+<old>
+- **Budget + correctness** — poly / texture budgets, draw calls, disposal, and LOD are **owned by
+  Tier 3 / threejs** — cite them; never restate a number here.
+<new>
+- **Budget + correctness** — the bundle budget, draw calls and disposal are **owned by Tier 3 /
+  threejs**: cite them, never restate a number here. No polygon or texture cap is written
+  anywhere: measure and record.
+<end>
+@@ ccm-design/skills/asset-sourcing/references/animated-modals.md
+<old>
+- enter/exit choreography + reduced-motion → `../../motion-tiers/SKILL.md` /
+  `../../motion-tiers/references/page-transitions.md`;
+- focus-trap, dismiss affordances, restore-focus, `Esc`, backdrop click, `dialog` semantics →
+  `../../motion-tiers/references/interaction-fx.md` for pointer craft and **`/ccm-design:audit`** for
+  the dialog / focus a11y contract.
+<new>
+- enter/exit choreography + reduced-motion → `../../motion-best-practices/SKILL.md` § CSS
+  transitions and entry/exit effects;
+- focus containment, restore-focus, `Esc`, `dialog` semantics → `../../a11y-audit/SKILL.md`
+  § Keyboard and § Focus management, checked by **`/ccm-design:audit`**.
+<end>
+@@ ccm-design/skills/asset-sourcing/references/licence-discipline.md
+<old>
+(gate where run):** `parts/craft-layer/template/craft-gates/divergence.mjs`
+<new>
+(gate where run):** `../../../parts/craft-layer/template/craft-gates/divergence.mjs`
+<end>
+@@ ccm-design/skills/asset-sourcing/references/render-kit.md
+<old>
+`scripts/__tests__/render-kit.test.sh` on a fake `~/Applications`
+<new>
+a test in the marketplace repository, on a fake `~/Applications`
+<end>
+<old>
+**gate** — `render-kit.test.sh` on a stub DOM, where node runs
+<new>
+**gate** — the same test, on a stub DOM, where node runs
+<end>
+<old>
+Read every PNG, and a composite on the page colour:
+
+```bash
+ffmpeg -v error -f lavfi -i color=c=0xf4f5f7:s=1400x1400 -i hero-base.png
+<new>
+Read every PNG, and a composite on the page colour, `s=` being the size you rendered:
+
+```bash
+(cd .cc-artifacts/craft-layer/renders/hero && ffmpeg -v error -f lavfi -i color=c=0xf4f5f7:s=400x400 -i hero-base.png
+<end>
+<old>
+-frames:v 1 composite.png
+
+<new>
+-frames:v 1 composite.png)
+
+<end>
+@@ ccm-design/skills/asset-sourcing/references/component-sourcing.md
+<old>
+beside the two existing repeat checks
+<new>
+beside the three existing repeat checks
+<end>
+@@ ccm-design/skills/information-design/references/product-packages.md
+<old>
+**Last verified: 2026-09-26** — https://www.npmjs.com — the interaction-surface rows and
+> the Drag & drop row.
+<new>
+**Last verified: 2026-09-26** — https://www.npmjs.com — the interaction-surface rows and
+> the Drag & drop row (Leaflet, Sigma.js, React Flow and FilePond again on 2026-12-25).
+<end>
+<old>
+Run the five that `motion-tiers` runs — native-first, cost at the tier that
+matters, maintenance signal, licence, absence fallback — then one more:
+<new>
+Ask five first — is there a native element, what does it cost where it matters, is it
+maintained, what licence, what happens without it — then one more:
+<end>
+<old>
+Leaflet 1.9: 2.0 is still alpha.
+<new>
+Leaflet 1.9: 2.0 is in beta.
+<end>
+<old>
+(Leaflet.markercluster was last published 2021)
+<new>
+(Leaflet.markercluster 2 supports Leaflet 1.9 and the 2.0 beta)
+<end>
+<old>
+Sigma.js 3 + graphology: WebGL, thousands of nodes; v4 in beta.
+<new>
+Sigma.js 4 + graphology: WebGL, thousands of nodes.
+<end>
+<old>
+React Flow (`@xyflow/react` 12): MIT;
+<new>
+React Flow (`@xyflow/react` 13; v12 code needs its migration): MIT;
+<end>
+<old>
+FilePond 4: v5 in beta; `react-filepond` last published 2024-12
+<new>
+FilePond 5: a `<file-pond>` custom element, used directly in React, since `react-filepond` accepts only FilePond below 5
+<end>
+@@ ccm-design/skills/information-design/references/spatial-surfaces.md
+<old>
+  - with an object selected, arrows nudge it one step (Shift for a larger step);
+<new>
+  - in an editor, Space picks the selected object up: arrows then nudge it one step (Shift for a
+    larger step), Space drops it, Escape puts it back;
+<end>
+@@ ccm-design/skills/information-design/references/scheduling-surfaces.md
+<old>
+It ships in Chrome 144+ and Firefox 139+, but Safari has it
+       only in preview, so it is not Baseline and needs a polyfill.
+<new>
+It ships in Chrome 144+, Firefox 139+ and Safari 27.3+
+       (December 2026), so older browsers still need a polyfill.
+<end>
+<old>
+With an event focused, a key picks it up, arrows move it by one grid slot
+     (Shift+arrows resize it), Enter drops it and Escape cancels.
+<new>
+With an event focused, Space picks it up, arrows move it by one grid slot
+     (Shift+arrows resize it), Space drops it and Escape cancels.
+<end>
+@@ ccm-design/skills/information-design/references/app-craft-floors.md
+<old>
+NOT automatic: read `useReducedMotion()` and set `Globals.assign({ skipAnimation: true })`
+<new>
+NOT automatic: call `useReducedMotion()` once near the root; the hook sets `skipAnimation` and follows the setting
+<end>
+@@ ccm-design/skills/motion-tiers/references/framework-bindings.md
+<old>
+NOT automatic: read `useReducedMotion()` and set `Globals.assign({ skipAnimation: true })`
+<new>
+NOT automatic: call `useReducedMotion()` once near the root; the hook sets `skipAnimation` and follows the setting
+<end>
+@@ ccm-design/skills/threejs-best-practices/SKILL.md
+<old>
+is alpha (September 2026).
+<new>
+is in beta (December 2026).
+<end>
+<old>
+full 3x DPR
+  quadruples fragment work for imperceptible gain.
+<new>
+full 3x DPR
+  more than doubles the fragment work of 2x for imperceptible gain.
+<end>
+@@ ccm-design/skills/threejs-best-practices/references/webgl-first-site.md
+<old>
+`motion-tiers/references/webgl-3d.md`
+<new>
+`../../motion-tiers/references/webgl-3d.md`
+<end>
+<old>
+  `creative-direction/references/moves-taxonomy.md`
+<new>
+  `../../creative-direction/references/moves-taxonomy.md`
+<end>
+<old>
+`motion-tiers/references/tier-budgets.md`
+<new>
+`../../motion-tiers/references/tier-budgets.md`
+<end>
+@@ ccm-design/skills/motion-tiers/references/motion-kit.md
+<old>
+are **gate** (`scripts/__tests__/motion-kit.test.sh`); the
+<new>
+are **gate** (a test in the marketplace repository); the
+<end>
+<old>
+(`motion-kit.test.sh`, on a stub React,
+<new>
+(the same test, on a stub React,
+<end>
+<old>
+holds the final value and announces each new one once |
+<new>
+holds the final value and announces each new one once; a number already on screen at the start keeps its value, and only `.set()` or `startOnView: false` counts it |
+<end>
+<old>
+Pinned scenes and scrubbed timelines: `../../scroll-orchestration/SKILL.md` |
+<new>
+Pinned scenes and scrubbed timelines: `../../scroll-orchestration/SKILL.md`. On a page running Lenis, drive the bar from its ScrollTrigger (§ The single scroll contract there) |
+<end>
+<old>
+for your own. Hooks return a ref. The primitive starts
+<new>
+for your own. The element hooks return a ref; `useSpring`
+  returns the current number and `useViewTransition` a `start(update, options)` function. The primitive starts
+<end>
+<old>
+  `<SplitText>`, `useSpring`, `useViewTransition` (waits
+<new>
+  `<SplitText as="h2" :text="title" :options="{ by: 'char' }" />` (the text is a prop, not a slot),
+  `useSpring`, `useViewTransition` (waits
+<end>
+<old>
+--adapter react|vue --dry-run`
+   prints the plan:
+<new>
+--adapter react|vue --dry-run`
+   (`<primitive>` is the installer's name: `reveal`, `stagger`, `counter`, `marquee`, `magnetic`, `tilt`,
+   `split-text`, `view-transition`, `spring`, `scroll-progress`, or `tokens` for the readers alone)
+   prints the plan:
+<end>
+@@ ccm-design/commands/motion-kit.md
+<old>
+<!-- host-ok --> Shares its name with the host's /motion, which makes an animation as a claude.ai artifact; this installs motion primitives into the project's code.
+<new>
+Not the host's /motion, which makes an animation as a claude.ai artifact: this installs motion primitives into the project's code.
+<end>
+<old>
+motion-tokens.mjs" <path, default the project root>`
+<new>
+motion-tokens.mjs" <folder, default the project root>`
+<end>
+<old>
+2. Every duration and easing already a token,
+<new>
+2. `0 files scanned` means the path is not a folder with source files, never a clean audit: say so and
+   ask for the folder. Every duration and easing already a token,
+<end>
+@@ ccm-design/skills/motion-tiers/references/variable-fonts.md
+<old>
+import the axis CSS you use —
+  `import '@fontsource-variable/<family>'` for the full axis set, or the
+  single-axis subset entry when the package exposes one (`/wght`, `/opsz`).
+  Prefer the subset: shipping every axis
+<new>
+import the stylesheet that
+  carries the axes you animate: `import '@fontsource-variable/<family>'` is the
+  `wght` axis only, a per-axis file (`/opsz.css`, `/wdth.css`) exists where the
+  package ships one, and `/full.css` carries every axis. An axis the imported
+  file lacks does not move, with no error.
+  Prefer the smallest that covers the spec: shipping every axis
+<end>
+<old>
+- Registered CSS shorthands (`font-weight`, `font-stretch`, `font-optical-sizing`)
+  map to `wght` / `wdth` / `opsz`; for custom axes (`GRAD`, `slnt`, foundry
+  axes) you must use `font-variation-settings`.
+<new>
+- The registered axes have CSS properties: `font-weight` (`wght`), `font-stretch`
+  (`wdth`), `font-style: oblique <angle>` (`slnt`), `font-optical-sizing` (`opsz`).
+  Custom axes (`GRAD`, foundry axes) need `font-variation-settings`.
+<end>
+<old>
+so it does not
+  interpolate cleanly on its own. Drive
+<new>
+so it
+  interpolates only when both ends list the same axes, and one axis cannot move alone. Drive
+<end>
+@@ ccm-design/skills/motion-tiers/references/kinetic-typography.md
+<old>
+Ship one variable file via `@fontsource-variable/<family>` — continuous axes
+(`wght` 100–900, `wdth`, `opsz`, `slnt`, custom `GRAD`) in a single download —
+then animate
+<new>
+Ship one variable file via `@fontsource-variable/<family>` — the default import
+carries `wght` only, `/full.css` adds the family's other axes (`variable-fonts.md`) —
+then animate
+<end>
+<old>
+Animating the raw declaration string does NOT tween; animating the number
+  behind `@property` does.
+<new>
+Animating the raw string tweens only when both ends list the same axes;
+  animating the number behind `@property` always does.
+<end>
+<old>
+`motion-tiers/references/gotchas.md`
+<new>
+`gotchas.md`
+<end>
+@@ ccm-design/skills/motion-tiers/references/webgl-3d.md
+<old>
+A lazy `import()` that rejects, or a lost/failed WebGL context, throws
+   *during render*; without
+<new>
+A lazy `import()` that rejects, or a WebGL context that cannot be created, throws
+   *during render*; without
+<end>
+<old>
+Wrap the scene in an error boundary whose fallback is the same static poster.
+
+<new>
+Wrap the scene in an error boundary whose fallback is the same static poster.
+   A context lost later throws nothing: the canvas goes blank and fires `webglcontextlost`, so keep
+   the poster painted under the canvas (`../../threejs-best-practices/references/webgl-first-site.md` § 6).
+
+<end>
+<old>
+a rejected chunk import or a WebGL context
+      loss falls back to the poster, not a blank/unmounted tree (a `Suspense` fallback does
+      not catch a render-time throw).
+<new>
+a rejected chunk import or a failed WebGL
+      context falls back to the poster, not a blank/unmounted tree (a `Suspense` fallback does
+      not catch a render-time throw); the poster stays under the canvas for a context lost later.
+<end>
+@@ ccm-design/skills/motion-tiers/references/page-transitions.md
+<old>
+the frameworks craft-layer targets
+<new>
+the frameworks this plugin targets
+<end>
+@@ ccm-design/skills/motion-tiers/references/reduced-motion.md
+<old>
+# The reduced-motion gate — stated once FOR CRAFT-LAYER
+<new>
+# The reduced-motion gate — stated once for the motion skills
+<end>
+<old>
+`motion-tiers/SKILL.md` itself assigns
+<new>
+`../SKILL.md` itself assigns
+<end>
+<old>
+not across
+the marketplace.
+<new>
+not across
+every plugin.
+<end>
+<old>
+Every craft-layer motion skill
+<new>
+Every motion skill here
+<end>
+@@ ccm-design/skills/motion-tiers/references/effect-pipeline.md
+<old>
+`motion-tiers/references/gotchas.md`
+<new>
+`gotchas.md`
+<end>
+@@ ccm-design/skills/motion-tiers/references/type-system.md
+<old>
+`asset-sourcing/references/licence-discipline.md` records
+<new>
+`../../asset-sourcing/references/licence-discipline.md` records
+<end>
+@@ ccm-design/skills/motion-tiers/references/vector.md
+<old>
+`references/framework-bindings.md`
+<new>
+`framework-bindings.md`
+<end>
+@@ ccm-design/skills/motion-tiers/references/tier-budgets.md
+<old>
+Re-verify before trusting a dated figure; the rationale is in
+> `rationale/craft-layer-design.md`.
+<new>
+Re-verify before trusting a dated figure.
+<end>
+<old>
+(`scripts/__tests__/frame-time.test.sh` fails when they
+differ)
+<new>
+(a test in the marketplace repository fails when they
+differ)
+<end>
+<old>
+≈ 2.6KB `motion/mini`
+<new>
+≈ 3.2KB `motion/mini`
+<end>
+<old>
+Compositor-cheap: CSS `steps()` on `background-position`, or
+<new>
+Cheap, though not composited: CSS `steps()` on `background-position` repaints one small box per frame, or
+<end>
+<old>
+staying on the compositor (tiers
+  1, 2, 4) or on-demand
+<new>
+staying on the compositor (tier
+  1, and tier 2 through `waapi`), repainting one small box (tier 4) or on-demand
+<end>
+@@ ccm-design/skills/motion-tiers/SKILL.md
+<old>
+~2.6KB `motion/mini`
+<new>
+~3.2KB `motion/mini`
+<end>
+<old>
+or a `requestAnimationFrame` loop
+  — compositor-cheap. reduced-motion
+<new>
+or a `requestAnimationFrame` loop
+  — cheap, one small box repainted. reduced-motion
+<end>
+@@ ccm-design/skills/motion-best-practices/references/motion.md
+<old>
+the 2.3kb mini
+  `animate()`
+<new>
+the 3.2kb mini
+  `animate()` (read 2026-12-25)
+<end>
+@@ ccm-design/skills/scroll-orchestration/references/css-scroll-driven.md
+<old all>
+`SKILL.md`
+<new>
+`../SKILL.md`
+<end>
+<old>
+(`gsap.md`)
+<new>
+(`../../motion-best-practices/references/gsap.md`)
+<end>
+@@ ccm-design/skills/scroll-orchestration/references/lenis-substrate.md
+<old>
+single-scroll-contract in `SKILL.md`
+<new>
+single-scroll-contract in `../SKILL.md`
+<end>
+@@ ccm-design/skills/scroll-orchestration/references/scroll-acts.md
+<old>
+`scroll-orchestration/SKILL.md` mandates
+<new>
+`../SKILL.md` mandates
+<end>
+<old>
+`agents/craft-reviewer.md`'s
+<new>
+`../../../agents/craft-reviewer.md`'s
+<end>
+<old>
+`table, [role="grid"], [role="listbox"]`
+<new>
+`[role="grid"], [role="listbox"]`
+<end>
+@@ ccm-design/skills/creative-direction/references/type-strategy.md
+<old>
+Typography carries the largest single weight in the only
+published award rubric, and it is the field a build most often defaults into.
+<new>
+Design carries the largest single weight in the only
+published award rubric, and type, a large part of it, is the field a build most often defaults into.
+<end>
+@@ ccm-design/skills/creative-direction/references/content-depth.md
+<old>
+they set a floor and a shape, never
+<new>
+they give a range and a shape, never
+<end>
+<old>
+the range is
+  a floor and a shape, not a layout.
+<new>
+the range is
+  context and a shape, not a layout.
+<end>
+@@ ccm-design/skills/creative-direction/references/voice-contract.md
+<old>
+so a NEVER inside an image, an SVG `<text>`
+node the extractor flattens away, or copy fetched at runtime is invisible.
+<new>
+so a NEVER inside an image or in
+copy fetched at runtime is invisible.
+<end>
+@@ ccm-design/skills/creative-direction/references/content-source.md
+<old>
+`browser (escalated ← <status>)`, `file`, `pasted`, or `fetch-failed` with its reason
+<new>
+`browser (escalated ← <status>)`, `browser (observed, …)` for a JS-rendered page nothing refused,
+`file`, `pasted`, or `fetch-failed` with its reason
+<end>
+@@ ccm-design/skills/creative-direction/references/sameness-fingerprint.md
+<old>
+(`motion-tiers.md` owns the
+  budget; this row
+<new>
+(`../../motion-tiers/references/tier-budgets.md`
+  owns the budget; this row
+<end>
+<old>
+- (the don't-repeat-recent nudge in `palette-strategy.md` reads this list)
+
+<new>
+
+<end>
+<old>
+hue band in `divergence.mjs` covers violet, not this.
+
+<new>
+hue band in `divergence.mjs` covers violet, not this.
+- (the don't-repeat-recent nudge in `palette-strategy.md` reads this list)
+
+<end>
+<old>
+Three all-caps labels that are not eyebrows (a
+data-table header row rendered as text) fire it,
+<new>
+Three all-caps labels that are not eyebrows (a
+header row built from `div`s; copy inside `<th>`, `<TableHead>`, `<label>` or `<button>` is skipped) fire it,
+<end>
+<old>
+Refreshed **on each craft-layer release**
+<new>
+Refreshed **on each ccm-design release**
+<end>
+<old>
+gathered across craft-layer releases
+<new>
+gathered across ccm-design releases
+<end>
+<old>
+Two consecutive craft-layer
+
+<new>
+Two consecutive craft
+
+<end>
+<old>
+what craft-layer itself has produced
+<new>
+what this craft flow itself has produced
+<end>
+<old>
+At each craft-layer release,
+<new>
+At each ccm-design release,
+<end>
+@@ ccm-design/skills/creative-direction/references/register-corpus.md
+<old>
+**on each craft-layer release**
+<new>
+**on each ccm-design release**
+<end>
+<old>
+- **`data-*` is the one attribute this gate reads and the banned-vocabulary gate does not
+  skip.**
+<new>
+- **`data-*` is the one attribute the banned-vocabulary grep reads and this gate skips.**
+<end>
+<old>
+That gate hunts literal terms
+<new>
+That grep hunts literal terms
+<end>
+<old>
+it counts as copy only what
+  `craft-reviewer`'s banned-vocabulary gate counts as rendered content — text between tags
+<new>
+it counts as copy only
+  rendered content — text between tags
+<end>
+<old>
+- A region is bounded by tag balance on the element carrying its anchor.
+<new>
+- `{…}` in markup text is blanked before matching, because it is an expression in JSX and Vue: a
+  `/tasks/{id}` written as page text is missed. It is caught in a copy attribute or a copy-key string.
+- A region is bounded by tag balance on the element carrying its anchor.
+<end>
+@@ ccm-design/skills/creative-direction/references/archetype-recipes.md
+<old all>
+the stack's component skill in `ui-ux`
+<new>
+the stack's component skill (`shadcn-best-practices`, `reui-best-practices`, else `component-libraries`)
+<end>
+@@ ccm-design/skills/creative-direction/references/moves-taxonomy.md
+<old>
+- **Reuse, do not build a scraper.** The live pass presence-PROBES the `ccm-work`
+  plugin and runs through it. `ultra-deep-research` is a separate plugin and is never a
+  declared dependency of craft-layer (a declared dependency would make craft-layer a
+  bundle).
+- **Probe → degrade.** If `ccm-work` is absent, offline, rate-limited,
+  paywalled, or returns nothing
+<new>
+- **Reuse, do not build a scraper.** The live pass runs through
+  `ccm-work:ultra-deep-research` when the `ccm-work` plugin is installed. It is optional:
+  ccm-design never requires it.
+- **Probe → degrade.** If `ccm-work` is not installed, or the pass is offline, rate-limited,
+  paywalled, or returns nothing
+<end>
+<old>
+- **Licence safety** lives in `ccm-work`'s provenance gate and is only claimed
+  when that plugin is present; the pass distills MOVES (patterns), never copies.
+<new>
+- **Licence safety** is this pass's own rule: it distills MOVES (patterns), never copies assets,
+  copy or a layout.
+<end>
+<old>
+building live research into craft-layer instead of reusing
+  `ultra-deep-research`, or declaring it a dependency.
+<new>
+building live research into ccm-design instead of reusing
+  `ccm-work:ultra-deep-research`.
+<end>
+@@ ccm-design/skills/creative-direction/references/redesign-preservation.md
+<old>
+(each mode offered
+with and without the change list, e.g. `new-look, approving nav:Docs → Developers`), never a fifth
+question; a
+<new>
+(at most four:
+`keep-brand` and `new-look`, each with and without the change list, e.g. `new-look, approving
+nav:Docs → Developers`; `greenfield` is the typed Other answer), never a fifth question; a
+<end>
+@@ ccm-design/skills/section-decisions/references/decision-rounds.md
+<old>
+When the ccm-design plugin is installed, a round can draw
+<new>
+A round can draw
+<end>
+@@ ccm-design/skills/artifact/SKILL.md
+<old>
+`design-kit: <slug> did not rebuild: <error>`
+<new>
+`ccm-design: <slug> did not rebuild: <error>`
+<end>
+@@ ccm-design/skills/artifact/references/page-contract.md
+<old>
+The session applies it; the eval cases `evals/diagram-page` and
+`evals/chart-report` measure it against no plugin when the owner runs them; `dk.sh check` gates only
+what its checks find.*
+<new>
+The session applies it; `dk.sh check` gates only what its checks
+find.*
+<end>
+@@ ccm-design/skills/motion/SKILL.md
+<old>
+In a
+   craft-layer build, `motion-tiers`
+<new>
+In a
+   `/ccm-design:craft` build, `motion-tiers`
+<end>
+@@ ccm-design/skills/system/SKILL.md
+<old>
+Gate where run: `scripts/__tests__/system-render.test.sh`. `dk.sh check`
+<new>
+Gate where run. `dk.sh check`
+<end>
+@@ ccm-design/skills/system/references/contract.md
+<old>
+for the patterns it greps
+  (`plugins/ui-ux/scripts/__tests__/contract-check.test.sh`); it misses
+<new>
+for the patterns it greps;
+  it misses
+<end>
+@@ ccm-design/skills/ultra-craft/SKILL.md
+<old>
+because craft-layer does not depend on task-runner; the
+<new>
+because ccm-design does not depend on ccm-work; the
+<end>
+<old>
+three independently-installed plugins share
+<new>
+independently installed plugins share
+<end>
+@@ ccm-design/skills/in-codebase/SKILL.md
+<old>
+entry stylesheet, because `__design-kit__/` is gitignored and v4 skips gitignored
+   paths.
+<new>
+entry stylesheet, because `__design-kit__/` is gitignored and v4 skips gitignored
+   paths. On Next.js the folder is `%5F_design-kit__/`, since its router never serves a folder that
+   starts with `_`.
+<end>
+<old>
+   Start the dev server with `dev_cmd=` if it is not running, open `open=`. With no brief,
+<new>
+   `--create` ends with one request to the page, `open: HTTP <status>`. On `open: no answer`, start the
+   dev server with `dev_cmd=` and run `dk.sh scratch --probe`. A 404 or 500 is the scratch page's own
+   problem: fix it before the user looks. Then open `open=`. With no brief,
+<end>
+<old>
+`__design-kit__` paths remain and
+<new>
+the scratch paths remain and
+<end>

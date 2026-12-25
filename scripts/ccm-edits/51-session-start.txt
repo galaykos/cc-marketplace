@@ -1,0 +1,14 @@
+# Measured in live sessions on 2026-12-25: without this sentence a GDPR, a 5% rollout and a build-or-buy question loaded no skill, with it all three did.
+@@ ccm-guard/parts/skill-router/hooks/prime.sh
+<old>
+  [ -n "$skills" ] || exit 0
+<new>
+  more="when a description names the situation of a request, a question or a plan included, load that skill before you answer."
+  [ -n "$skills" ] || { installed ccm-work || installed ccm-design || installed ccm-code; } || exit 0
+  [ -n "$skills" ] || { printf '[ccm-guard] Check the skill list: %s\n' "$more"; exit 0; }
+<end>
+<old>
+Load each one before you work on what it covers.\n' "$csv"
+<new>
+Load each one before you work on what it covers. The skill list holds more: %s\n' "$csv" "$more"
+<end>
