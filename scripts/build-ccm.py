@@ -694,7 +694,7 @@ def build_plugin(new, olds, out, tests):
     for (old, heading), path in README_FILES.items():
         if old in olds:
             put(plugin / path, readme_part(old, heading))
-    return lambda: put(plugin / "README.md", readme(new, olds, plugin, hooks, manifest.get("userConfig", {})))
+    return lambda: put(plugin / "README.md", readme(new, olds, plugin))
 
 
 def old_view(old, plugin):
@@ -845,11 +845,13 @@ def hint_of(path):
     return f"`{hint}`" if hint else ""
 
 
-def readme(new, olds, plugin, hooks, options):
+def readme(new, olds, plugin):
+    hooks = json.loads((plugin / "hooks/hooks.json").read_text())["hooks"]
+    options = json.loads((plugin / ".claude-plugin/plugin.json").read_text()).get("userConfig", {})
     lines = [f"# {new}", "", ABOUT[new], "", "## Install", "", "```", f"/plugin install {new} --marketplace galaykos/cc-marketplace", "```", "",
              f"With the marketplace already added: `/plugin install {new}@{MAIN_MARKET}`. Do not keep one of the old plugins listed below enabled beside it: every hook would run twice.", "",
-             "Claude Code lists skills in about 1% of the context window and drops the descriptions of the ones you use least when they do not fit. With all four plugins on a "
-             "200k window, set `\"skillListingBudgetFraction\": 0.08` in `settings.json`, or Claude cannot tell when a skill applies. `/doctor` shows the result.", "",
+             "On a 200k context window Claude Code keeps every skill's name in view but drops the descriptions of the ones you use least. If a skill you expect does not load, set "
+             "`\"skillListingBudgetFraction\": 0.08` in `settings.json` to keep them all, for about 8,000 tokens of context. `/doctor` shows the result.", "",
              "Outside auto mode Claude Code asks before it reads a plugin's guide or reference file, and `claude -p` refuses the read. This rule in `~/.claude/settings.json` allows it:", "",
              "```json", f'{{ "permissions": {{ "allow": ["Read(~/.claude/plugins/cache/{MAIN_MARKET}/**)"] }} }}', "```", "",
              "Built by `scripts/build-ccm.py` from: " + ", ".join(olds) + ". Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.", ""]
@@ -907,6 +909,18 @@ def edits_of(path):
     if state:
         fail(f"{path.name}: the last block has no <end>")
     return found
+
+
+def add_files(out, files):
+    """Files only the ccm-* plugins have, copied with their mode from scripts/ccm-edits/files/<plugin>/<path>; one that the build already wrote is an edit, not a file."""
+    for f in sorted(files.rglob("*")):
+        rel = f.relative_to(files)
+        if f.is_file() and "__pycache__" not in rel.parts:
+            to = out / rel
+            if to.exists() or not (out / rel.parts[0]).is_dir():
+                fail(f"{f.relative_to(files.parent)}: {'already built, use an edit' if to.exists() else 'no such plugin'}")
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, to)
 
 
 def apply_edits(out, edits):
@@ -1043,8 +1057,9 @@ def main():
         "name": MARKET, "owner": {"name": "Ivan-WG", "email": "public@galayko.com"},
         "metadata": {"description": "The cc-plugins-marketplace plugins as four: work, code, design and guard.", "version": VERSION},
         "plugins": [{"name": n, "source": f"./{n}", "description": ABOUT[n]} for n in GROUPS]})
+    add_files(out, args.edits / "files")
     apply_edits(out, args.edits)
-    for write in readmes:  # after the edits, which change the descriptions a README quotes
+    for write in readmes:  # after the edits, which change the descriptions, hooks and options a README lists
         write()
     bad = lint(out)
     if args.tests:

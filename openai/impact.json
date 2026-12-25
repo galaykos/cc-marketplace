@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "e129a0e0a8952f226535c1f2176de1bcc2d44a2d6e50d5a25b96af99f1d16d4b",
-    "reason": "The ccm-* build, its edits and its harness are not in the Codex port; plugins/ is unchanged."
+    "digest": "b6fa9b41b2e9de16dbb36bcc49fc089b63a2a94a6897f195fadaff3ac9a2057d",
+    "reason": "The three features live in scripts/ccm-edits, which only the ccm-* Claude Code build applies: hook modules, SessionStart and PostToolUse hooks. The Codex build reads plugins/, which is unchanged."
   },
   "all-plugins": {
     "decision": "claude-only",
