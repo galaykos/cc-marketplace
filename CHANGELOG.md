@@ -4,6 +4,23 @@ All notable changes to this marketplace are documented here. The version below
 is the marketplace `metadata.version`; individual plugins carry their own
 version in their `plugin.json`.
 
+## [0.131.0] - 2026-12-25
+
+- **A full review of the four `ccm-*` plugins, more than 150 fixes.** They are in the `ccm-*` build only (`scripts/ccm-edits/`); the old
+  plugins are unchanged. The ones you would notice:
+  - **Skills load when they should.** Descriptions use the words people type ("review my diff", "split billing into a service",
+    "charged twice"), and a line at session start asks Claude to check the skill list before it answers a question. The file nudge
+    now covers workspaces, `compose.yaml`, GitLab CI, Terraform, Prisma and test files, and no longer spends the MUI nudge on
+    `package.json`.
+  - **Fewer false stops.** The ask ledger no longer wants an account of "look like Linear", or of a missing `Reading:` line when a
+    session keeps no transcript. A SHA-pinned action with a version comment, and a Dockerfile stage, are no longer flagged.
+  - **Broken steps work.** On Next.js `/ccm-design:in-codebase` opened a 404, and its cleanup left a line in your stylesheet. The film
+    loudness check could not pass on the plugin's own music. Two guides gave commands that could not run. A run's full suite no
+    longer runs again at `/ccm-work:finish`.
+  - **Current facts** for React Native 0.89, Expo SDK 58, Vite 8, Inertia 3.11 live props, pgvector 1.0, Postgres 18 and MariaDB images.
+  - Each README lists the guides, the arguments of every command and what can stop a tool call or a turn.
+  Gates: `scripts/smoke/ccm-edits-tests.sh` (new) and `scripts/smoke/ccm-build-tests.sh`.
+
 ## [0.130.0] - 2026-12-24
 
 - **The four `ccm-*` plugins no longer lose what the old ones do.** A comparison of both sets found text and lookups that still

@@ -21,7 +21,7 @@ out=$(grep -rnE '@ccm($|[^a-z-])' "$T"/ccm/ccm-* | head -3); [ -z "$out" ] && gr
 # stale <name> <file in plugins/> <line> <reason>: the build refuses a source whose line would ship a stale name, and says which file and why.
 stale() {
   local tree="$T/stale" say
-  [ -d "$tree" ] || { mkdir -p "$tree/scripts"; cp -R plugins "$tree/plugins"; cp scripts/build-ccm.py "$tree/scripts/"; }
+  [ -d "$tree" ] || { mkdir -p "$tree/scripts"; cp -R plugins "$tree/plugins"; cp -R scripts/build-ccm.py scripts/ccm-edits "$tree/scripts/"; }
   cp "plugins/$2" "$tree/plugins/$2"; printf '\n%s\n' "$3" >> "$tree/plugins/$2"
   say=$(python3 -B "$tree/scripts/build-ccm.py" --out "$T/stale-out" 2>&1) && bad "$1" "it built" || case "$say" in *"${2##*/}"*"$4"*) ok ;; *) bad "$1" "$say" ;; esac
   cp "plugins/$2" "$tree/plugins/$2"
@@ -33,7 +33,7 @@ stale "an old version floor fails the build" testing/skills/testing-best-practic
 stale "an old version floor in a script fails the build" candor/hooks/gate.sh 'msg="taskmaster 0.61.0 or later writes it"' "compares an old plugin's version"
 stale "an old install check fails the build" testing/skills/testing-best-practices/SKILL.md 'When Taskmaster is installed, ask it.' 'asks for an old plugin'
 stale "an old plugin's absence fails the build" testing/skills/testing-best-practices/SKILL.md 'Size S, or no taskmaster: ask here.' 'asks for an old plugin'
-grep -q 'ccm-work grill first when installed' "$T/ccm/ccm-work/skills/approach-deliberation/SKILL.md" && ok || bad "an install check names the new plugin" "$(grep -n 'grill first' "$T/ccm/ccm-work/skills/approach-deliberation/SKILL.md")"
+grep -q '`ccm-work:grill` first' "$T/ccm/ccm-work/skills/approach-deliberation/SKILL.md" && ok || bad "a skill of the same plugin is named without an install check" "$(grep -n 'grill first' "$T/ccm/ccm-work/skills/approach-deliberation/SKILL.md")"
 stale "a missing path in a message fails the build" candor/hooks/gate.sh "msg=\"Run task-runner's scripts/gone.sh first\"" 'has no scripts/gone.sh'
 stale "a script that asks for an old plugin fails the build" candor/hooks/gate.sh 'msg="session: candor is enabled here"' 'asks for an old plugin'
 olds=$(ls plugins | tr '\n' '|'); olds=${olds%|}
@@ -191,9 +191,9 @@ for g in "$work"/skills/*/references/*/guide.md "$code"/skills/*/references/*/gu
 done
 [ -z "$miss" ] && ok || bad "all folded stamps are reachable" "$miss"
 
-# dispatch-prompts.md finds the preamble through skill-path.sh, with no old plugin in this cache.
-cmd=$(grep -oE 'skill-path\.sh [a-z-]+ delegation-contracts' "$work/skills/overseer/references/dispatch-prompts.md" | head -1)
-out=$(cd "$P" && bash "$work/parts/overseer/scripts/"$cmd 2>/dev/null); [ -f "${out%/SKILL.md}/references/discipline-preamble.md" ] && ok || bad "the preamble command resolves" "$cmd → $out"
+# dispatch-prompts.md and program.sh name the same preamble, and it ships.
+f=$(grep -oE 'skills/delegation-contracts/references/[a-z-]+\.md' "$work/skills/overseer/references/dispatch-prompts.md" | head -1)
+[ -n "$f" ] && [ -f "$work/$f" ] && grep -qF "$f" "$work/parts/overseer/scripts/program.sh" && ok || bad "the preamble the page names ships" "$f"
 # A program whose scan lists only old plugins still owes its skills; one gated on the old plugins' paths is paid.
 old_program() { # old_program <pinned path>...: accept's own words
   local r="$T/prog$RANDOM" s; s="$r/.cc-artifacts/overseer"; mkdir -p "$r"; git init -q -b main "$r"

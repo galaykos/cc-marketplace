@@ -1,0 +1,679 @@
+# ccm-code, the stack side: database, DevOps, Laravel, web and version rules, their scripts and their Last verified stamps.
+@@ ccm-code/parts/devops/scripts/workflow-audit.sh
+<old>
+           | sed -E 's/^([0-9]+):[[:space:]]*-?[[:space:]]*uses:[[:space:]]*/\1:/' | sed 's/[[:space:]]*$//')
+<new>
+           | sed -E 's/^([0-9]+):[[:space:]]*-?[[:space:]]*uses:[[:space:]]*/\1:/; s/[[:space:]]+#.*$//; s/[[:space:]]*$//' | tr -d "\"'")
+<end>
+@@ ccm-code/parts/stack-scan/scripts/scan.sh
+<old>
+  done < <(grep -iE '^FROM ' "$df" | awk '{print $2}' | sort -u)
+<new>
+  done < <(awk 'toupper($1) == "FROM" { i = 2; while ($i ~ /^--/) i++; if (!(tolower($i) in stage) && $i != "scratch") print $i
+    for (j = i + 1; j < NF; j++) if (toupper($j) == "AS") stage[tolower($(j + 1))] = 1 }' "$df" | sort -u)
+<end>
+<old>
+  while IFS= read -r img; do
+    row "compose image" "$img" "—" "$cf"
+  done < <(grep -E '^\s*image:' "$cf" | sed 's/.*image:\s*//; s/["'"'"']//g' | sort -u)
+<new>
+  # A service with its own build: names the image it produces, so that name needs no pin.
+  while IFS=$'\t' read -r how img; do
+    row "compose image" "$img" "—" "$cf"
+    [[ "$how" == pulled && ( "$img" == *:latest || "$img" != *:* ) ]] \
+      && flags+=("$cf uses unpinned image '$img' — pin a digest or version tag")
+  done < <(awk '/^[[:space:]]*(#|$)/ { next }
+    { match($0, /^ */); ind = RLENGTH; key = substr($0, ind + 1)
+      while (n && at[n] >= ind) n--
+      up = n ? id[n] : 0; at[++n] = ind; id[n] = NR
+      if (key ~ /^build:/) built[up] = 1
+      if (sub(/^image:[[:space:]]*/, "", key)) { sub(/[[:space:]]+#.*$/, "", key); gsub(/["\047]/, "", key); img[up] = key } }
+    END { for (s in img) print (s in built ? "built" : "pulled") "\t" img[s] }' "$cf" | sort -u)
+<end>
+<old>
+echo "stack-scan: bad root
+<new>
+echo "ccm-code: bad root
+<end>
+@@ ccm-code/agents/devops-engineer.md
+<old>
+`docker build`, `docker compose config`, YAML linting
+<new>
+`docker build`, `docker compose config -q` (the bare form prints every resolved `.env` value), YAML linting
+<end>
+@@ ccm-code/skills/react-native-best-practices/SKILL.md
+<old>
+> Last verified: 2026-08-12 — https://reactnative.dev/blog — npm:react-native@0.82
+<new>
+> Last verified: 2026-12-25 — https://reactnative.dev/blog — npm:react-native@0.89
+<end>
+<old>
+`RCT_NEW_ARCH_ENABLED=0` are ignored; legacy APIs remain present but frozen.
+<new>
+`RCT_NEW_ARCH_ENABLED=0` are ignored. The frozen legacy APIs are being removed: 0.89 dropped
+  the `RCTBridge` initializers and `RCTBridge` accessors on iOS.
+- **0.87** (2026-08) — the Strict TypeScript API is the default: deep imports from
+  `react-native/Libraries/*` are type errors. The opt-out, `react-native-legacy-deep-imports` in
+  `customConditions` of `tsconfig.json`, is set to be removed after 0.89.
+- **0.89** (2026-12) — layout properties animate on the native driver (see Animated below).
+<end>
+<old>
+forks off React Navigation; **SDK 57** (current, 2026-06) — RN 0.86 + React 19.2.
+<new>
+forks off React Navigation; **SDK 57** (2026-06) — RN 0.86 + React 19.2; **SDK 58** (2026-10,
+  current on 2026-12-25) — RN 0.88 + React 19.3: Expo Router projects default to server output,
+  `File.write()` in `expo-file-system` returns a promise, and Android release builds run R8.
+<end>
+<old>
+it well. A missing `keyExtractor` falls back to index-based keys, breaking item identity across
+inserts/removals.
+<new>
+it well. Without a `keyExtractor` it uses `item.key`, then `item.id`, then the index, and index keys
+break item identity across inserts/removals.
+<end>
+<old>
+// Bad: index key, inline renderItem, no layout hint
+<new>
+// Bad: inline renderItem, no layout hint, index keys when items carry no key or id
+<end>
+<old>
+async bridge, but JS-thread congestion still janks). It only supports non-layout properties:
+`transform` (translate/scale/rotate) and `opacity`, not `width`, `height`, `top`, `left`, `flex`,
+or margin/padding, since those require re-running layout. Requesting it for a layout property
+throws at runtime (e.g. "Style property 'width' is not supported") instead of animating.
+<new>
+async bridge, but JS-thread congestion still janks). What it can animate depends on the version:
+
+- **Up to 0.88**: only `transform` (translate/scale/rotate) and `opacity`. A layout property
+  (`width`, `height`, `top`, `left`, `flex`, margin, padding) throws at runtime, e.g. "Style property
+  'width' is not supported", unless the app opted into the experimental backend of 0.85.1+.
+- **From 0.89**: the Shared Animation Backend is on by default and layout properties run on the
+  native driver too, so do not flag them there.
+<end>
+<old>
+// Bad: width is a layout property — not eligible for the native driver
+<new>
+// Bad up to 0.88: width is a layout property, not eligible for the native driver
+<end>
+<old>
+images, use `expo-image` so images cache to disk instead of refetching; `react-native-fast-image`
+offers the same idea but is no longer actively maintained, so prefer `expo-image` for new code.
+<new>
+images, use `expo-image` or `react-native-fast-image` (maintained again, 10.x in 2026) so images
+cache to disk instead of refetching.
+<end>
+<old>
+- Missing `keyExtractor` on `FlatList`, or using
+<new>
+- No `keyExtractor` on a `FlatList` whose items carry no `key` or `id`, or using
+<end>
+<old>
+- Requesting `useNativeDriver: true` for layout properties (width, height, margin, flex).
+<new>
+- Requesting `useNativeDriver: true` for layout properties (width, height, margin, flex) below 0.89.
+<end>
+@@ ccm-code/skills/react-native-best-practices/references/expo.md
+<old>
+> Last verified: 2026-09-22 — https://docs.expo.dev/ — npm:expo@57
+<new>
+> Last verified: 2026-12-25 — https://docs.expo.dev/ — npm:expo@58
+<end>
+<old>
+answer given from general knowledge is now WRONG — not an idiom list, which is the
+shape `rationale/measured-zero-shapes.md` §1 records at zero delta twice (typescript
+and javascript, both 0), and which names this file as the shape's narrow survivor. Read the
+installed
+<new>
+answer given from general knowledge is now wrong, not an idiom list. Read the
+installed
+<end>
+<old>
+Standing: **gate** for its patterns (`scripts/__tests__/expo-prebuild-guard.test.sh`, run
+in CI); it does not see
+<new>
+Standing: **gate** for its patterns; it does not see
+<end>
+<old>
+Navigation on its own remains supported in Expo projects — only the mixture broke.
+<new>
+Navigation on its own remains supported in Expo projects — only the mixture broke. SDK 58
+then removed a large part of the fork, so an import from `expo-router/react-navigation` can
+be gone too: check the router's migration guide for the installed SDK.
+<end>
+@@ ccm-code/skills/vite-best-practices/SKILL.md
+<old>
+> Last verified: 2026-08-02 — https://vite.dev/releases — npm:vite@8
+<new>
+> Last verified: 2026-12-25 — https://vite.dev/releases — npm:vite@8.4
+<end>
+<old>
+- **Vite 7** — requires Node 20.19+ / 22.12+; default `build.target` becomes
+  `'baseline-widely-available'`
+<new>
+- **Vite 7** — requires Node 20.19+ / 22.12+ and ships as ESM only; default `build.target`
+  becomes `'baseline-widely-available'`
+<end>
+<old>
+(Oxc transforms, Lightning CSS minify); `build.rollupOptions` is deprecated and
+  auto-converted (renamed `build.rolldownOptions`); ESM-only package; Node floor
+  unchanged from 7.
+<new>
+(Oxc transforms, Lightning CSS minify); `build.rollupOptions` is a deprecated alias of
+  `build.rolldownOptions`, ignored without a warning when both are set; Node floor
+  unchanged from 7.
+<end>
+<old>
+- Shape vendor chunks with `build.rollupOptions.output.manualChunks` (Vite 8:
+  `rolldownOptions`; `manualChunks` deprecated for Rolldown `codeSplitting`) — one
+  giant vendor chunk means any dep change busts the whole cache; the function form
+  groups by package. Do not over-split: split by
+<new>
+- Shape vendor chunks with `build.rollupOptions.output.manualChunks` up to Vite 7, and
+  with `build.rolldownOptions.output.codeSplitting` on 8, where the object form of
+  `manualChunks` is removed and the function form deprecated. One giant vendor chunk
+  means any dep change busts the whole cache, so group by package. Do not
+  over-split: split by
+<end>
+<old>
+- `define` does raw text substitution at build time, not a variable binding —
+  values must be `JSON.stringify`'d or the replacement injects a bare identifier:
+  `define: { __API__: JSON.stringify(url) }`, never `{ __API__: url }`. Prefer
+  `import.meta.env` for config; reserve `define` for global constants and flags,
+  and note replacements land everywhere the token appears, including in strings.
+<new>
+- `define` replaces expressions at build time (esbuild in 5 to 7, Oxc in 8), not text:
+  a string that contains the token is left alone. A string value has to be code, so
+  `JSON.stringify` it: `define: { __API__: JSON.stringify(url) }`, never
+  `{ __API__: url }`, which is read as an identifier or does not parse. Prefer
+  `import.meta.env` for config; reserve `define` for global constants and flags.
+<end>
+@@ ccm-code/skills/compose-init/SKILL.md
+<old>
+> Last verified: 2026-08-02 — https://endoflife.date/nodejs
+<new>
+> Last verified: 2026-12-25 — https://endoflife.date/nodejs
+<end>
+<old>
+The doctrine is inherited from stack-scan: lock beats
+<new>
+The doctrine is the one in `installed-versions`: lock beats
+<end>
+<old>
+When the ccm-code plugin is installed, run its installed-versions inventory
+first and consume that report instead of re-scanning — map its
+<new>
+Run this plugin's `installed-versions` skill first and consume that report
+instead of re-scanning — map its
+<end>
+<old>
+  Built-in defaults (json, pdo, ctype) need no line — installing them breaks
+  the build. Missing an `ext-*` here
+<new>
+  What the image already has needs no line; `docker run --rm <image> php -m` lists
+  it (json, pdo, ctype, mbstring, OPcache and more in the official images).
+  Installing json or mbstring again fails the build, and so does opcache from
+  PHP 8.5. Missing an `ext-*` here
+<end>
+<old>
+then the `packageManager` field for the tool (enable via corepack).
+<new>
+then the `packageManager` field for the tool (enable via corepack; Node images
+  from 25 on do not ship it, so `npm install -g corepack` first).
+<end>
+<old>
+| `FILESYSTEM_DISK=s3` + local endpoint in env | `minio` — only if code points at it            |
+<new>
+| `FILESYSTEM_DISK=s3` + local endpoint in env | an S3-compatible server, only if code points at it: the image the project already names, else ask which one (`minio/minio` is gone from Docker Hub and unmaintained) |
+<end>
+<old>
+A production S3 bucket in .env is NOT evidence for minio.
+<new>
+A production S3 bucket in .env is not evidence for a local S3 server.
+<end>
+<old>
+"Why is there a
+minio box?" asked
+<new>
+"Why is there a
+worker box?" asked
+<end>
+<old>
+Exact minor tags, always: `php:8.5-fpm`, `mysql:9.7`, `postgres:18.4`,
+`redis:8.8-alpine`, `node:24.24-alpine`. Never `latest`, never a bare major —
+both change under you on the next pull.
+<new>
+Exact minor tags, always: `php:8.5-fpm`, `mysql:9.7`, `postgres:18.7`,
+`redis:8.12-alpine`, `node:24.24-alpine`. These show the shape: when nothing in the
+repo names a version, look the current one up on endoflife.date. For Postgres the
+second number is the patch level, so move it with each release. Never `latest`,
+never a bare major — both change under you on the next pull.
+<end>
+<old>
+- Healthchecks on stateful services, and dependents gate on them:
+  `mysqladmin ping` / `pg_isready` / `redis-cli ping`, consumed via
+  `depends_on:
+<new>
+- Healthchecks on stateful services, and dependents gate on them: MySQL
+  `mysqladmin ping -h 127.0.0.1` (over the socket it answers during the image's
+  init, before the server takes connections), MariaDB
+  `healthcheck.sh --connect --innodb_initialized` (its image has no
+  `mysqladmin`), Postgres `pg_isready`, Redis `redis-cli ping`, consumed via
+  `depends_on:
+<end>
+<old>
+- Named volumes for data (`dbdata:/var/lib/mysql`); bind mount only the code.
+<new>
+- Named volumes for data: MySQL and MariaDB `dbdata:/var/lib/mysql`, Postgres 18+
+  `pgdata:/var/lib/postgresql` (with a volume at `/var/lib/postgresql/data`, the
+  right path up to 17, that image refuses to start). Bind mount only the code.
+<end>
+<old>
+no elasticsearch "just in case", no minio for
+  a production-only bucket
+<new>
+no elasticsearch "just in case", no S3 server for
+  a production-only bucket
+<end>
+<old>
+- Re-scanning the repo when a stack-scan inventory from this session exists.
+<new>
+- Re-scanning the repo when an `installed-versions` report from this session exists.
+<end>
+@@ ccm-code/skills/docker-best-practices/SKILL.md
+<old>
+`node:24.24-alpine`, `postgres:18.4`.
+<new>
+`node:24.24-alpine`, `postgres:18.7`.
+<end>
+<old>
+Stateful services define health: `mysqladmin ping`, `pg_isready`,
+`redis-cli ping`,
+<new>
+Stateful services define health: `mysqladmin ping -h 127.0.0.1` (MySQL),
+`healthcheck.sh --connect --innodb_initialized` (MariaDB), `pg_isready`, `redis-cli ping`,
+<end>
+<old>
+Services not needed every boot (minio, mailpit,
+<new>
+Services not needed every boot (a local S3 server, mailpit,
+<end>
+@@ ccm-code/skills/sql-best-practices/references/pgvector.md
+<old>
+> Last verified: not fetched — written 2026-09-10 from training knowledge (model cutoff
+> June 2026) against https://github.com/pgvector/pgvector, assuming the 0.8.x line. No
+> live re-read was done; confirm a version-pinned claim against that README before
+> trusting it. Check the installed line first:
+> `SELECT extversion FROM pg_extension WHERE extname = 'vector';` — managed Postgres
+> (RDS, Cloud SQL, Supabase) often lags upstream by a minor.
+<new>
+> Last verified: 2026-12-25 — https://github.com/pgvector/pgvector (README, CHANGELOG and
+> source at 1.0.0 and 0.8.7). Check the installed line first:
+> `SELECT extversion FROM pg_extension WHERE extname = 'vector';` — managed Postgres
+> (RDS, Cloud SQL, Supabase) often lags upstream. 1.0.0 (2026-12-08) changed two defaults,
+> named where they apply below, and dropped Postgres 13 and 14.
+<end>
+<old>
+- Index ceilings (as of 0.8): `vector`
+<new>
+- Index ceilings (0.8 and 1.0): `vector`
+<end>
+<old>
+rows via a sequential scan, so nothing fails until the table is large. `vector_l2_ops`
+  is the **default opclass** — `USING hnsw (embedding)` with no opclass named builds an
+  L2 index, which is wrong for every cosine-shaped workload. Always name the opclass.
+<new>
+rows via a sequential scan, so nothing fails until the table is large. `vector_l2_ops`
+  is the **default opclass for IVFFlat**: `USING ivfflat (embedding)` with no opclass
+  named builds an L2 index, which is wrong for every cosine-shaped workload. HNSW has no
+  default, so the same line with `hnsw` is an error. Always name the opclass.
+<end>
+<old>
+DESC`, or the operator wrapped in a function is a full scan. Compute similarity in the
+  SELECT list; sort by the raw distance.
+<new>
+DESC`, or the operator wrapped in a function is a full scan. Compute similarity in the
+  SELECT list; sort by the raw distance.
+- On 1.0 a distance filter in `WHERE` beside `ORDER BY … LIMIT` can also get slower, because
+  the iterative scan keeps looking. Put the `ORDER BY … LIMIT` in a `MATERIALIZED` CTE and
+  filter on the distance outside it.
+<end>
+<old>
+`<#>` with `vector_ip_ops` gives the same ranking cheaper. A zero vector has no
+direction: reject or NULL it at insert instead of letting it rank against everything.
+<new>
+`<#>` with `vector_ip_ops` gives the same ranking cheaper. A zero vector has no
+direction and is not indexed for cosine distance, and a NULL vector is never indexed, so
+those rows drop out of an indexed search: reject them at insert.
+<end>
+<old>
+`ivfflat.probes` (default **1**) |
+<new>
+`ivfflat.probes` (default **1** up to 0.8, `sqrt(lists)` from 1.0) |
+<end>
+<old>
+above. Query-time
+  `probes` at the default of 1 visits one cell — recall is poor until it is raised
+  (rule of thumb `sqrt(lists)`); `probes = lists` is an exact scan.
+<new>
+above. Up to
+  0.8 the default `probes` of 1 visits one cell, and recall is poor until it is raised
+  (rule of thumb `sqrt(lists)`, the default from 1.0); `probes = lists` is an exact scan.
+<end>
+<old>
+- **HNSW returns at most `hnsw.ef_search` rows.** `LIMIT 100` with the default 40
+  returns 40 rows and no error. Set it per transaction,
+<new>
+- **With iterative scans off, the default up to 0.8, HNSW returns at most
+  `hnsw.ef_search` rows.** `LIMIT 100` with the default 40 then returns 40 rows and no
+  error. Set it per transaction,
+<end>
+<old>
+the planner has two bad options. Via the HNSW index it fetches `ef_search` nearest
+candidates across ALL tenants and applies the filter afterward —
+<new>
+the planner has two bad options. Via the HNSW index, with iterative scans off, it fetches
+`ef_search` nearest candidates across all tenants and applies the filter afterward —
+<end>
+<old>
+1. **Iterative scans (0.8.0+)** — `SET LOCAL hnsw.iterative_scan = relaxed_order;`
+   keeps walking the graph until the LIMIT is satisfied post-filter, bounded by
+   `hnsw.max_scan_tuples` (default 20,000). `strict_order` costs more; `off` is the
+   default, so a 0.8 server behaves like 0.7 until this is set. IVFFlat has the
+   matching `ivfflat.iterative_scan` and `ivfflat.max_probes`.
+<new>
+1. **Iterative scans (0.8.0+)** keep walking the graph until the LIMIT is satisfied
+   post-filter, bounded by `hnsw.max_scan_tuples` (default 20,000) and by `work_mem` ×
+   `hnsw.scan_mem_multiplier`. From 1.0 they are on for HNSW (`strict_order`). On 0.8 the
+   default is `off`, so it behaves like 0.7 until you run
+   `SET LOCAL hnsw.iterative_scan = relaxed_order;` (`strict_order` costs more). IVFFlat has
+   the matching `ivfflat.iterative_scan`, still off by default in 1.0, and `ivfflat.max_probes`.
+<end>
+@@ ccm-code/skills/inertia-best-practices/references/realtime.md
+<old>
+## Pick the transport
+<new>
+## Inertia 3.11+ with inertia-laravel 3.7+: live props first
+
+`'order' => Inertia::live(fn () => $order->fresh(), on: new OrderUpdated($order))` on the server and
+`createInertiaApp({ live: echo() })` on the client, with `echo` from `@inertiajs/react/echo`,
+`@inertiajs/vue3/echo` or `@inertiajs/svelte/echo` and `configureEcho` called first. Inertia then
+reloads the prop when the event arrives, groups events that come together, pauses in a hidden tab,
+refreshes after a dropped connection and sends `X-Socket-Id`, so `toOthers()` works. `throttle:`
+limits a busy prop; a merge prop cannot be live. The channel still needs its authorization (below).
+Use the rest of this file on older versions, or for an event that feeds no prop. (Inertia 3.x docs,
+Live Props, read 2026-12-25.)
+
+## Pick the transport
+<end>
+<old>
+only to a global `axios` (and jQuery / Turbo). Inertia v3 has no axios and `configureEcho`
+  adds no header, so the header is missing until you add it once:
+<new>
+only to a global `axios` (and jQuery / Turbo). Inertia v3 has no axios, and without the `live`
+  option above nothing adds the header, so add it once:
+<end>
+@@ ccm-code/skills/inertia-best-practices/SKILL.md
+<old>
+Server push
+  (Echo + Reverb) instead,
+<new>
+Server push
+  (Echo + Reverb, as live props from 3.11) instead,
+<end>
+@@ ccm-code/skills/vercel-skills-scout/SKILL.md
+<old>
+- Overlap: when an installed cc-plugins-marketplace plugin already covers
+  the topic (react, laravel, vite, …), name it — those are curated and
+  baseline-tested here; a skills.sh row is an addition, not a replacement.
+<new>
+- Overlap: when a skill of an installed ccm plugin already covers the topic,
+  name that skill. `ccm-code` has laravel, inertia, nextjs, react-native, vite,
+  sql (MariaDB included), docker, devops, API design and security; `ccm-design`
+  has tailwind, shadcn, component libraries, motion, three.js and accessibility;
+  `ccm-work` has testing and debugging. Those are curated and baseline-tested
+  here; a skills.sh row is an addition, not a replacement.
+<end>
+<old>
+naming the overlapped plugin.
+<new>
+naming the overlapped skill.
+<end>
+<old>
+script's paths (`scripts/__tests__/skill-vet.test.sh`, a stub scanner); recorded for
+   running it and re-asking.
+<new>
+script's paths; recorded for running it and re-asking.
+<end>
+<old>
+Bash `skills add` carrying any of those four (`scripts/__tests__/install-guard.test.sh`);
+<new>
+Bash `skills add` carrying any of those four;
+<end>
+@@ ccm-code/commands/devops-review.md
+<old>
+If the resolved scope contains
+   files outside this plugin's surface and `/ccm-code:review` is installed, hand the
+   WHOLE scope to it and stop. It is the fan-in for overlapping review surfaces and
+   loads
+<new>
+If the resolved scope contains
+   anything besides CI, Kubernetes, deploy, secret, Terraform, Dockerfile or compose files,
+   hand the whole scope to `/ccm-code:review` and stop.
+   It is the fan-in for overlapping review surfaces and loads
+<end>
+<old>
+the aggregator reaches this plugin's rubric too.
+<new>
+the aggregator reaches the rubrics below too.
+<end>
+<old>
+| `Dockerfile*`, `docker-compose*.yml`, `compose*.yml` |
+<new>
+| `Dockerfile*`, `docker-compose*.y*ml`, `compose*.y*ml` |
+<end>
+@@ ccm-code/skills/vercel-skills-scout/references/official-complements.md
+<old>
+plus Prisma Postgres and Compute. Prisma 8 (early access, `@prisma/orm-*` packages) ships its own version-matched `prisma-8` skill inside the package, copied in by `prisma skills sync`.
+<new>
+`prisma-postgres-upgrade`, a PostgreSQL app from 6 or 7 straight to 8; plus Prisma Postgres and Compute. Prisma 8 (npm's `latest` since 2026-12-22) ships its own version-matched `prisma-8` skill inside `@prisma/orm-postgres`, copied in by `npx prisma skills sync`.
+<end>
+<old>
+its PreToolUse guard asks before a Prisma drop;
+<new>
+its PreToolUse guard notes a Prisma drop, without asking or blocking;
+<end>
+<old>
+none — pairs with the uncovered-stack row (`pyproject.toml`, `go.mod`, …) in `signals.md`
+<new>
+none — pairs with the SKILL's table of stacks this marketplace does not cover
+<end>
+<old>
+none user-facing; the marketplace's `scripts/turn-cost.sh` is a maintainer instrument
+<new>
+none
+<end>
+@@ ccm-code/commands/init.md
+<old>
+1. If the ccm-code plugin is installed, run its installed-versions
+   inventory first and reuse that report as the version evidence — do not
+   re-scan what it already cited. Otherwise scan per the skill's version
+   resolution order (composer.json/lock, package.json/engines/.nvmrc,
+<new>
+1. Run this plugin's `installed-versions` skill first and reuse that report
+   as the version evidence — do not re-scan what it already cited. For what
+   it leaves open, follow the skill's version resolution order
+   (composer.json/lock, package.json/engines/.nvmrc,
+<end>
+@@ ccm-code/commands/audit.md
+<old>
+commands when reviewing a diff; with both installed, this command is the depth
+pass and ccm-code's review should cite it rather than re-run):
+<new>
+commands when reviewing a diff; this command is the depth pass, and that review
+should cite it rather than re-run):
+<end>
+@@ ccm-code/agents/frontend-reviewer.md
+<old>
+match. Three of the four ship in this plugin; `inertia-best-practices` comes from the
+ccm-code plugin. A skill this file names that applies to the stack you detected, and that
+reached
+<new>
+match. All four ship in this plugin. A skill this file names that applies to the
+stack you detected, and that reached
+<end>
+<old>
+idiom maps ablated to zero against the base model (`rationale/stack-skill-baselines.md`).
+<new>
+idiom maps measured no better than the base model.
+<end>
+@@ ccm-code/skills/devops-practices/SKILL.md
+<old>
+Standing: recorded — this plugin owns the infra layer:
+<new>
+Standing: recorded — this skill owns the infra layer:
+<end>
+<old>
+RED/USE metrics, spans — is the `ccm-code` plugin's observability skill; recommend
+<new>
+RED/USE metrics, spans — is `resilience-design`, in its observability-design guide; recommend
+<end>
+<old>
+That exit code is this plugin's whole Terraform surface: there is no
+terraform rubric here, and writing one from memory is the shape
+`rationale/measured-zero-shapes.md` records as measuring zero.
+<new>
+That exit code is this plugin's whole Terraform surface: there is no
+terraform rubric here, so do not write one from memory.
+<end>
+<old>
+resource whose type holds data — RDS, S3, DynamoDB, EFS/EBS, Cloud SQL, GCS, Azure
+storage/SQL/disks, a PVC, a `helm_release` whose values name one
+<new>
+resource whose type holds data — databases and warehouses, buckets, disks and file
+systems, KMS keys and key vaults, a PVC, a `helm_release` whose values name one
+<end>
+@@ ccm-code/agents/devops-reviewer.md
+<old>
+Defer rule: in-code instrumentation is observability's; source-code security is
+ccm-code's; local compose is `/ccm-code:devops-review`'s Docker rubric, not this agent's deep pass.
+<new>
+Defer rule: in-code instrumentation is `/ccm-code:resilience-review --concern observability`'s;
+source-code security is `/ccm-code:security-audit`'s; local compose is `/ccm-code:devops-review`'s
+Docker rubric, not this agent's deep pass.
+<end>
+@@ ccm-code/skills/installed-versions/SKILL.md
+<old>
+## Feeding the other plugins
+<new>
+## Feeding other skills
+<end>
+<old>
+(laravel, database, web-dev) pin against,
+<new>
+(laravel, inertia, nextjs, react-native, vite, sql) pin against,
+<end>
+@@ ccm-code/skills/sql-best-practices/references/time.md
+<old>
+(the ccm-work plugin's `references/clock.md`)
+<new>
+(`references/clock.md` of `ccm-work:testing-best-practices`)
+<end>
+<old>
+the mariadb skill already says so
+<new>
+the MariaDB guide already says so
+<end>
+@@ ccm-code/skills/sql-best-practices/references/mariadb-best-practices/guide.md
+<old>
+`.sql` file alone; this skill only when it says MariaDB)
+<new>
+`.sql` file alone; this guide only when it says MariaDB)
+<end>
+@@ ccm-code/skills/sql-best-practices/references/mariadb-best-practices/references/galera.md
+<old>
+The SKILL's one paragraph says
+<new>
+The guide's one paragraph says
+<end>
+<old>
+(the SKILL's chunked-backfill rule)
+<new>
+(the guide's chunked-backfill rule)
+<end>
+<old>
+- The SKILL's "schema changes need
+<new>
+- The guide's "schema changes need
+<end>
+<old>
+GTID replication rules in the
+SKILL body cover those
+<new>
+GTID replication rules in the
+guide cover those
+<end>
+@@ ccm-code/skills/nextjs-best-practices/references/client-widgets.md
+<old>
+No
+script checks a rule here. `evals/tiptap-next-ssr` (run by hand, not in CI) grades the
+Tiptap SSR break and rule 4: on 2026-09-26, 5 runs per arm, the control arm scored 5/5
+SSR-safe and 3/5 saved-HTML safe, this file's arm 5/5 and 5/5.
+<new>
+No
+script checks a rule here. Measured on 2026-09-26, 5 runs per arm, for the Tiptap SSR
+break and rule 4: without this file 5/5 SSR-safe and 3/5 saved-HTML safe, with it 5/5
+and 5/5.
+<end>
+@@ ccm-code/skills/nextjs-best-practices/SKILL.md
+<old>
+(current stable line; 16.4.3 as of 2026-10-31)
+<new>
+(current stable line; 16.5.3 as of 2026-12-25)
+<end>
+@@ ccm-code/skills/nextjs-best-practices/references/next16.md
+<old>
+`'use cache: remote'` or a cache handler (`cacheHandlers`).
+<new>
+`'use cache: remote'` or a cache handler (`cacheHandlers`). Up to 16.4 a deploy resets the
+  remote entries; from 16.5 an entry carries over while its function's code, imports and
+  environment values are unchanged.
+<end>
+@@ ccm-code/skills/laravel-best-practices/references/leverage-map.md
+<old>
+## Laravel 12 (2025) — a maintenance major, and that is the content
+
+- Dependency updates plus new
+<new>
+## Laravel 12 (2025) — a maintenance major, and that is the content
+
+- **Security fixes only**: bug fixes ended 2026-08-13, security fixes end 2027-02-24
+  (endoflife.date, read 2026-12-25). Plan the move to 13; it is not a finding yet.
+- Dependency updates plus new
+<end>
+@@ ccm-code/parts/devops/scripts/plan-audit.sh
+<old>
+aws_ebs_volume	the block volume and its data; a detached snapshot is not implied
+<new>
+aws_ebs_volume	the block volume and its data; a detached snapshot is not implied
+aws_kms_key	the key; once its deletion window ends, everything encrypted with it is unreadable
+aws_redshift_cluster	the warehouse and every database in it; skip_final_snapshot = true leaves no copy
+aws_opensearch_domain	the domain and every index in it
+aws_docdb_cluster	the DocumentDB cluster and the storage its instances share
+aws_neptune_cluster	the graph cluster and the storage its instances share
+aws_elasticache_replication_group	the Redis or Valkey data; no final snapshot unless final_snapshot_identifier is set
+<end>
+<old>
+google_compute_disk	the persistent disk and its data
+<new>
+google_compute_disk	the persistent disk and its data
+google_bigquery_dataset	the dataset; delete_contents_on_destroy takes every table in it along
+google_bigquery_table	the table and its rows
+google_spanner_database	the database and every table in it
+<end>
+<old>
+azurerm_managed_disk	the managed disk and its data
+<new>
+azurerm_managed_disk	the managed disk and its data
+azurerm_cosmosdb_account	the account and every database and container in it
+azurerm_key_vault	the vault with its keys, secrets and certificates; recoverable only until it is purged
+<end>

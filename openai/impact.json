@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "e55e18ac5f6d8f87f6d9b6b0476bafd7aa701ead001fdf7c782db5776f2bf33a",
-    "reason": "build-ccm.py, its test, README and rationale; the port is built from plugins/, not from the ccm build."
+    "digest": "e129a0e0a8952f226535c1f2176de1bcc2d44a2d6e50d5a25b96af99f1d16d4b",
+    "reason": "The ccm-* build, its edits and its harness are not in the Codex port; plugins/ is unchanged."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -61,8 +61,8 @@
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "d12076795ac1c03140d46ac52fbe9a51f0ac04882457a3e3fcd1f7119af52059",
-    "reason": "Skill prompts and references outside RESOURCES; build output is identical."
+    "digest": "c430e60f7aa9932854ea8f425d5e9268dbe497998fd68ed4fd0cc309e13d9ea9",
+    "reason": "One wait condition in viewer.test.sh and its version entry; no shipped behaviour changed."
   },
   "devops": {
     "decision": "claude-only",

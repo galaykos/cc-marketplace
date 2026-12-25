@@ -1,0 +1,240 @@
+@@ ccm-guard/parts/skill-router/rules.tsv
+<old>
+# same `@primeuix/themes` presets, so that row requires a package.json naming PrimeReact.
+# LIMITATION: a monorepo whose package.json sits in a workspace reads as absent and the
+# `@primeuix/` row stays silent there, while the first row still fires on any file that
+# imports `primereact` or `@primereact/*` directly.
+<new>
+# same `@primeuix/themes` presets, so that row requires a package.json naming PrimeReact.
+<end>
+<old>
+glob	**/workflows/**	devops-practices	ccm-code	high
+<new>
+glob	**/workflows/**	devops-practices	ccm-code	high	@path~(^|/)\.(github|gitea|forgejo)/workflows/
+glob	.gitlab-ci.yml	devops-practices	ccm-code	high
+glob	Jenkinsfile*	devops-practices	ccm-code	high
+glob	bitbucket-pipelines.yml	devops-practices	ccm-code	high
+glob	azure-pipelines*.yml	devops-practices	ccm-code	high
+glob	**/.circleci/**	devops-practices	ccm-code	high
+glob	*.tf	devops-practices	ccm-code	high
+glob	**/charts/**	devops-practices	ccm-code	high	@base~\.(ya?ml|tpl)$
+content	^kind:[[:space:]]*(Deployment|StatefulSet|DaemonSet|Service|Ingress|CronJob|Job|ConfigMap|HorizontalPodAutoscaler|Kustomization)\b	devops-practices	ccm-code	high	@base~\.ya?ml$
+<end>
+<old>
+glob	eas.json	react-native-best-practices	ccm-code	high	package.json~"expo"
+<new>
+glob	eas.json	react-native-best-practices	ccm-code	high	package.json~"expo"
+glob	app.json	react-native-best-practices	ccm-code	high	?package.json~"(expo|react-native)"
+glob	metro.config.*	react-native-best-practices	ccm-code	high
+<end>
+<old>
+command	\b(composer|npm)[[:space:]]+(update|upgrade)\b	package-hygiene	ccm-code	high
+<new>
+command	\b((composer|npm|pnpm|yarn|bun)[[:space:]]+(update|upgrade|up|add|require|remove|uninstall)\b|(npm|pnpm|bun)[[:space:]]+(i|install)[[:space:]]+(-[^[:space:]]+[[:space:]]+)*[^-[:space:];&|])	package-hygiene	ccm-code	high
+<end>
+<old>
+glob	compose*.yml	docker-best-practices	ccm-code	high
+<new>
+glob	compose*.yml	docker-best-practices	ccm-code	high
+glob	docker-compose*.yaml	docker-best-practices	ccm-code	high
+glob	compose*.yaml	docker-best-practices	ccm-code	high
+glob	*.Dockerfile	docker-best-practices	ccm-code	high
+glob	Containerfile*	docker-best-practices	ccm-code	high
+<end>
+<old>
+glob	+server.ts	api-design	ccm-code	high
+glob	*.test.*	testing-best-practices	ccm-work	high
+glob	*.spec.*	testing-best-practices	ccm-work	high
+glob	**/tests/**	testing-best-practices	ccm-work	high
+<new>
+glob	+server.ts	api-design	ccm-code	high
+<end>
+<old>
+glob	**/app/api/**	api-design	ccm-code	high
+<new>
+glob	**/app/api/**	api-design	ccm-code	high
+glob	**/pages/api/**	api-design	ccm-code	high
+glob	*.gql	api-design	ccm-code	high
+glob	openapi*.json	api-design	ccm-code	high
+glob	swagger*.json	api-design	ccm-code	high
+glob	swagger*.yml	api-design	ccm-code	high
+glob	swagger*.yaml	api-design	ccm-code	high
+<end>
+<old>
+# LIMITATION: a Next repo whose package.json sits in a
+# workspace subdirectory is invisible to marker_ok, which reads `$cwd/package.json`
+# only, and a pages-router repo has no `app/` at all.
+glob	**/app/**	nextjs-best-practices	ccm-code	high	?package.json~"next"
+<new>
+# A pages-router repo has no `app/` at all, hence the `pages` row.
+glob	**/app/**	nextjs-best-practices	ccm-code	high	?package.json~"next"
+glob	**/pages/**	nextjs-best-practices	ccm-code	high	?package.json~"next"
+<end>
+<old>
+glob	*.tsx	react-native-best-practices	ccm-code	high	?package.json~"react-native"
+<new>
+glob	*.tsx	react-native-best-practices	ccm-code	high	?package.json~"react-native"
+glob	*.jsx	react-native-best-practices	ccm-code	high	?package.json~"react-native"
+<end>
+<old>
+# shadcn row owns those. LIMITATION: a monorepo whose package.json sits in a workspace
+# reads as absent and suppresses (the `?` prefix), as every `?package.json` row does.
+# co-fire-ok: *.vue a11y-audit component-libraries
+glob	*.vue	component-libraries	ccm-design	high	?package.json~"(primevue|vuetify|element-plus|naive-ui|quasar|@nuxt/ui)"
+glob	**/dashboard/**	information-design	ccm-design	high
+glob	**/admin/**	information-design	ccm-design	high
+<new>
+# shadcn row owns those.
+# co-fire-ok: *.vue a11y-audit component-libraries
+content	['"](@radix-ui/|(radix-ui|reka-ui|radix-vue)['"/])	component-libraries	ccm-design	high	!components.json~"(ui|components)"
+glob	*.vue	component-libraries	ccm-design	high	?package.json~"(primevue|vuetify|element-plus|naive-ui|quasar|@nuxt/ui)"
+glob	**/dashboard/**	information-design	ccm-design	high	@base~\.(tsx|jsx|vue|svelte|astro|html|erb|twig|blade\.php|s?css)$
+glob	**/admin/**	information-design	ccm-design	high	@base~\.(tsx|jsx|vue|svelte|astro|html|erb|twig|blade\.php|s?css)$
+<end>
+<old>
+content	['"](@(base-ui|base-ui-components|ark-ui|headlessui|ariakit|mantine|chakra-ui|heroui|fluentui|primer|blueprintjs|untitledui|radix-ui|uswds|carbon)/|@atlaskit/([^p'"/]|p[^r]|pr[^a])|@nuxt/ui|(radix-ui|antd|react-aria-components|primevue|vuetify|element-plus|naive-ui|quasar|reka-ui|radix-vue|govuk-frontend|uswds|@shopify/polaris(-types)?)['"/])	component-libraries	ccm-design	high
+<new>
+content	['"](@(base-ui|base-ui-components|ark-ui|headlessui|ariakit|mantine|chakra-ui|heroui|fluentui|primer|blueprintjs|untitledui|uswds|carbon)/|@atlaskit/([^p'"/]|p[^r]|pr[^a])|@nuxt/ui|(antd|react-aria-components|primevue|vuetify|element-plus|naive-ui|quasar|govuk-frontend|uswds|@shopify/polaris(-types)?)['"/])	component-libraries	ccm-design	high
+<end>
+<old>
+# file, and a project that keeps one under a workspace subdirectory reads as absent.
+<new>
+# file. Markers are read from the edited file's folder up to the root (route.sh manifest_text).
+<end>
+<old>
+glob	*.sql	sql-best-practices	ccm-code	high
+glob	**/migrations/**	sql-best-practices	ccm-code	high
+glob	*.sql	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||package.json~mariadb
+glob	**/migrations/**	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||package.json~mariadb
+<new>
+glob	*.test.*	testing-best-practices	ccm-work	high
+glob	*.spec.*	testing-best-practices	ccm-work	high
+glob	**/tests/**	testing-best-practices	ccm-work	high
+glob	**/__tests__/**	testing-best-practices	ccm-work	high
+glob	*_test.go	testing-best-practices	ccm-work	high
+glob	test_*.py	testing-best-practices	ccm-work	high
+glob	*_test.py	testing-best-practices	ccm-work	high
+glob	*_spec.rb	testing-best-practices	ccm-work	high
+glob	*.cy.*	testing-best-practices	ccm-work	high
+glob	*.e2e.*	testing-best-practices	ccm-work	high
+glob	playwright.config.*	testing-best-practices	ccm-work	high
+glob	vitest.config.*	testing-best-practices	ccm-work	high
+glob	jest.config.*	testing-best-practices	ccm-work	high
+glob	*.sql	sql-best-practices	ccm-code	high
+glob	*.prisma	sql-best-practices	ccm-code	high
+glob	**/db/migrate/**	sql-best-practices	ccm-code	high
+glob	**/alembic/**	sql-best-practices	ccm-code	high
+glob	**/migrations/**	sql-best-practices	ccm-code	high
+glob	*.sql	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||docker-compose.yaml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yaml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||?package.json~mariadb
+glob	**/migrations/**	mariadb-best-practices	ccm-code	high	docker-compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||docker-compose.yaml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||compose.yaml~image:[[:space:]]*"?[a-z0-9./-]*mariadb||.env.example~DB_CONNECTION=mariadb||composer.json~mariadb||?package.json~mariadb
+<end>
+<old>
+# co-fire-ok: *.tsx a11y-audit nextjs-best-practices
+<new>
+# co-fire-ok: *.tsx a11y-audit nextjs-best-practices
+# co-fire-ok: *.jsx a11y-audit react-native-best-practices
+<end>
+@@ ccm-guard/parts/skill-router/hooks/route.sh
+<old>
+    base=""; rel=""
+<new>
+    base=""; rel=""; target="$root/-"
+<end>
+<old>
+      elif [ -f "$root/$manifest" ] && [ -r "$root/$manifest" ] \
+           && mcontent=$(head -c 65536 "$root/$manifest" 2>/dev/null); then
+<new>
+      elif mcontent=$(manifest_text "$manifest"); then
+<end>
+<old>
+    [ "$nocase_was_off" -eq 1 ] && shopt -u nocasematch
+    return "$rc"
+  }
+
+<new>
+    [ "$nocase_was_off" -eq 1 ] && shopt -u nocasematch
+    return "$rc"
+  }
+
+  # manifest_text <name>: every copy of <name> from the edited file's directory up to the root, so a workspace's own package.json counts; status 1 when there is none.
+  manifest_text() {
+    local d="${target%/*}" rc=1
+    while case "$d/" in "$root"/*) true ;; *) false ;; esac; do
+      [ -f "$d/$1" ] && [ -r "$d/$1" ] && head -c 65536 "$d/$1" 2>/dev/null && rc=0
+      d="${d%/*}"
+    done
+    return "$rc"
+  }
+
+<end>
+<old>
+      *.md|*.mdx|*.markdown|*.txt|*.rst|*.adoc|*.asciidoc) return 1 ;;
+<new>
+      *.md|*.mdx|*.markdown|*.txt|*.rst|*.adoc|*.asciidoc|*.json) return 1 ;;
+<end>
+@@ ccm-guard/parts/skill-router/hooks/prime.sh
+<old>
+  if has_dir tests || has '*.test.*' || has '*.spec.*'; then add testing-best-practices ccm-work; fi
+<new>
+  if has_dir tests || has_dir __tests__ || has_dir spec || has '*.test.*' || has '*.spec.*' || has '*_test.go' || has 'test_*.py'; then add testing-best-practices ccm-work; fi
+  dep package.json '"@mui/material"' && add mui-best-practices ccm-design
+  dep package.json '"(primereact|@primereact/[a-z-]+)"' && add primereact-best-practices ccm-design
+  dep package.json '"@astryxdesign/' && add astryx-best-practices ccm-design
+  dep package.json '"(antd|@mantine/core|@chakra-ui/react|@heroui/react|primevue|vuetify|element-plus|naive-ui|quasar|@nuxt/ui)"' && add component-libraries ccm-design
+  return 0
+<end>
+<old>
+  if has 'Dockerfile*' || has 'docker-compose*.yml' || has 'compose*.yml'; then add docker-best-practices ccm-code; fi
+  [ -d "$SR_ROOT/.github/workflows" ] && add devops-practices ccm-code
+  { dep docker-compose.yml 'image:[[:space:]]*"?[a-z0-9./-]*mariadb' \
+<new>
+  if has 'Dockerfile*' || has 'docker-compose*.yml' || has 'compose*.yml' || has 'docker-compose*.yaml' || has 'compose*.yaml'; then add docker-best-practices ccm-code; fi
+  if [ -d "$SR_ROOT/.github/workflows" ] || [ -f "$SR_ROOT/.gitlab-ci.yml" ] || [ -f "$SR_ROOT/Jenkinsfile" ] || [ -d "$SR_ROOT/.circleci" ] || has '*.tf' || has Chart.yaml; then add devops-practices ccm-code; fi
+  { dep docker-compose.yml 'image:[[:space:]]*"?[a-z0-9./-]*mariadb' \
+    || dep docker-compose.yaml 'image:[[:space:]]*"?[a-z0-9./-]*mariadb' \
+    || dep compose.yaml 'image:[[:space:]]*"?[a-z0-9./-]*mariadb' \
+<end>
+<old>
+  if has '*.sql' || has_dir migrations; then add sql-best-practices ccm-code; fi
+  if has '*.tsx' || has '*.jsx'; then add a11y-audit ccm-design; fi
+<new>
+  if has '*.sql' || has_dir migrations || has '*.prisma' || has_dir alembic || [ -d "$SR_ROOT/db/migrate" ]; then add sql-best-practices ccm-code; fi
+  if has '*.tsx' || has '*.jsx' || has '*.vue' || has '*.svelte' || has '*.astro' || [ -d "$SR_ROOT/resources/views" ] || [ -d "$SR_ROOT/app/views" ] || dep package.json '"(react|vue|svelte|astro)"'; then add a11y-audit ccm-design; fi
+<end>
+<old>
+dep() { # $1 manifest under SR_ROOT, $2 ERE
+  [ -f "$SR_ROOT/$1" ] && grep -qE "$2" "$SR_ROOT/$1" 2>/dev/null
+<new>
+dep() { # $1 manifest at SR_ROOT or in an apps/ or packages/ workspace, $2 ERE
+  grep -qsE "$2" "$SR_ROOT/$1" "$SR_ROOT"/apps/*/"$1" "$SR_ROOT"/packages/*/"$1"
+<end>
+<old>
+# Misses a CI other than GitHub Actions, a MariaDB outside an image line of a root docker-compose.yml or compose.yml, a workspace's own manifests (read at the repo root), and a shadowing skill in ~/.claude/skills.
+<new>
+# Misses a MariaDB outside an image line of a compose file, a workspace outside apps/ and packages/, a workspace's own components.json, and a shadowing skill in ~/.claude/skills.
+<end>
+@@ ccm-work/skills/coding-entry/references/skill-map.md
+<old>
+| `.github/workflows/` | `ccm-code:devops-practices` |
+<new>
+| `.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, any `*.tf`, or a `Chart.yaml` | `ccm-code:devops-practices` |
+<end>
+<old>
+| a `migrations/` directory, or any `*.sql` | `ccm-code:sql-best-practices` |
+<new>
+| a `migrations/`, `alembic/` or `db/migrate/` directory, or any `*.sql` / `*.prisma` | `ccm-code:sql-best-practices` |
+<end>
+<old>
+| a `tests/` directory, or any `*.test.*` / `*.spec.*` | `ccm-work:testing-best-practices` |
+<new>
+| a `tests/`, `__tests__/` or `spec/` directory, or any `*.test.*` / `*.spec.*` / `*_test.go` / `test_*.py` | `ccm-work:testing-best-practices` |
+<end>
+<old>
+| any `*.tsx` / `*.jsx` / `*.vue` / `*.blade.php` in the tree | `ccm-design:a11y-audit` |
+<new>
+| any `*.tsx` / `*.jsx` / `*.vue` / `*.svelte` / `*.astro`, a `resources/views/` or `app/views/` directory, or `package.json` ~ `react`, `vue`, `svelte` or `astro` | `ccm-design:a11y-audit` |
+| `package.json` ~ `"@mui/material"` | `ccm-design:component-libraries (mui-best-practices guide)` |
+| `package.json` ~ `"primereact"` or `@primereact/` | `ccm-design:component-libraries (primereact-best-practices guide)` |
+| `package.json` ~ `"@astryxdesign/` | `ccm-design:component-libraries (astryx-best-practices guide)` |
+| `package.json` ~ another component library (antd, Mantine, Chakra, HeroUI, PrimeVue, Vuetify, Element Plus, Naive UI, Quasar, Nuxt UI) | `ccm-design:component-libraries` |
+<end>

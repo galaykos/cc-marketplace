@@ -1,0 +1,336 @@
+# ccm-design: component libraries and their guides, tokens, accessibility, the contrast check.
+@@ ccm-design/commands/build.md
+<old>
+plugin's relevant skills: the matching stack best-practice skill (shadcn/tailwind here;
+   reui, or `component-libraries` for any other library, from the `ccm-design`
+   plugin as `ccm-design:<skill>`), `design-tokens` for
+<new>
+plugin's relevant skills: the matching stack best-practice skill (`shadcn-best-practices`,
+   `tailwind-best-practices` or `reui-best-practices`; for any other library
+   `component-libraries`, plus that library's guide when it is MUI, PrimeReact, Astryx,
+   Aceternity, Magic UI or React Bits), `design-tokens` for
+<end>
+<old>
+`${CLAUDE_PLUGIN_ROOT}/skills/shadcn-theming/SKILL.md` with colors in play.
+<new>
+`${CLAUDE_PLUGIN_ROOT}/skills/shadcn-theming/SKILL.md` with colors in play. The stack
+   skill is at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`. A library guide is at
+   `${CLAUDE_PLUGIN_ROOT}/skills/component-libraries/references/<name>/guide.md`, where `<name>` is
+   the library plus `-best-practices`: mui, primereact, astryx or aceternity (the last covers
+   Magic UI and React Bits too).
+<end>
+<old>
+governs the install. That registry's best-practice skill governs the block too when one
+   exists: ReUI's, or Aceternity's, which also covers Magic UI and React Bits blocks. Either
+   way
+<new>
+governs the install. That registry's own rules govern the block too when they exist: the ReUI
+   skill, or the Aceternity guide, which also covers Magic UI and React Bits blocks. Either
+   way
+<end>
+<old>
+`references/library-map.md` (the `ccm-design`
+   plugin; not installed → say so and work from the library's docs URL). A component library or
+   registry
+<new>
+`references/library-map.md`. A component library or
+   registry
+<end>
+<old>
+and step 1 already owns it. Hand
+   the worker
+<new>
+and step 1 already owns it. Also hand
+   the worker
+<end>
+<old>
+sameness-fingerprint.md` instead — the fuller
+<new>
+sameness-fingerprint.md`, the fuller
+<end>
+<old>
+screen, or settings surface and the ccm-design plugin is installed, inject the
+     absolute Read paths to its `information-design` skill, under
+<new>
+screen, or settings surface, inject the
+     absolute Read paths to the `information-design` skill, under
+<end>
+@@ ccm-design/agents/ui-ux-engineer.md
+<old>
+When the dispatch injects a `Read` path for a styling skill
+(`tailwind`/`shadcn`-best-practices here; `ccm-design:component-libraries (mui-best-practices guide)`, or
+`ccm-design:component-libraries` for any other library), Read it first for
+stack-specific idioms — it is the authoritative source. `reui-best-practices` and the
+aceternity, astryx and primereact guides of `ccm-design:component-libraries` are injected by the orchestrator on
+file-signal, not this agent's marker; plain CSS/Grid/Flexbox gets the model's own
+judgment — no skill to load.
+<new>
+When the dispatch injects a `Read` path for a styling skill or a library guide, Read it
+first for stack-specific idioms — it is the authoritative source. For a library in the
+manifest whose path did not arrive, Read it yourself: ReUI has
+`${CLAUDE_PLUGIN_ROOT}/skills/reui-best-practices/SKILL.md`. MUI, PrimeReact, Astryx and Aceternity
+(Magic UI and React Bits too) have
+`${CLAUDE_PLUGIN_ROOT}/skills/component-libraries/references/<name>/guide.md`, where `<name>` is
+the library plus `-best-practices`. Any other library has
+`${CLAUDE_PLUGIN_ROOT}/skills/component-libraries/SKILL.md`. Plain CSS/Grid/Flexbox gets the model's
+own judgment — no skill to load.
+<end>
+<old>
+the matching ui-ux stack skill
+<new>
+the matching stack skill
+<end>
+@@ ccm-design/skills/component-libraries/SKILL.md
+<old>
+The UI layer is not one library or one framework, and the marketplace does not get
+to pick. Sibling skills carry the idioms of the libraries they name; this skill
+carries what is true across all of them, and `references/library-map.md` says where
+to go for the rest.
+<new>
+The UI layer is not one library or one framework, and this skill does not pick one.
+The guides listed above carry the idioms of MUI, PrimeReact, Astryx and Aceternity UI
+(Magic UI and React Bits too). This skill carries what is true across all libraries, and
+`references/library-map.md` says where to go for the rest.
+<end>
+<old>
+## Routing: which sibling owns what
+
+`references/library-map.md` names the sibling skill in the Notes column of every
+row that has one: ReUI, Aceternity, Astryx, MUI and PrimeReact in this plugin; shadcn and
+daisyUI→Tailwind in `ui-ux`. Everything else — every Vue and Svelte library, every
+unlisted one — is this skill plus the docs URL there.
+<new>
+## Routing: which guide or skill owns what
+
+The Notes column of `references/library-map.md` names it: the guides above for Aceternity,
+Astryx, MUI and PrimeReact, `ccm-design:reui-best-practices` for ReUI,
+`ccm-design:shadcn-best-practices` for shadcn and `ccm-design:tailwind-best-practices` for
+daisyUI. Everything else — every other Vue and Svelte library, every unlisted one — is this
+skill plus the docs URL there.
+<end>
+@@ ccm-design/skills/component-libraries/references/library-map.md
+<old>
+A row with no sibling skill is governed
+by the SKILL.md rules plus its docs URL.
+<new>
+A row that names no guide or skill is
+governed by the SKILL.md rules plus its docs URL.
+<end>
+<old>
+| none found | no sibling skill |
+<new>
+| none found | no guide |
+<end>
+@@ ccm-design/skills/component-libraries/references/mui-best-practices/guide.md
+<old>
+ReUI/Aceternity/Astryx → their
+  sibling skills in this plugin; any other library → `component-libraries`.
+<new>
+ReUI →
+  `ccm-design:reui-best-practices`; Aceternity and Astryx → their guides in
+  `component-libraries`; any other library → `component-libraries` itself.
+<end>
+@@ ccm-design/skills/component-libraries/references/astryx-best-practices/guide.md
+<old>
+ReUI/Aceternity/MUI → their
+  sibling skills in this plugin; any other library → `component-libraries`.
+<new>
+ReUI →
+  `ccm-design:reui-best-practices`; Aceternity and MUI → their guides in
+  `component-libraries`; any other library → `component-libraries` itself.
+<end>
+<old>
+Standing: **gate** for its patterns (`scripts/__tests__/package-command-guard.test.sh`,
+   run in CI); the deny
+<new>
+Standing: **gate** for its patterns, tested in CI in
+   the marketplace repository; the deny
+<end>
+@@ ccm-design/parts/ui-ux/scripts/contrast.mjs
+<old>
+focus, border and chart pairings of the colour tokens
+<new>
+focus, border, chart and shadcn card, popover, secondary and accent text pairings of the colour tokens
+<end>
+<old>
+Run from the project root: `node ${CLAUDE_PLUGIN_ROOT}/template/craft-gates/contrast.mjs`; CRAFT_TOKEN_SOURCE
+<new>
+Run this file with node from the project root; CRAFT_TOKEN_SOURCE
+<end>
+<old>
+  ['chart 1',              '--chart-1',         '--surface-raised',  3.0],
+<new>
+  ['card text',            '--card-foreground',      '--card',      4.5],
+  ['popover text',         '--popover-foreground',   '--popover',   4.5],
+  ['secondary button',     '--secondary-foreground', '--secondary', 4.5],
+  ['accent surface text',  '--accent-foreground',    '--accent',    4.5],
+  ['chart 1',              '--chart-1',         '--surface-raised',  3.0],
+<end>
+<old>
+# TWIN: plugins/craft-layer/template/craft-gates/contrast.mjs is an identical copy save this line. craft-layer owns the original; ui-ux ships this copy because craft-layer NEEDS ui-ux and not the reverse, so a ui-ux install without craft-layer would reach no contrast checker at all. Invoke it here as ${CLAUDE_PLUGIN_ROOT}/scripts/contrast.mjs.
+<new>
+# TWIN: parts/craft-layer/template/craft-gates/contrast.mjs is an identical copy save this line.
+<end>
+@@ ccm-design/parts/craft-layer/template/craft-gates/contrast.mjs
+<old>
+focus, border and chart pairings of the colour tokens
+<new>
+focus, border, chart and shadcn card, popover, secondary and accent text pairings of the colour tokens
+<end>
+<old>
+Run from the project root: `node ${CLAUDE_PLUGIN_ROOT}/template/craft-gates/contrast.mjs`; CRAFT_TOKEN_SOURCE
+<new>
+Run this file with node from the project root; CRAFT_TOKEN_SOURCE
+<end>
+<old>
+  ['chart 1',              '--chart-1',         '--surface-raised',  3.0],
+<new>
+  ['card text',            '--card-foreground',      '--card',      4.5],
+  ['popover text',         '--popover-foreground',   '--popover',   4.5],
+  ['secondary button',     '--secondary-foreground', '--secondary', 4.5],
+  ['accent surface text',  '--accent-foreground',    '--accent',    4.5],
+  ['chart 1',              '--chart-1',         '--surface-raised',  3.0],
+<end>
+@@ ccm-design/skills/shadcn-theming/SKILL.md
+<old>
+agent-graded for a
+  `var()`, `color-mix()` or Sass value, which it prints as not measured.
+<new>
+agent-graded for a
+  `var()`, `color-mix()` or Sass value, which it prints as not measured, and for muted text
+  on `muted` and the `sidebar-*` pairs, which it does not list.
+<end>
+<old>
+lock beats memory (stack-scan doctrine):
+<new>
+the lockfile beats memory:
+<end>
+<old>
+"Run the ui-ux review on
+  the flagged components now (Recommended)"
+<new>
+"Run the `ui-ux-reviewer`
+  agent on the flagged components now (Recommended)"
+<end>
+@@ ccm-design/skills/shadcn-best-practices/references/registries.md
+<old>
+That is a design decision, and ccm-design's design-research owns it when installed.
+<new>
+That is a design decision, and `ccm-design:design-research` owns it.
+<end>
+<old>
+ReUI and Aceternity also have their own skills in the `ccm-design` plugin. The mechanics
+here apply underneath them. Every rule below is **recorded**: it was checked against the live
+docs
+<new>
+ReUI also has its own skill, `ccm-design:reui-best-practices`, and Aceternity a guide in
+`ccm-design:component-libraries`. The mechanics here apply underneath them. Every rule below is
+**recorded**: it was checked against the live docs
+<end>
+<old>
+price the bundle with ccm-design's `motion-tiers` when installed.
+<new>
+price the bundle with `ccm-design:motion-tiers`.
+<end>
+@@ ccm-design/skills/theming-system/references/light-dark-duality.md
+<old>
+ With ccm-design absent, record the
+  declaration in the theme brief.
+<new>
+<end>
+@@ ccm-design/skills/threejs-best-practices/SKILL.md
+<old>
+→ ui-ux motion-best-practices; three owns
+  the canvas
+<new>
+→ `ccm-design:motion-best-practices`; three owns
+  the canvas
+<end>
+@@ ccm-design/skills/information-design/SKILL.md
+<old>
+Do not duplicate `dataviz` guidance in craft-layer files,
+<new>
+Do not duplicate `dataviz` guidance here,
+<end>
+@@ ccm-design/skills/information-design/references/app-craft-floors.md
+<old>
+Every positive gate craft-layer ships is
+<new>
+Every positive gate ccm-design ships is
+<end>
+@@ ccm-design/skills/theming-system/references/status-and-chart-palette.md
+<old>
+validated there; craft-layer adds
+<new>
+validated there; ccm-design adds
+<end>
+@@ ccm-design/skills/design-research/references/mining-method.md
+<old>
+the directory holding `skills/` and `scripts/`,
+<new>
+the directory holding `skills/` and `parts/`,
+<end>
+<old>
+the script's own output is tested
+(`scripts/__tests__/technique-fingerprint.test.sh`).
+<new>
+the script's own output is tested
+in the marketplace repository.
+<end>
+<old>
+that is a genuine decision to make (and a candidate to
+  the real-component rung of `ccm-work:visual-decisions`).
+<new>
+that is a genuine decision to make: preview it as § 4 says.
+<end>
+<old>
+- Preview only undecided forks via the real-component rung of `ccm-work:visual-decisions`.
+<new>
+- Preview only undecided forks, on the real-component rung of `ccm-work:visual-decisions`, or as
+  inline ASCII options when ccm-work is not installed.
+<end>
+@@ ccm-design/commands/research.md
+<old>
+4. **Optionally preview open forks via the real-component rung of `ccm-work:visual-decisions`.** When a decision is
+   still open — two layout directions, two motion energies — offer to stage it with
+   the real-component rung of `ccm-work:visual-decisions` before committing.
+   Decided direction
+<new>
+4. **Optionally preview open forks.** When a decision is still open — two layout directions,
+   two motion energies — offer to stage it before committing: on the real-component rung of
+   `ccm-work:visual-decisions`, or as inline ASCII options when ccm-work is not installed.
+   Decided direction
+<end>
+@@ ccm-design/skills/component-libraries/references/primereact-best-practices/guide.md
+<old>
+apply them, and §§ 2–5 by `evals/primereact-v11-screen` (run by
+hand, not in CI). Two parts are a **gate**: § 9's install-note patterns
+(`scripts/__tests__/package-command-guard.test.sh`, run in CI) and the route that loads this skill (`ccm-guard`'s
+`route.test.sh`).
+<new>
+apply them, and §§ 2–5 by an eval
+in the marketplace repository, run by hand. Two parts are a **gate**, tested in CI there: § 9's install-note
+patterns and `ccm-guard`'s route to this guide.
+<end>
+@@ ccm-design/skills/component-libraries/references/primereact-best-practices/references/v11-migration-map.md
+<old>
+needs and the SKILL.md body has no room for.
+<new>
+needs and the guide has no room for.
+<end>
+@@ ccm-design/commands/reuse.md
+<old>
+the manifest read from the project root and `--inventory --top`
+(`scripts/__tests__/component-reuse.test.sh`); Svelte,
+<new>
+the manifest read from the project root and `--inventory --top`,
+tested in the marketplace repository; Svelte,
+<end>
+@@ ccm-design/commands/theme.md
+<old>
+the current `globals.css` token blocks, and the Tailwind major version; if
+   the ccm-code plugin is installed, reuse its inventory. Collect every
+<new>
+the current `globals.css` token blocks, and the Tailwind major version; when
+   `/ccm-code:report` already ran in this session, reuse its table. Collect every
+<end>
