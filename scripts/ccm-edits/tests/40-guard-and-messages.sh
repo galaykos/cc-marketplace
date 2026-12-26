@@ -100,8 +100,8 @@ for p in 'the update is live' 'rename is done' 'what changed' 'move on' 'swap in
 for f in "$R1" "$work/parts/debugging/hooks/remind.sh" "$work/parts/approaches/hooks/remind.sh" "$CR1" "$code/parts/api-design/hooks/remind.sh"; do [ -z "$(g_say "$f" 'fix the ccm-work hook: it is still failing for the third time, tried everything, write an oauth cache')" ] || miss="$miss[${f#"$T"/}]"; done
 [ -z "$miss" ] && ok || bad "the command line opens on change verbs, and no reminder on work on these plugins" "$miss"
 
-out=$(python3 -I -c 'import importlib.util,sys; s=importlib.util.spec_from_file_location("u",sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.report_line({"completed":1,"updated":3}))' "$guard/parts/plugin-updater/scripts/plugin_updates.py" 2>&1)
-case "$out" in 'ccm-guard, background run'*) ok ;; *) bad "the update report names ccm-guard" "$out" ;; esac
+out=$(python3 -I -c 'import importlib.util,sys; s=importlib.util.spec_from_file_location("u",sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.report_line({"completed":1,"updated":3}))' "$updater/parts/plugin-updater/scripts/plugin_updates.py" 2>&1)
+case "$out" in 'ccm-updater, background run'*) ok ;; *) bad "the update report names ccm-updater" "$out" ;; esac
 out=$(g_say "$guard/parts/candor/hooks/mode.sh" 'hello there' CC_TERSE=wenyan-full); case "$out" in *"the terse-output skill's references/wenyan.md"*) ok ;; *) bad "the wenyan line says whose file it names" "$out" ;; esac
 out="$(bash "$guard/parts/candor/scripts/candor-scan.sh" --session-file "$g/kept.jsonl" 2>&1; bash "$guard/parts/secret-scanning/scripts/scan-range.sh" "$P/g-one.ts" 2>&1)"; miss=""
 for f in $(printf '%s\n' "$out" | grep -oE '[a-z/-]*hooks/[a-z.]+'); do [ -f "$guard/$f" ] || miss="$miss $f"; done; [ -z "$miss" ] && [ "$(printf '%s\n' "$out" | grep -c 'hooks/')" -ge 2 ] && ok || bad "the scans print paths that exist" "$miss $out"

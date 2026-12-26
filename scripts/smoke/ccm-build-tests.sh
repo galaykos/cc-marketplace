@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ccm-build-tests.sh — builds the four ccm-* plugins, runs the host's strict validator on each, installs them into a scratch profile, then drives the installed copies: every hook starts, and each lookup from one plugin into another lands.
+# ccm-build-tests.sh — builds the ccm-* plugins, runs the host's strict validator on each, installs them into a scratch profile, then drives the installed copies: every hook starts, and each lookup from one plugin into another lands.
 # Misses: whether a skill triggers, anything that needs a model, and a behaviour the old plugins' own harnesses hold (scripts/build-ccm.py --tests carries those along for a hand run).
 set -u
 cd "$(dirname "$0")/../.." || exit 2
@@ -96,10 +96,10 @@ git init -q . && git config user.email t@example.org && git config user.name t
 printf '{"require":{"laravel/framework":"^12.0"}}\n' > composer.json
 git add -A && git commit -qm init
 claude plugin marketplace add "$T/ccm" --scope local >/dev/null 2>&1 </dev/null || bad "marketplace add" "failed"
-for n in work code design guard; do claude plugin install "ccm-$n@ccm" --scope local >/dev/null 2>&1 </dev/null || bad "install ccm-$n" "failed"; done
+for n in work code design guard updater; do claude plugin install "ccm-$n@ccm" --scope local >/dev/null 2>&1 </dev/null || bad "install ccm-$n" "failed"; done
 at() { claude plugin list --json </dev/null | jq -r --arg i "ccm-$1@ccm" '.[] | select(.id == $i and .enabled) | .installPath'; }
-work=$(at work) code=$(at code) design=$(at design) guard=$(at guard)
-[ -d "$work" ] && [ -d "$code" ] && [ -d "$design" ] && [ -d "$guard" ] && ok || { bad "installed copies" "$work|$code|$design|$guard"; exit 1; }
+work=$(at work) code=$(at code) design=$(at design) guard=$(at guard) updater=$(at updater)
+[ -d "$work" ] && [ -d "$code" ] && [ -d "$design" ] && [ -d "$guard" ] && [ -d "$updater" ] && ok || { bad "installed copies" "$work|$code|$design|$guard|$updater"; exit 1; }
 
 # run <root> <event> <script> <payload>: the registered command, as the host runs it.
 run() {
@@ -109,7 +109,7 @@ run() {
 }
 pay() { jq -cn --arg d "$P" --arg e "$1" --argjson x "$2" '{session_id:"s1",transcript_path:($d+"/t.jsonl"),cwd:$d,hook_event_name:$e} + $x'; }
 
-for root in "$work" "$code" "$design" "$guard"; do
+for root in "$work" "$code" "$design" "$guard" "$updater"; do
   while IFS=$'\t' read -r event cmd; do
     x='{"tool_name":"Write","tool_input":{"file_path":"'"$P"'/a.txt","content":"x"},"prompt":"hello","source":"startup"}'
     err=$(pay "$event" "$x" | CLAUDE_PLUGIN_ROOT="$root" CLAUDE_PLUGIN_DATA="$T/data" CLAUDE_PROJECT_DIR="$P" CC_PLUGIN_UPDATER_AUTO=off bash -c "$cmd" 2>&1 >/dev/null)

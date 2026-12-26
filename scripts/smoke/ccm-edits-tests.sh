@@ -16,7 +16,7 @@ ok() { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); printf 'FAIL %s: %s\n' "$1" "$(printf '%s' "$2" | head -c 600)"; }
 
 out=$(python3 scripts/build-ccm.py --out "$T/ccm" 2>&1) || { echo "FAIL build: $out"; exit 1; }
-work=$T/ccm/ccm-work code=$T/ccm/ccm-code design=$T/ccm/ccm-design guard=$T/ccm/ccm-guard
+work=$T/ccm/ccm-work code=$T/ccm/ccm-code design=$T/ccm/ccm-design guard=$T/ccm/ccm-guard updater=$T/ccm/ccm-updater
 
 # refused <name> <reason> <edits text>: a build with these edits stops and says why.
 refused() {

@@ -135,7 +135,7 @@ until you pick — no package manager runs, no lockfile changes.
 
 ### The four `ccm-*` plugins
 
-The same plugins as four. They are in this marketplace beside the rest and will replace them in time; until then the old
+The same plugins as four, and a small updater. They are in this marketplace beside the rest and will replace them in time; until then the old
 plugins stay the source.
 
 | Plugin | Built from |
@@ -143,7 +143,8 @@ plugins stay the source.
 | `ccm-work` | taskmaster, task-runner, overseer, approaches, code-architecture, git-workflow, debugging, testing, brain, hindsight, ultra-deep-research |
 | `ccm-code` | code-review, security, resilience, api-design, database, devops, laravel, web-dev, stack-scan |
 | `ccm-design` | ui-ux, ui-libraries, craft-layer, design-kit |
-| `ccm-guard` | secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater |
+| `ccm-guard` | secret-scanning, candor, ask-ledger, skill-router, session-hud |
+| `ccm-updater` | plugin-updater, cut down to one job: the local-scope plugins of the project you open, at every session start |
 
 Turn the old ones off in the project first: with both sets on, every hook runs twice. `/all-plugins:install` never installs
 these four.
@@ -152,7 +153,10 @@ these four.
 claude plugin list --json | jq -r '.[] | select(.enabled and (.id | test("^(?!ccm-).*@cc-plugins-marketplace$"))) | .id' | sort -u |
   while read -r id; do claude plugin disable "$id" --scope local </dev/null; done
 for p in work code design guard; do claude plugin install ccm-$p@cc-plugins-marketplace --scope local; done
+claude plugin install ccm-updater@cc-plugins-marketplace --scope user
 ```
+
+The last line is needed once per machine: at user scope `ccm-updater` covers every project you open.
 
 Outside auto mode Claude Code asks before each read of a plugin's guide or reference file, and `claude -p` refuses it. To allow it, add
 `"Read(~/.claude/plugins/cache/cc-plugins-marketplace/**)"` to `permissions.allow` in `~/.claude/settings.json`.

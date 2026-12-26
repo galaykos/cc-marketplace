@@ -187,3 +187,15 @@ and with no python3 on PATH, and the hooks.json entry run through `/bin/sh -c` a
 ## plugins/plugin-updater/.claude-plugin/plugin.json
 
 2026-12-19 (0.4.5): the description was 720 bytes, over `validate.sh`'s 700-character guideline (WARN only). "Each switch is a /config option." moved out; the README's options table already lists every switch with its `/config` name. marketplace.json and the stack-scan catalog carry the same string (description parity, a gate; `generate.sh` catalog step).
+
+## ccm-updater (2026-12-26)
+
+The owner could not find how to update a local-scope plugin in the desktop app: its docs list install, enable, disable and uninstall, and no update. `claude plugin marketplace update` refreshes the list and leaves installed plugins as they are. Asked for "a simple plugin like ccm-updater" with that one job, they chose from options:
+
+- **A plugin of its own, taken out of `ccm-guard`.** One copy to maintain, and no guards needed to get updates. The guard on `--yes` and `--accept-command` stays in `ccm-guard` (`BORROWED` in `scripts/build-ccm.py`): it is a guard, and here it would run on every Bash call.
+- **Every session start.** plugin-updater's 24 hours meant a release could take a day to arrive. A project with no local plugin starts no run.
+- **Local scope of the open project, plugins of every marketplace.** At user scope it does not update itself. Auto-update of the marketplace does, and that is off by default for one that is not Anthropic's.
+- **One lock, log and report per project.** With one lock for all, the second of two projects opened together was dropped, and one project's start printed the other's result. It does not wait for other updaters: 48 of 48 parallel `claude plugin update` calls were recorded correctly (CLI 2.1.358).
+- **Not counted, not repeated.** The line that counted outdated installs is gone: the `ccm-*` plugins come from a git source whose version the list does not show, so it never counted them. A result that repeats the last one with nothing updated stays quiet.
+
+The code is plugin-updater's with `scripts/ccm-edits/96-updater.txt` on top: it already knew worktrees, nested repositories, stale locks and changed commands. `plugins/plugin-updater` is unchanged.

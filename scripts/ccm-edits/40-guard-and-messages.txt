@@ -527,11 +527,11 @@ DK = "bash " + shlex.quote(sys.argv[4])
 <new>
 " from the preview pages — `%s notes` prints them as data; reply to one with the same command and `--reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise." % DK)
 <end>
-@@ ccm-guard/parts/plugin-updater/scripts/plugin_updates.py
+@@ ccm-updater/parts/plugin-updater/scripts/plugin_updates.py
 <old>
 f"plugin-updater, background run
 <new>
-f"ccm-guard, background run
+f"ccm-updater, background run
 <end>
 @@ ccm-guard/skills/straight-talk/SKILL.md
 <old>
