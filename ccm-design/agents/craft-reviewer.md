@@ -69,8 +69,10 @@ without exception:
    permission denied, partial failure, stale/offline); density is offered rather than baked;
    destructive actions are undoable rather than confirm-gated; and a data surface earns its
    motion — a list that re-sorts or a value that changes with no transition is this floor's
-   version of a page with no signature. Perceived speed (feedback under ~100ms, optimistic
-   writes with a rollback path) is runtime: `not measured` unless something measured it. On a
+   version of a page with no signature. A missing floor that would add a feature or change
+   behaviour (a density switch, undo or a trash, a new app state, motion on a table) is a
+   `question` line, never a fix: the user decides whether the app gets it. Perceived speed
+   (feedback under ~100ms, optimistic writes with a rollback path) is runtime: `not measured` unless something measured it. On a
    marketing-only target, say the floor set does not apply rather than passing it silently.
 
 ## Checklist
@@ -81,8 +83,9 @@ without exception:
       product shot; display type tuned, its size, weight and tracking stated in source; real
       brand marks for every named stack or integration, not the names set as text; and a
       product demo that works — wired in source, the app visible in the shots — where the
-      product has a UI. One finding per miss, the row named; a concept that argues for no art
-      passes with the argument cited; no shots injected → graded from source, and said so.
+      product has a UI. One finding per miss, the row named; a concept that argues for no art,
+      or another kind of art the user picked (the build task's `Assets / provenance:` line), passes
+      with that cited; no shots injected → graded from source, and said so.
       Agent-graded.
 - [ ] Category-default chrome is NOTICED, not banned
       (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/sameness-fingerprint.md`
@@ -126,7 +129,8 @@ without exception:
       `physics-motion.md` § Accessibility (a non-dragging route to the same outcome).
 - [ ] The concept's divergence record breaks K sameness-fingerprint defaults on K DIFFERENT
       axes (K = 1 `restrained` / 2 `standard` / 3 `maximal`, from the contract's `Ambition`
-      row), or a conventional design was explicitly requested; AND every entry it claims was
+      row), or a conventional design was explicitly requested, or the record quotes the user
+      accepting fewer at the fork; AND every entry it claims was
       checked one at a time against the shipped source — contradicted entries counted and
       reported, never taken on the record's word. A present-but-hollow record is a finding on
       its own; an absent one is `not checked`.
@@ -157,16 +161,16 @@ without exception:
 - [ ] The pinned AMBITION was honored — at `maximal`, three distinct motion CAPABILITIES (a
       tier or a sibling engine, each counted once — not three tiers), one
       authored graphic system, and an asset posture that is not all-first-party-emptiness;
-      each waivable only by a reasoned divergence-record entry (no `Ambition` row → gate
-      `not checked`, never inferred from how the page looks).
+      each waivable only by a divergence-record entry with the reason and the user's words (no
+      `Ambition` row → gate `not checked`, never inferred from how the page looks).
 - [ ] The fourth reach floor — NAMED ESCALATION — was met: at `maximal`, `craft/build-task.md`'s
       `Motion:` line carries at least one `<surface>: <tier> (escalated ← <reason>)` entry AND
       that escalated tier is actually present in the shipped tree. Counting capabilities is
       floor 1's job; this floor asks whether any surface departed from the cheapest tier that
       fit it, which is the one thing the tier picker never does on its own. A mark with no
-      matching implementation is a finding, not a pass. Waivable only by a reasoned
-      divergence-record entry (no `Ambition` row → `not checked`; no build task persisted →
-      `not checked (no build task)`).
+      matching implementation is a finding, not a pass. Waivable only by a divergence-record
+      entry with the reason and the user's words (no `Ambition` row → `not checked`; no build
+      task persisted → `not checked (no build task)`).
 - [ ] Any SCROLL ACT that shipped owes its three states — a pinned scene, a scrubbed frame
       sequence or a scroll-revealed panel each need a reduced-motion state, a no-JS state and
       a failure state, per `${CLAUDE_PLUGIN_ROOT}/skills/scroll-orchestration/references/scroll-acts.md`. A
@@ -187,7 +191,7 @@ without exception:
       rather than as written sentences, every fetch date inside the declared staleness
       window, and no authored marketing prose under `source: none-located`. Prose under
       `invented-by-request` is the user's order, not a finding; three things under it are: no `Ordered:` quote; a
-      metric or capability claim with no marker (offer numerals need none); a quote,
+      metric or capability claim with no marker (an offer numeral the user supplied needs none); a quote,
       endorsement or figure credited to a real person or company
       (no `craft/content-source.md` → gate `not checked`, never inferred from how the page
       reads).
@@ -195,12 +199,17 @@ without exception:
       a `Method` — fetched or failed. Lane C enforced, at every tier; a named source with no
       row is a finding, and so is a `fetch-failed` on a user-owned origin with no escalation
       outcome recorded.
-- [ ] Content depth meets the archetype anchors + typed-slot specificity — claim/aggregate
+- [ ] Content depth meets the archetype anchors + typed-slot specificity — every price, fee,
+      limit and plan name traces to the user's words or the captured copy; claim/aggregate
       metrics are `{{metric:*}}` slots and capability claims (coverage, integrations, SLAs,
-      certifications) are `{{capability:*}}` slots, rendered as labeled illustrative samples (not raw
+      certifications) are `{{capability:*}}` slots. Each ships as the user's real value or, where
+      they picked that, as a labeled illustrative sample (not raw
       `{{mustache}}`, not unmarked invented literals), with ONE marker per figure plus at most
       one regional footnote, no operator-addressed headline, and no empty placeholder tiles.
-- [ ] The offer contract holds — routes match the pinned scope, ONE product under its real
+      A sample nobody picked is a `question` line: the real value, the sample, or no block. When
+      `Mode` says `hands-off` for this run, the sample is that run's own pick: report it, no question.
+- [ ] The offer contract holds — no row still marked `(inferred ← …)` unless `Mode` says
+      `hands-off`, routes match the pinned scope, ONE product under its real
       name, every offer-spine slot answered, the what-line clear of the concept's metaphor
       vocabulary, a proof region present as slots not deleted.
 - [ ] A redesign PRESERVED what it found — when the contract's `Redesign:` is `keep-brand` or
@@ -222,7 +231,9 @@ without exception:
       the CTA recurs on one verb, section shapes vary, wayfinding exists past ~8 sections, and
       below-fold instruments lazy-mount.
 - [ ] When a section ledger was injected: every row has its section, no section is unledgered,
-      every `locks` ships, and `auto` rows are reported (no ledger → gate skipped).
+      every `locks` ships, `delegated` rows are reported, and an `auto` row is a finding unless
+      the contract's `Mode` says `hands-off` or the ledger carries `Hands-off: typed` under its
+      stamp (no ledger → gate skipped).
 - [ ] Every shipped third-party/AI asset — a committed FILE or a source ref (absolute-URL,
       inline-with-marker, URL-fetched) — has a complete provenance record (manifest exists, no
       orphan, non-empty enumerated licence-class + source; an absolute-URL ref needs a record
@@ -285,6 +296,9 @@ command instead of judging it yourself.
 One line per finding, no praise and no rewrites:
 
     path:line — severity — problem — fix
+
+A line whose remedy is the user's to choose reads `path:line — question — what is missing — the
+options and what each costs`. The caller asks it; you never settle it.
 
 Close with a coverage note — each argued floor pass with the argument it cites — and the two Defer pointers (`/ccm-design:audit`, `/ccm-code:resilience-review --concern performance`) so the
 caller runs them for the checks you did not.

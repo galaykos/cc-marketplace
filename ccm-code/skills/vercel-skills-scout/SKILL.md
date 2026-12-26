@@ -133,7 +133,8 @@ and its overlap sentence. Print the commands, never run them, and do not make th
    NVIDIA's `skillspector` on PATH it clones the repo shallowly, runs a static scan
    (`--no-llm`) of the skill's folder and prints the verdict and top findings. Re-ask that
    pick on `DO_NOT_INSTALL` ("Skip (Recommended)" first, then "Install anyway"), on
-   `CAUTION` (install anyway / skip) and on a "did not scan" line (install anyway / skip).
+   `CAUTION` (the same two, with the findings) and on a "did not scan" line (the same two,
+   saying nothing was checked).
    Without it, one line offers it; never install it unasked. It exits 0 on every path past
    the usage check, so its absence never holds an install back. Standing: gate for the
    script's paths; recorded for running it and re-asking.

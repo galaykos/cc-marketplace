@@ -26,7 +26,7 @@ that switches the feature off, such as `--mutate 's/return a+b/return a-b/'`.
 `nc-pass-<cardId>.json`, and the completion gate refuses a clean stop when done cards
 outnumber the records in `.cc-artifacts/task-runner/nc/` — so a control that RAN without them
 counts as a control that never ran, and the run blocks having done nothing wrong. A
-documented skip (`--skip "<reason>"`, same flags, a non-empty reason) writes
+skip the user agreed to (`--skip "<reason>"`, same flags, a non-empty reason) writes
 `nc-skip-<cardId>.json`, which counts the same, after filing the reduction
 `coverage-nc-<cardId>` in the `reductions/` beside the record dir; when that write fails it
 halts (exit 5) and writes neither. The closing report must name `nc-<cardId>` and why:
@@ -63,11 +63,16 @@ NOT open a new loop. On the third failed cycle, halt the card as usual.
 
 ## Exemptions
 
+A control that cannot run is skipped only on the user's yes. The review-mode question names the cards
+this holds for, and picking per card settles them (`run-start.md` § Review mode); one found later is a
+question like any other: skip the control (the card closes, nothing shows its check can fail) or change
+the check so that it can run (more work, and proof). Hands-off: skip and log. The cases:
+
 - **Manual / visual verify lines** ("dialog renders centered") have no executable command to
   run red-then-green — skip the control with `--skip "<reason>"` and the same `--record-dir`
   and `--card`, the reason stating WHY the line is **non-automatable** (what makes it a genuine
   human observation, not a dodged executable check). A skip with no such reason is not a valid
-  skip: do not silently pass, and do not fabricate a control.
+  skip: do not fabricate a control.
 - **`--target` cannot be resolved** (the card names no single implementation file) — skip
   the same way, `--skip "control-not-applicable: <why>"`, and rely on the behavioral-gate +
   reviewer pass.
@@ -90,7 +95,7 @@ rather than a claimed hard block.
 
 ## Under ultra-goal (hands-off)
 
-A `vacuous` result is NOT auto-taken. Under `Goal:`, a card that cannot pass the negative
+A `vacuous` result is NOT auto-taken. In a hands-off run, a card that cannot pass the negative
 control after its bounded budget **parks-and-stops** with evidence — the hands-off run does
 not close a card whose verify has no teeth. An isolation failure (exit 5) always halts,
 regardless of mode.

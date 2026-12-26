@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit and Bash heredoc/echo writes: notes to the user and the model (a systemMessage; never asks or denies) when a change adds DROP, TRUNCATE, a DELETE/UPDATE with no WHERE, a migration-DSL drop, an empty-filter deleteMany/remove or .drop(), or a lock hazard (CREATE INDEX without CONCURRENTLY, a rewriting ALTER, a DynamoDB Scan off a script path).
+# PreToolUse on Write/Edit/MultiEdit and Bash heredoc/echo writes: a note to the user and the model, telling the model to ask the user (the hook itself never prompts or denies), when a change adds DROP, TRUNCATE, a DELETE/UPDATE with no WHERE, a migration-DSL drop, an empty-filter deleteMany/remove or .drop(), or a lock hazard (CREATE INDEX without CONCURRENTLY, a rewriting ALTER, a DynamoDB Scan off a script path).
 # Misses: a Write re-sending destructive lines this context was told about in the last two hours (a write rejected after the note still spends it), a rollback method (down/downgrade) dropping a table the migration creates (any other drop there is noted), SQL keywords outside a .sql file, a migrations dir, a listed raw-query call or SQL-client line (a statement built in a variable, a call or client off the list such as jdbcTemplate.update( or mycli, a Ruby heredoc after execute(...)), a bare or empty-filter deleteMany in a test or seed file (`__tests__/`, `.test.`, `.spec.`, `seeds/`, `seeders/`, `seed` in the file name), renames, doc surfaces (.md .mdx .markdown .txt .rst, .cc-artifacts/taskmaster/ and the older taskmaster-docs/), a drop off its list (`drop_table 'users'`, a runtime-built name), lowercase `truncate x`, SQL run by a client with no file written, scratch targets, a CREATE INDEX where config names SQLite, MySQL or MariaDB (Galera's TOI stall too), a filter built across lines (a WHERE on the next line is still noted). On Bash: interpreter writes (python open(), php file_put_contents), cp/mv/install, `sed -i`/`perl -i` text, `{ …; } > f` groups, a path in a variable, a relative target after an in-command `cd`, a doc surface listed first in a multi-target `tee`, a here-string, printf format substitution, a quoted string or `\` continuation spanning lines, a second heredoc on one line. CC_DB_GUARD=off, else /config cc_db_guard; fails open.
 # Why, limits, history: rationale/derivations/plugin-database.md § plugins/database/hooks/guard.sh
 
@@ -480,7 +480,7 @@ cc_scope_skip() {
     fi
     # Lock hazards are checked only when no data-loss hit fired: data loss wins the message.
     lockhit=""
-    lockfix="Use the non-blocking form (CREATE INDEX CONCURRENTLY; for a type change add a column and copy; for NOT NULL backfill, then validate) unless the table is small or a maintenance window is planned."
+    lockfix="Use the non-blocking form (CREATE INDEX CONCURRENTLY; for a type change add a column and copy; for NOT NULL backfill, then validate). Keeping the blocking form is the user's choice: ask first, with the table's size and any maintenance window."
     if [ -z "$hit" ]; then
       # CREATE [UNIQUE] INDEX without CONCURRENTLY: a CREATE INDEX line carrying no CONCURRENTLY. SQLite has no CONCURRENTLY; InnoDB builds it online.
       if printf '%s' "$sqltext" | grep -iE '\bcreate[[:space:]]+(unique[[:space:]]+)?index\b' | grep -qivE '\bconcurrently\b'; then
@@ -488,7 +488,7 @@ cc_scope_skip() {
           sqlite|mysql) ;;
           postgres) lockhit="a CREATE INDEX without CONCURRENTLY (PostgreSQL)" ;;
           *) lockhit="a CREATE INDEX without CONCURRENTLY (engine not detected)"
-             lockfix="On PostgreSQL use CREATE INDEX CONCURRENTLY. On MySQL or MariaDB, InnoDB builds it online by default: append ALGORITHM=INPLACE LOCK=NONE so a locking fallback fails instead, and expect Galera's default TOI to stall writes cluster-wide while it builds. Skip this if the table is small or a maintenance window is planned." ;;
+             lockfix="On PostgreSQL use CREATE INDEX CONCURRENTLY. On MySQL or MariaDB, InnoDB builds it online by default: append ALGORITHM=INPLACE LOCK=NONE so a locking fallback fails instead, and expect Galera's default TOI to stall writes cluster-wide while it builds. Keeping the blocking form is the user's choice: ask first, with the table's size and any maintenance window." ;;
         esac
       fi
       # Table-rewriting ALTERs: a column TYPE change or adding a NOT NULL constraint.
@@ -509,6 +509,7 @@ cc_scope_skip() {
       elif printf '%s' "$text" | grep -qE '\b(ScanCommand|\.scan\()' \
         && ! printf '%s' "$flc" | grep -qE '(script|migration|seed|backfill|bin/|tools/|__tests__|\.test\.|\.spec\.)'; then
         lockhit="a DynamoDB Scan outside a script path (reads the whole table per request; derive a key schema or a GSI from the access pattern instead)"
+        lockfix="Keeping the Scan is the user's choice: ask first, with the table's size and what a new index costs."
       fi
     fi
   }
@@ -573,9 +574,9 @@ EOF_C
   [ -n "$hit" ] || [ -n "$lockhit" ] || exit 0
 
   if [ -n "$hit" ]; then
-    reason="ccm-code destructive-SQL guard: noted, not asked — this change adds ${hit}. Confirm a backup or tested rollback exists and that it touches only the rows you mean."
+    reason="ccm-code destructive-SQL guard: this change adds ${hit}. The guard does not stop the write. Unless the user already said yes to exactly this, ask them now, before you build on it and before anything runs it: name the data it destroys, the rows it touches and whether a backup or a tested rollback exists, and give 2-4 options with what each costs, one marked (Recommended). Without a yes, take it back out and leave the question open; a subagent returns it under QUESTIONS. In a hands-off run the user typed in this request, decide and log it."
   else
-    reason="ccm-code destructive-SQL guard: noted, not asked — this change adds ${lockhit}, which is slow on a large table and can block other queries. ${lockfix}"
+    reason="ccm-code destructive-SQL guard: this change adds ${lockhit}, which is slow on a large table and can block other queries. ${lockfix} A subagent returns the question under QUESTIONS. In a hands-off run the user typed in this request, decide and log it."
   fi
   [ -n "$file" ] && reason="$reason (file: $file)"
   reason="$reason CC_DB_GUARD=off turns this note off."

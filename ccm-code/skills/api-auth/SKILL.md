@@ -5,8 +5,13 @@ description: Use when building or reviewing API authentication and authorization
 
 Auth is the control plane for everything else — get it wrong and every other control
 is moot. Two questions frame every design: **what is the token** (and can you revoke
-it), and **where does it live** (and who can steal it). Answer those deliberately; most
-auth breaches are a default answered by accident.
+it), and **where does it live** (and who can steal it). Most auth breaches are a default
+answered by accident, so the answers are the user's. A project that already has a token
+model keeps it. When it has none, ask before writing any auth code, with AskUserQuestion:
+the two or three rows of "Decide fast" that fit, each with what it gains and costs, one
+marked (Recommended) with why; then how long a login lasts, and whether "log out
+everywhere" must work at once. No answer: leave the auth code unwritten and list the
+questions.
 
 ## Pick the token model
 
@@ -14,21 +19,21 @@ auth breaches are a default answered by accident.
   app. State lives server-side; revocation is deleting the session. Pair with a
   same-site, httpOnly, secure cookie and CSRF protection.
 - **Opaque API token** (Sanctum personal-access tokens) — a random string mapped to a
-  DB row. Revocable instantly (delete the row), no crypto to misconfigure. The right
-  default for mobile apps and scripts talking to your own API. A first-party SPA uses the
+  DB row. Revocable instantly (delete the row), no crypto to misconfigure. The one to
+  recommend for mobile apps and scripts talking to your own API. A first-party SPA uses the
   session cookie above, not a token.
 - **JWT** — self-contained, signed, stateless. Buys horizontal scale (no lookup) at the
-  cost of **revocation** — a valid JWT is valid until it expires, full stop. Only reach
-  for it when statelessness is a real requirement, and then keep access-token lifetimes
-  short (minutes) and pair with revocable refresh tokens.
+  cost of **revocation** — a valid JWT is valid until it expires, full stop. Recommend
+  it only when statelessness is a real requirement, and then with short access-token
+  lifetimes (minutes) and revocable refresh tokens.
 
-The revocation question decides it: if "log out everywhere now" must be instant, do not
-choose a bare JWT.
+The revocation question decides the recommendation: if "log out everywhere now" must be
+instant, a bare JWT cannot do it.
 
 ## Laravel: Sanctum vs Passport
 
 - **Sanctum** — first-party SPAs, mobile apps, simple API tokens. Cookie-based session
-  auth for same-domain SPAs, opaque tokens for the rest. The default; reach for it first.
+  auth for same-domain SPAs, opaque tokens for the rest. The usual one to recommend.
 - **Passport** — a full OAuth2 server. Only when you are issuing tokens to **third-party**
   clients you do not control (a public API with external app developers). Using Passport
   for your own SPA is carrying an OAuth server you do not need.
@@ -72,7 +77,7 @@ not authorization.
 
 ## Decide fast
 
-| Situation | Use |
+| Situation | Recommend |
 |---|---|
 | First-party web app or SPA, same top-level domain | server session cookie (httpOnly, same-site); Sanctum's SPA mode in Laravel |
 | Mobile app or script → your API | Sanctum opaque tokens |

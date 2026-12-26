@@ -39,9 +39,9 @@ Pin advice to the installed version; the useful floors:
   and the `VEC_DISTANCE` family for similarity queries.
 - **LTS anchors** — 10.11, 11.4, 11.8, and 12.3 are the supported LTS lines
   (yearly LTS cadence; from 12.x on, each series' x.3 release is the LTS and
-  the quarterly releases around it are short-lived rolling ones). Pick an LTS
-  floor for new deployments and feature-gate against it, not against whatever
-  the newest rolling release added.
+  the quarterly releases around it are short-lived rolling ones). For a new
+  deployment, recommend an LTS line and let the user pick, then feature-gate against
+  it, not against whatever the newest rolling release added.
 
 ## InnoDB fundamentals still apply
 
@@ -63,8 +63,9 @@ Pin advice to the installed version; the useful floors:
 
 ## System-versioned tables in practice
 
-- Ideal for audit requirements: `ALTER TABLE ... ADD SYSTEM VERSIONING` and the
-  engine maintains history on every write.
+- Fits an audit requirement the user named: `ALTER TABLE ... ADD SYSTEM VERSIONING`
+  and the engine maintains history on every write. It keeps every old row, deleted
+  personal data included, so ask before adding it and ask how long history stays.
 - History rows live in the same table by default — partition them
   (`PARTITION BY SYSTEM_TIME`) so current-data scans do not pay for history.
 - Excluded columns (`WITHOUT SYSTEM VERSIONING`) for high-churn noise fields keep
@@ -80,8 +81,8 @@ SST/IST, quorum, and TOI-vs-RSU DDL each invert single-primary intuition.
   produce deadlock-style certification failures — treat them as retryable, keep
   transactions small, and route hot-row writers to one node.
 - Large transactions are amplified across the cluster; batch backfills in small
-  chunks. Schema changes need a strategy (rolling vs. total-order) chosen, not
-  defaulted.
+  chunks. Schema changes need a strategy (rolling vs. total-order) that the user
+  picked, not the default.
 
 ## Time, charset, replication
 

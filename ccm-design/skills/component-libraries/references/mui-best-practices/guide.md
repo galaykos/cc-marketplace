@@ -72,8 +72,9 @@ never answered from the digest. Before writing any MUI code:
 ## Coexistence with other systems
 
 - One design system owns a surface. MUI plus shadcn/ui or a Tailwind component
-  set in one view doubles token vocabularies — choose per app or per bounded
-  surface and record it. Tailwind utilities for LAYOUT beside MUI components is
+  set in one view doubles token vocabularies. Ask the user which one owns the app or
+  the bounded surface, with what each would change, and record their answer. Do not
+  migrate the other one unasked. Tailwind utilities for LAYOUT beside MUI components is
   a known pattern; Tailwind for MUI colours and type is a token fork.
 - Base UI (`@base-ui/react`) is MUI's headless sibling, not "MUI without
   styles": no theme, render-prop API, and the primitive shadcn/ui now defaults
@@ -91,7 +92,7 @@ never answered from the digest. Before writing any MUI code:
 - `cssVariables` on; `theme.vars` + `applyStyles` instead of `palette.mode`
   branches; both colour schemes rendered.
 - `slotProps`/`slots` over class-selector reach-ins; no removed `*Props` props.
-- No second design system on the same surface without a recorded decision.
+- No second design system on the same surface without the user's recorded decision.
 
 ## Defer rule
 

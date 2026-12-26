@@ -20,6 +20,14 @@ Outside auto mode Claude Code asks before it reads a plugin's guide or reference
 
 Built by `scripts/build-ccm.py` from: taskmaster, task-runner, overseer, approaches, code-architecture, git-workflow, debugging, testing, brain, hindsight, ultra-deep-research. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
 
+## Asking first
+
+Claude does not decide or assume for you. Every choice that affects you comes to you first: scope, behaviour, design, copy, data, packages, architecture, deletions, skipped checks. Each question gives two to four options, says what each gains and costs, and marks one as recommended with the reason. No answer means no work on what depends on it.
+
+- **With `ccm-work` on, no project file is written until you have answered a question about the request.** A small fix asks you to confirm the reading. Turn it off with `cc_clarify_gate`.
+- **To skip the questions for one request,** say so in it: "no questions", "just do it" or "you decide".
+- **To hand every choice over,** type a hands-off mode in the request: `--hands-off`, `--run-to-end`, or `goal` as the first word after a command that takes it. Claude then decides and logs each choice. A mention, an old marker file or a run with nobody there does not switch it on.
+
 ## Commands
 
 | Name | Arguments | What it does |
@@ -38,8 +46,8 @@ Built by `scripts/build-ccm.py` from: taskmaster, task-runner, overseer, approac
 | `/ccm-work:plan` | `[feature-or-change]` | Produce a file-level implementation plan before writing code |
 | `/ccm-work:redteam` | `[ultra\|goal\|goal-lean] [spec-path-or-slug]` | Red-team a frozen /ccm-work:task spec |
 | `/ccm-work:research` | `<topic or question> [--ultra\|--standard]` | Run a deep, multi-source, fact-checked research pass |
-| `/ccm-work:resume` | `[milestone-id]` | Resume the open overseer program in this session from its persisted state |
-| `/ccm-work:run` | `[tasks-dir-index-or-list] [--tracks[=N]] [--crew] [--per-card] [--sweep]` | Execute a task list with scope lock, bounded verify-fix loops, and a full-suite completion gate |
+| `/ccm-work:resume` | `[milestone-id] [--hands-off]` | Resume the open overseer program in this session from its persisted state |
+| `/ccm-work:run` | `[tasks-dir-index-or-list] [--branch <name> \| --stay] [--tracks[=N]] [--crew] [--per-card] [--sweep] [--hands-off]` | Execute a task list with scope lock, bounded verify-fix loops, and a full-suite completion gate |
 | `/ccm-work:start` | `[product-goal] [--hands-off] [--program] [--model opus\|auto] [--budget-tokens <n>]` | Start an overseer program |
 | `/ccm-work:status` | `[--json]` | Print the overseer program board |
 | `/ccm-work:task` | `[ultra\|goal\|goal-lean] [task-description-or-brief]` | Grill a task to zero ambiguity, decide visuals with mockups, then emit a spec and single-prompt task cards |
@@ -57,7 +65,7 @@ Claude Code has its own `/debug`, `/plan`, `/resume`, `/run`, `/status`, `/verif
 | `ccm-work:approach-deliberation` | Use before file-level planning when the shape of a change is still open |
 | `ccm-work:behavioral-gate` | Use during run completion (and the tracks merged-branch final gate) |
 | `ccm-work:branch-completion` | Use when the work on a branch is done and needs a destination ("open a PR", "merge it", "ship this branch"), when PR review comments need answering or acting on, when several branches or PRs should become one, when the next milestone stacks on a branch not yet merged, or when two pieces of work must not share a checkout |
-| `ccm-work:code-redteam` | Use when a /ccm-work:run run closes and its code must be red-teamed before trust: the test-teeth lens once on every range run (the default) |
+| `ccm-work:code-redteam` | Use when a /ccm-work:run run closes and its code must be red-teamed before trust: the test-teeth lens once on every range run |
 | `ccm-work:coding-entry` | Use before the first edit of ad-hoc coding work typed straight into a session |
 | `ccm-work:consult` | Use when a session is stuck after repeated failed fix attempts, before an irreversible action (destructive command, schema drop, force-push, history rewrite), or when the user wants a second opinion on a fix that keeps failing or on a risky step |
 | `ccm-work:coverage-check` | Use after task-cards splits a spec into cards |
@@ -78,7 +86,7 @@ Claude Code has its own `/debug`, `/plan`, `/resume`, `/run`, `/status`, `/verif
 | `ccm-work:task-execution` | Use when executing a list of defined tasks (/ccm-work:task cards, a plan's sequence) |
 | `ccm-work:testing-best-practices` | Use when writing, fixing or reviewing tests in any stack |
 | `ccm-work:track-orchestration` | Use when /ccm-work:run is invoked with --tracks[=N] |
-| `ccm-work:ultra` | Use when a /ccm-work:task run EXPLICITLY asks for Extreme Boost ("ultra-task") or boost + hands-off ("ultra-goal") |
+| `ccm-work:ultra` | Use when a prompt or a /ccm-work:task run opens with Extreme Boost ("ultra-task") or boost + hands-off ("ultra-goal") |
 | `ccm-work:ultra-deep-research` | Use when a question needs a deep, fact-checked answer with the latest data |
 | `ccm-work:verification-panels` | Use when deciding whether agent findings can be trusted, verifying subagent output, planning a review fan-out, judging competing solutions, or when discovery may stop too early |
 | `ccm-work:verify-teeth` | Use after coverage-check in the task-cards tail |
@@ -122,7 +130,7 @@ These were skills of their own and now open from the skill beside them. Ask in p
 
 ## Hooks
 
-39 hooks on 7 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
+41 hooks on 7 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
 
 | What | When | Turn it off with |
 |---|---|---|
@@ -136,7 +144,7 @@ These were skills of their own and now open from the skill beside them. Ask in p
 | A research agent's report that cites a page it never opened | twice an agent | none |
 | `gh pr merge` while a check is pending or failing | asks | `cc_merge_checks` |
 | Publishing a local mockup page as a remote artifact | asks | `cc_preview_guard` |
-| The first code write after a work-shaped prompt | off by default | `cc_clarify_gate` |
+| A write to a project file before you have answered a question about the request, or said there is nothing to ask | refused | `cc_clarify_gate` |
 
 ## Options
 
@@ -144,10 +152,10 @@ Set one under `/config`, or with its environment variable, which wins. An option
 
 | Option | Variable | Default | What it does |
 |---|---|---|---|
-| `cc_boost` | `CC_BOOST` | `on` | Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. Here it covers these parts: taskmaster, task-runner. |
+| `cc_boost` | `CC_BOOST` | `on` | Boost hooks that raise model and effort when a prompt opens with an ultra- word: on or off. Here it covers these parts: taskmaster, task-runner. |
 | `cc_brief_lint` | `CC_BRIEF_LINT` | `on` | Score a written file named *brief*.md or *brief*.txt against the brief template for outside tools and note its missing fields, once per session: on or off. |
 | `cc_cardlint` | `CC_CARDLINT` | `on` | Say when a card set reaches execution without its author-time linters having run: on or off. |
-| `cc_clarify_gate` | `CC_CLARIFY_GATE` | `off` | Refuse the first code write after a work-shaped prompt, once per session: block or off. |
+| `cc_clarify_gate` | `CC_CLARIFY_GATE` | `block` | Refuse every project write until the user has answered a question about the request, or said there is nothing to ask: block or off. |
 | `cc_dispatch_lint` | `CC_DISPATCH_LINT` | `on` | Check a design, visual or copy subagent prompt for the user's words, the audience, a reference, a checkable done-when and over-constraint; the first failing one in a session is sent back once, the next gets a note: on or off. |
 | `cc_drift` | `CC_DRIFT` | `on` | Nudge when a turn touches files well beyond the request, outside a task-runner run: on or off. |
 | `cc_intake` | `CC_INTAKE` | `on` | On a prompt to build or redesign a site, landing page, app or design system (a page, screen or dashboard only when redesigned or rebuilt, the home or marketing page, a whole one, or in a fresh folder or from scratch), name the taste-and-intent questions to ask first, and send back once a first question batch that asks only technical picks: on or off. |
@@ -165,5 +173,4 @@ Set one under `/config`, or with its environment variable, which wins. An option
 | `cc_test_shape` | `CC_TEST_SHAPE` | `on` | Name the blocks in a written test file that do not earn their place: on or off. |
 | `orchestration_boost` | `ORCHESTRATION_BOOST` | `on` | The ultra-assess prompt boost that raises model and effort: on or off. |
 | `taskmaster_boost` | `TASKMASTER_BOOST` | `on` | The ultra-task and ultra-goal prompt boosts that raise model and effort: on or off. |
-| (variable only) | `CC_AUTOPROCEED` | `off` | `on` lets a deliberation take its own pick without asking. |
 | (variable only) | `CLAUDE_AI_TRAILER` | `unset` | `allow` lets a commit or PR carry a Claude trailer. |

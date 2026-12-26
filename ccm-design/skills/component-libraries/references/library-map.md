@@ -54,13 +54,13 @@ governed by the SKILL.md rules plus its docs URL.
 | PrimeReact | v11: `@primereact/ui`, `@primereact/core`, `@primeuix/themes`, `primereact`; v10: `primereact` alone plus `primereact/resources/*.css` imports | v11: `<PrimeReactProvider theme={{ preset: Aura }}>` — presets Aura, Material, Lara, Nora from `@primeuix/themes`, `definePreset` tokens rendered as `--p-*` CSS variables, per-instance `dt` prop | https://primereact.dev | `@primereact/mcp` (npm, repo primefaces/primereact-nextchapter) | v11 (Jul 2026, `11.1.0` at the stamp) is a rewrite under a paid-above-thresholds licence with a key — here, the `primereact-best-practices` guide. v10 (`10.9.9`, MIT) stays on npm's `v10-stable` tag. primereact.org 301s to primereact.dev |
 | Fluent UI, Primer, Blueprint | `@fluentui/react-components`, `@primer/react`, `@blueprintjs/core` | each ships a provider + tokens | vendor docs | Primer: `@primer/mcp` (npm, repo primer/react); Fluent UI, Blueprint: none found | corporate systems; stay inside them |
 
-## Single-purpose components (one job each — use it, do not hand-build the job)
+## Single-purpose components (one job each — offer it before hand-building the job)
 
 A toast stack, a drag-to-dismiss drawer, a command menu and an animated number are each a
 job a model writes by hand, badly: focus and dismissal, swipe physics, type-ahead, digit
 transitions. Each has one small library. They sit BESIDE the project's component library,
-not against §1's one-library rule — but install one only when nothing already in the
-manifest does the job, and say so when you add it.
+not against §1's one-library rule. Offer one only when nothing already in the
+manifest does the job, and install it only after the user picked it.
 
 | Job | Library | Signal | Styling | Docs | Notes |
 |---|---|---|---|---|---|
@@ -134,8 +134,8 @@ it is **agent-graded**, by the reviewer that loads `component-libraries`.
 
 ## Organisation design systems (the organisation's own service only)
 
-When the project IS that organisation's service or platform app, the package is required,
-not chosen — SKILL.md §1. The restriction column is the official source's rule; a brief
+When the project IS that organisation's service or platform app, the package is the one to
+recommend, and the user is asked before it is installed — SKILL.md §1. The restriction column is the official source's rule; a brief
 that only wants the look installs no restricted row.
 
 | System | Signal (brief or repo) | Package(s) | Theme channel | Docs | Library MCP | Use restriction |
@@ -143,7 +143,7 @@ that only wants the look installs no restricted row.
 | GOV.UK Frontend | a site on one of the service manual's three domain forms — `gov.uk/myservice`, `myservice.service.gov.uk`, `myblog.blog.gov.uk` — not every `*.gov.uk` site (a council's own domain is not GOV.UK); `govuk-frontend` in the manifest; `{% from "govuk/components/…/macro.njk" %}` in templates | `govuk-frontend` (`6.5.1` at the stamp; MIT, docs OGL 3.0) | none for the brand — Sass `$govuk-*` settings (asset and font paths); components ship as Nunjucks macros (`govukButton`) and HTML | https://design-system.service.gov.uk, https://frontend.design-system.service.gov.uk | none found (a community `govuk-frontend-mcp` only) | a site on those three forms must look like GOV.UK. Any other — other UK public-sector sites included — "can use the patterns" but must not "identify itself as being part of GOV.UK", "use the crown or GOV.UK logotype in the header", "use the GDS Transport typeface", "suggest that it's an official UK government website if it's not" or "use the GOV.UK brand colours" — https://www.gov.uk/service-manual/design/making-your-service-look-like-govuk |
 | USWDS | a US federal site on a `.gov` domain; `@uswds/uswds` in the manifest | `@uswds/uswds` (`3.14.0` at the stamp); `uswds` is the 2.x name | Sass settings: `@use "uswds-core" with ($theme-color-primary: …)` | https://designsystem.digital.gov/documentation/settings/ | none found | the official-government-site banner: "Do NOT use the banner on non-government domains such as a .com or .org." — https://designsystem.digital.gov/components/banner/ |
 | Shopify Polaris | a Shopify app (`shopify.app.toml`) whose UI is its App Home in Shopify admin | Polaris web components from `<script src="https://cdn.shopify.com/shopifycloud/polaris.js">`, types `@shopify/polaris-types` (`1.1.0`). `@shopify/polaris` (React, `13.9.5`) is DEPRECATED — npm: "use Polaris web components" | none to override — `<s-page>` and the other `<s-*>` custom elements render in shadow DOM | https://shopify.dev/docs/api/polaris | Shopify Dev MCP, `@shopify/dev-mcp` — all of Shopify's developer docs, Polaris among them; https://shopify.dev/docs/apps/build/devmcp | the `@shopify/polaris` LICENSE.md (13.9.5): its rights "may only be exercised to develop and distribute applications that integrate or interoperate with Shopify software or services", and a stand-alone app not embedded in Shopify must be "dissimilar and visually distinct from Shopify products and services". App Home "is the area in the Shopify admin where your apps open" — https://shopify.dev/docs/api/app-home |
-| IBM Carbon | an IBM product, said in the brief; `@carbon/*` in the manifest | `@carbon/react` (`1.117.0`) + `@carbon/styles` (`1.116.0`); `@carbon/web-components` (`2.64.0`) without React | `<Theme theme="g100">` (`white`, `g10`, `g90`, `g100`) in React; the same themes as Sass from `@carbon/styles` | https://carbondesignsystem.com | hosted `https://mcp.carbondesignsystem.com/mcp`, sign-in required (its answer asked for a bearer token); https://carbondesignsystem.com/getting-started/carbon-mcp/onboarding-and-setup | none found — Apache-2.0. Outside IBM it is an ordinary library under §1's install-asked rule |
+| IBM Carbon | an IBM product, said in the brief; `@carbon/*` in the manifest | `@carbon/react` (`1.117.0`) + `@carbon/styles` (`1.116.0`); `@carbon/web-components` (`2.64.0`) without React | `<Theme theme="g100">` (`white`, `g10`, `g90`, `g100`) in React; the same themes as Sass from `@carbon/styles` | https://carbondesignsystem.com | hosted `https://mcp.carbondesignsystem.com/mcp`, sign-in required (its answer asked for a bearer token); https://carbondesignsystem.com/getting-started/carbon-mcp/onboarding-and-setup | none found — Apache-2.0. Outside IBM it is an ordinary library under §1's ask-before-installing rule |
 | Atlassian | an Atlassian app for Jira, Confluence or another Atlassian product: Forge Custom UI (an iframe; its docs point to the Atlassian Design System) or Connect (`atlassian-connect.json`; this pairing not confirmed against Atlassian's docs) → `@atlaskit/*`; Forge UI Kit (`manifest.yml`, `@forge/react` in the manifest) → `@forge/react` components instead — "UI Kit relies only on the `@forge/react` components and does not directly rely on React DOM" | Custom UI / Connect: `@atlaskit/*` — `@atlaskit/tokens` (`20.2.0`), `@atlaskit/primitives` (`22.5.4`), one package per component (`@atlaskit/button`). UI Kit: `@forge/react` | `@atlaskit/tokens`: `token('color.text')` in styles, `setGlobalTheme({…})` at the root | https://atlassian.design, https://developer.atlassian.com/platform/forge/ui-kit/overview/ | `@atlaskit/ads-mcp` (npm: "The official Atlassian Design System MCP server") | the Atlassian Design System License: for software "that interoperate[s] or [is] integrated with Atlassian's software and cloud products" — https://atlassian.design/license (npm metadata reads Apache-2.0; the licence page is the use term). Not `@atlaskit/pragmatic-drag-and-drop` and its `-hitbox`, `-auto-scroll` and other `pragmatic-drag-and-drop-*` siblings: a general-purpose Apache-2.0 drag-and-drop library ("any experience on any tech stack", npm), not the design system — the restriction and the lookalike rule do not apply to it |
 
 Standing: **recorded** — no script re-reads these restrictions; SKILL.md §1, which applies
@@ -160,6 +160,6 @@ them, is agent-graded.
   `ccm-design:shadcn-best-practices`, its `references/bases.md`.
 - `@base-ui-components/react` is Base UI's pre-1.0 package name, still pulled by some
   registry items. Both it and `@base-ui/react` in one lockfile is two copies of the
-  same primitives — a finding; move the old imports to `@base-ui/react`.
+  same primitives — a finding whose fix is moving the old imports to `@base-ui/react`.
 - A library absent from this file is not unsupported — apply the SKILL.md rules and
   cite its docs; add a row when it recurs.

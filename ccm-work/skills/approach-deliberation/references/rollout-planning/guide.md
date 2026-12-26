@@ -140,7 +140,7 @@ Only then: a worker, a card or a review that reads this guide for its rules skip
 1. Take the feature to roll out from the request. If it names none, ask the user what is
    shipping — what changes, what data it touches, and who sees it — before doing
    anything else.
-2. Apply this guide: decide the flag strategy,
+2. Apply this guide: propose the flag strategy,
    the backward compatibility window, migration sequencing if data is involved,
    exposure stages with gate metrics, and the rollback trigger and path. A change in
    this guide's skip bucket gets one line saying so, and nothing else.
@@ -150,3 +150,6 @@ Only then: a worker, a card or a review that reads this guide for its rules skip
    change"; then a table with one row per stage: stage / exposure / gate metric /
    bake time / advanced by / rollback trigger. Below the table, state the rollback
    path (flag off, deploy revert, or data restore) and whether it has been exercised.
+4. Ask about every value the user did not give: the audience and percentage of each stage, gate
+   metric, bake time, who advances it, rollback threshold, removal date. Two to four options each,
+   with what they gain and cost, one recommended. Until answered they stay proposals in the plan.

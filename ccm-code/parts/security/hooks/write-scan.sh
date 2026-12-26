@@ -500,7 +500,7 @@ MAX_BASH_EFFECTS=8
 
     detect "code-eval" \
       '(^|[^[:alnum:]_.$>])eval[[:space:]]*\(|new[[:space:]]+Function[[:space:]]*\(' \
-      "eval()/new Function() runs a string as code — parse data with JSON or a literal parser; if eval is truly needed, say why in a one-line comment at the call" \
+      "eval()/new Function() runs a string as code — parse data with JSON or a literal parser; if the user keeps the eval, say why in a one-line comment at the call" \
       "$CODE"
     # A call whose whole command is one quoted constant has no input to inject; drop it before the row reads the text.
     all_text=$text
@@ -620,7 +620,7 @@ EOF_E
   fi
 
   [ -n "$hits" ] || exit 0
-  ctx="${hits}[ccm-code] Fix the lines above in ${hit_files}, or say why each is safe; /ccm-code:security-audit checks what these patterns cannot. CC_SECURITY_SCAN=off turns these warnings off."
+  ctx="${hits}[ccm-code] Fix the lines above in ${hit_files} where the fix keeps what the user asked for. A fix that changes what people see, or leaving a line as it is, is the user's choice: ask, naming the risk and what each option costs; a subagent returns it under QUESTIONS, and a hands-off run the user typed in this request decides and logs it. A line that is no fault (the value cannot come from outside) needs one sentence saying why. /ccm-code:security-audit checks what these patterns cannot. CC_SECURITY_SCAN=off turns these warnings off."
   jq -cn --arg c "$ctx" --arg ev "${hev:-PostToolUse}" \
     '{hookSpecificOutput:{hookEventName:$ev,additionalContext:$c}}' 2>/dev/null
   exit 0

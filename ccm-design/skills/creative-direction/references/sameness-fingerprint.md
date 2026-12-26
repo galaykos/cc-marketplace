@@ -86,8 +86,8 @@ last 5 palettes**. Seeded and refreshed from evidence gathered across ccm-design
   It is chosen by not choosing, which is the definition this section uses. Enforced as a
   PATTERN in `parts/craft-layer/template/craft-gates/divergence.mjs` rather than as rows here, because a list
   would need one entry per writing system and would be wrong the day one was missing. For
-  some scripts the quality alternatives are genuinely few — waive it with that reason, and
-  the waiver is the argument this section asks for.
+  some scripts the quality alternatives are genuinely few — ask the user to accept it for that
+  reason; their waiver is the argument this section asks for.
 - `type-strategy.md` reads this list the way `palette-strategy.md` reads the hues below.
 
 ### Recent palette hues (avoid repeating)
@@ -117,8 +117,8 @@ what to NOTICE, catalogued per the anti-corpus exception. A finding needs the ex
 generic in the shot — untuned, interchangeable with any page in the category — on a page whose
 art, type and demo do not carry it. The four lexicon rows stay a **gate** whatever the
 execution: `copy-register` FAILs a build on three eyebrows, three trailing arrows, one
-middle-dot meta string or one worded scroll cue, unless a waiver gives the reason (Standing,
-below). The craft-reviewer agent checks its production-value bar first, then reads shipped
+middle-dot meta string or one worded scroll cue, unless the user approved a waiver
+(`register-corpus.md` § Waivers). The craft-reviewer agent checks its production-value bar first, then reads shipped
 markup against this list:
 
 **Rebalanced 2026-12-21, on a small sample.** In a site probe, 3 Opus runs given this list
@@ -245,7 +245,7 @@ two sections above: the multi-word phrases from the copy register, plus the four
 category-default chrome rows a machine can see. The last three rows are the 2026-09-26 corpus
 entries; the `agentic headline` row matches only a WHOLE copy chunk of at most six words
 starting "Agentic", so a sentence using the word in running text never fires, and a nav item
-or card title reading "Agentic X" does — waive that with its reason. The `scroll cue` row is
+or card title reading "Agentic X" does — a case for a waiver the user approves. The `scroll cue` row is
 whole-chunk too: the chunk must BE a decorative cue ("Scroll to explore", "Scroll down",
 "↓ scroll", "Keep scrolling"), so prose using the word, a "Scroll to top" link, a bare "Scroll"
 and the functional hints ("Scroll to see more", "Scroll to continue", "Scroll to start") never
@@ -285,12 +285,12 @@ whole tell, and its whole-chunk anchor carries the precision instead.
 **Declared limits.** The eyebrow row sees ALL-CAPS text, not letter-spacing, so an eyebrow
 set in small-caps or `text-transform: uppercase` over mixed-case source is invisible here —
 that half stays the craft-reviewer's. Three all-caps labels that are not eyebrows (a
-header row built from `div`s; copy inside `<th>`, `<TableHead>`, `<label>` or `<button>` is skipped) fire it, and the waiver lane is the answer. The
+header row built from `div`s; copy inside `<th>`, `<TableHead>`, `<label>` or `<button>` is skipped) fire it, and a waiver the user approves is the answer. The
 arrow row reads `→` only, never an SVG chevron or an `::after` pseudo-element. The scroll-cue
 row reads words only, anywhere on the page and never by position: an animated mouse-wheel
 icon, a lone chevron and a decorative cue worded like a functional hint ("Scroll to see more"
 under the hero) are missed, and a "Scroll down" or "Keep scrolling" placed as a real
-instruction fires it — waive that with its reason.
+instruction fires it — the same waiver covers it.
 
 ### Two sources of sameness, and they age differently
 
@@ -329,8 +329,10 @@ departure discharge the whole gate however far the brief asked the build to reac
 The departures must land on **different fingerprint axes** — the spine, a named vocabulary
 move, a recent hue, a type family or the pairing SHAPE. Three departures all inside the
 vocabulary list are one departure wearing three hats, and count once. When a tier's K
-genuinely cannot be reached on distinct axes, say so in the record with the reason; padding
-the record with same-axis entries is the failure this rule names.
+genuinely cannot be reached on distinct axes, say which departure is missing at the concept fork and
+let the user choose between another draw and this concept with fewer. Quote their answer in the
+record: with it, the lower count is no finding. Padding the record with same-axis entries is the
+failure this rule names.
 
 The audit carries TWO independent failure conditions, stated as counts so each is
 falsifiable:

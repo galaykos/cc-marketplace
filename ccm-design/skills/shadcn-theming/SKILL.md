@@ -93,9 +93,10 @@ detection rules, checked against the shadcn theming and Tailwind v4 docs.
 
 ## Building the palette
 
-- App shells start from the neutral base; a marketing or signature surface picks its
-  GROUND deliberately — neutral base + swapped `primary` IS the accent swap.
-- Express the brand as `primary` in oklch: pick hue, then set lightness ≤ ~0.55
+- App shells start from the neutral base; a marketing or signature surface needs a
+  deliberate GROUND — neutral base + swapped `primary` IS the accent swap. Ground and hue
+  the user did not name are candidates for their pick, never settled by you.
+- Express the brand as `primary` in oklch: the user's hue, then lightness ≤ ~0.55
   (light mode) so a white foreground reaches 4.5:1 — greens need ~0.50, and 0.60
   measures 3.6–4.4:1 on any hue; `ring` follows primary.
 - Chroma ≤ 0.03 binds dense data surfaces; a hero ground follows the brief instead.
@@ -168,8 +169,11 @@ as variable names:
 ## Applying the theme
 
 - Read the project's current `globals.css` first; show the token diff and get a
-  yes before writing — never clobber a hand-tuned theme wholesale.
-- Emit the full `:root` + `.dark` blocks (v4: the file's own colour function —
+  yes before writing — never clobber a hand-tuned theme wholesale. No answer: the
+  preview stays, nothing is written.
+- A project that ships one mode today gets the second only when the user says so.
+- Emit the full block of each mode the user picked, and no other: `:root` + `.dark` for
+  both, `:root` alone for one (v4: the file's own colour function —
   oklch unless it already holds `hsl(…)` — with the `@theme inline` mapping
   already present; v3: HSL triplets, plus any missing `tailwind.config`
   mappings). Bootstrap instead takes Sass `$variables` BEFORE the import — a

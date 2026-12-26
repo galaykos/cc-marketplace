@@ -459,7 +459,7 @@ if (json) {
     for (const e of report.keyframes.duplicateNames) out.push('  duplicate name ' + e.value + ': ' + e.where.join(', '));
     for (const names of sameBody) out.push('  same frames, different names: ' + names.join(', '));
   }
-  out.push('', report.css ? 'Proposed tokens (the motion kit reads these; paste into your global CSS):\n' + report.css : 'Proposed tokens: none, the project declares every kit token.');
+  out.push('', report.css ? 'Proposed tokens (the motion kit reads these; a proposal for the global CSS, ask before adding it):\n' + report.css : 'Proposed tokens: none, the project declares every kit token.');
   out.push('', 'Replacements (' + replacements.length + ')');
   let last = '';
   for (const r of replacements) {

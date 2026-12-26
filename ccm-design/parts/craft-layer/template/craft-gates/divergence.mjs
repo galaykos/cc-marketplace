@@ -1,5 +1,5 @@
 // divergence.mjs — ccm-design's anti-attractor gate: exit 1 when the build lands on the category default (hue, family, copy, layout), repeats its last five runs, ships hero video/canvas/3D with no poster or still, or names a heavy asset the provenance manifest does not record with a source and licence; 0 clean, 2 not measured, a failure (as in contrast.mjs, a missing token source is never a pass). Run `node <plugin>/parts/craft-layer/template/craft-gates/divergence.mjs` from the project root.
-// Env: CRAFT_TOKEN_SOURCE, CRAFT_CONTRACT, CRAFT_DIVERGENCE_RECORD, CRAFT_BUILD_TASK, CRAFT_CONTENT_SOURCE set each input's path; CLAUDE_PLUGIN_ROOT reads the registries live. Misses: a chosen hue or face told from a default unless `Brand echo:` names it (else waive it with a reason), class lists built in variables or cn(), colours through props, arrangement beyond one measure, a hero or asset ref built at runtime, whether a still is a real frame, copy depth and the voice itself (agent-graded).
+// Env: CRAFT_TOKEN_SOURCE, CRAFT_CONTRACT, CRAFT_DIVERGENCE_RECORD, CRAFT_BUILD_TASK, CRAFT_CONTENT_SOURCE set each input's path; CLAUDE_PLUGIN_ROOT reads the registries live. Misses: a chosen hue or face told from a default unless `Brand echo:` names it (else a waiver the user approved; one without `approved_by_user` is ignored), class lists built in variables or cn(), colours through props, arrangement beyond one measure, a hero or asset ref built at runtime, whether a still is a real frame, copy depth and the voice itself (agent-graded).
 // Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/template/craft-gates/divergence.mjs
 import { readFileSync, existsSync, statSync, readdirSync, realpathSync } from 'node:fs'
 import { join, dirname, basename, resolve, relative } from 'node:path'
@@ -310,8 +310,12 @@ function readWaivers(notes) {
     const j = JSON.parse(readFileSync(p, 'utf8'))
     if (!Array.isArray(j)) throw new Error('not an array')
     return j.filter((w) => {
-      if (w && typeof w.check === 'string' && String(w.reason ?? '').trim()) return true
-      notes.push(`waiver for '${w?.check ?? '?'}' has no reason — IGNORED (a waiver without a reason is a silence)`)
+      if (!w || typeof w.check !== 'string' || !String(w.reason ?? '').trim()) {
+        notes.push(`waiver for '${w?.check ?? '?'}' has no reason — IGNORED (a waiver without a reason is a silence)`)
+        return false
+      }
+      if (typeof w.approved_by_user === 'string' && w.approved_by_user.trim()) return true
+      notes.push(`waiver for '${w.check}' has no approved_by_user — IGNORED (only the user can accept a failed gate: ask, then quote their words in that field)`)
       return false
     })
   } catch (e) {
@@ -498,7 +502,7 @@ const lineAt = (src, idx) => src.slice(0, Math.max(0, idx)).split('\n').length
 const BUYER = { plainwhat: 'plain-what', plainlanguagewhat: 'plain-what', audience: 'audience', problem: 'problem' }
 const METHOD = new Set(['howitworks', 'objection'])
 
-/* composition-shape FAILs only when one `mx-auto max-w-*` measure holds 70%+ of those containers AND positioned/spanning/bleeding escapes number under one per two sections. Rhythm is reported, never failed; no fixed measure passes; a deliberate centred spine is waived with its reason. */
+/* composition-shape FAILs only when one `mx-auto max-w-*` measure holds 70%+ of those containers AND positioned/spanning/bleeding escapes number under one per two sections. Rhythm is reported, never failed; no fixed measure passes; a deliberate centred spine takes a waiver the user approved. */
 
 const ESCAPE_RE = /\b(?:absolute|sticky|fixed|col-span-\w|row-span-\w|col-start-\w|row-start-\w|inset-|w-screen|clip-path|mix-blend-|grid-area)/g
 const CLASS_RE = /class(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*`([^`]*)`\s*\})/g
@@ -574,7 +578,7 @@ function compositionShape() {
       + `fewer than one positioned/spanning/bleeding element per two sections (<${escapeFloor.toFixed(1)}). `
       + `That is a stacked document, which is what a build lands on when the composition axis is drawn `
       + `and then not built. Read the drawn Axis 1 option in the divergence record and BUILD it — or, if a `
-      + `centred spine is the deliberate answer, waive this check with that reason. `
+      + `centred spine is the deliberate answer, ask the user to accept it and record the waiver. `
       + `Reproduce: grep -roh 'class[N]*ame="[^"]*mx-auto[^"]*"' . | grep -oE 'max-w-[a-z0-9]+' | sort | uniq -c`,
     `the page carries spatial structure — ${shape}`)
 }
@@ -735,9 +739,9 @@ function emojiAsIcon(files) {
   settle('emoji-as-icon', uniq.length > 0, uniq[0]?.char ?? '',
     `pictographs standing in for the icon system — ${shown}${uniq.length > 6 ? ` (+${uniq.length - 6} more)` : ''}. `
       + 'An emoji in a heading or a feature row means no icon decision was made, and it is the fastest '
-      + 'visual identifier of a generated page (sameness-fingerprint.md, the vocabulary registry). Choose '
+      + 'visual identifier of a generated page (sameness-fingerprint.md, the vocabulary registry). Offer the user '
       + 'an icon system — or, when the copy legitimately carries them (a chat product reproducing user '
-      + `messages), waive this with that reason. Reproduce: grep -rn ${JSON.stringify(uniq[0]?.char ?? '')} ${uniq[0]?.file ?? ''}`,
+      + `messages), ask the user to accept them and record the waiver. Reproduce: grep -rn ${JSON.stringify(uniq[0]?.char ?? '')} ${uniq[0]?.file ?? ''}`,
     `no pictograph stands in for an icon in reader-visible copy across ${files.length} page file(s) `
       + '(quoted testimonial content and text-style marks excluded by construction)')
 }
@@ -789,7 +793,7 @@ function copyRegister(files, lexicon, voice) {
       + 'A `voice NEVER` row is a string THIS concept ruled out on the build task\'s `Voice:` line; every other '
       + 'row is one a reader identifies as generated in one line (sameness-fingerprint.md, the copy register and '
       + 'the mechanical chrome rows) — a build leaning on either has authored nothing. Write copy with the '
-      + `product's own nouns in it, or waive this with the reason. Reproduce: grep -rni ${JSON.stringify(uniq[0]?.marker ?? '')} ${uniq[0]?.file ?? ''}`,
+      + `product's own nouns in it, or ask the user to accept this line and record the waiver. Reproduce: grep -rni ${JSON.stringify(uniq[0]?.marker ?? '')} ${uniq[0]?.file ?? ''}`,
     `no row of the ${compiled.length}-pattern lexicon (${lexicon.kind}, ${lexicon.date}) fires in reader-visible `
       + `copy across ${files.length} page file(s); single words ("seamless" alone) are not graded by construction, and `
       + `the repetition rows (eyebrow, trailing arrow) need ${Math.max(...compiled.map((c) => c.min))} distinct chunks before they do`)
@@ -868,7 +872,7 @@ function utilityPalette(files, kept) {
       + `"Recent palette hues" and the category-default note) arriving where accent-default-band cannot see it: `
       + `that assertion reads CSS custom properties only, so a cleanly derived accent token NO ELEMENT REFERENCES `
       + `still clears it. Derive the accent and then use it — or, when the brand genuinely is violet or a `
-      + `third-party mark owns that hex, waive this with that reason. `
+      + `third-party mark owns that hex, ask the user to accept it and record the waiver. `
       + `Reproduce: grep -rn ${JSON.stringify(uniq[0]?.marker ?? '')} ${uniq[0]?.file ?? ''}`,
     (echoed.length ? `no indigo/violet/purple utility, default swatch or in-band arbitrary hex but the kept brand's [${echoed.join(', ')}] across `
       : 'no indigo/violet/purple utility, no default swatch and no in-band arbitrary hex across ')
@@ -926,8 +930,8 @@ function utilityFont(files, corpus, kept) {
     `${shown}${uniq.length > 6 ? ` (+${uniq.length - 6} more)` : ''} — an anti-corpus family in the `
       + `${corpus.kind} (${corpus.date}), the category default rather than a derived spec. It never reaches the `
       + `stylesheet, so font-anti-corpus records "no non-generic font declared" and the type gate has no teeth on `
-      + `exactly the stack this plugin ships guidance for. Pick a face with an argument behind it, or waive this `
-      + `with the reason. Reproduce: grep -rn ${JSON.stringify(uniq[0]?.name ?? '')} ${uniq[0]?.file ?? ''}`,
+      + `exactly the stack this plugin ships guidance for. Offer the user faces with an argument behind them, or `
+      + `ask them to accept this one and record the waiver. Reproduce: grep -rn ${JSON.stringify(uniq[0]?.name ?? '')} ${uniq[0]?.file ?? ''}`,
     `families reaching the page through the utility layer [${names.join(', ')}] are not anti-corpus entries in the `
       + `${corpus.kind} (${corpus.date})` + (echoed.length ? ` or echo the kept brand (${echoed.join(', ')})` : ''))
 }
@@ -1022,7 +1026,7 @@ function posterFirst(files, spine) {
       + `${list.length > 6 ? ` (+${list.length - 6} more)` : ''}. A hero <video> `
       + 'owes its own `poster` (an image behind it is not one); a canvas, scene or embed owes an <img>/<picture> (or a `poster`) in the same hero, painted before the '
       + 'scene and kept under it (motion-tiers/references/webgl-3d.md, the arrival contract). A gradient is not a poster. '
-      + 'A decorative overlay canvas: waive its `<file>:<line>` with the reason. '
+      + 'A decorative overlay canvas: ask the user to accept it and record a waiver for its `<file>:<line>`. '
       + `Reproduce: grep -n '<${list[0]?.kind}' ${list[0]?.file ?? ''}`,
     `${graded.size} hero video/canvas/3D element(s) each arrive on a poster or a still image`)
 }
@@ -1528,7 +1532,7 @@ else {
     `no accent family repeats the last ${log.length} run(s) [${past.join(', ')}]`)
 }
 
-/* `Noto Sans|Serif <script>` is the per-script category default (what an unstyled page renders in), so it is a pattern in code, not registry rows. Waive it with a reason where a script has few real alternatives. */
+/* `Noto Sans|Serif <script>` is the per-script category default (what an unstyled page renders in), so it is a pattern in code, not registry rows. Where a script has few real alternatives, it takes a waiver the user approved. */
 const NOTO_DEFAULT = /^\s*Noto\s+(?:Sans|Serif|Naskh|Nastaliq|Kufi|Rashi)\b/i
 
 if (!families.length) record('font-anti-corpus', 'SKIP', `no non-generic font-family declared in ${cssFiles.join(', ')}`)
@@ -1550,8 +1554,8 @@ else {
         + `fallback set: \`Noto Sans <script>\` is what an unstyled page renders in, what the CLI `
         + `installs, and what gets named when the brief asks for "a font that supports" the `
         + `script — it is Inter's role outside Latin, and it is arrived at by not choosing. `
-        + `Pick a face with a real argument behind it, or waive this with the reason (for some `
-        + `scripts the alternatives are genuinely few, and that is a decision worth recording). `
+        + `Offer the user faces with a real argument behind them, or ask them to accept this one and `
+        + `record the waiver (for some scripts the alternatives are genuinely few). `
         + `Reproduce: grep -rn "font-family" ${cssFiles.join(' ')}`,
     echoed.length
       ? `[${echoed.join(', ')}] echo the kept brand${judged.length

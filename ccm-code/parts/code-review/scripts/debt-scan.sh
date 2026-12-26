@@ -151,16 +151,16 @@ case "$mode" in
     exit 0 ;;
   check)
     if [ "$have_baseline" -eq 0 ]; then
-      printf '\ndebt-scan: no baseline at %s — run --update-baseline once to start the ratchet\n' "$baseline" >&2
+      printf '\ndebt-scan: no baseline at %s — ask the user whether to start the ratchet with --update-baseline\n' "$baseline" >&2
       exit 3
     fi
     if [ "$grew" -eq 1 ]; then
-      printf '\ndebt-scan: a debt category grew against the baseline. Pay it down, or accept it deliberately with --update-baseline (the acceptance is the point — it lands in the diff and someone reviews it).\n' >&2
+      printf '\ndebt-scan: a debt category grew against the baseline. Pay it down, or have the user accept it: --update-baseline writes the new line, and only their yes makes that an acceptance.\n' >&2
       exit 2
     fi
     printf '\ndebt-scan: no category grew.\n'
     exit 0 ;;
   *)
-    [ "$have_baseline" -eq 0 ] && printf '\nno baseline yet — run --update-baseline to start the ratchet\n'
+    [ "$have_baseline" -eq 0 ] && printf '\nno baseline yet — ask the user whether to start the ratchet with --update-baseline\n'
     exit 0 ;;
 esac

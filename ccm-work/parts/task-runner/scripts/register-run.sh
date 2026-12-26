@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner ccm-guard's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. A fresh registration on the default branch of a repository with a remote first moves to a new branch named after the slug (--stay, remembered for the run, keeps to the default branch); it exits 5 when the index already has cards done or in progress, unless --from-here says their commits are on it. Sets this session's phase build through phase.sh: ccm-work's writer, else its fallback (none without --session); seeds env-notes.md. A fresh registration, or a resume that changes its owner, says on stderr when ccm-guard's Stop gate (clause 4) will not check this run's close, and nothing when that cannot be told.
-# Misses: whether the model runs the line it reads (agent-graded); a default branch that is neither origin/HEAD nor a local main or master, an earlier run whose finished cards the index does not show, or whose commits are not on the branch --from-here was passed on; a sentinel written by hand, which carries no start_sha and so does not arm the range-review check; an owner when CLAUDE_CODE_SESSION_ID is unset (every session is then held); a phase writer that may not be the copy Claude Code loaded (phase.sh's Misses); for the no-gate line: a session started in a subdirectory the shell has left, a CLI that outlives its 10 s through a child (perl's alarm ends the CLI alone), a candor or a settings file the session alone was started with (--plugin-dir, --settings), a switch set for this command alone, disableAllHooks, managed settings other than managed-settings.json when the CLI does not answer, and then an enabled candor that is not installed.
+# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner ccm-guard's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. A fresh registration makes and moves to a new branch only with --branch <name>, and works on the default branch only with --stay, remembered for the run; there with neither it registers nothing and exits 5 with a message that names both, for Claude to ask the user. It also exits 5 when the index already has cards done or in progress, unless --from-here says their commits are on the default branch. Sets this session's phase build through phase.sh: ccm-work's writer, else its fallback (none without --session); seeds env-notes.md. A fresh registration, or a resume that changes its owner, says on stderr when ccm-guard's Stop gate (clause 4) will not check this run's close, and nothing when that cannot be told.
+# Misses: whether the model runs the line it reads, or asked before it passed --branch or --stay (agent-graded); a default branch that is neither origin/HEAD nor a local main or master, an earlier run whose finished cards the index does not show, or whose commits are not on the branch --from-here was passed on; a sentinel written by hand, which carries no start_sha and so does not arm the range-review check; an owner when CLAUDE_CODE_SESSION_ID is unset (every session is then held); a phase writer that may not be the copy Claude Code loaded (phase.sh's Misses); for the no-gate line: a session started in a subdirectory the shell has left, a CLI that outlives its 10 s through a child (perl's alarm ends the CLI alone), a candor or a settings file the session alone was started with (--plugin-dir, --settings), a switch set for this command alone, disableAllHooks, managed settings other than managed-settings.json when the CLI does not answer, and then an enabled candor that is not installed.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/register-run.sh (marketplace repository)
 
 # Usage:
-#   register-run.sh [--index <00-INDEX.md>] [--slug <name>] [--session <id>] [--fresh] [--stay | --from-here]
+#   register-run.sh [--index <00-INDEX.md>] [--slug <name>] [--session <id>] [--fresh] [--branch <name> | --stay] [--from-here]
 #
-# Exit: 0 registered or resumed, 3 usage, 5 not a git work tree, not writable, or no run branch made.
+# Exit: 0 registered or resumed, 3 usage, 5 not a git work tree, not writable, the user's branch answer missing, or no run branch made.
 set -euo pipefail
 
 PROG=register-run
@@ -27,19 +27,22 @@ tr_state_dir() {
   printf '%s\n' "$new"
 }
 
-INDEX=""; SLUG=""; SESSION=""; FRESH=0; STAY=0; HERE=0
+INDEX=""; SLUG=""; SESSION=""; FRESH=0; STAY=0; HERE=0; NEWBR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --index) [ $# -ge 2 ] || usage "--index needs an argument"; INDEX="$2"; shift 2 ;;
     --slug) [ $# -ge 2 ] || usage "--slug needs an argument"; SLUG="$2"; shift 2 ;;
     --session) [ $# -ge 2 ] || usage "--session needs an argument"; SESSION="$2"; shift 2 ;;
     --fresh) FRESH=1; shift ;;
+    --branch) [ $# -ge 2 ] || usage "--branch needs an argument"; NEWBR="$2"; shift 2 ;;
     --stay) STAY=1; shift ;;
     --from-here) HERE=1; shift ;;
     -h | --help) grep -E '^#' "$0" | sed 's/^#!.*//; s/^# \{0,1\}//'; exit 0 ;;
     *) usage "unknown argument: $1" ;;
   esac
 done
+[ -z "$NEWBR" ] || [ "$STAY" = 0 ] || usage "--branch and --stay answer the same question; pass one"
+[ -z "$NEWBR" ] || { [ "$NEWBR" != HEAD ] && git check-ref-format "refs/heads/$NEWBR" && case "$NEWBR" in -*) false ;; esac; } || usage "--branch is not a name git takes for a branch: $NEWBR"
 
 TOP=$(git rev-parse --show-toplevel 2>/dev/null) || case "$(LC_ALL=C git rev-parse --show-toplevel 2>&1)" in
   # Not git's other refusals (a broken worktree link, dubious ownership, a bare repository), which `git init` does not fix.
@@ -121,33 +124,55 @@ name_taken() {
   [ -n "$(git -C "$ROOT" for-each-ref --count=1 "refs/heads/$1" "refs/tags/$1" "refs/remotes/*/$1" "refs/remotes/*/$1/**")" ] \
     || git -C "$ROOT" show-ref --verify --quiet "refs/heads/$1"
 }
-# leave_default <default>: moves this run to a new branch named after its slug and sets BRANCH. `git switch`, since checkout drops a merge waiting for its commit.
-leave_default() {
-  local def="$1" stem name n=1 at=""
-  if [ -n "$IDX_REL" ] && [ "$HERE" = 0 ] && [ "$(started_cards)" != 0 ]; then
-    at=$(recorded_branch "$SENT"); [ -n "$at" ] || at=$(recorded_branch "$TR/closed-run.json")
-    [ "$at" = "$def" ] || die "cards in this index are already done or in progress, and their commits may not be on $def${at:+ (the run was last registered on $at)}: switch to the branch that holds them and register again, or pass --from-here when $def has them, or --stay to go on on $def"
-  fi
-  stem=$(printf '%s' "$SLUG" | LC_ALL=C tr -cs 'A-Za-z0-9_-' '-' | sed 's/^-*//; s/-*$//')
+# free_name <name>: <name> cleaned to what git takes, with -2, -3 … when it is taken: a proposal for the question, never used unasked.
+free_name() {
+  local stem name n=1
+  stem=$(printf '%s' "$1" | LC_ALL=C tr -cs 'A-Za-z0-9_-' '-' | sed 's/^-*//; s/-*$//')
   case "$stem" in '' | HEAD) stem=run ;; esac
   name=$stem
   while name_taken "$name"; do n=$((n + 1)); name=$stem-$n; done
+  printf '%s' "$name"
+}
+# held_elsewhere <default>: exits 5 when this index has started cards and nothing says their commits are on <default>.
+held_elsewhere() {
+  local def="$1" at
+  [ -n "$IDX_REL" ] && [ "$HERE" = 0 ] && [ "$(started_cards)" != 0 ] || return 0
+  at=$(recorded_branch "$SENT"); [ -n "$at" ] || at=$(recorded_branch "$TR/closed-run.json")
+  [ "$at" = "$def" ] || die "cards in this index are already done or in progress, and their commits may not be on $def${at:+ (the run was last registered on $at)}: switch to the branch that holds them and register again, or pass --from-here when $def has them, or, when the user wants to go on on $def, --stay"
+}
+# ask_branch <default>: exits 5 with the question the user has to answer; nothing is registered.
+ask_branch() {
+  local pr="a pull request can be opened from it"
+  [ -n "$(git -C "$ROOT" remote)" ] || pr="there is no remote here, so no pull request can be opened from it"
+  die "$1 is the default branch and neither --branch nor --stay was given, so nothing is registered. Which branch the run works on is the user's choice: ask them, then register again with --branch <name> (a new branch, for example $(free_name "$SLUG"); uncommitted changes come along, and $pr) or --stay (every card is committed straight onto $1)"
+}
+# make_branch <name>: makes the branch the user named from HEAD, moves this run to it and sets BRANCH. `git switch`, since checkout drops a merge waiting for its commit.
+make_branch() {
+  local name="$1" from=${BRANCH:-HEAD}
+  ! name_taken "$name" || die "$name is taken here (a branch, a tag or a remote's branch has that name, or branches live under it): ask the user for another, for example $(free_name "$name"), or, when they meant the branch that exists, switch to it and register again without --branch"
   # A post-checkout hook's exit status is git's own here, so the branch HEAD is on afterwards is what counts.
   git -C "$ROOT" switch -q --no-track -c "$name" >&2 || :
   [ "$(git -C "$ROOT" symbolic-ref -q HEAD 2>/dev/null || :)" = "refs/heads/$name" ] \
-    || die "could not move this run from $def to a new branch $name (git's reason is above); fix that and register again, or pass --stay to run on $def"
+    || die "could not move this run from $from to a new branch $name (git's reason is above); fix that and register again"
   BRANCH=$name
-  printf '%s: %s is the default branch, so this run works on the new branch %s\n' "$PROG" "$def" "$name" >&2
+  printf '%s: this run works on the new branch %s, made from %s\n' "$PROG" "$name" "$from" >&2
 }
-if [ "$resumed" = 0 ] && [ -n "$BRANCH" ] && [ "$BRANCH" != HEAD ]; then
+if [ "$resumed" = 1 ]; then
+  [ -z "$NEWBR" ] || [ "$NEWBR" = "$BRANCH" ] || die "this run is already registered on $BRANCH and goes on there without --branch; to start it over on $NEWBR, pass --fresh too"
+else
   def=$(default_branch)
-  # No remote: finish could open no PR from a branch, and it never merges onto the default branch, so the run stays where its commits are usable.
-  if [ "$BRANCH" = "$def" ] && [ "$STAY" = 0 ] && [ -n "$(git -C "$ROOT" remote)" ]; then
+  if [ -n "$BRANCH" ] && [ "$BRANCH" != HEAD ] && [ "$BRANCH" = "$def" ]; then
     # Every unnamed inline list has the slug run, so a --stay recorded under it may be another list's.
-    if [ "$FRESH$HERE" = 00 ] && [ "$IDX_REL$SLUG" != run ] && [ "$(recorded_branch "$SENT")" = "$BRANCH" ] && grep -qF '"stay":true' "$SENT"; then
+    if [ "$STAY$FRESH$HERE" = 000 ] && [ -z "$NEWBR" ] && [ "$IDX_REL$SLUG" != run ] && [ "$(recorded_branch "$SENT")" = "$BRANCH" ] && grep -qF '"stay":true' "$SENT"; then
       STAY=1; printf '%s: staying on %s, as this run was first registered with --stay\n' "$PROG" "$def" >&2
-    else leave_default "$def"; fi
+    fi
+    if [ "$STAY" = 0 ]; then
+      [ "$NEWBR" != "$def" ] || die "$def is the default branch; pass --stay to work on it"
+      held_elsewhere "$def"
+      [ -n "$NEWBR" ] || ask_branch "$def"
+    fi
   fi
+  [ -z "$NEWBR" ] || [ "$NEWBR" = "$BRANCH" ] || make_branch "$NEWBR"
 fi
 
 if [ "$resumed" = 0 ]; then

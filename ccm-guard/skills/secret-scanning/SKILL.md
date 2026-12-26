@@ -68,10 +68,13 @@ Two things that sentence does not cover, both verified by running the hook:
 You get a denial with the secret type and the file. The fix is never "force it
 through":
 
-1. **Move the value out.** Reference an environment variable or a secret store
-   (`process.env.X`, `config('services.x.key')`, a mounted secret) — never the literal.
-2. **If it is genuinely a fixture or example**, make the value announce itself and
-   the guard releases it: end it in `EXAMPLE`, use a placeholder word (`example`,
+1. **Move the value out.** Reference it where this repo already keeps its secrets
+   (`process.env.X`, `config('services.x.key')`, a mounted secret) — never the literal. A repo
+   with no such place yet: which one to use is the user's choice, so ask with the options and
+   what each costs to run.
+2. **If you know it is a fixture or example** (the user said so, the file shows it, or it is
+   a published test key; when unsure, ask, and treat it as real until they answer), make the value
+   announce itself and the guard releases it: end it in `EXAMPLE`, use a placeholder word (`example`,
    `placeholder`, `changeme`, `dummy`, `xxxx`), or use a value too short to match
    (`sk_live_placeholder`). The deny message names this escape. A private key header in a test or
    fixture file, or a `.cc-artifacts/` Markdown doc, passes when no real body follows it: none, under
@@ -79,12 +82,12 @@ through":
    literal** across concatenated strings so the written text never carries the full
    pattern — that smuggles a real value past the pattern instead of writing a fake
    one, and it is the move this guard exists to catch. `CC_SECRET_SCAN=off`
-   disables the guard for a session — for a fixture that genuinely cannot announce
-   itself, never to land a real value (see the anti-patterns below).
+   disables the guard for a session. Turning it off is the user's to do — for a fixture that
+   genuinely cannot announce itself, never to land a real value (see the anti-patterns below).
 3. **If a real secret already leaked** (committed before the guard, or found in a
-   review), rotate it first — removal from history is secondary and does not un-expose
-   a key that was pushed. Flag its location; do not quietly rewrite history someone
-   may be relying on.
+   review), tell the user where it is and that rotating it comes first — removal from history
+   is secondary and does not un-expose a key that was pushed. Rewriting history, an unpushed
+   commit included, is the user's choice: ask, naming the commits that would change.
 
 ## On-demand scanning
 

@@ -18,18 +18,20 @@ Standing: **recorded** — the sql skill (via the `/ccm-code:review` fan-in or t
 - Index ceilings (0.8 and 1.0): `vector` indexes up to **2,000** dims, `halfvec` up to
   4,000, `bit` up to 64,000, `sparsevec` up to 1,000 non-zero entries. A 3,072-dim
   embedding (e.g. `text-embedding-3-large` at full width) in `vector(3072)` stores fine
-  and then fails at `CREATE INDEX`. Either request fewer dims from the model or index
-  the half-precision cast — and query through the SAME cast, or the index is skipped:
+  and then fails at `CREATE INDEX`. Ask the user which they want: fewer dims from the
+  model (smaller index, some recall lost, stored rows embedded again) or an index on the
+  half-precision cast (full width kept, larger index). With the cast, query through the
+  SAME cast, or the index is skipped:
 
       CREATE INDEX ON docs USING hnsw ((embedding::halfvec(3072)) halfvec_cosine_ops);
       SELECT id FROM docs ORDER BY embedding::halfvec(3072) <=> $1::halfvec(3072) LIMIT 10;
 
 - `halfvec`, `sparsevec`, `bit` opclasses and the L1 operator arrived in **0.7.0**;
   HNSW itself in **0.5.0** — a server on 0.4 has IVFFlat only. Version the claim.
-- Changing the embedding model = re-embed every row and rebuild the index. Vectors
-  from two models are not comparable even at equal width. Record the model name and
-  version next to the column (a `model` column or a per-model column) so a partial
-  backfill is visible, and dual-write during the swap the way any column migration does.
+- Changing the embedding model = re-embed every row and rebuild the index, which costs
+  money and time, so the user decides it. Vectors from two models are not comparable even
+  at equal width. Record the model name and version next to the column (a `model` column
+  or a per-model column) so a partial backfill is visible, and dual-write during the swap the way any column migration does.
 
 ## Operators, opclasses, and the mismatch that costs the index
 
@@ -64,7 +66,8 @@ Standing: **recorded** — the sql skill (via the `/ccm-code:review` fan-in or t
 slower. If the model emits unit vectors (OpenAI's do; many do not — check, do not assume),
 `<#>` with `vector_ip_ops` gives the same ranking cheaper. A zero vector has no
 direction and is not indexed for cosine distance, and a NULL vector is never indexed, so
-those rows drop out of an indexed search: reject them at insert.
+those rows drop out of an indexed search. Catch them at insert, and ask the user what such a
+row gets: a refusal, or a save that is marked and embedded again later.
 
 ## HNSW vs IVFFlat — when each is the wrong choice
 

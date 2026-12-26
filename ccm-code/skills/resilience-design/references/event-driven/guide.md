@@ -11,7 +11,9 @@ idempotent.** Everything below serves that.
 Name the guarantee the design needs — ordering scope, replay, at-least-once — BEFORE
 naming a product; the transport's weakest guarantee becomes the architecture's. Do
 not reach for Kafka to run three background jobs, and do not run a payment saga on
-fire-and-forget.
+fire-and-forget. A broker the project does not run yet is one more service to pay for
+and operate: show the user the candidates that meet the guarantee, the job queue they
+already have included, with what each costs, and add one only after they pick.
 
 ## Delivery semantics — name yours
 
@@ -24,7 +26,7 @@ fire-and-forget.
   Do not rely on a broker's exactly-once flag to protect a payment; make the handler
   idempotent instead.
 - **At-most-once** (fire and forget) drops messages on failure — acceptable only for
-  data you can afford to lose (metrics samples), never for state changes.
+  metrics samples and data the user agreed may be lost, never for state changes.
 
 ## Consumer idempotency — the load-bearing pattern
 
@@ -65,8 +67,10 @@ together; the relay's at-least-once publish is covered by consumer idempotency.
 A business process spanning services (order → payment → shipping) has no global
 transaction. A saga sequences local transactions, each publishing the event that
 triggers the next, with a **compensating action** for each step that can fail after a
-prior step committed (refund on ship-failure). Design the compensations first; a saga
-without them is a half-completed order with no way back.
+prior step committed (refund on ship-failure). Settle the compensations first; a saga
+without them is a half-completed order with no way back. Each one is a money or product
+decision, so ask the user per step: refund at once, hold it for a person to check, or
+retry the step, with what each gains and costs.
 
 ## Dead-letter queues and poison messages
 

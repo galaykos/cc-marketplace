@@ -53,8 +53,12 @@ enforces it.
 - `npx shadcn@latest view @reg/item` prints the item's files, dependencies,
   `registryDependencies`, CSS variables and required env vars. Check the dependencies against
   the hazards below before you run `add`.
+- An item brings files, packages and theme values into the user's repo, so they pick it: name the
+  item, its registry, licence and price, and every package the project lacks, and ask before `add`.
+  An item the user named themselves needs that question only for what comes along with it.
 - `add --dry-run` previews what `add` would do, and `add --diff [path]` diffs one file against
-  your copy. Only after both, run `--overwrite`.
+  your copy. Run `--overwrite` only after both, and only when the user agreed to lose the local
+  edits the diff shows.
 - Files are deduplicated by target path, and **the last one resolved wins**.
   - `add @a/auth @b/login-form` lets `@b`'s `login-form` silently replace `@a`'s.
   - `registryDependencies` resolve before the item itself.

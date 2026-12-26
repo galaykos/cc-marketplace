@@ -29,7 +29,8 @@ documents and routes, and state changes within one.
 
 ## Decide: does a page transition earn its cost?
 
-Answer before adding anything; take the first that fits the navigation:
+Answer before adding anything; the first that fits the navigation is the one to recommend, and the user
+picks (`../SKILL.md`, **Ask first**):
 
 1. The two views share no spatial relationship (unrelated pages) → **no transition.** A
    native, instant navigation reads as faster. Do not crossfade for polish.

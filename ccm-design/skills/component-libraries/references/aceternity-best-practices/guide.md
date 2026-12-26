@@ -43,7 +43,9 @@ in a subagent: report the claim as unverified) — do not reconstruct the compon
 - Each component page lists its install path (CLI or manual) and its exact
   dependencies — follow the page, not a remembered pattern. Most components
   need the `motion` package (formerly `framer-motion`) and `cn()`; some need
-  extra packages or Tailwind config additions listed on that page.
+  extra packages or Tailwind config additions listed on that page. A package the
+  project lacks is the user's choice: name it, its weight and its licence, and ask
+  before installing.
 - Manual installs must take everything the page shows: the util, the config
   additions, the sibling sub-components. A half-pasted component compiles and
   then animates wrong.

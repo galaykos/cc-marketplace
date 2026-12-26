@@ -6,6 +6,11 @@ prompt, with `<plugin>` replaced by this plugin's root (where SKILL.md's command
 file — so the instruction is stated plainly and the return is checked for it. Standing:
 agent-graded.
 
+Add this line to every prompt: "A gap, contradiction or choice the user would notice is not yours:
+leave that part undone and return it under `QUESTIONS`, with the options and what each costs." Put
+what comes back to the user before the next step; only under a typed `--run-to-end` settle it
+yourself and log why.
+
 ## 1. Breakdown — effort medium, only with a reference video
 
 Prompt: "Reference video: `<path>`. Run
@@ -20,9 +25,11 @@ pacing per section, and what happens on the beat. Learn the patterns; copy no fo
 Prompt: "Brief: `<brief.txt>`. Facts: `<facts.json>`. Beat grid: `<timing.json music>`.
 Return three directions that differ in structure, not palette. For each, one table: time, picture,
 what the viewer should learn, sound, how it hands off to the next shot. Hard cuts land on beats. A
-muted viewer must follow it. Use only lines `facts.json` supports; mark each with its fact id."
+muted viewer must follow it. Use only lines `facts.json` supports; mark each with its fact id.
+Where the brief or the facts are silent, return the question; do not fill it in."
 
-The main session shows the three ⏸ (or picks the strongest under run-to-end and logs why).
+The main session shows the three and asks which to build ⏸ (under a typed `--run-to-end` it picks
+the strongest and logs why).
 
 ## 3. Build — the main session, effort high
 
@@ -39,9 +46,12 @@ and Read every sheet. Every on-screen line must come from facts.json. List probl
 (blocker / should-fix / polish) with timecodes from the tile times in the sheet index. Earlier rounds found:
 `<list>` — recheck each and say fixed or not. End with exactly `ship` or `another pass`."
 
-The main session checks each finding against its frame, fixes the ones that hold, worst first, and
-notes in `ledger.txt` any it rejects and why; the next round goes to another new reviewer. Five
-rounds at most; still failing → stop and list what is left.
+The main session checks each finding against its frame and fixes the ones that hold, worst first. A
+fix that changes the storyboard, the style or a line the user approved is asked first. A finding
+that does not hold goes into `ledger.txt` with the reason; the next round goes to another new
+reviewer. Before delivery show the user those rejected findings and ask which to fix after all.
+Five rounds at most; still failing → list what is left and ask: more rounds, deliver as it is, or
+stop. Under a typed `--run-to-end` the delivery message lists both instead of asking.
 
 ## Muted test — before delivery, effort medium
 

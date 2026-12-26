@@ -24,7 +24,8 @@ two — recovering from bugs (hiding corruption) or crashing on events
   modules later is a week of debugging.
 - Operational errors (I/O failures, timeouts, bad input, resource
   exhaustion): expected in production, so handle deliberately — retry,
-  degrade, reject the request, or surface a clear failure.
+  reject the request, surface a clear failure, or use a fallback the
+  user agreed to (see "Fallbacks and quiet defaults").
 - Never wrap the fail-fast path in a recover path. A catch-all that
   "keeps the service up" through assertion failures converts crashes
   into silent data corruption.
@@ -32,7 +33,7 @@ two — recovering from bugs (hiding corruption) or crashing on events
 ## Catch placement
 
 Catch where you can act, and nowhere else. "Act" means one of: retry
-meaningfully, substitute a fallback, translate for a boundary, or
+meaningfully, substitute an agreed fallback, translate for a boundary, or
 complete the failure (respond 500, abort the job, reject the message).
 
 - A layer that can do none of those lets the error propagate. That is
@@ -62,8 +63,11 @@ asking where their data went.
 
 ## Fallbacks and quiet defaults
 
-A fallback is a decision the user never saw. It is legitimate only when it
-is named in the spec or asked for, and it must leave a trace:
+A fallback nobody asked for is a decision the user never saw. Add one only
+when the spec names it or the user picked it: show the options (a visible
+error, an older copy, a default value, another provider) with what each
+costs, and ask. Until then the failure surfaces. An agreed fallback must
+leave a trace:
 
 - Falling back to a default value, a cached copy, or an alternative
   provider on error is a handled event only if the caller can tell it
@@ -74,7 +78,8 @@ is named in the spec or asked for, and it must leave a trace:
   test scaffolding when the real dependency is down.
 - `?.` chains, `??` defaults, `?? []`, and `catch { return null }` hide
   the failure of the operation they skip. Each is fine for an optional
-  value and a defect for a required one — decide which, per site.
+  value and a defect for a required one. The type, the schema or the spec
+  says which it is; where none of them does, ask the user.
 - Retries that exhaust their attempts must end in a surfaced error, not
   in the last attempt's fallback value.
 - For every broad catch, list the unexpected errors it would also
@@ -135,7 +140,8 @@ logs outlive access controls.
 
 Two audiences, two messages, never one string for both. Users get a
 safe, actionable sentence: what failed from their perspective and what
-they can do ("payment declined — try another card"). Stack traces, SQL
+they can do ("payment declined — try another card"). The wording is the user's: list the new
+messages in one question before they ship. Stack traces, SQL
 fragments, file paths, and dependency names never reach a response
 body — reconnaissance for attackers, confusion for users. Correlate the
 two with a request id: the user-facing error carries the id, the

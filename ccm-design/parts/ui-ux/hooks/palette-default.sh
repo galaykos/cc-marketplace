@@ -123,7 +123,7 @@ cc_option() {
 
   sample=$(printf '%s\n%s' "$named" "$hexes" | grep -v '^$' | head -4 | tr '\n' ' ')
   count=$(printf '%s\n%s' "$named" "$hexes" | grep -c . 2>/dev/null)
-  msg=$(printf 'ccm-design: %s uses the category-default accent (%s— %s distinct). Indigo/violet/purple is what a generated UI reaches for when no palette was chosen; if it WAS chosen, it is fine and this says so once per session. Otherwise pick a hue the product argues for and put it in the theme tokens, not in class strings. Deeper: the design-tokens and shadcn-theming skills.' \
+  msg=$(printf 'ccm-design: %s uses the category-default accent (%s— %s distinct). Indigo/violet/purple is what a generated UI reaches for when no palette was chosen. If the user or the project chose it, keep it. If nobody did, do not pick another one yourself: ask the user, with 2-4 options (keep it, or a hue the product argues for), what each gains and costs, and one marked (Recommended) with why; a subagent returns the question to its caller. No answer: leave the colour as it is and list the question. The pick goes in the theme tokens, not in class strings. Said once per session. Deeper: the design-tokens and shadcn-theming skills.' \
     "${fp##*/}" "$sample" "$count")
   jq -cn --arg ctx "$msg" \
     '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}'

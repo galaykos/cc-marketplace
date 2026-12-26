@@ -23,7 +23,7 @@ All four must hold. Otherwise take the local route and do not mention the host's
 
 "(Recommended)" goes on the host's option only when its skill is listed and no design-system
 `tokens.json` is recorded (the local builders load that file; the host's is not documented to).
-Otherwise it goes on the local option.
+Otherwise it goes on the local option. Say that reason in the option.
 
 ## What leaves the machine
 

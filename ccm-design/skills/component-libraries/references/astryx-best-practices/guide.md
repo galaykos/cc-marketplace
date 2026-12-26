@@ -58,8 +58,8 @@ the digest. Before writing any Astryx code:
 - Before composing, run the docs' own order: `astryx template --list` →
   `astryx template <name> --skeleton` → `astryx component <Name>`. A template
   (`login-split`, `settings-sidebar`, `ai-chat`, `shell-side-nav`, …) is an
-  owned-code starting layout; pick the closest one before laying out a page
-  from primitives.
+  owned-code starting layout; offer the user the closest ones, with what each
+  brings, before laying out a page from primitives.
 - Browse the eleven categories (Action, Chat, Container, Content, Feedback &
   Status, Form Controls, Layout, Navigation, Overlay, Table & List, Utility)
   and pick the closest component before composing a custom one. Hand-rolling
@@ -114,8 +114,8 @@ never a patch to compiled CSS.
 
 - `astryx init --features agents --agent claude` writes the component index
   and behavioural rules into `.claude/CLAUDE.md`; after a dependency bump
-  `astryx upgrade --apply` refreshes that block. Add the documented npm script
-  alias so agents call one CLI path.
+  `astryx upgrade --apply` refreshes that block. The documented npm script
+  alias gives agents one CLI path. Both change files the user owns: offer them.
 - Validate every prop name and variant against `astryx component <Name>
   --json` — a prop hallucinated from another design system is the most common
   defect. If a pattern is awkward to express from the CLI's output, the usage
@@ -124,9 +124,9 @@ never a patch to compiled CSS.
 ## Coexistence with other systems
 
 - One design system owns a surface. Mixing Astryx with shadcn/ui, MUI or
-  Bootstrap in one view doubles token vocabularies; choose per app or per
-  clearly-bounded surface, record the choice, and put a `Theme` boundary at
-  the seam.
+  Bootstrap in one view doubles token vocabularies. Ask the user which one owns
+  the app or the clearly-bounded surface, with what each would change, record
+  their answer, and put a `Theme` boundary at the seam. Do not migrate unasked.
 - Migrating an existing shadcn/Tailwind project: introduce Astryx per-route
   or per-feature behind its `Theme` boundary, keep the `@layer` order from the
   getting-started page so the two stylesheets do not fight, and use the
@@ -145,7 +145,7 @@ never a patch to compiled CSS.
 - One root `Theme`; dark mode via token tuples, both modes verified.
 - Overrides at usage sites in the documented order; nothing patched in
   library output; no `!important`, no hardcoded values.
-- No second design system on the same surface without a recorded decision.
+- No second design system on the same surface without the user's recorded decision.
 
 ## Defer rule
 
@@ -169,4 +169,4 @@ never a patch to compiled CSS.
 - **Compiled-CSS patching** — editing library output instead of `xstyle`,
   the bridge, `className`, or `swizzle`.
 - **Two design systems, one view** — Astryx + shadcn mixed without a boundary
-  or a recorded decision.
+  or the user's recorded decision.

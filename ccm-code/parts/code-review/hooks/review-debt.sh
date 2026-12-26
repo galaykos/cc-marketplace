@@ -395,9 +395,9 @@ cc_run_get() { sed -n "s/^$1=//p"; }
   [ "$count" -eq 1 ] && noun="file has" || noun="files have"
   tail="(CC_REVIEW_NUDGE=off turns this reminder off)."
   if [ "$ship" = 1 ]; then
-    msg="[ccm-code] Before this ships: $count changed $noun had no review in this session since $short, uncommitted and untracked files included$paths. Run /ccm-code:review $short now or say in one line why not $tail"
+    msg="[ccm-code] Before this ships: $count changed $noun had no review in this session since $short, uncommitted and untracked files included$paths. Ask the user before you ship: /ccm-code:review $short first (Recommended, it finds faults before others do and costs some minutes), or ship without a review. Skip the question only if they already answered it, or typed a hands-off mode for this request: then review, and log it $tail"
   else
-    msg="[ccm-code] $count changed $noun had no review in this session since $short$paths. Run /ccm-code:review $short..HEAD or say in one line why not $tail"
+    msg="[ccm-code] $count changed $noun had no review in this session since $short$paths. When the work in hand is done, offer the user /ccm-code:review $short..HEAD, or going on without it; the choice is theirs, so do not start or skip it silently $tail"
   fi
 
   jq -cn --arg m "$msg" \

@@ -70,10 +70,11 @@ existing 16 app keeps whatever its config says. Sources: nextjs.org/blog/next-16
   one real param. Removing the export opts the route out of ISR. `dynamicParams = false` →
   `notFound()` in the page.
 - Storage: `'use cache'` defaults to in-memory, per serverless instance and per deployment; the
-  `fetch` Data Cache and `unstable_cache` persist across both. For durable entries use
-  `'use cache: remote'` or a cache handler (`cacheHandlers`). Up to 16.4 a deploy resets the
-  remote entries; from 16.5 an entry carries over while its function's code, imports and
-  environment values are unchanged.
+  `fetch` Data Cache and `unstable_cache` persist across both. Durable entries need
+  `'use cache: remote'` or a cache handler (`cacheHandlers`), usually a store to run or pay
+  for, so ask the user before adding one. Up to 16.4 a deploy resets the remote entries; from
+  16.5 an entry carries over while its function's code, imports and environment values are
+  unchanged.
 - Set `partialPrefetching` explicitly beside the flag; leaving it unset logs a warning.
 - Escape hatch while migrating: `export const instant = false` on the segment (it may block; it
   is not forced dynamic), or the `cache-components-instant-false` codemod across `./app`.

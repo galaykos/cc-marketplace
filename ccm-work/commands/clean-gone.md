@@ -1,7 +1,7 @@
 ---
 description: Remove local branches whose upstream is [gone], worktrees first — lists, asks once, skips dirty ones.
 argument-hint: "[--dry-run]"
-allowed-tools: Bash(git fetch:*), Bash(git branch:*), Bash(git worktree:*), Bash(git status:*), Bash(git rev-parse:*), Bash(bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/gone-branches.sh")
+allowed-tools: AskUserQuestion, Bash(git fetch:*), Bash(git branch:*), Bash(git worktree:*), Bash(git status:*), Bash(git rev-parse:*), Bash(bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/gone-branches.sh")
 ---
 
 # /ccm-work:clean-gone
@@ -33,9 +33,10 @@ from the web UI, deleted by a teammate, squash-merged by a bot.
    - **Skipped**: `skipped` rows (current, default, main-worktree, dirty or
      unreadable worktree), with the reason. Nothing here deletes them.
 4. With `--dry-run` in `$ARGUMENTS`, print the lists and stop.
-5. Otherwise ask once (AskUserQuestion): delete every merged branch / pick by name /
-   stop. The first option never includes an unmerged branch; drop it when the merged
-   list is empty. For each unmerged branch the user names, show its commits and this
+5. Otherwise ask once (AskUserQuestion): "Delete every merged branch (Recommended)" with
+   the count: their commits are all on `<default>`, so no work is lost; the names and worktrees go / "Pick by name": slower, and you keep the ones
+   you want / "Stop": nothing is deleted and the list stays. The first option never
+   includes an unmerged branch; drop it when the merged list is empty. For each unmerged branch the user names, show its commits and this
    warning, then confirm that branch alone (delete / keep): "`<branch>`'s commits are
    not on `<default>` and its remote branch is gone, so this may be the only copy."
    A headless session prints the lists and the commands below and stops — this

@@ -71,6 +71,7 @@ determined by the first four.
    discovered too late most often. Check it against real content, not lorem.
 6. **Licence class reachable** — an open licence (with its obligations: ship the
    licence text, honour a Reserved Font Name) or a commercial **web** tier.
+   A commercial tier is the user's money: ask before the spec allows one, with its price.
    Never a desktop licence: the provenance manifest records the class and cannot
    see the tier, so a desktop-only purchase reads as compliant and is not.
 7. **KB budget** — decides family count and axis subsetting, and it binds. Two
@@ -115,7 +116,9 @@ type <strategy> + <required axes/features> + <coverage> + <licence class>
      + <KB ceiling>; avoiding <anti-corpus entries>
 ```
 
-The build then matches a real family against that spec. The spec is what gets
+The build then finds two or three real families that meet that spec and asks the
+user which one ships, each with its look in a phrase, licence, price and KB — at
+`/ccm-design:theme`'s preview, or in the asset plan. The spec is what gets
 recorded with the decision and what the audit reads: a recorded family with no
 spec behind it is a default wearing a decision's clothes.
 
@@ -125,7 +128,7 @@ answer. The gate is never "did you ship a webfont".
 
 ## Anti-patterns
 
-- **Naming a family here** — the kill-trigger. Ship filters; let the build match.
+- **Naming a family here** — the kill-trigger. Ship filters; let the build match and the user pick.
 - **Skipping to strategy 3** — reaching for two families because pairings feel
   like design, without an argument the single-family route could not serve.
 - **Adjectives instead of a spec** — "a modern sans" is not derivable and not

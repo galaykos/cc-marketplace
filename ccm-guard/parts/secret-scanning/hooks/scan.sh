@@ -376,7 +376,7 @@ $effects
 EOF_E
     [ -n "$found" ] || exit 0
     jq -cn --arg c "ccm-guard: a Bash command just wrote what looks like a secret to disk:$found
-Move each value to an environment variable or secret store before it is committed; for a test fixture, end it in EXAMPLE or use a placeholder word${keyhit:+; $key_fix}. CC_SECRET_SCAN=off turns this check off." \
+Move each value to where this repo keeps its secrets (no such place yet: ask the user which) before it is committed. Only a value you know is fake, such as a test fixture's, may end in EXAMPLE or use a placeholder word; if unsure, ask the user${keyhit:+; $key_fix}. CC_SECRET_SCAN=off turns this check off." \
       --arg ev "$event" '{hookSpecificOutput:{hookEventName:$ev,additionalContext:$c}}' 2>/dev/null
     exit 0
   fi
@@ -434,9 +434,9 @@ EOF_C
   fi
   [ -n "$hit" ] || exit 0
 
-  fix="for a test fixture, end the value in EXAMPLE or use a placeholder word (example, placeholder, changeme, dummy, xxxx)"
+  fix="only a value you know is fake, such as a test fixture's, may end in EXAMPLE or use a placeholder word (example, placeholder, changeme, dummy, xxxx); if unsure, ask the user"
   case "$hit_m" in -----BEGIN*) fix=$key_fix ;; esac
-  reason="ccm-guard: blocked a write containing ${hit}. Put the value in an environment variable or secret store and reference it by name; $fix."
+  reason="ccm-guard: blocked a write containing ${hit}. Put the value where this repo keeps its secrets (no such place yet: ask the user which) and reference it by name; $fix."
   [ -n "$file" ] && reason="$reason (file: $file)"
   reason="$reason CC_SECRET_SCAN=off turns this check off."
   deny "$reason"

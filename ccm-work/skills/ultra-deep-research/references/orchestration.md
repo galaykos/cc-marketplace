@@ -32,13 +32,14 @@ CLAIMS:
   tier: <1|2|3|4>
 UNVERIFIED: <leads that could not be confirmed, and what was missing>
 NOT_FOUND: <what was searched for with no result>
+QUESTIONS: <choices the facet left open, with options, or "none">
 ```
 
 ## Ultra — Workflow loop-until-dry
 
-Use when the trigger is `ultra-deep-research`, `--ultra` is passed, or the topic is
-contested/high-stakes — and the Workflow tool is available. If it is not, run the
-standard path with 2–3 extra gap rounds instead.
+Use when the trigger is `ultra-deep-research`, `--ultra` is passed, or the user picked it when
+asked — and the Workflow tool is available. If it is not, say so and ask: the
+standard path with 2–3 extra gap rounds, or stop.
 
 Shape the script as a **pipeline** (no barrier between facets) so a facet can be in
 refutation while another is still searching:
@@ -100,7 +101,7 @@ else stays in the pipeline.
 
 ## Cost discipline
 
-Fan-out width tracks stakes: a quick factual scan is 3–4 shards and one refuter; a
+Fan-out width tracks the depth the user picked: a quick factual scan is 3–4 shards and one refuter; a
 contested market/technical audit is 6–8 shards and the full 3-vote panel. The
 single-refuter shortcut is a quick-scan/standard-depth allowance only — an ultra-depth
 load-bearing claim always runs the 3-vote panel above, never one refuter. Do not run

@@ -58,9 +58,10 @@ not by cramming or by drawing a line around everything.
 - **Align relentlessly.** Left-align text, right-align and decimal-align numbers,
   use tabular figures for any column the eye sums. Alignment does the work most
   borders are added to fake.
-- **Offer density, do not hard-code it.** Comfortable / cozy / compact row
-  heights let the user choose their information-per-pixel. See the density-mode
-  table in `references/dense-ui-patterns.md`.
+- **Density is a question, not a default.** Comfortable / cozy / compact row
+  heights let readers choose their information-per-pixel, and the switch is a feature
+  to build and keep. Ask whether this surface gets it, and which height it opens in.
+  See the density-mode table in `references/dense-ui-patterns.md`.
 
 ### Tables
 
@@ -84,7 +85,8 @@ page becomes a search task. Layout and cross-tile consistency rules:
 ## Decide: chart vs table vs stat-tile
 
 Pick the container from the *count and intent* of the signal, before picking any
-chart type. Most CRM/SaaS "chart" requests are really a stat tile or a table.
+chart type. Most CRM/SaaS "chart" requests are really a stat tile or a table. A form
+the user named stands: when another one reads better, show them both and ask.
 
 - **One number, or 2–3 KPIs → stat tile.** A single value or a tight KPI cluster.
   A chart for three numbers is decoration; a big value with a delta reads faster.
@@ -109,9 +111,14 @@ announcements, focus return. The capability areas a data-dense product needs
 (data grid, virtualization, accessible primitives, drag & drop, command palette,
 forms, charts, server state, dates), each with a when-to-use, a cost, and the
 question unique to this layer — *what accessibility do I get free, and what am I
-signing up to write myself?* — are in `references/product-packages.md`.
+signing up to write myself?* — are in `references/product-packages.md`. The user picks
+the package; the file supplies the options.
 
 ## Screen grammar by surface: read the one you are building
+
+Each file describes the parts such a screen can have, not the scope of this one. A part the
+request did not ask for (a bulk bar, saved views, a recommendation banner) is offered with
+what it costs, not built.
 
 - `references/product-mock.md`: the product's own UI shown on a marketing page or hero. Covers
   which screen to show, frame, crop, mock data, plate, motion and LCP.
@@ -136,7 +143,8 @@ interaction wants a hero, content-depth counts sections. An app surface answers
 grey, sluggish, mouse-only panel passes perfectly. `references/app-craft-floors.md`
 is the floor set for `app/CRM` (and the logged-in half of `product/SaaS`):
 perceived speed, keyboard reach, state completeness, data motion, offered
-density, and undo over confirm. It also settles when a table may move and when
+density, and undo over confirm. A floor that adds a feature or changes behaviour is a
+question to the user, not a fix. The file also says when a table may move and when
 a destructive action confirms.
 
 ## Motion serves the reading, never the data
@@ -164,7 +172,8 @@ this rule is in `references/app-craft-floors.md`.
 - **Right-shouting metadata.** Timestamps and IDs at primary weight, drowning the
   value that matters. Push tertiary content to hover or a drawer.
 - **Captioned layout.** A tagline under the page title, helper text under every
-  field, a secondary label restating a column header. Cut them; a screen that does
+  field, a secondary label restating a column header. Do not write them; on a screen that
+  already ships them, list them and ask before cutting. A screen that does
   not read without them has a ranking or grouping defect — fix that. Units, a field's
   required format (WCAG 3.3.2), errors and the qualifying delta are data, not captions.
 - **Duplicating dataviz.** Restating chart-type or color rules here. Cite the

@@ -18,7 +18,12 @@ the element, pick a scroll engine for the page.
 
 ## Decide: does scroll motion earn its cost?
 
-Answer before adding anything; take the first that fits the surface:
+Answer before adding anything; the first that fits the surface is the one to recommend. Options 1, 2
+and 4 add no package. Option 3 adds two and changes how the whole page scrolls, so ask the user first:
+what the scrubbed or pinned scene shows that a plain reveal does not, against its KB and the
+disorientation below. No answer: native scroll, and the question listed as open. Only a hands-off mode
+typed in this request, or passed on by the command that called this one, decides without them; a
+subagent returns the question.
 
 1. Content is read top-to-bottom with no choreography? → **no orchestration.** Native
    scroll. Do not add a smooth-scroll lib to "feel premium" — it taxes every device
@@ -145,7 +150,7 @@ Every scroll surface answers this or it does not ship:
 ## Anti-patterns
 
 - **Smooth scroll by default** — adding Lenis to a surface with no scrubbed or pinned
-  motion; it taxes every device for no craft gain.
+  motion, or to one whose user was never asked; it taxes every device for no craft gain.
 - **Two scroll positions** — native scroll + Lenis + CSS scroll-driven all live at
   once; drift and jitter. One contract only.
 - **Transformed page wrapper** — faking smoothing by translating a container; breaks

@@ -20,6 +20,14 @@ Outside auto mode Claude Code asks before it reads a plugin's guide or reference
 
 Built by `scripts/build-ccm.py` from: code-review, security, resilience, api-design, database, devops, laravel, web-dev, stack-scan. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
 
+## Asking first
+
+Claude does not decide or assume for you. Every choice that affects you comes to you first: scope, behaviour, design, copy, data, packages, architecture, deletions, skipped checks. Each question gives two to four options, says what each gains and costs, and marks one as recommended with the reason. No answer means no work on what depends on it.
+
+- **With `ccm-work` on, no project file is written until you have answered a question about the request.** A small fix asks you to confirm the reading. Turn it off with `cc_clarify_gate`.
+- **To skip the questions for one request,** say so in it: "no questions", "just do it" or "you decide".
+- **To hand every choice over,** type a hands-off mode in the request: `--hands-off`, `--run-to-end`, or `goal` as the first word after a command that takes it. Claude then decides and logs each choice. A mention, an old marker file or a run with nobody there does not switch it on.
+
 ## Commands
 
 | Name | Arguments | What it does |
@@ -115,7 +123,7 @@ Set one under `/config`, or with its environment variable, which wins. An option
 |---|---|---|---|
 | `cc_comment_guard` | `CC_COMMENT_GUARD` | `on` | Refuse a write whose comments restate the code or pass the density ceiling: on or off. |
 | `cc_conventions` | `CC_CONVENTIONS` | `on` | Name the convention configs and the CI command enforcing them at the first code write: on or off. |
-| `cc_db_guard` | `CC_DB_GUARD` | `on` | Note a write that drops, truncates or mass-deletes data or takes a risky lock: on or off. |
+| `cc_db_guard` | `CC_DB_GUARD` | `on` | Note a write that drops, truncates or mass-deletes data or takes a risky lock, and tell Claude to ask you about it: on or off. |
 | `cc_elision_guard` | `CC_ELISION_GUARD` | `on` | Refuse, not just warn about, a write replacing code with // … existing code … or similar: on or off. |
 | `cc_remind` | `CC_REMIND` | `on` | Reminder hooks that add guidance to the session: on or off. Here it covers these parts: code-review, security, api-design. |
 | `cc_review_nudge` | `CC_REVIEW_NUDGE` | `on` | Suggest an independent review once enough unreviewed or sensitive code has changed: on or off. |

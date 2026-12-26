@@ -1,15 +1,19 @@
 ---
-description: Start any coding work here. Picks quick (done inline), spec (questions and a spec first) or program (milestone by milestone). Prints why and the steps ahead, then starts. `--explain` prints the route only. Not for work that already has cards.
+description: Start any coding work here. Proposes quick (done inline), spec (questions and a spec first) or program (milestone by milestone). Prints why and the steps ahead, asks, then starts. `--explain` prints the route only. Not for work that already has cards.
 argument-hint: [what you want done] [--explain] [--lane quick|spec|program]
 ---
 
 Start work on $ARGUMENTS in one of three lanes, or hand it to the command that owns it,
 and show which and the steps ahead before anything runs.
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options, each
+with what it gains and costs, one marked (Recommended) with why. No answer or nobody there: list the open
+questions and stop. Only a hands-off mode typed in this request decides without them.
+
 1. Take the flags out of $ARGUMENTS; the rest is the ask. `--explain` prints the route
    and stops. `--lane quick|spec|program` sets the lane; any other value: print the three
-   valid ones and stop. If the ask is empty, ask for a one-line request first (headless:
-   print the argument hint and stop).
+   valid ones and stop. If the ask is empty, ask for a one-line request first (nobody
+   there: print the argument hint and stop).
 
 2. Invoke the `coding-entry` skill from this plugin and triage the ask with its rule,
    § The triage line — the order of its checks included. Cite it; do not restate it. Read
@@ -55,7 +59,19 @@ and show which and the steps ahead before anything runs.
    **`--explain` prints the `lane:`, `why:` and `steps:` lines and stops:** nothing loaded
    but `coding-entry`, nothing written, no step started.
 
-4. Act on the lane.
+4. Ask in one AskUserQuestion batch, then act on the lane the user picked.
+   - **Which lane**, unless `--lane` set it or it is program: the one the triage found,
+     marked (Recommended) with the `why:`, against the next one that fits. Quick starts now
+     and leaves no spec to check the result against; spec asks more first and takes longer; a
+     handover brings that command's own steps and checks.
+   - **For quick, every open choice** that affects the user, each its own question. With none
+     open, ask them to confirm your reading: what will change, where, and what stays as it is.
+     Ask these in the same batch when quick is the lane you recommend or `--lane` set it. When
+     the user picks quick over another recommended lane, ask them next, before any edit. When
+     they pick another lane, hand the answers they gave on to it with the ask.
+   - **No answer, or nobody there:** the block and the questions are the whole output. Stop.
+
+   Then, by lane:
    - **quick:** take versions from `ccm-code`'s `installed-versions` skill
      when that plugin is installed, else from the manifests; say which.
      Load `comment-discipline`, prime the four house-rule skills in `coding-entry` § Load, then prime, and prime the
@@ -64,12 +80,11 @@ and show which and the steps ahead before anything runs.
      ccm-work's writer, never by hand —
      `bash "${CLAUDE_PLUGIN_ROOT}/parts/code-architecture/scripts/phase.sh" write build --owner ccm-work:work --session "${CLAUDE_SESSION_ID}"`.
      It runs `parts/taskmaster/scripts/phase-sentinel.sh`. Do the work, reading a primed path when the work reaches
-     that surface; verify it; then clear it
+     that surface, and asking before you go on when a new choice comes up; verify it; then clear it
      (`bash "${CLAUDE_PLUGIN_ROOT}/parts/code-architecture/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"`; never
      delete the file yourself, nor another session's). No other lane writes it: the receiving commands write their own.
    - **spec, and a handover:** load and prime nothing — the receiving command loads its
-     own. Run step 1 now; the printed block was the preview. Each later step is offered by
-     the one before it. Headless: print step 1 exactly and stop.
+     own. Run step 1 now. Each later step is offered by the one before it.
    - **program:** print step 1 for the user to type and stop; `/ccm-work:start` runs only
      when typed.
 

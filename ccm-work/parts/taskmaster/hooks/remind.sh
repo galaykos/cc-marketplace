@@ -318,17 +318,16 @@ cc_prompt_question() {
     cc_prompt_scheduled "$prompt" "$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)" && exit 0
     # MONOTONIC PRECEDENCE: the best rank eligible this turn always speaks; a worse rank that reads before it claims also prints.
     key=$(printf '%s%s%s' "$sid" "$prompt" "$cc_phase_now" | cksum | cut -d' ' -f1)
-    # Sole producer for ccm-work's clarify gate: dropped whenever this hook reaches its trigger branch, even when a better rank speaks.
-    mkdir "${TMPDIR:-/tmp}/cc-workprompt-$(printf '%s' "$sid" | cksum | cut -d' ' -f1)" 2>/dev/null
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '25' ]; then
       # ultra.sh speaks for a prompt it boosts and sends it to the pipeline: no line here points away from that.
       boost=$(printf '%s' "$head" | cut -c1-200); boosted=""
-      printf '%s' "$boost" | grep -qiE '\bultra-?(task|goal)\b([^-]|$)' \
-        && ! printf '%s' "$boost" | grep -qiE "(do not|don't|never|without|avoid|not) +[a-z ]{0,12}ultra|ultra-?(task|goal) +active" && boosted=1
-      msg='ccm-work: a small, clear ask needs no questions: do it inline with /ccm-work:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, or an intake line came with it, ask in rounds, as the full pipeline does'
-      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='ccm-work: a small, clear ask needs no questions: do it inline. If it is vague, ask your open questions in one batch before the first edit. If it is large, or an intake line came with it, ask in rounds, as the full pipeline does'
+      boost=$(printf '%s' "$boost" | sed -E 's/([.!?]).*/\1/')
+      case "$boost" in *'?') ;; *) printf '%s' "$boost" | grep -qiE '^[[:space:]]*((please|run|do|use|start|with|in)[[:space:]]+)*ultra-?(task|goal)([[:space:]:,.!]|$)' \
+        && ! printf '%s' "$boost" | grep -qiE 'ultra-?(task|goal)[[:space:]]+(is|was|does|did|has|should|must|can|active|mode|section|skill|hook|flag|token|directive|vs|or)([^a-z]|$)' && boosted=1 ;; esac
+      msg='ccm-work: before the first edit the user answers, unless this prompt is their answer, says not to ask, or types a hands-off mode. Small ask: put your reading and every open choice to them in one batch, then do it inline with /ccm-work:work. Large or vague ask, or an intake line came with it: ask in rounds, as the full pipeline does'
+      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='ccm-work: before the first edit the user answers, unless this prompt is their answer, says not to ask, or types a hands-off mode. Small ask: put your reading and every open choice to them in one batch, then do it inline. Large or vague ask, or an intake line came with it: ask in rounds, as the full pipeline does'
       [ -n "$boosted" ] || printf '%s (%s).\n' "$msg" '/ccm-work:task'
       [ -n "$boosted" ] || { [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: the user types /ccm-work:start.'; }
       # The build-vs-buy test of approaches/hooks/remind.sh, whose own line yields to this one on every prompt that holds one of its verbs.

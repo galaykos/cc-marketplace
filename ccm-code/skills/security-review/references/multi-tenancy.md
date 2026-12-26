@@ -108,6 +108,8 @@ a bucket listing is a cross-tenant listing unless IAM enforces the prefix
 
 ## Database-per-tenant, row-level, and RLS
 
+In an app with no tenancy yet, the user picks one of the three: ask, with what each costs to run and what a mistake exposes.
+
 - **Database-per-tenant** isolates by connection; the failure is forgetting to
   switch — jobs, commands and the REPL run on the default connection, usually the
   landlord DB or the last tenant touched.

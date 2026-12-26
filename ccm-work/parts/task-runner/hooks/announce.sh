@@ -150,7 +150,7 @@ tr_state_dir() {
   [ -n "$branch" ] && [ -n "$here" ] && [ "$branch" != "$here" ] \
     && elsewhere=" (you are on \`$here\`)"
 
-  msg=$(printf '[ccm-work] Run in progress: `%s`%s%s%s%s. Continue it with /ccm-work:run%s; do not delete .cc-artifacts/task-runner/active-run.json until the run is finished.' \
+  msg=$(printf '[ccm-work] Run in progress: `%s`%s%s%s%s. When the user asks to go on with it, use /ccm-work:run%s; do not delete .cc-artifacts/task-runner/active-run.json until the run is finished.' \
     "$slug" "${branch:+ on branch \`$branch\`}" "$elsewhere" "${cards:+ — $cards}" "$phase" "${index:+ (cards in $index)}")
   jq -cn --arg m "$msg" \
     '{hookSpecificOutput:{hookEventName:"SessionStart",additionalContext:$m}}' 2>/dev/null

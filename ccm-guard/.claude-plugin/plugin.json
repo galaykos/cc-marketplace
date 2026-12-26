@@ -1,7 +1,7 @@
 {
   "name": "ccm-guard",
-  "version": "0.1.2181",
-  "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and keeps plugins updated.",
+  "version": "0.1.2183",
+  "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and says which plugins are outdated.",
   "author": {
     "name": "Ivan-WG",
     "email": "public@galayko.com"
@@ -15,20 +15,20 @@
     "cc_ask_ledger": {
       "type": "boolean",
       "title": "Ask ledger and its Stop gate (CC_ASK_LEDGER)",
-      "description": "Ledger what a prompt names and have the Stop gate ask for an accounting line for each: on or off. The environment variable CC_ASK_LEDGER overrides this.",
+      "description": "Ledger what a prompt names and have the Stop gate ask for an accounting line for each, with your yes on the line for anything swapped or dropped: on or off. The environment variable CC_ASK_LEDGER overrides this.",
       "default": true
     },
     "cc_ask_ledger_reading": {
       "type": "boolean",
       "title": "Reading line on the first reply (CC_ASK_LEDGER_READING)",
-      "description": "Have the session's first reply to a work request open with one line restating the ask, what was inferred and what waits, and send it back once when the line is missing: on or off. The environment variable CC_ASK_LEDGER_READING overrides this.",
+      "description": "Have the session's first reply to a work request open with one line restating the ask and what is still open, then ask you about it, and send it back once when either is missing: on or off. The environment variable CC_ASK_LEDGER_READING overrides this.",
       "default": true
     },
     "cc_avert": {
       "type": "string",
       "title": "Hedge guard mode (CC_AVERT)",
-      "description": "A write or dispatch that carries a hedge the user never raised: notify (a note to you and the model), on (ask first) or off. The environment variable CC_AVERT overrides this.",
-      "default": "notify"
+      "description": "A write, command or dispatch that carries a hedge you never raised: on (ask you first, once per term after you allow it), notify (a note to you and the model) or off. The environment variable CC_AVERT overrides this.",
+      "default": "on"
     },
     "cc_candor_gate": {
       "type": "string",
@@ -39,7 +39,7 @@
     "cc_compact_steer": {
       "type": "boolean",
       "title": "Steer compaction to keep pipeline state (CC_COMPACT_STEER)",
-      "description": "When a phase sentinel, task-runner run or taskmaster ledger is on disk, tell the compaction summarizer to keep the phase, run, card in progress, scope lock and done list: on or off. The environment variable CC_COMPACT_STEER overrides this.",
+      "description": "When a phase sentinel, task-runner run or taskmaster ledger is on disk, tell the compaction summarizer to keep the phase, run, card in progress, scope lock, done list, your answers and the questions still open: on or off. The environment variable CC_COMPACT_STEER overrides this.",
       "default": true
     },
     "cc_evidence_gate": {
@@ -93,8 +93,8 @@
     "cc_plugin_updater_auto": {
       "type": "boolean",
       "title": "Update in the background (CC_PLUGIN_UPDATER_AUTO)",
-      "description": "At session start, when the folder's last completed run is older than the interval, run the updater detached for that folder and user scope and report it at the next session start: on or off. Off leaves only a startup line counting outdated installs. The environment variable CC_PLUGIN_UPDATER_AUTO overrides this.",
-      "default": true
+      "description": "Update plugins without asking: at session start, when the folder's last completed run is older than the interval, run the updater detached for that folder and user scope and report it at the next session start: on or off. Off leaves only a startup line counting outdated installs. The environment variable CC_PLUGIN_UPDATER_AUTO overrides this.",
+      "default": false
     },
     "cc_plugin_updater_hint": {
       "type": "boolean",
@@ -111,7 +111,7 @@
     "cc_preamble": {
       "type": "boolean",
       "title": "Working-moves preamble (CC_PREAMBLE)",
-      "description": "Inject the five working moves before the first edit of a session and of each subagent: on or off. The environment variable CC_PREAMBLE overrides this.",
+      "description": "Inject the six working moves, asking you first among them, before the first edit of a session and of each subagent: on or off. The environment variable CC_PREAMBLE overrides this.",
       "default": true
     },
     "cc_remind": {
@@ -141,7 +141,7 @@
     "cc_secret_prompt": {
       "type": "boolean",
       "title": "Prompt-box secret guard (CC_SECRET_PROMPT)",
-      "description": "Mark a secret typed or pasted into the prompt box and ask before sending it (mask, send as typed, or cancel); keep out an @-mentioned file holding one, mask one in an attached file, and refuse a write of the [REDACTED:…] marker: on or off. The environment variable CC_SECRET_PROMPT overrides this.",
+      "description": "Mark a secret typed or pasted into the prompt box and ask before sending it (mask, send as typed, or cancel; no answer keeps the prompt back); keep out an @-mentioned file holding one, mask one in an attached file, and refuse a write of the [REDACTED:…] marker: on or off. The environment variable CC_SECRET_PROMPT overrides this.",
       "default": true
     },
     "cc_secret_scan": {

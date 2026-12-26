@@ -1,13 +1,15 @@
 ---
 description: Find markup to turn into shared components in a React, Vue, Svelte or Blade app, pick which to extract, then have ui-ux-engineer build each and update every call site
-argument-hint: [path] [--apply]
+argument-hint: [path] [--apply <names>] [--hands-off]
 disable-model-invocation: true
 ---
 
 # Component reuse
 
 Invoke this plugin's `component-api` skill and run a reuse pass on $ARGUMENTS: a directory of the app (none:
-the project root), and `--apply`, a flag rather than part of the path, when a headless run may extract.
+the project root), and `--apply <names>`, a flag rather than part of the path, naming the candidates the user
+already picked from an earlier scan (separated by commas). Strip `--hands-off` from the path too. Which
+candidates become components, and under which name, is the user's choice.
 
 1. **Scan.** From the project root run
    `node "${CLAUDE_PLUGIN_ROOT}/parts/ui-ux/scripts/component-reuse.mjs" <path> --json --top 10`. It reads only and installs
@@ -17,18 +19,25 @@ the project root), and `--apply`, a flag rather than part of the path, when a he
    inside them.
 2. **Show the candidates**, at most ten, in the script's order, one line each: what it is (`extract` a new
    component, `reuse` an existing one, `merge` copies of one component, a class-string variant, a
-   near-duplicate pair), the name, `path:line` of each place, the props, the lines saved. None → say so with
-   the number of files scanned, and stop.
-3. **Pick.** Interactive: AskUserQuestion with `multiSelect`, one option per candidate, spread evenly over as
-   few questions as hold them so each has two to four options (one candidate: add a `None` option), each label
-   carrying the name, the kind and the lines saved. **Headless without `--apply`: report only.** Print the
-   candidates and the command that extracts them, `/ccm-design:reuse <path> --apply`, and stop. **Headless with
-   `--apply`: extract the three with the most lines saved, and say in the result that they were picked by
-   savings without asking.**
-4. **Settle here what the worker cannot ask.** For each pick: the directory is the first `stack.componentDirs`
-   entry whose `kind` is the pick's `kind` (none of that kind: the first copy's directory, said in the report),
-   the name is the proposal unless the inventory already has it, and prop names come from the project's domain
-   (`plan`, `price`), not from the markup. Read the typecheck, lint, test and build commands from the manifest
+   near-duplicate pair), `path:line` of each place, the lines saved, and what the extraction would create:
+   - the name: the script's proposal, unless the inventory already has it;
+   - the directory: the first `stack.componentDirs` entry whose `kind` is the candidate's `kind`, else the
+     first copy's directory;
+   - the props, named for the project's domain (`plan`, `price`), not for the markup;
+   - for `merge` or a near-duplicate pair, which component stays and what differs between the copies.
+
+   None → say so with the number of files scanned, and stop.
+3. **Pick.** AskUserQuestion with `multiSelect`, one option per candidate, spread evenly over as few questions
+   as hold them, at most three candidates each plus a `None of these` option. A label carries the name, the kind
+   and the lines saved; its description carries the directory, the props, what the change gains and what it
+   costs. Mark the ones you would extract (Recommended) with why. For a pair, ask which component stays when
+   both are in use. **Names given with `--apply` are the answer: extract exactly those**, and report a name the
+   scan does not list instead of replacing it. **No answer, nobody there, or `--apply` with no names: report
+   only.** Print the candidates and `/ccm-design:reuse <path> --apply <their names>`, and stop. Only a hands-off
+   mode typed in this request, or passed on by the command that called this one, extracts without a pick: the three with the most lines saved, named as such in
+   the result.
+4. **Hand the worker what it cannot ask.** For each pick, take the name, directory, props and the component that
+   stays from the lines the user picked. Read the typecheck, lint, test and build commands from the manifest
    (`package.json` scripts, `composer.json`, a Makefile), and record `wc -l` of every file the picks touch.
 5. **Dispatch `ui-ux-engineer`**, once per pick, or once for picks whose files do not overlap, with the pick's
    JSON entry, step 4's directory, name, commands and line counts, and the Read paths
@@ -41,12 +50,14 @@ the project root), and `--apply`, a flag rather than part of the path, when a he
      lacks; for `merge` or a near-duplicate pair, keeps one component, gives it a prop or variant for what
      differed, and repoints every import of the others; for a class string, adds the variant and switches every
      listed place to it;
-   - replaces every listed call site, then greps for copies of the same markup the scan missed;
+   - replaces every listed call site, then greps for copies of the same markup the scan missed and returns them
+     as a list, unchanged;
    - runs the project's typecheck and lint and the tests for what it changed, and returns each with its exit code.
 6. **Report.** Re-run step 1's command, then run the project's full test and build commands once, after the last
    pick. Per pick: the files changed, their line counts before and after, whether the candidate is gone from the
    new scan, and each command's exit code. A pick still listed, or a command that failed, is reported as not done.
-   Then offer the reviewer as `/ccm-design:build` step 5 does; headless, name the review as not run.
+   Offer the copies the worker found beyond the pick, and put its `QUESTIONS` to the user as asked. Then
+   offer the reviewer as `/ccm-design:build` step 5 does; nobody there, name the review as not run.
 
 Standing: the scan is a **gate** for the inventory (React, Vue, Blade), `extract` candidates and their props,
 class strings, each directory's framework, the manifest read from the project root and `--inventory --top`,

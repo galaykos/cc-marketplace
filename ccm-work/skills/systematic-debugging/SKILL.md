@@ -62,8 +62,8 @@ a chore's clothes, and each destroys evidence — the hung process, the poisoned
 entry — that no rerun recovers. A signal that pattern-matches a known failure
 ("this always means the cache") may have a different cause this time. Check that
 the evidence supports THIS action against THIS cause, as Phase 4 demands of a code
-fix; run blind under fire only after recording what it will destroy, and label the
-outcome a symptom fix.
+fix. Under fire, record what a blind move will destroy, ask the user before you run it, and
+label the outcome a symptom fix.
 
 ## Phase 3 — what changed?
 
@@ -89,7 +89,10 @@ disprove it, it is a mood, not a hypothesis.
 Then design the smallest experiment that can kill it: a log line at the
 suspect boundary, a debugger breakpoint, a five-line repro script, a query run
 by hand. An experiment is NOT a fix attempt — it changes your knowledge, not
-the code's behavior. Tag every probe you add with one unique prefix for the
+the code's behavior. Until the user has approved a change, write no file in the project: the
+repro script goes in a temp folder, a probe in a copy of the project in a temp folder. A bug
+that shows only in the real checkout is a question: add tagged probes there, or not.
+Tag every probe you add with one unique prefix for the
 investigation (`[DEBUG-a4f2]`): cleanup is then a single grep, and an untagged
 probe is the one that ships. A loop that needs a credential reads it from the
 environment, so the secret never lands in the transcript, and what you quote back
@@ -107,8 +110,8 @@ nothing, and four of the five changes are now unexplained mutations.
 
 Stop theorizing and binary-search the space instead:
 
-- `git bisect` between known-good and known-bad commits, driven by the Phase 1
-  repro script.
+- `git bisect` between known-good and known-bad commits, in that copy, driven by the
+  Phase 1 repro script.
 - Bisect the input: half the failing payload, half the config, half the test
   file — whichever half still fails contains the bug.
 - Bisect the stack: swap a suspect component for a known-good stub; the
@@ -121,6 +124,10 @@ Bisection is mechanical and O(log n); it works precisely when insight is dry.
 The fix must follow FROM the diagnosis: "the root cause is A, therefore the
 change is B", stated so a reviewer nods. If the fix does not obviously follow,
 the diagnosis is not finished.
+
+Show the user the cause and the fix, and ask before you apply it, unless they already approved this
+fix: apply it, another fix with what each costs, or leave the code alone. A subagent returns the
+question to its caller; a typed hands-off run applies the fix.
 
 List every caller of the function the fix touches: a guard at the reported call site
 repairs one path. When every listed caller wants the corrected behavior, fix the function
@@ -174,8 +181,8 @@ back to your caller instead; the consult is the caller's to run.
 
 ## Defense in depth — after, never instead
 
-Input validation, tighter types, better error messages, retries: worth adding
-once the root cause is fixed, as insurance around it. Added INSTEAD of a
+Input validation, tighter types, better error messages, retries: worth offering
+once the root cause is fixed, as insurance around it; add only what the user picks. Added INSTEAD of a
 root-cause fix they are camouflage — the bug remains, now harder to see.
 
 ## The report
@@ -185,8 +192,9 @@ Name which kind of fix shipped; never let one impersonate the other:
 - **Cause fix**: root cause stated, with the evidence chain — repro →
   experiments → diagnosis → fix → verification output — the callers left
   unfixed or unlistable, and any missing regression seam.
-- **Symptom fix**: pressure relieved, cause still at large — list what was
-  ruled out and what investigation remains, and put that on the later list:
+- **Symptom fix**: pressure relieved, cause still at large. Shipping one instead of digging on is
+  the user's choice: ask, with what each costs. List what was
+  ruled out and what investigation remains, and offer to put that on the later list:
   `python3 "${CLAUDE_PLUGIN_ROOT}/parts/later/scripts/later.py" add "<what remains>" --when "<tag, date or PR>"`.
   Legitimate under fire, dishonest when unlabeled.
 

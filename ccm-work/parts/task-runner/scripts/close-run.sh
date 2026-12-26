@@ -209,7 +209,7 @@ elif ! reduced "suite-suite-$H12" "suite-$H12" "suite: $swhy"; then
     swhy="$swhy, the command it recorded being: $failed"
     fix="fix what that reports and run it again or, when it was not the suite (a typo), run the suite through check-receipt.sh run --name suite --replaces-failed \"<why>\" -- bash -c '<the whole suite>', which records both"
   else fix="run the whole suite at this commit through check-receipt.sh run --name suite -- bash -c '<the whole suite>' (run.md step 4)"; fi
-  block "suite: $swhy: $fix, then close-run.sh again. No suite here, one red before this run, or one that rewrites files git tracks or sees: record that with reduction-record.sh --kind suite --id suite-$H12 --reason \"<why>\""
+  block "suite: $swhy: $fix, then close-run.sh again. No suite here, one red before this run, or one that rewrites files git tracks or sees: closing without a green suite is the user's choice, so ask them, and on their yes record it with reduction-record.sh --kind suite --id suite-$H12 --reason \"<why>\""
 fi
 if [ -d "$TR/bg" ]; then
   rec="$TR/bg/bg-$HEAD.json"; v=""
@@ -225,7 +225,7 @@ if [ -d "$TR/bg" ]; then
       no-behavioral-coverage)
         if reduced "coverage-bg-$H12" "bg-$H12" "behavioral gate: no-behavioral-coverage, no runner here"; then :
         else
-          block "behavioral gate: no-behavioral-coverage at $H12: add tests a runner here runs, or, when a changed language has no runner in the project, record it with reduction-record.sh --kind coverage --id bg-$H12 --reason \"<which files, why no runner>\""
+          block "behavioral gate: no-behavioral-coverage at $H12: add tests a runner here runs, or, when a changed language has no runner in the project, ask the user whether to add one or close without; on a yes to closing, record it with reduction-record.sh --kind coverage --id bg-$H12 --reason \"<which files, why no runner>\""
         fi ;;
       '') block "behavioral gate: $TREL/bg/bg-$HEAD.json names no verdict: run behavioral-gate.sh again" ;;
       *) block "behavioral gate: $v at $H12: fix what behavioral-gate.sh reports and run it again" ;;

@@ -13,9 +13,10 @@ One language per context, shared by code and domain experts. If the business say
 "policy" and the code says "record", every conversation pays a translation tax and
 bugs hide in the gap. Name classes, methods, and events in the domain's words. When
 experts disagree on a word's meaning, that is not a naming quibble — it is two
-bounded contexts arguing to be born.
+bounded contexts arguing to be born. The business rules and words are the user's: ask for one
+the code and the request do not state, never fill it in.
 
-Write the language down where code can be checked against it: a `GLOSSARY.md` at each
+Offer to write the language down where code can be checked against it: a `GLOSSARY.md` at each
 bounded context's root, or at the repo root when there is one context. An entry is the
 canonical term, one or two sentences on what it IS, and the synonyms it retires. Project
 terms only — general programming vocabulary stays out — and an entry is added when the term

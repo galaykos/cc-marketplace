@@ -128,10 +128,10 @@ tr_state_dir() {
       closed-run.json) via="close-run.sh renames active-run.json to it after writing gate-pass.json, so run that script (run.md step 4)" ;;
       *) via="behavioral-gate.sh writes it for the HEAD it judged, so run the gate" ;;
     esac
-    fmsg=$(printf 'a hand-written %s. The completion gate counts this record as evidence that its step ran, and %s. A step that cannot run is recorded with review-skip.sh or reduction-record.sh --reason, or negative-control.sh --skip, which the completion report must name.' "$forged" "$via")
+    fmsg=$(printf 'a hand-written %s. The completion gate counts this record as evidence that its step ran, and %s. A step the user agreed to leave out is recorded with review-skip.sh or reduction-record.sh --reason, or negative-control.sh --skip, which the completion report must name.' "$forged" "$via")
   fi
   if [ "$discretionary" -eq 0 ]; then
-    msg="ccm-work: noted, not asked — $fmsg"
+    msg="ccm-work: noted, not blocked — $fmsg"
     jq -cn --arg m "$msg" \
       '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null
     exit 0
@@ -203,9 +203,9 @@ tr_state_dir() {
 
 Also }a hand-written nc-skip-$ncs.json, which files no nc-$ncs reduction: record that skip with negative-control.sh --skip instead; the completion report must name nc-$ncs and why."
   fi
-  # A note for every run since 0.64.0: the ask idled hands-off runs 1.5-9.5 h (rationale/session-retro-2026-11-05.md, issue 2),
-  # and a reduction is disclosed in the completion report either way.
-  msg=$(printf 'ccm-work: noted, not asked — reducing %s %s. Reason: %s\n\nThe reduction is recorded and the run continues; %s' "$what" "$card" "$reason" "$how")
+  # A note, not a permission ask: an ask idled hands-off runs 1.5-9.5 h (rationale/session-retro-2026-11-05.md, issue 2). The question itself
+  # goes to the user before the record, and this line says so to a model that recorded first.
+  msg=$(printf 'ccm-work: noted, not blocked — leaving out %s %s. Reason: %s\n\nLeaving a check out is the user'"'"'s choice, so this record needs their answer in this conversation (a hands-off mode they typed for this request counts). Without it, remove the record and ask them: what skipping saves and what stays unchecked. With nobody there, run the check or leave the run open. With their answer, %s' "$what" "$card" "$reason" "$how")
   [ -z "$fmsg" ] || msg="$msg
 
 Also $fmsg"

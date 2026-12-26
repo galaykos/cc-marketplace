@@ -65,8 +65,9 @@ Two hard lines:
 Before the first test, jot the behaviors as a checklist: happy path, each
 validation rule, each boundary, each failure mode — and name the seam each one is
 tested at (the public boundary, not the helper you just wrote); in ad-hoc work
-confirm the seams with the user before the first test, and skip that confirmation
-when a task card's `Verify` line already fixes them. That is the plan — burn
+confirm the list and its seams with the user before the first test, and skip that confirmation
+when a task card already fixes them. A behavior the request leaves open (what an empty input returns,
+which error a user sees) is a question for the user, never a test you write from a guess. That is the plan — burn
 it down one cycle per line. Cases discovered mid-cycle are appended to the
 list, not folded into the current cycle; the test in front of you stays
 about one behavior. The list is done when it is empty and no behavior you
@@ -104,8 +105,8 @@ from a test are hard to drive from calling code.
 A card's acceptance criteria ARE its test list. Before implementing the
 card, translate each criterion into a failing test; the card is done when
 all of them are green and each failing run was observed. A criterion that
-cannot be phrased as a test is too vague to verify — halt and fix the card
-first, the same rule task-execution applies to mis-specified tasks.
+cannot be phrased as a test is too vague to verify — halt and ask how to
+sharpen it, the same rule task-execution applies to mis-specified tasks.
 
 ## When TDD is the wrong tool
 

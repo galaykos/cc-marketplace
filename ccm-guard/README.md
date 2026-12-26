@@ -1,6 +1,6 @@
 # ccm-guard
 
-Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and keeps plugins updated.
+Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and says which plugins are outdated.
 
 ## Install
 
@@ -19,6 +19,14 @@ Outside auto mode Claude Code asks before it reads a plugin's guide or reference
 ```
 
 Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
+
+## Asking first
+
+Claude does not decide or assume for you. Every choice that affects you comes to you first: scope, behaviour, design, copy, data, packages, architecture, deletions, skipped checks. Each question gives two to four options, says what each gains and costs, and marks one as recommended with the reason. No answer means no work on what depends on it.
+
+- **With `ccm-work` on, no project file is written until you have answered a question about the request.** A small fix asks you to confirm the reading. Turn it off with `cc_clarify_gate`.
+- **To skip the questions for one request,** say so in it: "no questions", "just do it" or "you decide".
+- **To hand every choice over,** type a hands-off mode in the request: `--hands-off`, `--run-to-end`, or `goal` as the first word after a command that takes it. Claude then decides and logs each choice. A mention, an old marker file or a run with nobody there does not switch it on.
 
 ## Commands
 
@@ -40,7 +48,7 @@ Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill
 
 ## Hooks
 
-28 hooks on 9 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
+30 hooks on 9 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
 
 | What | When | Turn it off with |
 |---|---|---|
@@ -48,8 +56,8 @@ Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill
 | A `git commit` or `git push` whose added lines hold a secret | refused | `cc_secret_commit_scan` |
 | `claude plugin install` or `update` with a flag that accepts new commands unread | refused | none |
 | A reply that claims work is done with nothing run since the last edit, cites a line that does not exist, gives in to bare pushback, claims a whole set was read, or leaves a run or a lockfile unfinished | sent back once per reason | `cc_candor_gate`, `cc_evidence_gate`, `cc_lockfile_gate`, `task_runner_stop_gate`, `CC_COVERAGE_GATE` |
-| A final reply that does not say what happened to something you named, or a session with no `Reading:` line | sent back once per name | `cc_ask_ledger`, `cc_ask_ledger_reading` |
-| A write or dispatch with a precaution you never raised | notes, asks when on | `cc_avert` |
+| A final reply that does not say what happened to something you named, or that swaps or drops it without your yes; a first reply to a request that has no `Reading:` line, does not say what is open or asks you nothing | sent back once per name, once a session for the first reply | `cc_ask_ledger`, `cc_ask_ledger_reading` |
+| A write, command or dispatch that does less than you asked for a reason you never gave | asks, again after a refusal | `cc_avert` |
 
 ## Options
 
@@ -57,11 +65,11 @@ Set one under `/config`, or with its environment variable, which wins. An option
 
 | Option | Variable | Default | What it does |
 |---|---|---|---|
-| `cc_ask_ledger` | `CC_ASK_LEDGER` | `on` | Ledger what a prompt names and have the Stop gate ask for an accounting line for each: on or off. |
-| `cc_ask_ledger_reading` | `CC_ASK_LEDGER_READING` | `on` | Have the session's first reply to a work request open with one line restating the ask, what was inferred and what waits, and send it back once when the line is missing: on or off. |
-| `cc_avert` | `CC_AVERT` | `notify` | A write or dispatch that carries a hedge the user never raised: notify (a note to you and the model), on (ask first) or off. |
+| `cc_ask_ledger` | `CC_ASK_LEDGER` | `on` | Ledger what a prompt names and have the Stop gate ask for an accounting line for each, with your yes on the line for anything swapped or dropped: on or off. |
+| `cc_ask_ledger_reading` | `CC_ASK_LEDGER_READING` | `on` | Have the session's first reply to a work request open with one line restating the ask and what is still open, then ask you about it, and send it back once when either is missing: on or off. |
+| `cc_avert` | `CC_AVERT` | `on` | A write, command or dispatch that carries a hedge you never raised: on (ask you first, once per term after you allow it), notify (a note to you and the model) or off. |
 | `cc_candor_gate` | `CC_CANDOR_GATE` | `block` | The whole candor Stop gate: block, warn (print, never block) or off. |
-| `cc_compact_steer` | `CC_COMPACT_STEER` | `on` | When a phase sentinel, task-runner run or taskmaster ledger is on disk, tell the compaction summarizer to keep the phase, run, card in progress, scope lock and done list: on or off. |
+| `cc_compact_steer` | `CC_COMPACT_STEER` | `on` | When a phase sentinel, task-runner run or taskmaster ledger is on disk, tell the compaction summarizer to keep the phase, run, card in progress, scope lock, done list, your answers and the questions still open: on or off. |
 | `cc_evidence_gate` | `CC_EVIDENCE_GATE` | `block` | Stop-gate clause for a completion claim with nothing run since the last edit: block, warn or off. |
 | `cc_hud_hint` | `CC_HUD_HINT` | `off` | Add the HUD segments to the dim hint line under the prompt: on or off. |
 | `cc_hud_pin` | `CC_HUD_PIN` | `off` | Reopen the /hud pane after you close it by hand; under 144 terminal columns it waits until the terminal widens or you run /hud: on or off. |
@@ -70,15 +78,15 @@ Set one under `/config`, or with its environment variable, which wins. An option
 | `cc_hud_subagents` | `CC_HUD_SUBAGENTS` | `on` | Draw each subagent row as its type, model, effort, context use and age instead of the default row: on or off. |
 | `cc_hud_turn` | `CC_HUD_TURN` | `off` | Add a turn's output tokens, cost and context growth to the line that closes it: on or off. |
 | `cc_lockfile_gate` | `CC_LOCKFILE_GATE` | `on` | Stop-gate clause for a dependency manifest changed with its lockfile untouched: on or off. |
-| `cc_plugin_updater_auto` | `CC_PLUGIN_UPDATER_AUTO` | `on` | At session start, when the folder's last completed run is older than the interval, run the updater detached for that folder and user scope and report it at the next session start: on or off. Off leaves only a startup line counting outdated installs. |
+| `cc_plugin_updater_auto` | `CC_PLUGIN_UPDATER_AUTO` | `off` | Update plugins without asking: at session start, when the folder's last completed run is older than the interval, run the updater detached for that folder and user scope and report it at the next session start: on or off. Off leaves only a startup line counting outdated installs. |
 | `cc_plugin_updater_hint` | `CC_PLUGIN_UPDATER_HINT` | `on` | With background updates off, show a startup line counting outdated plugin installs: on or off. |
 | `cc_plugin_updater_interval` | `CC_PLUGIN_UPDATER_INTERVAL` | `24` | Minimum hours from a folder's last completed run to its next background run; 0 runs at every session start. |
-| `cc_preamble` | `CC_PREAMBLE` | `on` | Inject the five working moves before the first edit of a session and of each subagent: on or off. |
+| `cc_preamble` | `CC_PREAMBLE` | `on` | Inject the six working moves, asking you first among them, before the first edit of a session and of each subagent: on or off. |
 | `cc_remind` | `CC_REMIND` | `on` | Reminder hooks that add guidance to the session: on or off. Here it covers these parts: secret-scanning, skill-router. |
 | `cc_route` | `CC_ROUTE` | `on` | Hand the model command-picking rules: on or off. |
 | `cc_secret_commit_scan` | `CC_SECRET_COMMIT_SCAN` | `on` | Refuse a git commit or push whose added lines hold a high-confidence secret: on or off. |
 | `cc_secret_output_scan` | `CC_SECRET_OUTPUT_SCAN` | `on` | Name, by its label and never its value, a secret found in a tool's output, after the call: on or off. |
-| `cc_secret_prompt` | `CC_SECRET_PROMPT` | `on` | Mark a secret typed or pasted into the prompt box and ask before sending it (mask, send as typed, or cancel); keep out an @-mentioned file holding one, mask one in an attached file, and refuse a write of the [REDACTED:…] marker: on or off. |
+| `cc_secret_prompt` | `CC_SECRET_PROMPT` | `on` | Mark a secret typed or pasted into the prompt box and ask before sending it (mask, send as typed, or cancel; no answer keeps the prompt back); keep out an @-mentioned file holding one, mask one in an attached file, and refuse a write of the [REDACTED:…] marker: on or off. |
 | `cc_secret_scan` | `CC_SECRET_SCAN` | `on` | Refuse a file write, or a shell heredoc or echo into a file, that carries a high-confidence secret: on or off. |
 | `cc_skills_used` | `CC_SKILLS_USED` | `on` | After each reply, show one line naming the skills it loaded, with subagents' loads apart: on or off. CC_SKILLS_USED=always also shows the line when none loaded. |
 | `cc_subagent_skills` | `CC_SUBAGENT_SKILLS` | `on` | Hand a plugin subagent the paths of the best-practice skills its frontmatter declares, and a general-purpose or claude subagent whose task names repo files the paths of this repo's stack skills: on or off. |

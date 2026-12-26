@@ -32,7 +32,8 @@ the scene, the player, or both belong to a vendor.
   whose state lives in your app (configurator, drag-to-place); a canvas persisting across routes
   (`../../threejs-best-practices/references/webgl-first-site.md`); anything
   that must own the renderer, disposal or the loop — the vendor owns those.
-- For decoration, try them in this order: a preset (no remote host), then a hosted scene, then hand-built three.js.
+- For decoration, recommend them in this order: a preset (no remote host), then a hosted scene, then
+  hand-built three.js. The user picks, because a hosted scene brings a vendor, a plan and its terms.
 - **Not Vanta.js.** `vanta` last published 0.5.24 on 2022-09-16. It takes three from `window.THREE`
   (or a `THREE` option) and its README loads r134 from cdnjs, while three stopped shipping the
   `build/three.min.js` script build after r160; its source never reads `prefers-reduced-motion`, and
@@ -149,7 +150,8 @@ Standing: recorded.
   tiers: "No watermark on web exports". Unicorn Free: "Up to 8 publishes with Unicorn branding"
   and "Personal and non-commercial use"; Legend: "Unlimited publishes without logo watermark",
   "Commercial license". A company site on Unicorn's free plan is outside its use terms, not merely
-  branded. Record host, plan and watermark status on the provenance record
+  branded. Tell the user the plan, its price and the watermark before they pick a hosted scene; buying a
+  plan is theirs to do. Record host, plan and watermark status on the provenance record
   (`../../asset-sourcing/references/licence-discipline.md`).
 - **Licences.** The Unicorn SDK is proprietary: "Permission is granted to use this software only
   for integration with legitimate Unicorn Studio projects." The `@splinetool/*` packages publish

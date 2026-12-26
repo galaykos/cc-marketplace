@@ -10,6 +10,7 @@
 #   no-status     : a data row carries none of CLEAR / ASSUMED / UNKNOWN
 #   no-source     : a CLEAR row's Source cell holds no alphanumeric character (empty,
 #                   a dash, a "?"), or the row has fewer cells than a header that names Status (Source dropped).
+#   assumed-undelegated : an ASSUMED row whose Source does not open with `delegated` (the user's words that handed that choice over) or `hands-off` (a run typed as one). A default, a timeout or a round cap is no answer.
 #   no-criteria   : spec has no `## Success criteria` section.
 #   bad-detail    : a `Detail:` line whose value is not guided or exact.
 #   invariants-shape : a `## Shared state & invariants` section that is neither one
@@ -22,7 +23,7 @@
 # CLI:
 #   spec-ledger-lint.sh --spec <spec.md>
 # Exit codes:
-#   0  ledger present and converged (every row CLEAR or ASSUMED)
+#   0  ledger present and converged (every row CLEAR, or ASSUMED by the user's leave)
 #   2  violation (reason on stderr)
 #   3  usage error (Honest limitation law: .claude/skills/authoring-skills/SKILL.md (in the marketplace repository) "The four laws".)
 set -euo pipefail
@@ -131,6 +132,20 @@ nosource=$(printf '%s\n' "$rows" | awk -F'\t' -v ncols="${ncols:-0}" "$mask"'
 if [ -n "$nosource" ]; then
   first=${nosource%%$'\n'*}
   violation "no-source: CLEAR row cites no source — a settled decision must name what settled it. First: ${first}"
+fi
+
+undelegated=$(printf '%s\n' "$rows" | awk -F'\t' -v ncols="${ncols:-0}" "$mask"'
+  $1 !~ /(^|[^[:alnum:]_])ASSUMED([^[:alnum:]_]|$)/ { next }
+  {
+    line = $2
+    sub(/^[[:space:]]*\|/, "", line); sub(/[[:space:]]+$/, "", line); sub(/\|$/, "", line)
+    n = split(mask(line), f, "|")
+    src = (ncols > 0 && n < ncols) ? "" : tolower(f[n])
+    if (src !~ /^[^[:alnum:]]*(delegated|hands-off)([^[:alnum:]]|$)/) print $2
+  }' || true)
+if [ -n "$undelegated" ]; then
+  first=${undelegated%%$'\n'*}
+  violation "assumed-undelegated: an ASSUMED row nobody handed over — ask the user, then write CLEAR with their answer. Only 'delegated — \"<their words>\"' or 'hands-off' may stand in Source. First: ${first}"
 fi
 
 grep -qEi '^##+[[:space:]]+Success criteria' "$spec" \

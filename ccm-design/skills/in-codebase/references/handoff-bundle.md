@@ -44,8 +44,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/handoff-drift.py" <bundl
 | verdict | do |
 |---|---|
 | `match` | use that token by name |
-| `near (Δn)` | use the nearest token; say so in the reply with the Δ |
-| `no token` | adopt as a new token via `/ccm-design:system`, map to the nearest by name, or record as a gap; asked in one round (SKILL.md procedure step 2), not one call per row |
+| `near (Δn)` | ask: use the nearest token (say how far it is, the Δ), adopt the value as a new token via `/ccm-design:system`, or record a gap |
+| `no token` | ask the same: map to the nearest by name, adopt, or record a gap. One question per row, four to a call (SKILL.md procedure step 2) |
 
 The script extracts colours and font families only. Spacing, radius, shadow and
 type scale drift are read by eye from the `.html` and reported in prose.

@@ -87,7 +87,7 @@ assertion two lines later. The sleep survives review because it works — until 
 
 An expiry test that checks only "expired after a long time" proves nothing about the
 boundary. Freeze at creation, then travel to `ttl − 1s` (valid), `ttl` (whichever the
-spec says — pin it, inclusive or exclusive is a decision, not an accident), and
+spec says; when it is silent, inclusive or exclusive is the user's decision: ask, then pin it), and
 `ttl + 1s` (expired):
 
     $this->freezeTime();

@@ -164,8 +164,10 @@ The React, Vue and Svelte kits are Inertia apps (Inertia 3 today; Laravel 12-era
   That one command separates a page search engines and AI crawlers can read from one they see
   blank — and no browser check, screenshot or passing test suite can tell you which you built.
 - SSR pays off on SEO- and share-facing pages (marketing, listings, profiles); a login-walled
-  dashboard can skip it. Everywhere keep `window`/`document` out of setup/render — gate browser
-  APIs behind `onMounted` (Vue) or `useEffect` (React), which never run during the server render.
+  dashboard can skip it. Turning it on adds a Node process to run in production, so put that
+  trade to the user before you enable it. Everywhere keep `window`/`document` out of
+  setup/render — gate browser APIs behind `onMounted` (Vue) or `useEffect` (React), which
+  never run during the server render.
 
 ## Scope by model tier
 

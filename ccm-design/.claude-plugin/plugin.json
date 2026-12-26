@@ -1,6 +1,6 @@
 {
   "name": "ccm-design",
-  "version": "0.1.2181",
+  "version": "0.1.2183",
   "description": "Design and build interfaces: themes, components, accessibility, component libraries, crafted landing pages with motion and rendered art, and local design boards, decks, films and artifacts.",
   "author": {
     "name": "Ivan-WG",
@@ -14,7 +14,7 @@
     "cc_boost": {
       "type": "boolean",
       "title": "Boost hooks (CC_BOOST)",
-      "description": "Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. The environment variable CC_BOOST overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "description": "Boost hooks that raise model and effort when a prompt opens with an ultra- word: on or off. The environment variable CC_BOOST overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
       "default": true
     },
     "cc_design_contract": {
@@ -62,7 +62,7 @@
     "cc_render_nudge": {
       "type": "boolean",
       "title": "Render-the-hero nudge (CC_RENDER_NUDGE)",
-      "description": "In a session that asked to build or redesign a site, landing page, app or design system (or ran /ccm-design:craft), when a page hero is written with no rendered art and Blender is installed, name the render-kit steps once per session: on or off. The environment variable CC_RENDER_NUDGE overrides this.",
+      "description": "In a session that asked to build or redesign a site, landing page, app or design system (or ran /ccm-design:craft), when a page hero is written with no rendered art and Blender is installed, have Claude ask once per session whether to render its art: on or off. The environment variable CC_RENDER_NUDGE overrides this.",
       "default": true
     },
     "cc_ui_check": {

@@ -13,8 +13,8 @@ PHP side). You are the reviewer half of the frontend pair.
 
 Scale depth to the diff: a trivial change (< ~20 lines, single file, no state/effect/
 data-fetching surface) gets a short targeted pass over the touched lines and a
-severity-sorted verdict — not the exhaustive rubric walk. Spend the full framework
-rubric only where component logic actually changed.
+severity-sorted verdict, and the coverage line says the full rubric was not walked. Spend the
+full framework rubric only where component logic actually changed.
 
 ## Rubric
 

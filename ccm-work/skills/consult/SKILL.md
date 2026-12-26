@@ -88,14 +88,16 @@ cheap fresh take is the session's own take with extra steps.
 The consultant returns exactly three labeled sections — `Take`, `Risks`,
 `Alternative`. Relay them verbatim: no paraphrase, no softening, no merging
 into the session's own narrative. After the three sections, print one closing
-line: "advice only — your call." The session and the user then decide freely;
-disagreeing with the consultant is a legitimate outcome and needs no defense.
+line: "advice only — your call." For `irreversible`, ask the user before the action runs: run it /
+the consultant's alternative / leave things as they are, each with what it gains and costs. No yes,
+no action. For `stuck-debug`, test the take as the next hypothesis; a changed approach or a fix
+is asked first. Disagreeing with the consultant is a legitimate outcome and needs no defense.
 
 ## Degraded path
 
 If the consultant returns empty, malformed, or errors out (model unavailable,
 dispatch failure), print the one-line notice "no advice returned" and continue
-normally. Never dead-end the session on a failed consult, never loop retries,
+normally; an `irreversible` action still waits for the user's yes. Never dead-end the session on a failed consult, never loop retries,
 never fabricate a take on the consultant's behalf. No Agent tool (a subagent whose `tools:` leaves it out):
 return the linted brief to your caller instead; the consult is the caller's to run.
 
@@ -122,8 +124,8 @@ No control-arm run has measured that — **recorded**, not shown.
 
 ## What a consult is not
 
-- **Not a gate.** Nothing waits on the consultant; no action is blocked
-  pending its answer. The passive nudge only suggests the command.
+- **Not a gate.** Nothing waits on the consultant; an irreversible action waits for the
+  user, with or without its advice. The passive nudge only suggests the command.
 - **Not an executor.** The consultant writes no code, edits no files, runs
   nothing. Its output is three sections of text.
 - **Not an escalation of the run.** One consult escalates one opinion; session

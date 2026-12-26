@@ -9,7 +9,7 @@ const PHASE_TTL_MS = 120 * 60 * 1000
 const RUN_STATE_TIMEOUT_MS = 3000
 
 const ASK =
-  'Pipeline state is open on disk (ccm-guard read it). In the summary keep, word for word where the conversation states them: the current arc phase; the active run slug, branch and card index path; the id of the card in progress and its success criteria; the scope lock; and the list of cards already done. Never mark a card done that the conversation does not show done.'
+  'Pipeline state is open on disk (ccm-guard read it). In the summary keep, word for word where the conversation states them: the current arc phase; the active run slug, branch and card index path; the id of the card in progress and its success criteria; the scope lock; and the list of cards already done. Never mark a card done that the conversation does not show done. Keep also each answer the user gave and each question to them still open; never write one as settled that they did not answer.'
 
 // Only path-like characters reach the summarizer's instructions: a field or a file name cannot carry a sentence into them.
 function cleaned(value: string): string {

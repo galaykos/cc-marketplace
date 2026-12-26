@@ -1,6 +1,6 @@
 #!/bin/bash
-# ledger.sh — UserPromptSubmit: on a work-shaped prompt, ledgers the names it introduces (quoted 1-3 word terms, mid-clause proper nouns with A+B+C split and adjacent ones joined, three words at most, digit-letter tokens, a rename's hyphenated target) that the repo's tracked tree lacks, deduped, 12 at most, for gate.sh; a name it names again is owed again, its earlier block forgotten; on the session's first work-shaped prompt also owes gate.sh a `Reading:` line from the first reply; says what the gate will ask. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger); the Reading line alone: CC_ASK_LEDGER_READING=off (cc_ask_ledger_reading). Fails open.
-# Skips all-caps file names (CLAUDE.md), capital-digit labels (M0), hex fragments (77eb), names after `or`, `look like`, `similar to` or `inspired by`, a filler word after a digit token (3D etc), Markdown headings (## Overview), the first word of a quoted (>) line. Misses: lowercase features, names in code spans or pastes, a name the ask adds to one the repo has, S3-style names; ledgers passing mentions; no repo filter outside git, for untracked-only names, or past 24 greps; a later task in the same session owes no Reading line.
+# ledger.sh — UserPromptSubmit: on a work-shaped prompt, ledgers the names it introduces (quoted 1-3 word terms, mid-clause proper nouns with A+B+C split and adjacent ones joined, three words at most, digit-letter tokens, a rename's hyphenated target) that the repo's tracked tree lacks, deduped, 12 at most, for gate.sh; a name it names again is owed again, its earlier block forgotten; on the session's first work-shaped prompt also owes gate.sh a `Reading:` line from the first reply, naming what is open, and a question to the user; says what the gate will ask. A request that typed a hands-off mode (the mark `free`) owes no question and no approvals; one with words like "just do it" or "you decide" owes no question. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger); the Reading line alone: CC_ASK_LEDGER_READING=off (cc_ask_ledger_reading). Fails open.
+# Skips all-caps file names (CLAUDE.md), capital-digit labels (M0), hex fragments (77eb), names after `or`, `look like`, `similar to` or `inspired by`, a filler word after a digit token (3D etc), Markdown headings (## Overview), the first word of a quoted (>) line. Misses: lowercase features, names in code spans or pastes, a name the ask adds to one the repo has, S3-style names; ledgers passing mentions; no repo filter outside git, for untracked-only names, or past 24 greps; a later task in the same session owes no Reading line; "you decide the colour" drops the owed question though other choices stay open.
 # Why, limits, history: rationale/derivations/plugin-ask-ledger.md § plugins/ask-ledger/hooks/ledger.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -125,15 +125,56 @@ cc_prompt_question() {
     | grep -qiE "(^|[.,;:!?]|(^|[^a-z])(and|but|then|so|also|first|just|now|please|to|should|must|can|could|will|would|let'?s))[^a-z0-9]*($2)"
 }
 
+# hands_off_typed and waived are the same functions as in ccm-work's clarify-gate.sh; scripts/ccm-edits/tests/95-ask-first.sh compares the two.
+# hands_off_typed <text>: status 0 when <text> asks for a hands-off run: a slash command that carries --hands-off or --run-to-end as its first argument or among its closing flags, a prompt that opens or ends with the flag,
+#   goal as the first argument of the ccm-work commands that take it, or ultra-goal opening the prompt as an order. A flag the text talks about ("add a --hands-off flag", "the docs on --run-to-end") does not count.
+hands_off_typed() {
+  local t first f='--(hands-off|run-to-end)'
+  case "$1" in /*$'\n'*) hands_off_typed "${1%%$'\n'*}" && return 0 ;; esac
+  t=$(printf '%s' "$1" | tr '\n' ' ' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+  printf '%s' "$t" | grep -qiE "^/[^ ]+ +(--[a-z-]+([ =][^ -][^ ]*)? +)*$f( |\$)|^$f( |\$)|^/ccm-work:(task|taskmaster|brainstorm|coverage|redteam) +(ultra-?goal|goal(-lean)?)( |\$)" && return 0
+  printf '%s' "$t" | grep -qiE "[^ ] +$f[.!]?( +--[a-z-]+([ =][^ -][^ ]*)?)*\$" \
+    && { printf '%s' "$t" | grep -qiE "^/|(^|[^a-z])(go|carry) on +$f" || ! printf '%s' "$t" | grep -qiE "(^|[^a-z])(the|an?|of|on|for|about|to|with|without|called|named|support|add|adds|document|remove|drop|fix|test|and|or|is|via|using|like|our|its|this|that|no|not) +$f"; } && return 0
+  first=$(printf '%s' "$t" | sed -E 's/([.!?]).*/\1/')
+  case "$first" in *'?') return 1 ;; esac
+  printf '%s' "$first" | grep -qiE '^((please|run|do|use|start|with|in) +)*ultra-?goal([ :,.!]|$)' \
+    && ! printf '%s' "$first" | grep -qiE 'ultra-?goal +(is|was|does|did|has|should|must|can|active|mode|section|skill|hook|flag|token|directive|vs|or)([^a-z]|$)'
+}
+
+# waived <text>: status 0 when a clause that is no question says there is nothing to ask or hands every choice over. "You decide the colour" hands over one choice, and "the page shows no questions" is about the page: neither counts.
+waived() {
+  printf '%s' "$1" | tr '\n' '.' | tr 'A-Z' 'a-z' | sed "s/’/'/g; s/\`[^\`]*\`//g; s/\"[^\"]*\"//g" | awk '
+    { s = $0
+      while (length(s)) {
+        i = match(s, /[.!?;:,]/); c = i ? substr(s, 1, i - 1) : s; e = i ? substr(s, i, 1) : ""; s = i ? substr(s, i + 1) : ""
+        if (e == "?") continue
+        gsub(/[ \t]+/, " ", c); c = " " c " "
+        if (c ~ /^ +(and |but |so |then |please |with )*no (more |further )?questions( asked| needed| please| this time)? +$/) exit 10
+        if (match(c, / ((there is |there.s )?nothing to ask|(do not|don.t) ask( me)?( anything| any questions| questions| again| first)?|just do it|you (decide|choose|pick)( everything| it all)?|(it.s )?(your call|your choice|up to you)|(use|do) your (own )?(picks?|judge?ment)) (and |then |so |now |please |thanks |$)/)) {
+          b = substr(c, 1, RSTART)
+          if (b !~ / (never|not|no|nor|nothing|stop|without|if|when|unless|let|lets|letting|have|having|that|where|don.t|didn.t|doesn.t|won.t|can.t|shouldn.t) ([a-z. ]* )?$/) exit 10
+        }
+      } }' >/dev/null
+  [ $? = 10 ]
+}
+
 {
   command -v jq >/dev/null 2>&1 || exit 0
   [ "$(cc_option CC_ASK_LEDGER on)" = "off" ] && exit 0
   input=$(cat)
   prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null) || exit 0
   [ -n "$prompt" ] || exit 0
-  case "$prompt" in /*) exit 0 ;; esac
   # Anchored at the start: an ask that merely quotes a frame marker mid-sentence is still an ask.
   cc_prompt_frame "$prompt" && exit 0
+  ctx=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+  [ -n "$ctx" ] || exit 0
+  dir="${TMPDIR:-/tmp}/cc-ask-ledger-$(printf '%s' "$ctx" | cksum | cut -d' ' -f1)"
+  typed=$(printf '%s' "$prompt" | cc_prompt_unpaste | awk '/^```/{f=!f; next} !f')
+  free=""; hands_off_typed "$typed" && free=1
+  # The mark holds for the request that typed the mode: the next slash command or work prompt without it ends it.
+  mark_free() { if [ -n "$free" ]; then mkdir -p "$dir" && : > "$dir/free"; else rm -f "$dir/free"; fi; }
+  case "$prompt" in /*) mark_free; exit 0 ;; esac
+  [ -z "$free" ] || mark_free
 
   # A tag's attributes (<hc from="t2p">) are markup, not the ask: their quoted values would ledger as names.
   scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste \
@@ -146,22 +187,23 @@ cc_prompt_question() {
     | grep -qvE '(__Q__|^[[:space:]]*(can|could|should|would|shall|is|are|was|were|do|does|did|am|will|what|why|how|when|where|which|who|whether)[^a-z])' \
     || exit 0
 
-  ctx=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
-  [ -n "$ctx" ] || exit 0
   # A /loop or ScheduleWakeup re-fire returns as plain text the payload does not mark; only the transcript shows it.
   cc_prompt_scheduled "$prompt" "$ctx" && exit 0
-  key=$(printf '%s' "$ctx" | cksum | cut -d' ' -f1)
-  dir="${TMPDIR:-/tmp}/cc-ask-ledger-$key"
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-ask-ledger-*' -type d -mmin +1440 -exec rm -rf {} + 2>/dev/null
   mkdir -p "$dir" 2>/dev/null || exit 0
+  mark_free
 
   # The transcript's line count marks where the first reply starts, so gate.sh can find a Reading line written before the turn's last message.
+  # "quiet" after it: the user typed a hands-off mode, or words that hand choices over or wave questions off, so gate.sh asks for no question.
   rmsg=""
   if [ "$(cc_option CC_ASK_LEDGER_READING on)" != "off" ] && [ ! -e "$dir/reading" ]; then
     tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
     n=0; [ -f "$tp" ] && n=$(wc -l < "$tp" | tr -cd '0-9')
-    printf 'owed %s\n' "${n:-0}" > "$dir/reading" \
-      && rmsg="ccm-guard: open your first reply with \`Reading: <the ask in one sentence, naming what you inferred and what you will not do yet>\`, before any question or work."
+    quiet=""; { [ -n "$free" ] || waived "$typed"; } && quiet=quiet
+    rmsg="ccm-guard: open your first reply with \`Reading: <the ask in one sentence>. Open: <each choice the user has not made, or nothing>\`, before any question or work."
+    if [ -n "$free" ]; then rmsg="$rmsg This hands-off run settles the open choices itself: log each as a decision."
+    else rmsg="$rmsg Then ask about each open choice they did not hand to you with AskUserQuestion: 2-4 options, what each gains and costs, one marked (Recommended) with why. Nothing open: ask them to confirm the reading, unless they said no questions. Change nothing before their answer; with no dialog, write the questions in the reply and stop."; fi
+    printf 'owed %s %s\n' "${n:-0}" "$quiet" > "$dir/reading" || rmsg=""
   fi
   finish() { # $1: the names line, if any
     local m="$rmsg${rmsg:+${1:+ }}${1:-}"
@@ -258,6 +300,8 @@ cc_prompt_question() {
   printf '%s\n' "$added" >> "$dir/entries"
   total=$(awk 'NF' "$dir/entries" | head -12 | paste -sd ',' - | sed 's/,/, /g')
 
-  finish "ccm-guard: the request names $total. Your final reply gives each one line — \`<name>: as named\` | \`<name>: substituted → what, why\` | \`<name>: omitted → why\` | \`<name>: pending → what remains\`; ask about a substitution before the first edit."
+  yes=" (you approved)"; rule="Swapping or dropping one is the user's choice: ask before you do it, write (you approved) only after their yes, and until then it is pending."
+  [ -z "$free" ] || { yes=""; rule="This hands-off run may swap or drop one itself: log each as a decision."; }
+  finish "ccm-guard: the request names $total. Your final reply gives each one line — \`<name>: as named\` | \`<name>: substituted → what, why$yes\` | \`<name>: omitted → why$yes\` | \`<name>: pending → what remains\`. $rule"
 } 2>/dev/null
 exit 0

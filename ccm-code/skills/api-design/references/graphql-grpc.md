@@ -7,15 +7,16 @@ API, and evolving it wrong breaks every client silently.
 
 ## Which paradigm
 
-| Situation | Reach for |
+| Situation | Recommend |
 |---|---|
 | Many clients, varied data needs, one round trip | GraphQL |
 | Public API, cacheable resources, broad tooling | REST (→ api-design) |
 | Service-to-service, low latency, streaming, typed contract | gRPC |
 | Browser ↔ gRPC | gRPC-Web or a gateway; not raw gRPC |
 
-Do not pick GraphQL for a two-endpoint internal service, or gRPC for a browser-first
-public API. The wrong paradigm is a permanent tax.
+The wrong paradigm is a permanent tax, so the user picks it: offer the rows that fit, each
+with what it gains and costs, one marked (Recommended) with why. Do not recommend GraphQL
+for a two-endpoint internal service, or gRPC for a browser-first public API.
 
 ## GraphQL: the N+1 problem is the default
 
@@ -56,7 +57,8 @@ the viewer's right to it. "Authenticated" is not "authorized to see this node".
   you retire so they can't be reused by accident.
 - **Backward/forward compatibility** — unknown fields are preserved, not errors; make new
   fields optional with sensible defaults. A required-field mindset breaks rolling deploys.
-- **Streaming** — pick deliberately: unary, server-stream, client-stream, or bidi. A
+- **Streaming** — unary, server-stream, client-stream or bidi is part of the contract: ask
+  when the request does not say, recommending unary unless data arrives over time. A
   stream needs flow control and a termination contract; a bidi stream with no backpressure
   plan floods the slow side.
 - **Deadlines, always** — every call carries a deadline/timeout propagated across hops;

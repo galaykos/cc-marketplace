@@ -6,6 +6,9 @@
 # Usage:
 #   reduction-record.sh --kind <kind> --id <ref> --reason "<why>" [--evidence <path>] [--record-dir <dir>]
 #
+#   Ask the user before the call: what leaving the step out saves and what stays unchecked.
+#   This script cannot tell whether you did.
+#
 #   --evidence  what the run did observe in place of the reduced step: the UI walk's shot
 #               dir behind a no-runner coverage exit (skills/task-execution/references/
 #               ui-walk.md). Must exist and sit inside the repo root, else usage error

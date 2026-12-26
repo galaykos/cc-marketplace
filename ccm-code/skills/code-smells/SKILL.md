@@ -72,10 +72,9 @@ fix is an opinion; do not report opinions.
 ## Dispensables — things whose absence improves the code
 
 - Dead code. Cue: unreferenced symbols, branches no input reaches, flags
-  always false. Risk: readers maintain fiction. Fix: delete; version control
-  remembers. Deleting is the dedicated review/cleanup context's call — when
-  merely passing through on another task, plan-before-code (ccm-work)
-  applies instead: mention it, don't delete.
+  always false. Risk: readers maintain fiction. Fix: propose the deletion; version control
+  remembers. Deleting is the user's call: do it when they asked for a cleanup or said yes
+  to this one. When merely passing through on another task, mention it, don't delete.
 - Duplicated knowledge. Cue: the same rule or constant encoded in two-plus
   places — not the same characters, the same decision. Risk: they diverge.
   Fix: extract once — but only after the rule of three; see below.

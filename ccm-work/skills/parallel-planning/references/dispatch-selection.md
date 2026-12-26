@@ -1,10 +1,10 @@
-# Dispatch selection — S-card batching and auto-pick mechanism
+# Dispatch selection — S-card batching and the recommended mechanism
 
 Read expands no variables: a `parts/…` path on this page is under this plugin's folder, the one that holds
 the `skills/` directory this file is in.
 
 Two computations `parallel-planning` runs once levels, disjoint groups, and the critical
-path are known. Both are advisory inputs the runner honors per the rules at the end.
+path are known. Both are recommendations: the user picks, per the rules at the end.
 
 ## S-card batching — the BATCH verdict
 
@@ -52,7 +52,7 @@ concurrently with. A batched level clears the ≥1.5× delegate bar only via tha
     Level 0: tasks 01-06 — 6 disjoint S (generic) — BATCH ×2, 2 agents (3 each, concurrent)
     Level 0: tasks 01-03 — 3 disjoint S (generic) — INLINE (lone batch, no concurrent sibling)
 
-## Auto-pick — the `Dispatch:` recommendation
+## The `Dispatch:` recommendation
 
 `parallel-planning` emits one run-level recommendation:
 
@@ -73,29 +73,34 @@ concurrently with. A batched level clears the ≥1.5× delegate bar only via tha
 
 ## How the runner honors this
 
-On the default path a plain `/ccm-work:run` shows the plan then delegates disjoint
-groups (`task-execution/SKILL.md` § Sequencing). BATCH is one more per-level verdict on
-that path, so it needs no confirmation of its own.
+The plan shows the verdicts; the user picks how the cards run, in the start round of a plain
+`/ccm-work:run` (`task-execution/references/run-start.md` § Ask first) or in step 4 of
+`/ccm-work:dry-run`. One question, "How should these cards run?", with the options that apply:
 
-`workflow-tracks` is the one auto-engage that needs confirmation, because it spawns git worktrees:
+- **"One after the other"**: each card is checked before the next starts, and on a per-card run each gets
+  its own review. The slowest; no extra agents.
+- **"Delegate as planned"**, when a level says DELEGATE or BATCH: name the levels, the agent count and the
+  estimated speedup. Every agent is billed and reads the repository again, and on a per-card run a
+  delegated group's cards get no review of their own (a batch's do).
+- **"Milestones side by side in worktrees"**, when the recommendation is `workflow-tracks`: name the
+  milestones. The fastest for independent milestones and the most agents; needs a branch of its own and a
+  clean tree, and makes temporary worktrees and branches that go once they are merged.
 
-- **Interactive:** the user confirms before any worktree exists. After `/ccm-work:dry-run`, its
-  step 4 question is that confirmation. A plain `/ccm-work:run` has no such question, so ask one
-  with AskUserQuestion before registering: "These N milestones do not depend on each other. Run
-  them side by side in separate worktrees?" with "Yes, side by side (Recommended)" / "No, one
-  after the other". Headless: run them one after the other.
-- **Hands-off (`Goal:` marker):** auto-engage (goal already auto-takes the plan gate).
-- **Preconditions (both cases):** `workflow-tracks` engages only with a **non-base run
-  branch + clean tree + per-milestone `Files:` sets**. Unmet → **downgrade to `default`**,
-  record it with `parts/task-runner/scripts/reduction-record.sh --kind dispatch --id <milestone|run> --reason "<why>"` and
-  name it in the run report: the record makes that disclosure mandatory (the completion gate blocks
-  a report that omits it), so a hands-off downgrade stays auditable.
+Mark the one the arithmetic supports (Recommended), with its number. When every level is INLINE there is
+nothing to pick: the plan names the coupling. No answer: nothing is delegated and no card starts.
+
+- **Hands-off** (`task-execution/references/boost-execution.md` § Who turns it on): take the recommended one
+  and log it.
+- **Preconditions (every case):** `workflow-tracks` engages only with a **non-base run
+  branch + clean tree + per-milestone `Files:` sets**. One unmet: do not offer it, and say which is missing.
+  One that fails after the pick is asked again, as one after the other or as planned; hands-off downgrades to
+  `default`. Either way record it with
+  `parts/task-runner/scripts/reduction-record.sh --kind dispatch --id <milestone|run> --reason "<why>"` and
+  name it in the run report: the completion gate blocks a report that omits it.
 
 Override + boundaries:
 
 - **Explicit flags win.** A user `--tracks[=N]` forces tracks under
-  `track-orchestration`'s own **create-or-refuse** contract (auto-picked tracks
-  *downgrade*; explicitly-requested tracks *refuse with guidance* on a base/dirty branch).
-  Absence-of-flag is the *only* trigger for auto-pick.
+  `track-orchestration`'s own preconditions, which ask or refuse on a base branch or a dirty tree.
 - **`--crew` is orthogonal** — a quality flag, not a dispatch flag; it never affects the
   `Dispatch:` computation and is honored independently.

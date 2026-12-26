@@ -16,6 +16,11 @@ argument-hint: [path-range-or-repo]
 
    Group lines by document. If no drift is found, say so explicitly and list which surfaces were checked.
 
-4. **Offer to apply the fixes.** Offer as a selectable choice (AskUserQuestion): "Apply all fixes now
-   (Recommended)" / "Let me pick a subset" / "Skip". Plain fix list only
-   when headless. On approval, edit the documents so the doc updates ride in the same change that caused them — do not defer to a follow-up.
+4. **Let the user pick the fixes**, unless they already asked for them (then ask only where the
+   document or the code may be the wrong one). AskUserQuestion, multiSelect: one drift per option with
+   the new text it would get, up to 4 questions of 4 a call and further calls for the rest, one
+   slot a call being "Stop, change nothing more", (Recommended) with why on the ones you would
+   take. When the document may be right and the code wrong, ask that first: change the document,
+   or change the code. Removing a document or a section is its own question too. Plain fix list
+   only when headless. Edit what they picked so the doc updates ride in the same change that
+   caused them, and leave the rest listed.

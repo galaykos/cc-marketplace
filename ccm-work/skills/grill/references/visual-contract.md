@@ -15,7 +15,7 @@ whichever exist — binding only one leaves the other path's picks unenforced
 
 - **Brainstorm path** — the design doc's `Staged decisions` section (label,
   rationale, tier).
-- **Direct-grill path** — the CLEAR visual/creative ledger rows grill recorded
+- **Direct-grill path** — the CLEAR or ASSUMED visual/creative ledger rows grill recorded
   when it switched to the `visual-decisions` skill (the pick and its source).
 
 If a decision appears in both (a brainstorm pick grill later refined), bind the latest
@@ -96,10 +96,17 @@ Grill adds it whenever the spec has UI behind sign-in or UI that renders only wi
 | 9 | Walk access | self-register at /register; WalkSeeder: pending, failed-caption, empty | CLEAR | user, round 2 |
 ```
 
-**Sign-in**, never with the user's password: self-registration, a seeded user with an
-agent-set password, or an env-guarded local-only login route plus a test proving it 404s
-outside local. **Data**: a seeder or factory per walked state, failure and empty included;
-a state needing a key or a second actor is named not walked, with its covering test. The
+**Sign-in** is the user's choice, because most routes add code or an account. Ask which one, never
+offering the user's own password:
+- self-registration, when the app has it: no new code; leaves a test account in the local database;
+- a seeded user with an agent-set password: works without a sign-up page; adds a seeder;
+- an env-guarded local-only login route plus a test proving it 404s outside local: quickest to walk;
+  puts a login bypass in the code;
+- no signed-in walk: adds nothing; those screens are reported as not walked.
+
+**Data**: name each state to walk, failure and empty included, and ask about the seeder or factory it
+needs when the repo has none. A state needing a key or a second actor is named not walked, with its
+covering test. Add no route, seeder or account the user did not pick. Unless they chose no walk, the
 row is also a success criterion, so coverage-check expects the access card. Milestone
 form: ccm-work's `skills/overseer/references/acceptance.md` Protocol step 2; cite, do not
 copy. **Standing:**
@@ -107,8 +114,9 @@ agent-graded; an UNKNOWN value blocks the spec (`spec-ledger-lint.sh`, gate).
 
 ## Approval
 
-Like the data model, the contract is the user's to approve before it binds. Show
-the assembled `## Visual contract` and get an explicit yes; an unreviewed section
+Like the data model, the contract is the user's to approve before it binds. A field no pick settled (what
+hides at 375, the keyboard model, what a live region announces) is asked first, as its own question with
+options. Then show the assembled `## Visual contract` and get an explicit yes; an unreviewed section
 is a draft, not a contract. Once approved it is frozen; § Binding contract governs change.
 
 ## Anti-patterns

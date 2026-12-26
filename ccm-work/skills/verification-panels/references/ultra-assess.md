@@ -85,8 +85,9 @@ Workflow path — additionally gated by `budget.remaining()`, so no unbounded lo
    record. Filter failures. Reader count sized to blast radius, not padded.
 3. **Synthesize** — merge records into findings + ranked backlog (barrier: needs all
    records to dedupe and rank).
-4. **Red-team** — blind panel over the synthesis (2 voters small / N=3 default),
-   drop unsupported findings. The panel is the boosted stage; do not ×3 every finding.
+4. **Red-team** — blind panel over the synthesis (2 voters small / N=3 default). List what it
+   refuted apart, with the reason, so the user can disagree. The panel is the boosted stage; do not
+   ×3 every finding.
 5. **Completeness-critic** — loop-until-dry: ask "what unit / claim / angle was
    missed?" until two consecutive rounds are dry or the 3-round cap hits.
 
@@ -94,8 +95,8 @@ Workflow path — additionally gated by `budget.remaining()`, so no unbounded lo
 
 Ultra-assess returns **findings + a ranked backlog**, each item evidence-backed. It
 never emits a spec, task cards, or an `Ultra: true` execution marker — there is
-nothing to execute. If a finding warrants a build, hand the chosen item to
-`ultra-task` as a separate run; ultra-assess does not cross into building.
+nothing to execute. The user picks what gets built from the backlog, and a picked item is a
+separate run (`ultra-task` when they type it); ultra-assess does not cross into building.
 
 ## Graceful degradation
 

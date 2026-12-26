@@ -6,7 +6,9 @@ description: Use before claiming work done, fixed, or that it works and the test
 ## Define success criteria before starting work
 
 Decide what "done" means *before* you write the code, not after, while you're motivated to
-believe it already works. Success criteria should be concrete and checkable by someone who
+believe it already works. The bar is the user's: take it from the request, the card or the spec, and
+where those leave it open, ask before the work starts, with two to four bars and what each costs. Do
+not fill it in yourself. Success criteria should be concrete and checkable by someone who
 didn't write the change:
 
 - The exact command(s) that must succeed (`npm test`, `pytest tests/test_export.py`, `npm run
@@ -102,11 +104,12 @@ suite with a red type-checker is not "done."
   if it's flaky, say so explicitly and investigate the flakiness rather than retrying silently
   until green.
 - **Don't narrow the check to dodge the failure** (e.g., switching from the full test suite to
-  just the file you touched) unless that narrowing is disclosed and justified — silently
-  shrinking scope to manufacture a pass is worse than reporting the original failure.
+  just the file you touched). A narrower check is the user's choice: say what it would leave
+  unchecked and ask. Shrinking scope to manufacture a pass is worse than reporting the original failure.
 - **Fix or escalate, don't declare done anyway.** If the failure is out of scope for the current
   task (e.g., a pre-existing failing test unrelated to your change), name it explicitly as a
-  known, pre-existing issue rather than silently ignoring it or claiming full success.
+  known, pre-existing issue rather than silently ignoring it or claiming full success, and ask
+  whether to fix it now or leave it.
 
 ## Before / after
 

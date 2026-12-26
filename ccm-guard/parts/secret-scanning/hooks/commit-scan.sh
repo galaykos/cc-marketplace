@@ -457,9 +457,9 @@ spec() {
   total=$(printf '%s\n' "$found" | wc -l | tr -d ' ')
   list=$(printf '%s\n' "$found" | head -n "$MAX_SHOWN" | awk '{ printf "%s%s", (NR > 1 ? "; " : ""), $0 }')
   [ "$total" -gt "$MAX_SHOWN" ] && list="$list; and $((total - MAX_SHOWN)) more"
-  fix="Move each value to an environment variable or secret store and out of this commit."
-  case "$what" in *push*) fix="Move each value to an environment variable or secret store. A <commit>:<file>:<line> hit is in that unpushed commit: rewrite it, since a later commit deleting the line still sends it." ;; esac
-  hint="For a test fixture, end the value in EXAMPLE or use a placeholder word."
+  fix="Move each value to where this repo keeps its secrets (no such place yet: ask the user which) and out of this commit."
+  case "$what" in *push*) fix="Move each value to where this repo keeps its secrets (no such place yet: ask the user which). A <commit>:<file>:<line> hit is in that unpushed commit, and a later commit deleting the line still sends it, so the history has to be rewritten: ask the user before you rewrite it, naming the commits that change." ;; esac
+  hint="Only a value you know is fake, such as a test fixture's, may end in EXAMPLE or use a placeholder word; if unsure, ask the user."
   # scan-range's private key row passes only by its path rule (patterns.sh pat_fake_key): EXAMPLE cannot release a header.
   keys=$(printf '%s\n' "$found" | grep -c ' a private key block$')
   if [ "${keys:-0}" -gt 0 ]; then

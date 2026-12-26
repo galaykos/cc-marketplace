@@ -55,7 +55,7 @@ or `verify range` alone, that is not the exact form; prose starting that way is 
 |---|---|---|---|
 | boost | `Ultra: true (model=auto, effort=xhigh)` | task-cards under `ULTRA-TASK` or `ULTRA-GOAL` | ccm-guard clause 4, overseer `program.sh`, task-runner (prose) |
 | hands-off | `Goal: true (model=auto, effort=xhigh) — …` or `Goal: true (boost=off) — …` | task-cards in Goal mode | ccm-guard, overseer, task-runner (prose) |
-| range | `Verify: range` | task-cards, copied from a brief or the spec header; `/ccm-work:run` before the first card of any serial run (not `--tracks`) started without `--per-card` or `--crew`, without asking | ccm-guard clause 4, task-runner (prose) |
+| range | `Verify: range` | task-cards, copied from a brief or the spec header; `/ccm-work:run` before the first card, when the user picks one review of the whole range | ccm-guard clause 4, task-runner (prose) |
 | overseer milestone | `Milestone: <id>`, one token | task-cards, copied from an overseer brief or the spec header | overseer `program.sh` dispatch check, overseer resume |
 | tracks | `Tracks: true` | task-cards, copied from an overseer brief or the spec header | ccm-work's handoff (`commands/task.md` step 9) |
 
@@ -104,9 +104,9 @@ shows. One line per phase, in this order, `ran` or `skipped`, then what came of 
 ## Pipeline
 
 - scout: ran — 9 CLEAR rows from the code
-- questions: ran — 2 rounds, 7 questions, 1 ASSUMED
-- red-team: skipped — one-file change
-- coverage: ran — 1 GAP fixed, none accepted
+- questions: ran — 2 rounds, 7 questions, 1 handed over
+- red-team: skipped — one-file change, user agreed
+- coverage: ran — 1 GAP, user added a card
 - lints: ran — 4 cards, 0 FAIL
 ```
 

@@ -1,5 +1,5 @@
 // finish-lint.mjs — ccm-design's UI finish linter, on the craft-gates Chromium driver: exit 1 on a dead control, placeholder copy, an empty list or table with no empty/loading/error state, or a Tab stop whose focus changes nothing visible; 0 clean; 2 not measured (no URL, the page did not load or did not finish within --timeout, CRAFT_EXPECT_TITLE unmatched, a bad argument); 3 no playwright package; 4 no Chromium that launches.
-// Run from the project root: `NODE_PATH=<project>/node_modules node "<plugin>/parts/craft-layer/template/craft-gates/finish-lint.mjs" --url <url> [--src <dir>] [--json] [--timeout <s>]`. False positive: a control whose click handler is delegated to document, window or body (Bootstrap's data API, jQuery .on(document)) is reported dead; waive it by target. Misses: one 1280x800 viewport; a library button that always passes handlers (MUI ButtonBase, AntD Button) reads live; closed shadow roots and iframes; focus-indicator contrast; a phrase split across inline elements; the source half of the list rule reads only files that fetch.
+// Run from the project root: `NODE_PATH=<project>/node_modules node "<plugin>/parts/craft-layer/template/craft-gates/finish-lint.mjs" --url <url> [--src <dir>] [--json] [--timeout <s>]`. False positive: a control whose click handler is delegated to document, window or body (Bootstrap's data API, jQuery .on(document)) is reported dead; ask the user to accept it, then waive it by target. A waiver without `approved_by_user` is ignored. Misses: one 1280x800 viewport; a library button that always passes handlers (MUI ButtonBase, AntD Button) reads live; closed shadow roots and iframes; focus-indicator contrast; a phrase split across inline elements; the source half of the list rule reads only files that fetch.
 // Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/template/craft-gates/finish-lint.mjs
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve, relative, delimiter, basename, dirname } from 'node:path'
@@ -417,11 +417,11 @@ async function domPass() {
   const loaded = loadPlaywright()
   if (!loaded) {
     return notMeasured(3, 'missing: the playwright package — looked for playwright, @playwright/test and playwright-core under '
-      + `${process.cwd()} and NODE_PATH; install it in the project (npm i -D @playwright/test), this script never installs anything`)
+      + `${process.cwd()} and NODE_PATH; ask the user before adding it to the project (npm i -D @playwright/test), this script never installs anything`)
   }
   const { browser, how, errors } = await launch(loaded.pw)
   if (!browser) {
-    return notMeasured(4, `missing: a Chromium that launches — ${errors.join('; ')}. Run \`npx playwright install chromium\` `
+    return notMeasured(4, `missing: a Chromium that launches — ${errors.join('; ')}. Ask the user, then run \`npx playwright install chromium\` `
       + 'in the project, or set CRAFT_BROWSER_CHANNEL to an installed channel (chrome); this script never downloads one')
   }
   report.dom.browser = how
@@ -556,8 +556,12 @@ function readWaivers() {
     if (!Array.isArray(j)) throw new Error('not an array')
     return j.filter((w) => {
       if (!w || !RULES.includes(w.check)) return false
-      if (String(w.reason ?? '').trim()) return true
-      report.notes.push(`waiver for '${w.check}' has no reason — IGNORED (a waiver without a reason is a silence)`)
+      if (!String(w.reason ?? '').trim()) {
+        report.notes.push(`waiver for '${w.check}' has no reason — IGNORED (a waiver without a reason is a silence)`)
+        return false
+      }
+      if (typeof w.approved_by_user === 'string' && w.approved_by_user.trim()) return true
+      report.notes.push(`waiver for '${w.check}' has no approved_by_user — IGNORED (only the user can accept a failed gate: ask, then quote their words in that field)`)
       return false
     })
   } catch (e) {

@@ -50,7 +50,8 @@ cost you found, not a checklist to apply blind.
 - **Chatty I/O** — round trips to DB, cache, and external APIs dominate wall-clock;
   collapse N calls into one where the API allows.
 - **Payload size** — over-fetching columns, unbounded collections, N-deep serializer
-  graphs. Select what you use; paginate what you list.
+  graphs. Select what you use. An unbounded list needs a limit that people will see: ask the
+  user whether it pages, loads more on scroll or stays whole, with the measured cost of each.
 
 ## Frontend hotspots
 
@@ -70,7 +71,8 @@ cost you found, not a checklist to apply blind.
 
 A cache is a correctness surface, not just a speed trick. For every cache, state four
 things — what is cached, where it lives, the TTL, and the invalidation trigger — then
-check the failure modes:
+check the failure modes. A store the project does not run yet (Redis, a CDN) is a new service:
+ask the user before adding it.
 
 - **Invalidation** — a cache with no invalidation story is a stale-read bug waiting to
   happen. Write path must bust or update the key it invalidates.
@@ -79,8 +81,9 @@ check the failure modes:
   TTLs — never a fleet of identical TTLs expiring in lockstep.
 - **Eviction** — under memory pressure the store drops keys on its own policy (LRU/
   LFU); code must treat every hit as a possible miss, never assume presence.
-- **Staleness bounds** — decide the maximum acceptable staleness per key and set TTL
-  to it deliberately; "cache forever and hope" is a decision made by accident.
+- **Staleness bounds** — ask the user how old each kind of data may be, with what a shorter
+  and a longer bound cost, and set the TTL to the answer. Until they answer, do not cache it;
+  "cache forever and hope" is a decision made by accident.
 - **Key design** — include every input that changes the value (tenant, locale,
   version) or you serve one user's value to another.
 - **Degenerate results** — an empty list or null computed before the data exists
@@ -101,8 +104,12 @@ check the failure modes:
   MariaDB guide when detected). This skill counts the queries and reads the plan; the SQL skills fix the statement.
 - Framework-idiom performance (React re-renders, Eloquent hydration) → the same fan-in, which loads the
   Laravel, Next.js, React Native and Vite skills. Recommend, do not duplicate.
-- Applying a batch of fixes → `ccm-work:task-executor` if installed, else inline. Give it this skill's absolute
-  path and ask for a before and an after number for each fix, or "not measured" and why; this skill decides *what* is slow and *why*, not the application.
+- Applying fixes → only the ones the user picked or already asked for, through `ccm-work:task-executor` if
+  installed, else inline. Give it this skill's absolute path and ask for a before and an after number for each
+  fix, or "not measured" and why. Add to its prompt: "A gap, contradiction or choice the user would notice
+  (older data, changed behaviour, a new dependency) is not yours: leave that part undone and return it under
+  `QUESTIONS`, with the options and what each costs." Then ask the user; do not answer it yourself. This skill
+  finds *what* is slow and *why*, not the application.
 
 ## Anti-patterns
 

@@ -24,8 +24,8 @@ FIRST section in source order").
 
 **Carrier: a `Spine regions:` line on `craft/build-task.md`,** written by the craft flow's
 motion step alongside `Motion:`, `Signature:`, `Ambition:` and `Banned vocabulary:`. That step
-runs at EVERY tier, so a `one-shot` run — the default, and the mode the failing build ran in —
-produces the mapping with no ledger and no extra exchange.
+runs at EVERY tier, so a `one-shot` run — the mode the failing build ran in — produces the mapping
+with no ledger and no extra exchange.
 
 ```
 Spine regions: plain-what=#hero, audience=#hero, problem=#status-quo, how-it-works=#method, price=#pricing, proof=#proof, objection=#limits, cta=#hero
@@ -58,7 +58,7 @@ Six rules bind the line:
   source, so nothing about this degrades on `one-shot`.
 - **Collision goes to the buyer.** A region mapped to a buyer slot AND to `how-it-works` or
   `objection` is graded as a buyer region — the buyer's question is the one that gets
-  displaced. A build where that is genuinely wrong waives the check with a reason rather than
+  displaced. Where that is genuinely wrong for a build, ask the user for a waiver (Part 3) rather than
   quietly widening what counts as legal.
 
 An absent line is `not checked`, never a pass: the mapping is the gate's only input.
@@ -141,7 +141,7 @@ Exit-code semantics are the script's existing ones, unchanged:
 
 - **`FAIL` → exit 1**, one detail line per hit naming the region, the slot, the marker, its
   class and its `path:line`. It has the same standing as every other craft finding: resolve it,
-  or waive `spine-register` in `<project>/.cc-artifacts/craft-layer/waivers.json` with a reason.
+  or ask the user to waive it (Waivers, below).
 - **`SKIP`** — no build task, no `Spine regions:` line, no buyer slot mapped, no mapped anchor
   found in the tree, or **one or more mapped buyer slots UNREADABLE while the rest carry no
   marker**. Reported with the reason, counted as `not checked`, never a pass and never a fail.
@@ -153,6 +153,31 @@ Exit-code semantics are the script's existing ones, unchanged:
 - **exit 2** stays what it was: the script could not see the build at all (no token source).
   The register verdict is printed before that exit rather than swallowed, so a FAIL under a
   missing token source is still on the record.
+
+### Waivers
+
+A waiver turns a failed gate into an accepted one, so only the user can give it. The file below works for
+the checks of `divergence.mjs` and the rules of `finish-lint.mjs`. `contrast.mjs` and the browser suite
+(`gates.spec.ts`) read no waivers and stay failed: list a finding of theirs the user accepted in the audit
+report, with their words. Show the finding and ask: fix it (what that changes on the page), or accept it
+as it is (what the page keeps, and why that may be right here). Write an entry to
+`<project>/.cc-artifacts/craft-layer/waivers.json` only after a yes to that finding:
+
+```json
+[{"check": "spine-register", "value": "http-verb",
+  "reason": "the buyers are integrators, and the route is what they came for",
+  "approved_by_user": "yes, keep the API call in the hero"}]
+```
+
+- `check` is the assertion's name. `value` is what the finding names (here the marker class); empty or
+  `*` covers every hit, so use it only when the user accepted all of them.
+- `approved_by_user` quotes the user's own words. `divergence.mjs` and `finish-lint.mjs` ignore an
+  entry without it, or without a `reason`, and print a note saying which.
+- In `divergence.mjs` only `poster-first` and `asset-manifest` are waived item by item. On its other
+  checks one matching entry clears the whole result, so show the user every hit before you ask.
+- No answer, or a hands-off run: write no waiver. The gate stays failed and is reported open.
+
+Standing: **gate** for the field being filled in; **recorded** for the words being the user's.
 
 **Declared limits**, stated rather than hidden:
 

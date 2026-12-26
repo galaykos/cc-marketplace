@@ -11,7 +11,7 @@ const SEND_AS_TYPED = 'Send as typed'
 const CANCEL = 'Cancel'
 
 // The person's own words: Enter at the composer, a Remote Control message (`bridge`), or a `claude -p` / SDK prompt
-// (`sdk`, measured on CLI 2.1.294), where ui.ask rejects and the mask stands. A plugin's, a peer's or a notification's is not.
+// (`sdk`, measured on CLI 2.1.294), where ui.ask rejects and the prompt is kept back. A plugin's, a peer's or a notification's is not.
 const TYPED = new Set(['composer', 'bridge', 'sdk'])
 
 // prompt.edit runs on every key within 50 ms; a 100 KB draft measured 16 ms median and 24 ms on the worst input found,
@@ -148,18 +148,14 @@ export function register(on: On, options: PluginOptions) {
       return sent === SEND_AS_TYPED ? next(e) : { drop: keptBackOf(found.labels) }
     }
 
-    // Dismissed, "Chat about this", free text, or nobody to ask (-p): the mask stands, never the secret.
-    const choice = await $.ui.ask(questionOf(found.labels), [MASK_AND_SEND, SEND_AS_TYPED, CANCEL]).catch(() => MASK_AND_SEND)
+    // Dismissed, "Chat about this", free text, or nobody to ask (-p) is no answer: the prompt is kept back, neither masked nor sent.
+    const choice = await $.ui.ask(questionOf(found.labels), [MASK_AND_SEND, SEND_AS_TYPED, CANCEL]).catch(() => CANCEL)
 
     if (choice === SEND_AS_TYPED) {
       return next(e)
     }
 
-    if (choice === CANCEL) {
-      return { drop: keptBackOf(found.labels) }
-    }
-
-    return next({ ...e, text: found.value })
+    return choice === MASK_AND_SEND ? next({ ...e, text: found.value }) : { drop: keptBackOf(found.labels) }
   }).catch(async ($, e, next) => {
     // The draft cache is null when the session.start load failed; the shared load may still hold the patterns.
     const pats = draftPatterns ?? (patterns === undefined ? null : await patterns)

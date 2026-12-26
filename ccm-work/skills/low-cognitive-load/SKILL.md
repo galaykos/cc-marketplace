@@ -62,7 +62,7 @@ Names also read against their neighbors: match the surrounding file's naming and
 rather than importing a house style of your own. A file where one function speaks a
 different dialect makes the reader ask what the difference MEANS — and the answer
 "nothing, different author" is pure load. When the local convention is itself the problem,
-change it deliberately and everywhere, not as a side effect of one edit. Comment density is
+offer to change it everywhere; never do it as a side effect of one edit. Comment density is
 the one neighbour habit NOT to match: the default is no comment, and a heavily commented
 file is drift, not a specification — ccm-code's `comment-discipline` owns that rule.
 
@@ -105,8 +105,8 @@ need; the order picks what to build on and never excuses skipping the read.
    confirm it is alive (`reuse-hygiene`, when ccm-code is installed).
 3. **The standard library, then the platform under it** — what the browser, the database or
    the OS already does.
-4. **An already-installed dependency** — adding a new one is a build-vs-buy decision: read
-   the build-vs-buy guide of `approach-deliberation`.
+4. **An already-installed dependency** — a new one is the user's choice: read
+   the build-vs-buy guide of `approach-deliberation`, which asks before anything is added.
 5. **New code** — the least that satisfies the ask (`plan-before-code`'s surgical-edits reference).
 
 A step covers the need only when it is right on the edge cases the requirement has. The order

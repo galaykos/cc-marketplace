@@ -14,16 +14,19 @@ repository root if no argument). Steps:
    .env DSNs, CI images, config/database.php). Read-only: never install or
    update anything to observe it.
 2. Propose the service plan BEFORE writing files: one table,
-   `| service | image:tag | evidence (file → key) | ASSUMED: why |`, one row per
+   `| service | image:tag | evidence (file → key), or UNKNOWN: the question |`, one row per
    service — plus the topology diagram per the skill's "Diagram before YAML"
    section (SVG on the live preview URL, or ASCII in chat for 3 services or fewer).
-   Ask via AskUserQuestion: "Generate these files (Recommended)" / "Change the plan
-   first". Headless: print the plan and go on — the run itself is the request.
+   Then ask via AskUserQuestion, first one question per UNKNOWN row and per service the evidence
+   leaves in doubt (2-4 options, each with what it gains and costs, one marked (Recommended)
+   with why), then the finished plan: "Generate these files (Recommended: every row is
+   settled)" / "Change the plan first". No answer or headless: print the plan with its open
+   questions, write nothing and stop.
 3. Generate docker-compose.yml, and a multi-stage Dockerfile only when an
    official image plus compose config cannot run the project as-is. Never
    overwrite an existing docker-compose.yml, compose.yaml, or Dockerfile
-   without showing a full diff against the current file and asking first;
-   headless, print that diff and leave the file as it is.
+   without showing a full diff against the current file and getting a yes to it; without
+   that yes, leave the file as it is.
 4. If the compose file `docker compose` loads is not one this run wrote (an existing
    `compose.yaml` or `docker-compose.yml` was left as it is, a Dockerfile written beside it
    included), run only `docker compose config -q` and stop: `up` and migrate would boot the

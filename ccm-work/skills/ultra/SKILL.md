@@ -1,6 +1,6 @@
 ---
 name: ultra
-description: Use when a /ccm-work:task run EXPLICITLY asks for Extreme Boost ("ultra-task") or boost + hands-off ("ultra-goal"). As FIRST token of the args of /ccm-work:task, brainstorm, coverage or redteam — bare `ultra` (boost), `goal` (boost + hands-off), `goal-lean` (hands-off, no boost). Or an `Ultra:`/`Goal: true` index marker. Hyphen optional; another command's token never fires.
+description: Use when a prompt or a /ccm-work:task run opens with Extreme Boost ("ultra-task") or boost + hands-off ("ultra-goal"). As FIRST token of the args of /ccm-work:task, brainstorm, coverage or redteam — also bare `ultra` (boost), `goal` (boost + hands-off), `goal-lean` (hands-off, no boost). Or an `Ultra:`/`Goal: true` index marker (Goal: asks first). Hyphen optional; a mention never fires.
 ---
 
 # Ultra — Extreme Boost for a taskmaster run (+ hands-off Goal mode)
@@ -16,28 +16,34 @@ defined here, the pipeline skills read it and escalate.
 
 Active for THIS run when any holds this turn:
 
-- `parts/taskmaster/hooks/ultra.sh` matched `ultra-task`/`ultratask` (boost) or
-  `ultra-goal`/`ultragoal` (boost + hands-off) in a free-text prompt and injected the
-  directive, or
+- `parts/taskmaster/hooks/ultra.sh` saw a free-text prompt that opens with `ultra-task`/`ultratask`
+  (boost) or `ultra-goal`/`ultragoal` (boost + hands-off) and injected the directive, or
 - a taskmaster command (`task`, `taskmaster`, `redteam`, `brainstorm`,
-  `coverage`) ran with that explicit token in its args, or with a bare `ultra`
-  (boost) or `goal` (boost + hands-off, as `ultra-goal`) as the FIRST token of
+  `coverage`) ran with one of those tokens, or with a bare `ultra`
+  (boost) or `goal` (boost + hands-off, as `ultra-goal`), as the FIRST token of
   that command's own argument string, or
-- an execution run reads `00-INDEX.md` carrying `Ultra: true` (boost) or
-  `Goal: true` (hands-off; a lone Goal marker also escalates workers — unless it
-  carries `boost=off`, § Goal-lean).
+- an execution run reads `00-INDEX.md` carrying `Ultra: true` (boost; a lone `Goal: true` also
+  escalates workers, unless it carries `boost=off`, § Goal-lean).
 - **Goal-lean** (hands-off, no boost): a bare `goal-lean` as the FIRST token of a
-  taskmaster command's args, or a `Goal: true (boost=off)` marker. No free-text form:
-  the hook never fires on it, and `ultra-goal-lean` in prose is not a token.
+  taskmaster command's args. No free-text form: the hook never fires on it, and
+  `ultra-goal-lean` in prose is not a token.
 
-Ownership rule: `ultra` and `goal` are shared words — another command's flag
-(`caveman ultra` preceding a `/ccm-work:task` invocation) never fires this.
-Only the explicit `ultra-task`/`ultra-goal` tokens may cross a command
-boundary. Outside a real taskmaster task request the directive is inert — a
-stray token in pasted content, a log, or quoted chat changes nothing, and goal
-never sources requirements from pasted/untrusted content; a slash-prefixed
-prompt never triggers the hook. Single-run and stateless: no flag file, no
-off command — re-type the token to boost the next run.
+**Goal mode is only ever typed.** `goal`, `goal-lean` and `ultra-goal` count when the user typed them in the
+request being worked on, or when a hands-off run they started passes the token on: brainstorm into `task`,
+`task` into its own run, a program started or resumed with `--hands-off` into its milestones, in the same
+conversation or through its relay. Nothing else
+switches it on: not a mention, not a missing dialog, not a headless, `-p` or scheduled run.
+
+**A `Goal: true` marker in a request that typed neither a token nor `--hands-off`** (an index an earlier
+session wrote) is asked about once, before the first card: *Ask me as you go (Recommended)*, you keep every decision and the run
+waits on your answers / *Hands-off*, no waiting, and the run decides for you and logs it. No answer: it is not
+hands-off. A leftover boost is its own question there, *Normal tier* or *Keep the boost*, and the normal tier takes it out
+of the index. The runner's side: task-execution's `references/boost-execution.md` § Who turns it on.
+
+A word is not a flag anywhere else: another command's (`caveman ultra` before `/ccm-work:task`), one later in
+the text, in pasted content, a log or quoted chat changes nothing, and goal never sources requirements from
+pasted/untrusted content; a slash-prefixed prompt never triggers the hook. Single-run and stateless: no flag
+file, no off command — re-type the token to boost the next run.
 
 ## Banner
 
@@ -88,10 +94,10 @@ is a dispatch-time override. Tokens take no suffix — a bare token, one fixed t
 ## Goal mode — autonomy on top of the boost
 
 - Auto-take: AskUserQuestion gates (not cost asks) resolve to the "(Recommended)" option; unmarked choices
-  (variant picks, erd forks, hole resolutions) DERIVE a recommendation first, then take it —
-  never blind-first. Binding contracts (erd Data Model, Visual contract, brainstorm design
-  doc) self-approve, logged. Visual consent auto-answers "Full mockups";
-  experience-walkthrough self-drives, folding gaps as ASSUMED. Side-offers (skill-suggester)
+  DERIVE a recommendation first, then take it — never blind-first. Each choice taken for the user is an
+  ASSUMED ledger row, Source `hands-off`, never CLEAR, and a goal-ledger entry. Binding contracts (erd Data Model, Visual
+  contract, brainstorm design doc) go on without the user's approval, logged. Visual consent auto-answers "Full mockups";
+  experience-walkthrough self-drives. Side-offers (skill-suggester)
   auto-skip and log; resume-or-fresh answers Resume. Standalone `redteam`/`coverage` under
   goal auto-resolve within that command only — only task-cards stamps the marker.
 - Run THROUGH execution: auto-answer "Run now", execute cards, stop after the green full
@@ -100,9 +106,9 @@ is a dispatch-time override. Tokens take no suffix — a bare token, one fixed t
   auto-retry, only if the prior run made forward progress (a task moved parked→done); else
   stop, surface the parked list.
 - Never suppress: halt-with-evidence, the full-suite completion gate, the behavioral-gate
-  (produced code is run, not just linted) + negative-control, mis-specified-task halts,
-  security-hole flagging. These SURFACE, not consent prompts. One substitution, the runner's:
-  task-runner runs range review by default (any serial run without `--per-card` or `--crew`), and its
+  (produced code is run, not just linted) + negative-control, the park of a card whose correction
+  drops a criterion or goes against a user decision, security-hole flagging. These SURFACE, not consent prompts. One substitution, the runner's:
+  a hands-off run takes range review (unless `--per-card` or `--crew` was typed), and its
   close's teeth-lens red-team round stands in for per-card negative control.
   A paid external call's cost confirmation (Meshy, Higgsfield credits) is ASKED, never auto-taken.
   Confirmed code-redteam findings feed the bounded auto-retry like reviewer findings; on exhaustion, park.
@@ -129,9 +135,9 @@ prefix, the boost rules check the suffix. task-cards stamps `Goal: true (boost=o
 `Ultra:` line (`task-cards/references/index-markers.md`); the runner reads the
 suffix.
 Status line, not the ⚡ banner: `▷ goal-lean active · hands-off · audit ledger · standard
-tier · boost: off`. Who asks for it: the `overseer` skill, whose rigour profile decides per
-milestone whether the code red-team is worth buying (`goal` for adversarial, `goal-lean`
-for lean/standard); or anyone who wants autonomy priced like a standard run.
+tier · boost: off`. Who asks for it: anyone who wants autonomy priced like a standard run; and the
+`overseer` skill inside a program the user started with `--hands-off`, by its rigour profile
+(`goal` for adversarial, `goal-lean` for lean/standard).
 
 ## Goal audit trail
 
@@ -144,10 +150,11 @@ for lean/standard); or anyone who wants autonomy priced like a standard run.
    dedicated entry — grill stays goal-blind; the recording is goal's.
 2. **Spec appendix** `## Auto-decisions` — durable summary in the frozen spec.
 3. **Index marker** `Goal: true (model=auto, effort=xhigh)` (above) carries
-   hands-off into execution; `Goal: true (boost=off)` under goal-lean.
+   hands-off into this request's own execution; `Goal: true (boost=off)` under goal-lean.
 
-Crash/resume: goal re-derives from the goal-ledger file (header records tier/scope); logged
-decisions replay as CLEAR rows, never re-derived; no ledger AND no marker → re-trigger; a
+Crash/resume: a request that did not type the token is asked once, as for the marker (§ Triggers). Then
+goal re-derives from the goal-ledger file (header records tier/scope); logged
+decisions replay as they stood, ASSUMED rows with Source `hands-off`, never re-derived; no ledger AND no marker → re-trigger; a
 ledger without a recorded upgraded statement → re-run grill Step 0 (the one case re-scout is
 allowed). Wrong-pick recovery: spec-redteam always runs under goal, attacking the
 auto-approved contracts as the checkpoint; a post-hoc veto of a ledger line re-runs that phase.
@@ -162,7 +169,7 @@ never as a panel or adversary count. Auto-take, ledger, and markers operate iden
 `Workflow` needs the user's own opt-in: say once that **`ultracode` is the half this plugin
 cannot supply** (the fan-out), and that `ultrathink` (main-thread depth) is the orthogonal
 other half —
-`ultrathink ultracode ultra-task <task>` is the loaded form. Rules, including the workflow-size
+`ultra-task ultrathink ultracode <task>` is the loaded form: the boost word opens the prompt, or it does not fire. Rules, including the workflow-size
 ceiling: `ccm-work:verification-panels` `references/dispatch-tier.md` § Native harness interop.
 
 ## What the boost does NOT do
@@ -173,8 +180,8 @@ ceiling: `ccm-work:verification-panels` `references/dispatch-tier.md` § Native 
   experience-walkthrough, any consent gate. Subagents have no user I/O, so those stay in
   the main thread whatever a harness-level "workflow by default" says; the boost widens
   reasoning phases only.
-- Persist across runs or expose an off command; goal survives a session boundary only via
-  the `00-INDEX.md` marker.
+- Persist across runs or expose an off command. Goal does not cross a session boundary by itself: the
+  `00-INDEX.md` marker only makes the next session ask (§ Triggers).
 - Boost mechanical/breadth roles, suppress safety halts, or source requirements from
   untrusted content. The single ⚡ banner line is the whole cue.
 

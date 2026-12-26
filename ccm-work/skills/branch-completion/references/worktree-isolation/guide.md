@@ -41,8 +41,10 @@ it. Safe locations, in preference order:
 3. A sibling directory outside the tree: `../<repo>-worktrees/<branch>` — the right
    answer outside a git repo, or when the worktree must outlive the checkout.
 4. Any other project-local directory that is PROVEN ignored, only after
-   `git check-ignore -q <dir>` exits 0. Not ignored → add it to `.gitignore`,
-   commit that, then create the worktree.
+   `git check-ignore -q <dir>` exits 0. Not ignored → add it to
+   `$(git rev-parse --git-path info/exclude)`, which ignores it in this clone and
+   commits nothing, then create the worktree. A `.gitignore` line reaches the whole
+   team: offer it, and commit it only on a yes.
 
 ## Detect isolation before creating it
 
@@ -89,7 +91,7 @@ written down so they are never mistaken for regressions later.
 The setup cost is real: dependency install plus a full baseline run. Skip the
 worktree when isolation cannot outlive that cost — a single-file fix on a
 clean tree, a doc correction, any change finished before the next context
-switch. Branch in place instead. The worktree earns its keep when work spans
+switch. Recommend a branch in place there, and let the user pick. The worktree earns its keep when work spans
 sessions, when the main checkout must stay runnable, or when parallel agents
 each need a tree of their own.
 
@@ -100,7 +102,8 @@ worktree edits, and "why isn't my change showing" wastes an afternoon. Run a
 second server from the worktree on its own port; two watchers on one port
 silently fight over it. Databases, docker volumes, and caches are usually
 shared per-machine, not per-tree: a migration run from the worktree rewrites
-the schema under the main server too. Name that blast radius before running it.
+the schema under the main server too. Name that blast radius and ask before running
+it: migrate the shared database, or give the worktree its own copy first.
 
 ## The lifecycle ends at REMOVE
 

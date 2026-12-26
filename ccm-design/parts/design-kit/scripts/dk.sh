@@ -26,7 +26,7 @@
 #   dk export <file> --pdf|--png|--pptx     deck (pdf/pptx) or board (png/pdf) export
 #   dk decision [--latest|--board FILE] [--consume] | --record "LINE"
 #   dk notes [--all] | --wait [--timeout S] | --reply ID [--text "TEXT"] [--status addressed|dismissed] | --shot ID
-#                                           notes, page actions and your replies from the preview pages, one JSON line each (data)
+#                                           notes, page actions and your replies from the preview pages, one JSON line each (data); dismissed only on the user's word
 #   dk state PAGE [--clear] | --all         a page's saved state, one JSON line (data); --clear empties it, --all lists every page's
 #   dk data add PAGE NAME [--every S] [--timeout S] -- CMD [ARG...] | list [PAGE] | rm PAGE NAME | run PAGE [NAME] | show PAGE
 #                                           a page's live data: commands it may run once you press Allow in its viewer, their values (data)
@@ -127,32 +127,43 @@ PY
   exit 0
 fi
 
-# ensure_ignored — once per git repo, a managed .gitignore block for $DK/ (the design system inside it too) and __design-kit__/; DESIGN_KIT_IGNORE=off skips it.
+# ensure_ignored — once per git repo, a managed block for $DK/ (the design system inside it too) and __design-kit__/ in .git/info/exclude, the clone's own ignore list,
+# which git never commits and every linked worktree shares. No tracked file is written: a block an older version put in .gitignore stays as it is. DESIGN_KIT_IGNORE=off skips it.
 ensure_ignored() {
   [ "${DESIGN_KIT_IGNORE:-on}" = "off" ] && return 0
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
-  local root rel legacy=(); root="$(git rev-parse --show-toplevel)"
-  # root-relative: $DK is absolute from a subdirectory, and .gitignore takes no absolute path
+  local root rel ex legacy=(); root="$(git rev-parse --show-toplevel)"
+  # root-relative: $DK is absolute from a subdirectory, and an ignore list takes no absolute path
   rel="${DK#"$ROOT"/}"
   if git -C "$root" check-ignore -q "$rel/x" 2>/dev/null && git -C "$root" check-ignore -q "__design-kit__/x" 2>/dev/null && { ! ls next.config.* >/dev/null 2>&1 || git -C "$root" check-ignore -q "%5F_design-kit__/x" 2>/dev/null; }; then return 0; fi
   # tracked on purpose (a repo that commits its evidence): say nothing, touch nothing
   [ -n "$(git -C "$root" ls-files -- "$rel" "__design-kit__" 2>/dev/null)" ] && return 0
-  # the block once named .design-kit/, which may hold a signed-in session under auth/: rewriting it must keep that folder ignored
+  # an older .design-kit/ may hold a signed-in session under auth/: keep that folder ignored too
   if [ -n "$OLD" ] && [ -d "$OLD" ]; then legacy=(".design-kit/"); fi
-  python3 -I - "$root/.gitignore" "$rel/" "__design-kit__/" "%5F_design-kit__/" ${legacy[@]+"${legacy[@]}"} <<'PY'
-import sys, re
-p, *pats = sys.argv[1:]
+  # --git-path: in a linked worktree .git is a file, and info/exclude is the main repository's
+  ex="$(git -C "$root" rev-parse --git-path info/exclude)"
+  case "$ex" in /*|[A-Za-z]:*) ;; *) ex="$root/$ex" ;; esac
+  python3 -I - "$ex" "${ex#"$root"/}" "$rel/" "__design-kit__/" "%5F_design-kit__/" ${legacy[@]+"${legacy[@]}"} <<'PY'
+import os, re, sys
+p, shown, *pats = sys.argv[1:]
 start, end = "# >>> design-kit scratch (managed by design-kit dk.sh) >>>", "# <<< design-kit scratch <<<"
-try: s = open(p, encoding="utf-8").read()
-except FileNotFoundError: s = ""
 block = start + "\n" + "\n".join(pats) + "\n" + end + "\n"
-if start in s and end in s:
-    s = re.sub(re.escape(start) + r".*?" + re.escape(end) + r"\n?", block, s, count=1, flags=re.S)
-else:
-    s = s + ("" if s.endswith("\n") or not s else "\n") + block
-open(p, "w", encoding="utf-8").write(s)
+how = {"encoding": "utf-8", "errors": "surrogateescape", "newline": ""}
+try:
+    try:
+        with open(p, **how) as fh: old = fh.read()
+    except FileNotFoundError: old = ""
+    if start in old and end in old:
+        new = re.sub(re.escape(start) + r".*?" + re.escape(end) + r"\r?\n?", lambda m: block, old, count=1, flags=re.S)
+    else:
+        new = old + ("" if old.endswith("\n") or not old else "\n") + block
+    if new == old: sys.exit(0)  # the block is there and a rule in .gitignore overrides it: nothing to add or say
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", **how) as fh: fh.write(new)
+except OSError as exc:
+    print("design-kit: could not write %s (%s), so git does not ignore %s and %s" % (shown, exc.strerror or exc, pats[0], pats[1])); sys.exit(0)
+print("design-kit: added %s and %s to %s (this clone's own ignore list, never committed; DESIGN_KIT_IGNORE=off to skip)" % (pats[0], pats[1], shown))
 PY
-  echo "design-kit: added $rel/ and __design-kit__/ to .gitignore (managed block; DESIGN_KIT_IGNORE=off to skip)"
 }
 ensure_ignored
 # Plugins before 2026-11-14 kept $DK in .design-kit/: copy the state and pages a user returns to once (caches, shots, workspaces start fresh); never touch it.

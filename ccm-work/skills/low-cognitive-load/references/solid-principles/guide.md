@@ -155,5 +155,6 @@ Audit the file, module or design the user named, or the current uncommitted diff
 5. Do not propose speculative abstractions for code under no current change pressure — that
    trade-off is governed by the yagni-check guide.
 
-6. When violations were found, ask via AskUserQuestion: "Apply these fixes now (Recommended)" /
-   "Skip — report only". Apply only the listed proposals on acceptance. Headless: report only.
+6. When violations were found, ask via AskUserQuestion which fixes to apply: multi-select, one
+   option per fix with what it gains and costs, four to a question, the ones you would apply marked
+   (Recommended). Apply only the picked ones. No answer or nobody there: report only.

@@ -18,4 +18,4 @@ Three distinct mental models — pick ONE per scene, never blend:
   compositor-only (`transform`/`opacity`), and never on text users must read.
 
 Rule of thumb: reveal → trigger; "I control the timeline" → scrub; depth → parallax.
-When two feel plausible, pick the cheaper (trigger < scrub < parallax).
+When two feel plausible, recommend the cheaper (trigger < scrub < parallax).

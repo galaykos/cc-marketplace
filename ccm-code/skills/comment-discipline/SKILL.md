@@ -79,7 +79,7 @@ These are the comments worth defending in review. The list is closed — anythin
 outside it is first tried as a rename, a type, a test, or an extraction.
 
 - **Why this and not the obvious thing.** The alternative you rejected and the
-  reason — the one fact genuinely unrecoverable from code. A deliberate shortcut takes one fixed form, both halves
+  reason — the one fact genuinely unrecoverable from code. A shortcut the user agreed to takes one fixed form, both halves
   on one line: `shortcut: <the limit>; revisit when <trigger>`. Without the trigger it is a bare TODO.
 - **External constraint or upstream bug**, with a link or ticket. The link is what
   lets a future reader check whether the constraint still holds and delete the workaround.

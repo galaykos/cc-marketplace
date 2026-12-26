@@ -30,7 +30,8 @@ For every card in the run, invoke the shipped denylist linter:
 It reads the card's `<verify>` element (or a legacy `**Verify:**` line) and exits **0**
 (teeth: names a test / assertion / observable), **2** (weak: prints `verify-teeth: <reason>`),
 or **3** (usage: no line found). On a `2`, block the card: report the reason and the fix
-below, re-run after each fix until 0. The script is the single source of truth for the
+below, re-run after each fix until 0. A sharper line that changes what counts as done, not only how
+it is checked, changes the criterion: ask the user first. The script is the single source of truth for the
 pattern set — invoke it; never re-implement the list here.
 
 ## The weak forms it blocks (and the fix)

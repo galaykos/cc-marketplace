@@ -22,6 +22,10 @@ needs must travel inside the prompt itself:
 - **Constraints and conventions.** Line budgets, naming rules, voice,
   formats the repo enforces. If a validator will reject it, the prompt
   must say so — the agent cannot infer house rules it has never seen.
+- **The open choices.** A subagent cannot ask the user, so it never settles a choice. Paste:
+  "A gap, contradiction or choice the user would notice is not yours: leave that part undone
+  and return it under `QUESTIONS`, with the options and what each costs." What comes back
+  there goes to the user as asked, with your recommendation; never answer it yourself.
 - **The required return shape.** Say exactly what the final message
   must contain: format, per-item structure, length cap.
 - **The done-when.** A bar the agent can check and cannot meet early:
@@ -46,7 +50,8 @@ section list. `parts/task-runner/hooks/dispatch-check.sh` runs those checks on e
 first failing one in a session back once, then notes once (`CC_DISPATCH_LINT=off`).
 
 A brief for an outside tool (design canvas, Codex, an image, 3D or video generator) follows
-`references/external-brief.md`; `parts/task-runner/scripts/brief-lint.sh` scores it.
+`references/external-brief.md`; `parts/task-runner/scripts/brief-lint.sh` scores it. What the
+user has not chosen is asked before the brief goes out.
 
 ## Compressed returns
 

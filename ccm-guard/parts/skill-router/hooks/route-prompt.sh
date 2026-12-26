@@ -195,12 +195,12 @@ cc_prompt_question() {
   sid=$(printf '%s' "$input" | jq -r '.session_id // "nosession"' 2>/dev/null)
   key=$(printf '%s' "$sid" | cksum | cut -d' ' -f1)
   seen="${TMPDIR:-/tmp}/cc-route-catalog-$key"
-  line='[ccm-guard] If the user named a tool and a listed command fits the ask better, ask once which to use. If none was named and one clearly fits, name it in one line after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
+  line='[ccm-guard] If the user named a tool and a listed command fits the ask better, ask once which to use, saying what each gains and costs. If none was named and one clearly fits, name it in one line after any open questions; otherwise say nothing about commands. In a hands-off run the user typed in this request (`goal`, `goal-lean`, `ultra-goal`, `--hands-off`), keep the tool they named and log the better fit; `Goal: true` in a card index alone does not make it one.'
   # The first work-shaped prompt keeps the general line; the look marker is its own, so a later look judgement still speaks after it.
   if [ -z "$work" ] || [ -e "$seen" ]; then
     seen="${TMPDIR:-/tmp}/cc-route-pivot-$key"
     [ -n "$pivot" ] && [ ! -e "$seen" ] || exit 0
-    line='[ccm-guard] The user is judging the look or asking for visual craft. If they named a tool and a listed design or craft command fits better, ask once which to use. If none was named and one clearly fits, name it once, in one line, after any open questions; otherwise say nothing about commands. In a run that decides for you (`goal`, `goal-lean`, `ultra-goal`, or `Goal: true` in the card index), pick the better fit, say so, and add it to the run'\''s decision log.'
+    line='[ccm-guard] The user is judging the look or asking for visual craft. If they named a tool and a listed design or craft command fits better, ask once which to use, saying what each gains and costs. If none was named and one clearly fits, name it once, in one line, after any open questions; otherwise say nothing about commands. In a hands-off run the user typed in this request (`goal`, `goal-lean`, `ultra-goal`, `--hands-off`), keep the tool they named and log the better fit; `Goal: true` in a card index alone does not make it one.'
   fi
   # A /loop or ScheduleWakeup re-fire is answered like the slash command that set it; the payload does not mark it, so cc_prompt_scheduled reads the transcript, only once the check would otherwise speak.
   cc_prompt_scheduled "$prompt" "$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)" && exit 0

@@ -17,14 +17,15 @@ contradiction ledger, and a coverage manifest for one long document.
 
 ## Depth ladder
 
-Pick depth from the ask; `ultra-deep-research` (or `--ultra`) forces the top rung.
+The user picks the depth: a flag, the phrase `ultra-deep-research`, or the answer to one question that
+names what each rung costs.
 
-- **standard** — portable parallel-Agent fan-out, one refutation pass. Default.
+- **standard** — portable parallel-Agent fan-out, one refutation pass. Recommend it for a plain question.
 - **ultra** — Workflow-driven `loop-until-dry` fan-out with multi-vote refutation
-  panels and a completeness critic. Fires on the `ultra-deep-research` trigger, on
-  `--ultra`, or when the topic is high-stakes/contested. Needs the Workflow tool
-  (ultracode / explicit opt-in); if unavailable, run the standard path with extra
-  rounds instead of failing.
+  panels and a completeness critic. Fires on the `ultra-deep-research` trigger or on
+  `--ultra`; recommend it when the topic is high-stakes/contested. Needs the Workflow tool
+  (ultracode / explicit opt-in); if unavailable, say so and ask: the standard path with extra
+  rounds, or stop.
 
 Read `references/orchestration.md` for the exact fan-out and Workflow scripts.
 
@@ -43,7 +44,8 @@ and 7 are the same either way.
    Workflow pipeline (ultra). Each shard runs several search angles, fetches the top
    3–5 sources, and returns **atomic claims** — one fact each, with a verbatim-grounded
    quote, the source URL, its publication date, and a source tier. No claim without a
-   page the shard actually fetched. Fabricated or unfetched URLs are disqualifying.
+   page the shard actually fetched. Fabricated or unfetched URLs are disqualifying. A shard's
+   `QUESTIONS` go to the user before the synthesis; never answer them yourself.
 3. **Tier & corroborate.** Weight every claim by source tier (see below). A
    load-bearing claim needs **≥2 independent Tier-1/2 sources** that do not trace to
    the same origin. One source, or many that circularly cite one blog, is `unconfirmed`.

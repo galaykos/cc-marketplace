@@ -13,7 +13,9 @@ accuracy with tokens — spend those tokens only where wrongness is expensive.
 
 This section comes first deliberately: the default verification for any
 output is still ONE reviewer. A panel is an escalation, and it must be
-paid for. Convene one only when the output clears at least one bar:
+paid for, by the user: outside a command or run that already includes one,
+offer it with the number of agents and what one reviewer would miss, and
+convene it on their yes. Offer one only when the output clears at least one bar:
 
 - **High blast radius.** The output drives an irreversible action, a
   security finding someone will act on, an architecture pick that locks
@@ -53,8 +55,9 @@ knowledge they hold. It may not invent a different N for the same radius.
 For a single finding whose truth matters: spawn N independent skeptics,
 each prompted to REFUTE it, never to confirm it. The prompt shape is
 adversarial by construction — "here is a claim and its evidence; try to
-disprove it; when uncertain, default to refuted." Majority-refute kills
-the finding.
+disprove it; when uncertain, default to refuted." Majority-refute marks the
+finding refuted. It is still shown, with the votes and the line that
+disproves it: dropping it is the user's call.
 
 Two design rules carry the whole mechanism:
 
@@ -100,8 +103,11 @@ abstraction" — there is no single claim to attack. Use a judge panel:
    apart; N unconstrained attempts converge on the same median answer.
 2. Spawn parallel judges that score every attempt against the stated
    criteria. Judges see all attempts; attempts never see each other.
-3. Synthesize from the winning attempt, grafting in the runner-up ideas
-   the judges scored stronger than the winner's equivalent part.
+3. Show the user the top two to four attempts: what each gains and costs, its
+   score, and the runner-up ideas worth grafting in, with the one the judges
+   scored highest marked (Recommended) and why. The scores inform the pick;
+   the user makes it. No answer: nothing is built on any of them.
+4. Synthesize from the attempt they picked, with the grafts they took.
 
 This beats one-attempt-then-iterate exactly when the SHAPE of the answer
 is genuinely open. Iteration refines a shape; it rarely escapes one.

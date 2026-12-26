@@ -42,38 +42,43 @@ numeral or a typed slot, and length reached by repeating one section shape is th
 Volume without substance is still thin. Every section/feature block must carry at least ONE
 of:
 
-- a concrete **offer numeral** — a price, a fee %, a step count, a tier limit, a dimension:
-  a fact the build itself DEFINES (the product's own terms), OR
+- a concrete **offer numeral** — a price, a fee %, a step count, a tier limit, a dimension: one of
+  the product's own terms, taken from the user's words or the captured copy, OR
 - a defined **`{{typed slot}}`** placeholder the user fills — e.g. `{{customer_name}}`,
   `{{metric:forecast_accuracy}}`, `{{integration}}`, `{{scenario}}`.
 
 **Offer numerals vs claim metrics — a numeral is not automatically specificity.** A numeral
-counts only when it is part of the OFFER: something the design decides ($19/mo, 4% fee, 3
-steps, 5 seats). A **claim / aggregate metric** — GMV, user/customer/creator counts, ratings,
-"used by N teams", payout times — is a fact about the world the build cannot know, so it must
-ship as a `{{metric:*}}` slot, **never as an invented literal.** A fabricated claim numeral
+counts only when it is part of the OFFER ($19/mo, 4% fee, 3 steps, 5 seats), and the offer is the
+seller's. Prices, fees, limits, plan names and steps come from the user's words, from the captured
+copy, or from the user's answer when you ask: the real figure, a labeled `{{price:*}}` sample
+rendered as below, or the page without that figure for now. Never invent one and show it plainly. An
+answer goes into `content-source.md`'s Sources table as `pasted`, so the audit can trace it. A
+**claim / aggregate metric** — GMV, user/customer/creator counts, ratings,
+"used by N teams", payout times — is a fact about the world the build cannot know, so until the
+user gives the real one it is a `{{metric:*}}` slot, **never an invented literal.** A fabricated claim numeral
 does not satisfy the rule — it fails it exactly like generic prose, the numeral only hides the
 fabrication. Ship `{{metric:gmv}}`, not `$48M`; `{{metric:active_users}}`, not `12,400`.
 
-**Capability claims are the third category, and the one that slips through.** Between the offer
-numerals the design legitimately decides and the aggregate metrics it obviously cannot, sits a
-class of facts about what the REAL product does: coverage ("16 US metros at launch", "available
-in 30 countries"), integrations ("works with Salesforce, HubSpot"), supported platforms, SLAs and
+**Capability claims are the third category, and the one that slips through.** Between the offer's
+own terms and the aggregate metrics sits a class of facts about what the REAL product does:
+coverage ("16 US metros at launch", "available in 30 countries"), integrations ("works with Salesforce, HubSpot"), supported platforms, SLAs and
 uptime figures, compliance certifications (SOC 2, HIPAA, GDPR), data-retention windows, staffing
 and support hours. These read like offer terms — they are specific, they are not aggregates, they
 sound like something the seller decides — but the BUILD does not know any of them, and inventing
 one is worse than inventing a metric: a visitor can act on "SOC 2 certified" or "covers your
 city" in a way they cannot act on a vanity number. Ship them as `{{capability:*}}` slots
 (`{{capability:metro_coverage}}`, `{{capability:integrations}}`, `{{capability:compliance}}`),
-manifested exactly like claim metrics — plausible sample + one marker + a source tag. A capability
-claim written as an unmarked literal is a finding, however plausible it sounds.
+asked for and manifested exactly like claim metrics. A capability claim nobody supplied, written as
+an unmarked literal, is a finding, however plausible it sounds.
 
-The boundary test: could the DESIGN decide this, or only the business? Price, tier limits, step
-counts, plan names → the design's terms, shown plainly. Where the product operates, what it
-integrates with, what it is certified for, how fast it responds → the business's facts, slotted.
+The boundary test: could the DESIGN decide this, or only the business? How many blocks, in what
+order, at what length → the design's. What it costs, what a plan is called and includes, how the
+service works, where it operates, what it integrates with, what it is certified for → the
+business's: quote it or ask.
 
 And each page must carry **≥ N distinct typed slots**, where **N ≈ the count of the page's
-entity/claim-bearing sections** (creators, testimonials, stats, logos) — NOT every section. An
+entity/claim-bearing sections** (creators, testimonials, stats, logos) — NOT every section. A
+section the user filled with real facts, or chose to leave out, counts as met. An
 offer-heavy page (pricing, features, steps) legitimately fills those blocks with offer numerals
 and must not be forced to invent slots it does not need; the slot floor targets fabrication, not
 honest concreteness. Depth = STRUCTURE + typed slots, never invented facts: ship `{{slots}}` for
@@ -84,8 +89,16 @@ slots FAILS regardless of word count.
 
 A `{{metric:*}}` slot is a SOURCE contract, not what ships to the eye. Raw `{{mustache}}` left
 in the rendered UI reads as broken — an unfinished demo, a weak award submission — and if it
-ever ships unfilled it says nothing. So a claim metric renders as a **labeled illustrative
-sample**, three parts, all required:
+ever ships unfilled it says nothing. So ask before the build, one question per kind of claim the
+page carries (figures, capabilities, testimonials, logos):
+
+- **the real value** — the strongest page; the user has to find it now;
+- **a labeled illustrative sample** — the page looks finished; the user swaps in the real value before
+  launch;
+- **leave the block out for now** — nothing to correct later; the page argues with less proof.
+
+A hands-off run takes the sample for prices, figures and capabilities, and leaves out
+what has no honest sample (below). A sample has three parts, all required:
 
 - a **plausible sample value** ("$48M raised", "1,240 members") — so the page looks finished;
 - a **visible illustrative marker** — a "sample data" caption on the region, a chip, or a
@@ -96,13 +109,13 @@ sample**, three parts, all required:
 
 This keeps BOTH honesty (clearly illustrative, never a fabricated claim asserted as real) and a
 finished surface. A bare `{{metric:gmv}}` visible in the rendered output, and an unmarked
-invented literal, are BOTH findings — the first unfinished, the second dishonest. (Offer
-numerals need none of this — they are the design's own terms, shown plainly.)
+invented literal, are BOTH findings — the first unfinished, the second dishonest. (An offer numeral
+the user supplied needs none of this: it is shown plainly.)
 
 **One carve-out, and it is the opposite case: PROSE the client owns.** A typed claim slot
 renders as a labeled sample because a plausible sample value is both honest and finished.
-There is no honest sample of someone else's positioning, so a prose slot the client has not
-supplied ships as a visible `{{lorem}}` instead (unless the user ordered it invented) — recorded in `content-source.md`'s gaps
+There is no honest sample of someone else's positioning, so ask for it: a prose slot the client has
+not supplied ships as a visible `{{lorem}}` (unless the user ordered it invented) — recorded in `content-source.md`'s gaps
 table, which is what makes it a decision rather than an omission. A `{{lorem}}` that artifact
 accounts for is NOT the raw-mustache failure above; an invented sentence in its place is the
 worse one, because it becomes indistinguishable from copy the client approved.
@@ -117,22 +130,24 @@ number it qualifies), OPTIONALLY one quiet footnote closing the region, nothing 
 HEADLINE and lede are buyer-facing copy addressed to the READER, never to the operator who will
 fill the slots; operator instructions live in the README.
 
-**A slot with no plausible sample value is CUT, not shipped empty.** Manifestation needs a value
+**A slot with no plausible sample value never ships empty.** Manifestation needs a value
 that can look finished, and some slots have none: a customer LOGO, a named company, a named
 person — every sample is an invented entity, the exact fabrication this rule exists to stop.
 Shipping the bare affordance instead (a dashed "logo slot" tile, a greyed placeholder grid) is
-the raw-`{{mustache}}` failure in different clothes; it reads unfinished to every visitor. Drop
-that sub-block and let the region stand on the slots that CAN render finished — metrics, and
+the raw-`{{mustache}}` failure in different clothes; it reads unfinished to every visitor. So the
+question for these has no sample option: the user supplies the real logos and names, or that
+sub-block is left out. The region then stands on the slots that CAN render finished — metrics, and
 quotes attributed by ROLE and SEGMENT rather than by an invented name. A region reduced this way
 still satisfies its presence requirement; a grid of empty placeholders does not.
 
 **Carve-out: sample data INSIDE a product mock.** The cut above governs CLAIM slots — what the
 page asserts about the world. The rows of a framed product screen (an interface specimen, a
 working instrument) are app data, not claims, and cutting them empties the very table the hero
-exists to show. Inside the mock, render fictional-but-specific data: invented organisations
-with a mark, people with avatars and roles, sums that add up, relative dates, a realistic
-spread of statuses. The frame is the illustrative marker, so no per-cell chip. Three things
-stay banned even there: a real organisation's or person's name or logo (a customer claim
+exists to show. Ask with the asset plan whose rows they are: the user's own sample data (true to the
+product, theirs to clear for publishing) or fictional rows written for the mock (nothing to clear,
+theirs to check). Fictional rows are specific: invented organisations with a mark, people with
+avatars and roles, sums that add up, relative dates, a realistic spread of statuses. The frame is
+the illustrative marker, so no per-cell chip. Three things stay banned even there: a real organisation's or person's name or logo (a customer claim
 wearing a table row); the placeholder register — "John Doe", "Acme", "Lorem", "Project 1" —
 which reads fake at a glance; and a company-level aggregate ("trusted by 10,000 teams"), which
 stays a `{{metric:*}}` slot wherever it is drawn. Scope it: the mock is one findable region, a
@@ -150,6 +165,9 @@ file (injected as a Read path) and:
   count alone, in either direction; on a `long-scroll` contract the Part-5 long-page rules
   apply instead;
 - greps each block for a numeral or a `{{slot}}`;
+- traces each price, fee, limit and plan name to the user's words, the captured copy or a `pasted`
+  answer in `content-source.md`; one with no such source and no sample marker was invented and is a
+  finding (no content source persisted → `not checked`);
 - counts distinct typed slots per page against N (entity/claim-bearing sections);
 - flags any **claim/aggregate metric written as a literal** — GMV, user/creator counts,
   ratings, durations — that should be a `{{metric:*}}` slot; values inside a marked product
@@ -165,12 +183,13 @@ file (injected as a Read path) and:
   footnote is a finding (a stacked banner + chip + confessional headline/lede), as is a section
   headline or lede addressed to the operator instead of the reader;
 - flags an **empty placeholder affordance** — a dashed/greyed tile grid standing in for logos or
-  named customers, i.e. a slot shipped with no plausible sample value; it should have been cut.
+  named customers, i.e. a slot shipped with no plausible sample value: the user was owed the choice
+  between real names and no block.
 
 A block carrying neither a numeral nor a slot, a page below the slot count, a fabricated
 claim numeral (a literal where a `{{metric:*}}` slot belongs), OR a claim rendered as raw
 `{{mustache}}` / an unmarked invented literal, is a finding. Offer numerals (price, fee,
-step counts) are not flagged. The numbers are the anchor the reviewer cites — the check is
+step counts) that trace to a source are not flagged. The numbers are the anchor the reviewer cites — the check is
 objective, not an aesthetic judgment.
 
 **The section COUNT is reported, never a finding on its own.** A minimum-section counter
@@ -187,8 +206,8 @@ against the range as context for the reviewer's judgement; do not convert it to 
 
 - **Word-floor filler** — hitting the copy volume with generic prose and no numerals or
   slots; the specificity rule exists to fail exactly this.
-- **Fabricated specifics** — inventing a metric or customer to satisfy specificity; ship a
-  typed slot instead. (Fictional rows inside a product mock are the carve-out, not this.)
+- **Fabricated specifics** — inventing a price, metric or customer to satisfy specificity; ask, then
+  ship what the user picked. (Fictional rows the user agreed to inside a product mock are not this.)
 - **Invented capability** — a coverage, integration, certification, or SLA claim written as a
   literal because it sounded like an offer term; only the business knows it, so it is a slot.
 - **Raw mustache shipped** — leaving `{{metric:*}}` visible in the rendered UI; render a
@@ -197,7 +216,9 @@ against the range as context for the reviewer's judgement; do not convert it to 
 - **Disclosure stack** — chip + banner + confessional lede + a headline addressed to the
   operator, all on one region; one marker per figure plus one footnote is the whole budget.
 - **Empty placeholder grid** — shipping a logo/named-customer slot as dashed tiles because it
-  has no plausible sample value; cut the sub-block, keep the region.
+  has no plausible sample value; ask for the real ones, or leave the sub-block out on the user's word.
+- **Quiet cut** — a testimonial, logo or pricing block dropped because nobody had the facts, and the
+  user never told; the block is part of the page they asked for.
 - **Treating anchors as a template** — building exactly 11 identical sections; the range is
   context and a shape, not a layout.
 - **app/CRM skip** — assuming the thinness gate does not apply because it is an app; its

@@ -15,6 +15,11 @@ dispatch commands, and `references/eligibility.md` for how milestone independenc
 computed. This file is the contract those references implement.
 Every `parts/…` path in this skill and its references is under `${CLAUDE_PLUGIN_ROOT}`.
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options,
+each with what it gains and costs, one marked (Recommended) with why. No answer or nobody there: list
+the open questions and stop. Only a hands-off mode typed in this request decides without them
+(task-execution's `references/boost-execution.md` § Who turns it on).
+
 ## The contract
 
 - **Sole index writer.** Only this orchestrator writes `00-INDEX.md`. Track-workers
@@ -60,7 +65,7 @@ Each track-worker is a leaf subagent. Its dispatch prompt carries:
   marker — read BOTH, tier from `Ultra:` when present ELSE from `Goal:` (a lone `Goal:`
   still escalates; an older index may carry `Goal:` alone; `Goal: true (boost=off)` sets
   no tier and fires no red-team, bar the range teeth lens (§ An index that already carries
-  `Verify: range`) — autonomy only), resolved per
+  `Verify: range`); neither marker makes the run hands-off by itself), resolved per
   task-execution/SKILL.md's rule and passed as `agent()` parameters, never as prompt prose.
   The same resolved tier is passed into the **code-redteam** pass this path fires at the
   merge gate — that skill never reads the index, so an unpassed tier runs it native.
@@ -68,7 +73,8 @@ Each track-worker is a leaf subagent. Its dispatch prompt carries:
 The worker **commits** its milestone's work to its track branch and returns a compact
 evidence report: touched files, verify evidence, and the commit sha — or a park reason.
 A worker that comes back with no report (`null` from `agent()`, or a stall or error from the
-Agent call) is parked with `evidence`. No dispatch has a wall-clock timeout, only the host's
+Agent call) is parked with `evidence`. Each entry under `QUESTIONS` in a report is the user's to
+answer: its card, or the milestone when the rest builds on it, parks `needs-user` with the question as asked. No dispatch has a wall-clock timeout, only the host's
 stall window (`references/algorithm.md` §2 step 3), so a worker that keeps working holds its wave.
 
 ## Status the orchestrator writes
@@ -89,7 +95,8 @@ no `Status:` line, its cards' cells carry its progress. The per-track lifecycle 
 A track state never goes in a card's Status cell: there announce and scope count it open,
 coverage-close and park-check name it (exit 1), and index-lint FAILs it. Each card's cell keeps
 the card vocabulary, written through `parts/task-runner/scripts/card-status.sh`: a merged milestone's cards
-`done` once its merge commit exists, a parked track's cards `parked` with the same reason as its
+`done` once its merge commit exists, except one with an open `QUESTIONS` entry, which is
+`parked (needs-user: <question>)`; a parked track's cards `parked` with the same reason as its
 `Status:` line (the worker's, or `evidence` for a conflict, an overlap or no report).
 
 ## Merge, park, and partial failure
@@ -115,7 +122,7 @@ them — the worker cannot:
 - every card executed inside a track leaf → `parts/task-runner/scripts/review-skip.sh --card <id> --exempt leaf`
 - every card the orchestrator reviews itself on the serial milestones → the reviewer
   dispatch carries `RV-CARD: <id>` and is observed automatically
-- any reduction forced by preconditions — a downgraded dispatch, a degraded red-team →
+- any reduction the user agreed to because a precondition failed — a narrowed dispatch, a degraded red-team →
   `parts/task-runner/scripts/reduction-record.sh --kind <dispatch|redteam> --id <ref> --reason "<why>"`,
   which also makes naming it in the report mandatory
 - the per-card **negative-control** records, which the gate counts the same way: the leaf
@@ -129,8 +136,8 @@ reviews and negative-control records are not owed (below); a reduction is still 
 
 ## An index that already carries `Verify: range`
 
-`--tracks` writes no `Verify: range` line (task-execution `references/run-start.md` § Review mode), but an overseer brief or
-the spec can put the exact line above the card table. ccm-guard's clause 4 then reads the run as
+This skill writes no `Verify: range` line (task-execution `references/run-start.md` § Review mode). An overseer brief or
+the spec can, and the run's start page writes it when the user picks range. ccm-guard's clause 4 then reads the run as
 a range run: no per-card control or review is owed, and, when the range changed code, a teeth
 lens over the range is. So:
 
@@ -168,8 +175,10 @@ per-track green is stale after merge. Therefore:
 ## Preconditions, cleanup, and degradation
 
 - **Run branch.** Tracks require a dedicated non-base run branch and a clean main tree.
-  If invoked on a protected/base branch (master/main) or a dirty tree, create or require
-  a run branch first, or refuse with guidance — track merges must never land on a base
+  On a protected/base branch (master/main) the start round asks for the branch; staying there
+  rules tracks out, so ask again when both were picked. On a dirty tree ask: commit the changes
+  to the run branch first, or stop so the user can put them where they belong. Never stash or
+  commit them unasked. Track merges must never land on a base
   branch and must reach the `ccm-work:finish` gate.
 - **Ownership + liveness.** Write a `.cc-artifacts/task-runner/tracks-run-<id>.lock` marker.
   Worktrees live under `.claude/worktrees/`. Cleanup and orphan detection touch **only**
@@ -180,7 +189,8 @@ per-track green is stale after merge. Therefore:
   owner's trees, not the reverse. Name the run's live track worktrees in the
   halt/handoff report: the harness's `ExitWorktree` keep-or-remove prompt covers
   `.claude/worktrees/` too, and the user cannot otherwise tell which trees a mid-flight run needs.
-- **Degradation / kill-trigger.** If the index lacks per-milestone `Files:` sets, or
-  0–1 milestone is eligible, warn and fall back to the serial `task-execution` path. If
-  worktree/merge orchestration proves flaky in practice, `--tracks` degrades to a
-  warning + serial run — the default path is always available.
+- **When tracks cannot run.** The index lacks per-milestone `Files:` sets, 0–1 milestone is
+  eligible, or worktrees and merges keep failing: say which, and ask. "Run the cards one after the
+  other" keeps the card set and takes longer; "Stop and change the cards first" gets the speed at the
+  price of more planning. Record a narrowed dispatch once picked (§ Coverage records). No answer:
+  start nothing more.

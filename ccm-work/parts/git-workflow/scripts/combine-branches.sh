@@ -223,7 +223,7 @@ while [ $i -lt ${#revs[@]} ]; do
   printf '%s\n' "$conflicted" | sed 's/^/conflicted  /'
   printf 'merged before it: %s\n' "$(join "${labels[@]:0:$i}")"
   printf 'not merged yet: %s\n' "$(join "${labels[@]:$((i + 1))}")"
-  printf "\nResolve each file from both sides' intent (read each source's commits and PR), git add it, git commit --no-edit; then merge the rest in this order:\n"
+  printf "\nRead each source's commits and PR. Where both sides changed behaviour, ask the user which wins. Resolve each file, git add it, git commit --no-edit; then merge the rest in this order:\n"
   j=$((i + 1))
   while [ $j -lt ${#revs[@]} ]; do printf 'git merge --no-ff -m %s %s\n' "$(sq "${msgs[$j]}")" "$(word "${revs[$j]}")"; j=$((j + 1)); done
   drop_line 'To drop the attempt instead'

@@ -39,23 +39,28 @@ level rules that live here:
   when not ready), startup (protect slow-booting apps from liveness killing them
   mid-boot). Wiring probes to real health endpoints is here; what those endpoints
   *report* is the app's job.
-- **Explicit rollout strategy** — `maxSurge`/`maxUnavailable` set deliberately, not
-  defaulted.
+- **Explicit rollout strategy** — write `maxSurge`/`maxUnavailable` out, not defaulted.
+  Extra pods cost money and missing pods cut capacity during a release; where the repo
+  has no convention, ask the user which they accept.
 
 ## Deploy strategy
 
-Choose blue-green, canary, or rolling **deliberately and justify it**, and every
-deploy-strategy decision **states its rollback path** alongside it. A deploy you
-cannot cleanly roll back is an outage you have pre-committed to. Canary needs a
-metric and an automatic abort threshold, or it is just a slow full rollout.
+Follow the strategy the repo or the spec fixes. Where neither does, ask the user, and give
+each option **its rollback path**: rolling (little extra capacity, two versions live at
+once, undone by rolling out the old version), blue-green (switches back at once, double
+capacity during the release), or canary (a bad release reaches few users, needs traffic
+splitting). Write the chosen one down with its rollback path. A deploy you cannot cleanly
+roll back is an outage you have pre-committed to. Canary needs a metric and an automatic
+abort threshold, or it is just a slow full rollout.
 
 ## Secrets
 
 - Never baked into images or committed. Environment injection or a secret store
   (Kubernetes Secrets sealed/external, Vault, a cloud secret manager) with
-  least-privilege access.
+  least-privilege access. Use the store the project has; a new one is a service to run
+  or pay for, so the user picks it.
 - A secret found already committed is flagged to the user with its location — never
-  moved, copied, or rewritten silently (that just spreads it and rewrites history
+  moved, copied, or rewritten unless they ask (that just spreads it and rewrites history
   someone is relying on). Rotation is the real fix; removal from history is secondary.
 
 ## Validate mechanically, report evidence
@@ -95,7 +100,8 @@ resource whose type holds data — databases and warehouses, buckets, disks and 
 systems, KMS keys and key vaults, a PVC, a `helm_release` whose values name one (`--list-types`
 prints the list with reasons) — or when `lifecycle.prevent_destroy = true` was removed
 from a resource since `--base`. **1** means it could not read the input, so nothing was
-checked; **0** means none of those shapes. It reads the plan you hand it and does not
+checked; **0** means none of those shapes. On 2, name each resource to the user and ask; never
+apply such a plan without their yes. The script reads the plan you hand it and does not
 run Terraform. That exit code is this plugin's whole Terraform surface: there is no
 terraform rubric here, so do not write one from memory.
 

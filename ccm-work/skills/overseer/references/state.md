@@ -23,7 +23,7 @@ directory.
   charter.md              # raw goal, upgraded statement, users, must-haves, non-goals, product decisions, suggestions
   discovery.md            # project inventory (stack, features, components, tests, tooling, CI)
   capabilities.tsv        # capability-scan.sh output at start time
-  decisions.md            # every decision taken on the user's behalf; ASSUMED rows answer unasked questions
+  decisions.md            # the user's answers and, in a hands-off run, what was decided for them (ASSUMED rows)
   milestones/<id>/
     brief.md              # the milestone brief handed to the pipeline (dispatch-prompts.md § Brief)
     dispatch/<n>.md       # every prompt dispatched directly, as sent, after `program.sh dispatch check`
@@ -122,28 +122,36 @@ is sealed by its first write (**gate**; a checksum forged with the state passes)
 
 `program.sh relay --id mN` leaves a note for this session under `~/.claude/ccm-work/relay/`; when the turn
 ends, `parts/overseer/hooks/relay.ts` clears the conversation and types `/ccm-work:resume mN`. In a hands-off
-program it also asks a milestone that stops half way to go on, up to five times over about an hour without a new
+program it adds `--hands-off` to that command and to every prompt it types, so the mode goes on; it
+also asks a milestone that stops half way to go on, up to five times over about an hour without a new
 status or evidence. Whatever the person types, and Esc, ends both until the next `relay`.
 `spent` holds what each session that relayed had used, so `budget_tokens` counts the whole chain.
 
-`hands_off` is set by `init --hands-off --reason "<why>"`; `accept` refuses a hands-off
-program until `decisions.md` carries at least one ASSUMED row (**gate**).
+`hands_off` is set by `init --hands-off --reason "<the request with the user's typed flag>"` and changed by
+`program.sh hands-off on|off --reason "<what the user said>"`. It records how the program runs and
+switches nothing on by itself: a session decides for the user only when its own request carries
+`--hands-off`, and `/ccm-work:resume` without the flag asks once. `accept` refuses a hands-off
+program until `decisions.md` carries at least one ASSUMED row, and `decision add --assumed` is refused
+in any other program (**gate**).
 
 ## Resume — reconcile before continuing
 
 `/ccm-work:resume` trusts the file for intent and git for facts:
 
 1. `program.sh status` — the board. `0/0 done` and `next: none` means the roadmap step never
-   ran: take the skill's Discover step with the recorded goal and go on from there.
+   ran: take the skill's Discover step with the recorded goal and go on from there. A `charter.md`
+   already there is a draft nobody approved, unless `decisions.md` holds the user's yes to it: then
+   register its milestones and go on.
 2. For the target milestone, check `git branch --list <branch>`: missing and status past
    `queued` → the branch was deleted; set `parked` with reason "branch missing" and ask
-   (hands-off or headless: leave it parked, say so, and take `program.sh next`).
+   (hands-off: leave it parked, say so, and take `program.sh next`).
 3. `git branch --merged <base>` containing the branch and status not `done` → the user
    merged by hand; run acceptance anyway (merged is not proven) — never skip to `done`.
 4. Status `building` and a `.cc-artifacts/taskmaster/tasks/*/00-INDEX.md` (older
    taskmaster: `taskmaster-docs/tasks/`) whose `Milestone: <id>` line above its card table names
    the milestone (an index with no such line: one naming it in its path or first lines)
-   and postdates its registration → continue that run via `/ccm-work:run <index>`;
+   and postdates its registration → continue that run via `/ccm-work:run <index>` (hands-off: add
+   `--hands-off`, since the index's `Goal:` marker alone does not count);
    otherwise re-execute from the brief.
 5. Status `accepting` → keep the evidence recorded at the branch's current tip and finish the
    walk: `program.sh accept --id <id>` names each kind that is missing, older than the last

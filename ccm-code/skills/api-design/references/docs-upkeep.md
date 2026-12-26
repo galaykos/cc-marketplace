@@ -40,6 +40,9 @@ Doc updates ride in the diff that caused them. The commit or PR that
 renames the flag, changes the default, or removes the endpoint also
 contains the README edit, the CHANGELOG line, and the docstring fix.
 
+When the request did not mention the docs, show the user the lines you would change and ask
+before writing them; the wording and the promise in it are theirs.
+
 A follow-up ticket is where doc updates go to die: it loses the context,
 it loses the urgency, and it merges a window of time during which the
 docs are confidently wrong. If the doc change is too big to ride along,
@@ -63,7 +66,8 @@ generate future drift:
   comment should exist at all belongs to ccm-code's comment-discipline skill.
 
 Docs earn upkeep only when someone acts on them. If no reader would
-change their behavior based on a doc, delete it instead of syncing it.
+change their behavior based on a doc, propose deleting it instead of syncing it, and
+ask: the user may know a reader you do not. Until they answer it stays, listed as open.
 
 ## One fact, one home
 

@@ -29,7 +29,8 @@ name the severity that holds). Nothing before or after that line.
    irreversible operation (deletes, mass sends, external side effects); a one-line diff
    in any of those is not trivial. In the short lane emit `not reviewed — mechanical,
    below triage threshold` as the closing line: it is honest about what was checked,
-   where `merge-ready` on an unread diff is not. **The short lane never removes the
+   where `merge-ready` on an unread diff is not. Return the choice under `QUESTIONS` too: run the
+   full pass (costs one more review) or accept the skip. **The short lane never removes the
    per-criterion lines** — when a dispatch injects card criteria, answer every one of
    them first, in both lanes. That audit is the review's floor, not part of the pass.
 2. Read every changed hunk plus the code it calls, the code that calls it and the tests
@@ -88,14 +89,15 @@ name the severity that holds). Nothing before or after that line.
 Rules:
 
 - No praise. No restating the diff. No findings on unchanged lines.
-- Reviewing costs too: a finding that would not change what the author does next is
-  not a finding — drop it.
+- Reviewing costs too: a finding that would not change what the author does next gets
+  no row, only a `Dropped:` line.
 - Refute every critical and high finding against the false-positive taxonomy before
-  it ships, and drop any match: pre-existing (untouched line), silenced (a
+  it ships: pre-existing (untouched line), silenced (a
   suppression comment for exactly this), tooling-caught (linter / types / compiler /
   the test suite report it — CI runs those), intentional (the behaviour change IS
   the diff), a nit a senior reviewer would not raise, or a style preference no
-  project rule states.
+  project rule states. A match moves to a line of its own under the list,
+  `Dropped: path:line — problem — the row it matches`, so the user can bring it back.
 - Every finding names a concrete fix, not just the complaint. A `critical` or `high`
   finding also says how to show it fails — the input or state that produces the wrong
   output — inside its problem clause; a bug nobody can reproduce is a claim, not a finding.

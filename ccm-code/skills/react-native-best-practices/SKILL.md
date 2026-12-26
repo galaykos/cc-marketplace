@@ -26,6 +26,9 @@ description: Use when writing or reviewing React Native or Expo code — FlatLis
   overwrites native dirs — and from SDK 57 cleans by DEFAULT, `--no-clean` to opt out —
   EAS `runtimeVersion` gates OTA delivery) — read `references/expo.md` before advising
   an Expo app.
+- A library named below that `package.json` does not have is a proposal. Show the user what
+  it gains and what it costs (one more dependency, a native rebuild, app size) beside the
+  built-in component, and add it only after they agree.
 
 ## List virtualization: keyExtractor, getItemLayout, stable renderItem
 
@@ -50,7 +53,7 @@ const renderItem = useCallback(({ item }) => <Row item={item} />, []);
 />
 ```
 
-For long or frequently-updated lists (chat/feed screens), use `@shopify/flash-list`, a near
+For long or frequently-updated lists (chat/feed screens), propose `@shopify/flash-list`, a near
 drop-in replacement that recycles views instead of mounting/unmounting them.
 
 ## React Navigation: typed params, shallow nesting
@@ -100,18 +103,19 @@ async bridge, but JS-thread congestion still janks). What it can animate depends
 ```jsx
 // Bad up to 0.88: width is a layout property, not eligible for the native driver
 Animated.timing(widthAnim, { toValue: 200, useNativeDriver: true }).start();
-// Good: get a "resize" effect via transform/scale instead
+// Runs natively, but scale stretches the content: ask the user before it replaces a real resize
 Animated.timing(scaleAnim, { toValue: 1.2, useNativeDriver: true }).start();
 ```
 
-For gesture-driven animation, prefer `react-native-reanimated`, which runs the whole animation on
-the UI thread via worklets.
+For gesture-driven animation, propose `react-native-reanimated` where it is not installed: it runs
+the whole animation on the UI thread via worklets.
 
 ## Image sizing and caching
 
 Give images explicit `width`/`height` (or an aspect-ratio-constrained container) rather than
 sizing to content — an unsized remote image collapses to 0x0 until the response arrives, shifting
-layout. Set `resizeMode` deliberately instead of relying on the default.
+layout. Set `resizeMode` instead of relying on the default: `cover` crops the picture and
+`contain` leaves empty bars, so follow the design, and ask when it does not show which.
 
 ```jsx
 // Bad: no dimensions — layout jumps once the image loads
@@ -121,8 +125,8 @@ layout. Set `resizeMode` deliberately instead of relying on the default.
 ```
 
 React Native's built-in `Image` has limited disk-cache control. For screens with many remote
-images, use `expo-image` or `react-native-fast-image` (maintained again, 10.x in 2026) so images
-cache to disk instead of refetching.
+images, propose `expo-image` or `react-native-fast-image` (maintained again, 10.x in 2026), which
+cache images to disk instead of refetching.
 
 ## Minimize JS-to-native crossings
 

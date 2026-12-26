@@ -21,11 +21,16 @@ expensive to change five files after the fact.
    state, name its one writer, every state's exit and the lock order; name the existing code
    each unit extends (grep first). In a taskmaster spec these become `## Shared state & invariants`
    and `## Module map` (the `grill` skill's `references/contracts.md`).
+   **Ask before you settle what the user would notice**: a path, field or label name others
+   see, a data shape or table, what a failure shows, who may call it, a new package. Offer 2-4
+   options with what each gains and costs, one recommended. A pattern the repo already has, or the
+   request itself, answers it; internal signatures and private helpers are yours. No answer: the
+   plan lists it as open, and the code that needs it waits.
 4. **Sequence the work**: which files have no dependencies on the others (write/test first),
    which depend on those. This becomes your task order — see Split into tasks.
 5. **Only then write code**, file by file, against the interfaces you defined. If reality forces
    an interface change mid-implementation, stop and update the map — don't let the map silently
-   go stale.
+   go stale — and ask again when it changes something the user approved.
 
 ## Split into tasks
 
@@ -89,7 +94,8 @@ function exportNotesAsMarkdown(notes: Note[]): string
 type Note = { id: string; title: string; body: string; createdAt: Date }
 ```
 
-Decisions locked in at this step, not discovered mid-coding:
+Settled at this step, not discovered mid-coding (the empty and missing-user behaviour by asking the
+user, the rest from the repo's own pattern):
 
 - The route owns fetching notes and authorization; the service is pure
   (`Note[] -> string`) with no knowledge of HTTP or the database. That is what makes

@@ -28,7 +28,10 @@ with its `path:line`. Otherwise output seven compact sections:
 4. **Already answered by code** — facts the main thread must not ask the user about,
    each with evidence (e.g. "auth is session-based, not JWT — `config/auth.php:14`").
 5. **Only the user can answer** — product intent, scope boundaries, priorities,
-   UX choices the codebase is silent on. Phrase each as a direct question.
+   UX, data and package choices the codebase is silent on, and anything the task says that the
+   code contradicts (quote both, with the `path:line`). Never settle one or guess the likely
+   answer. Phrase each as a direct question, with the options the code supports and what each
+   gains and costs.
 6. **Visual surface** — does the task touch user-facing UI? List the specific
    screens/components/templates involved, plus design-system constraints that
    bound mockup options (component library, CSS framework), each with a path

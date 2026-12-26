@@ -7,20 +7,23 @@ two above the loaded coverage-check skill's.
 
 ## Whose call it is
 
-Settle this before touching the spec or a card. An amendment that **takes a criterion away, all or
-part of it, or goes against a decision the user made** (a Decisions row, `## Data Model`,
-`## Visual contract`) is the user's, under the rules that already say so: coverage-check § The
-resolution gate, task-cards' "deviation needs re-approval". The card parks `needs-user` with the
-question, spec and card stay as they are, and the run asks when no other card can start
-(`task-execution`'s `references/run-start.md` § Questions wait, cards go on). Hands-off (`Goal: true`)
-or headless, nobody can agree to it, and it stays parked.
+Settle this before touching the spec or a card. Every amendment that **changes what gets built** is the
+user's: it takes a criterion away, all or part of it, adds one, changes a behaviour, adds a card, or goes
+against a decision they made (a Decisions row, `## Data Model`, `## Visual contract`). The card parks
+`needs-user` with the question: what the spec says, what is wrong with it, and 2-4 ways to correct it, each
+with what it gains, what it costs and the cards it changes or adds, one marked (Recommended) with why. Spec
+and card stay as they are, and the run asks when no other card can start (`task-execution`'s
+`references/run-start.md` § Questions wait, cards go on). No answer: it stays parked.
 
-Any other amendment asks nothing, a new criterion included: the resolution gate's question about
-adding one is for cards not yet running.
+Only a correction that builds the same thing asks nothing: a typo, a wrong path or symbol, a stale line
+number.
+
+In a hands-off run the user typed, take the recommended correction and write it to the goal ledger, except
+one that takes a criterion away or goes against a decision the user made: that one stays parked.
 
 ## Steps
 
-1. **Correct the spec in place**, in the section that is wrong, so it stops saying the old thing.
+1. **Correct the spec in place** as the user chose, in the section that is wrong, so it stops saying the old thing.
    Never renumber a criterion. A new one takes the next number never used. A dropped one keeps its
    line and id, `C5. dropped 2026-12-10: <its old text>`, so a card that cites it names an id that
    exists.
@@ -29,7 +32,7 @@ adding one is for cards not yet running.
    ```markdown
    ## Amendments
 
-   - 2026-12-10: C3 returns 422, not 400; why: the form library sends 422; cards: 03, 05
+   - 2026-12-10: C3 returns 422, not 400; why: the form library sends 422, user agreed; cards: 03, 05
    - 2026-12-10: C5 dropped; why: the user dropped CSV export; cards: 06
    ```
 
@@ -45,7 +48,8 @@ adding one is for cards not yet running.
      brings the code up to date, with its row in the card table and, with milestones, on a `Cards:`
      line. A dropped criterion leaves it `done`, cite and all: taking out what it built is a new
      card only when the user asks.
-   A new criterion no card proves gets a new card the same way. Run a new or changed card's own
+   A new criterion no card proves gets a new card the same way. The question named each new card; one it
+   did not name is a new question. Run a new or changed card's own
    lints (task-cards § After the index, step 2), never a second whole coverage-check.
 4. **Lint again**, each until exit 0: `bash "<root>/scripts/spec-ledger-lint.sh" --spec <file>`, and
    `bash "<root>/scripts/card-set-lint.sh" --dir <cards dir>`, which FAILs a cited id the spec lacks
@@ -61,4 +65,4 @@ adding one is for cards not yet running.
 |---|---|
 | A line's form, in a spec that has the section | **NOTE**, the exit unchanged: `spec-ledger-lint.sh` `amendment-form`, run by hand (the lint on write drops NOTE lines) |
 | A cited id the spec no longer numbers; a stale `<invariant>` copy | **gate where run**: `card-set-lint.sh`, step 4. It does not flag a card citing a dropped id, and WARNs `criterion-gap` when none cites it |
-| That an amendment was made, is true, and reached its cards and coverage row | **recorded** |
+| That an amendment was made, is true, was the user's choice, and reached its cards and coverage row | **recorded** |

@@ -52,15 +52,17 @@ Take each step in turn; each routes to the reference that owns its derivation:
    default), then derive the STEPS: on a light ground a darker step for small text and marks
    and a darker fill for text set on it; on a dark ground the relationship inverts. This is
    the single home of the accent split. → `references/accent-system.md`.
-4. **Require the duality** — design BOTH modes stepped from the ramps (never `invert()` an
-   auto-flip); state when both are derived and how the duality enters the direction, and
+4. **Ask about the modes, then design each one** — light and dark both, or one polarity, is the
+   user's pick; every mode that ships is stepped from the ramps (never `invert()` an
+   auto-flip); state when they are derived and how the duality enters the direction, and
    cite `shadcn-theming` for the generation mechanics. → `references/light-dark-duality.md`.
 5. **Hand off the concept** — pack the token-system direction (metaphor · voice · mood →
    role relationships) into the slot the theme brief carries into `/ccm-design:theme`, so the
    generated system EXPRESSES the concept, not a recoloured default. → `references/concept-to-tokens.md`.
-6. **Name the interchange format** — say in the direction whether the generated system is
-   serialized to the W3C DTCG token format, and if so which roles map to which token
-   groups, so the system survives leaving this codebase. → `references/token-interchange.md`.
+6. **Ask about the interchange format** — whether the generated system is also written in the
+   W3C DTCG token format (it can reach Figma, a second platform or a second brand; one more file to
+   keep in step) or stays CSS only. The direction records the answer and, on a yes, which roles map
+   to which token groups. → `references/token-interchange.md`.
 
 Standing: recorded — one pipeline, concept → roles → values → stack; the neighbour
 list above is the whole split. The craft flow drives this skill through

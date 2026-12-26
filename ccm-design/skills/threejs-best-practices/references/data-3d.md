@@ -12,8 +12,9 @@ in the SKILL; the lazy-load and poster contract stays in
 
 Occlusion and perspective distort comparison; a 2D map, heatmap or table reads values
 more accurately. Use 3D when the third dimension IS the data (a physical layout, a
-building model, a network whose shape is the point). Otherwise the chart-vs-table call
-belongs to `../../information-design/SKILL.md`.
+building model, a network whose shape is the point). When it is not and the user asked for 3D,
+say what a flat view reads better and ask which one ships; never swap it on your own. The
+chart-vs-table call belongs to `../../information-design/SKILL.md`.
 
 ## One draw call per mark type
 

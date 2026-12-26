@@ -33,7 +33,8 @@ attacker reading other users' data outranks an admin-only theoretical injection:
   known exploit path. Report them, but never above a reachable exploit.
 
 Severity requires proving reachability: name the route, the guard that is missing,
-and the input that flows through. "Could be dangerous" is not a finding.
+and the input that flows through. "Could be dangerous" is not a finding. Severity only
+orders the list; which findings get fixed, accepted or left is the user's choice.
 
 ## Authorization is not authentication
 
@@ -97,7 +98,8 @@ not just `auth` middleware:
 
 - Validate by content, not name: extension and client `Content-Type` are attacker-
   controlled. Laravel `File::types()` / `mimes:` sniff actual bytes — use them,
-  plus a `max:` size rule on every upload field.
+  plus a `max:` size rule on every upload field. Which types and what size to allow is
+  the user's answer; ask when the spec does not say.
 - Store outside the webroot (`storage/app`) or in object storage — an uploaded
   `shell.php` under `public/` is remote code execution on most PHP hosts.
 - Randomize stored names (`hashName()`); user filenames enable `../` traversal and
@@ -119,7 +121,8 @@ not just `auth` middleware:
   then connect to THAT address — validating a name the client re-resolves is DNS rebinding.
 - Redirects off by default (`Http::withoutRedirecting()`, `redirect: 'manual'`) — a 302 to the
   metadata IP defeats a first-URL-only check. Structurally: an egress proxy with a destination
-  allowlist, or in Node an `undici` `Agent` with a validating `connect` hook, as `dispatcher`.
+  allowlist (one more service to run, so ask first), or in Node an `undici` `Agent` with a
+  validating `connect` hook, as `dispatcher`.
 
 ## CSRF
 
@@ -146,12 +149,14 @@ not just `auth` middleware:
 
 ## Sessions and transport
 
-- Cookies: `secure`, `httpOnly`, `SameSite=lax` minimum (`strict` where UX allows);
+- Cookies: `secure`, `httpOnly`, `SameSite=lax` minimum (`strict` makes people who arrive
+  from another site look logged out, so ask before using it);
   `SESSION_SECURE_COOKIE=true` in production, HTTPS everywhere, HSTS as depth.
 - Password change invalidates other sessions and remember-tokens
   (`Auth::logoutOtherDevices`); a stolen session must not survive the reset.
 - Rate limit login, password reset, and expensive endpoints (`RateLimiter::for`) —
-  credential stuffing is the default assumption, not an edge case.
+  credential stuffing is the default assumption, not an edge case. People feel the limit:
+  ask the user for the number and what a blocked person sees when the spec gives neither.
 - `hash_equals` for any token comparison outside the framework's own.
 
 ## Dependencies and runtime

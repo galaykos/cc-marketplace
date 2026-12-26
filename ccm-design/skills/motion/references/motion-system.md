@@ -48,8 +48,8 @@ Elements rise from below and resolve from blur to sharp, staggered.
 
 Rules:
 
-- **Helpers the story needs** (a cursor, duplicate stack items, extra pulses) match the design's
-  style and are hidden in `?still`.
+- **Helpers a story needs** (a cursor, duplicate stack items, extra pulses) are named in the plan and
+  added only after the user's yes. They match the design's style and are hidden in `?still`.
 - **Typing** reveals the exported text layer glyph by glyph: find glyph boundaries from the empty
   alpha columns of the text PNG, step one glyph every 45–70 ms, show a caret at the edge that
   blinks once a second while idle. Deleting runs the same steps backwards, a little faster.

@@ -103,7 +103,8 @@ lists it "on hold" with no plans, and npm's last release is `5.0.0-beta.52`
   (https://v7.mui.com/joy-ui/integrations/material-ui/) — Material's `ThemeProvider`
   keyed with `THEME_ID`, Joy's `CssVarsProvider` inside it — then move one route at
   a time. That page predates v9: with Material v9 the lockfile carries two
-  `@mui/system` majors, so check the bundle before calling the bridge done.
+  `@mui/system` majors, so check the bundle before calling the bridge done. Staying pinned or
+  moving is the user's choice.
 
 ## Detection
 

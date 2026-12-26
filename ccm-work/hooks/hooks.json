@@ -8,6 +8,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/clarify-gate.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/remind.sh\"",
             "timeout": 10
           },
@@ -73,13 +78,18 @@
         ]
       },
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
         "hooks": [
           {
             "type": "command",
             "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/clarify-gate.sh\"",
             "timeout": 10
-          },
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
           {
             "type": "command",
             "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/shape-guard.sh\"",
@@ -179,6 +189,16 @@
       }
     ],
     "PostToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster\" \"${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/hooks/clarify-gate.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [

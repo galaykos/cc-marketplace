@@ -47,7 +47,8 @@ The demo is complete when it can answer "what happens next" from anywhere:
 
 - Every screen in the accepted flow is present — including the ones nobody
   drew because they felt obvious (confirmation, empty first-run, logged-out
-  view of a shared link).
+  view of a shared link). Mark each of those "proposed" in the demo: it is a
+  ledger row until the user accepts it.
 - Every terminal state exists: the success end AND the worst failure end
   (payment declined, validation rejected, session expired mid-flow).
 - Entry and exit are explicit: where the user arrives from, where each screen
@@ -62,16 +63,18 @@ The demo is complete when it can answer "what happens next" from anywhere:
    expose navigation the way a feature demo never does.
 2. The user clicks through and narrates; you collect every hesitation, wrong
    click, and "wait, where do I…" verbatim.
-3. Each friction point becomes a ledger row: UNKNOWN if it needs a user
-   decision ("should plan selection come before or after team invite?"),
-   ASSUMED if you can name a default fix.
-4. Fix the demo in place — same file, same URL, the open tab reloads — and
+3. Each friction point becomes an UNKNOWN ledger row and gets its own question
+   ("should plan selection come before or after team invite?"): 2-4 ways to
+   settle it, each with what it gains and costs, your fix marked (Recommended)
+   with why. "Leave it" is an option when it is a real one.
+4. Change the demo as answered — same file, same URL, the open tab reloads — and
    re-walk only the changed stretch.
 5. Budget: two full passes. A third pass means an upstream decision is
    unsettled — go back to the grill rounds instead of iterating the demo.
 
-Under `ULTRA-GOAL ACTIVE`, or with no user to click (headless), the walkthrough is self-driven: the model walks the task
-script itself and folds every discovered gap into the ledger as an ASSUMED row.
+Under `ULTRA-GOAL ACTIVE` the walkthrough is self-driven: the model walks the task script itself and folds
+every discovered gap into the ledger as an ASSUMED row, Source `hands-off`. With nobody to click otherwise,
+the flow is unwalked: give the file path and the task script in the reply, leave the flow's rows open and stop.
 
 ## The narrow-viewport pass
 

@@ -27,7 +27,9 @@ block in chat plus the approve/amend question — no server, no SVG, no ASCII ar
    primary keys, foreign keys, and the discriminators that decide row identity
    (status, type, deleted_at). Never every column: the diagram settles shape,
    not storage. Relations carry cardinality (1-1, 1-N, N-M) taken from ledger
-   rows, with a named guess wherever the ledger is silent.
+   rows. Where the ledger is silent on a cardinality, an optional side, what a
+   delete does, or which feature writes an entity, add an UNKNOWN row and ask it
+   before drawing: options with what each allows and what changing it later costs.
 2. **Check for a structural fork.** Most models have one defensible shape;
    render those as a single ERD. A genuine fork exists when the ledger supports
    two-plus shapes with different implementation costs:
@@ -36,14 +38,16 @@ block in chat plus the approve/amend question — no server, no SVG, no ASCII ar
    - single-table inheritance vs polymorphic association
    - hard delete vs soft delete
    On a fork, render 2–3 variant ERDs at equal fidelity and ask the pick via
-   `AskUserQuestion`: one option per variant letter plus its one-line tradeoff.
-   A mix answer gets ONE merged variant and one re-ask — at most two passes.
-3. **Approve or amend.** Show the picked model and ask: approve as-is, or name
-   the amendment. Amendments re-render and re-ask; loop until an explicit
-   approval lands. No approval, no spec section — except headless: with
-   `AskUserQuestion` unavailable, do not stall. Write the single most defensible
-   model, mark its ledger row ASSUMED, and flag it in the assumption list for veto
-   (grill's headless fallback; a guided skill that hangs a headless run is a defect).
+   `AskUserQuestion`: one option per variant letter with what it gains and costs,
+   one marked (Recommended) with why. A mix answer gets ONE merged variant and
+   one re-ask; still no pick after two passes: ask whether to go on or which
+   open point the user hands over.
+3. **Approve or amend.** Show the picked model together with its ownership and
+   lifecycle lines (§ The spec artifact) and ask: approve as-is, or name the amendment. Amendments re-render and re-ask; loop until an explicit
+   approval lands. No approval, no spec section: with nobody to answer, the model's
+   row stays UNKNOWN; put the draft and the question in the reply and stop (grill
+   § When nobody answers). In Goal mode take the most defensible model, ASSUMED,
+   Source `hands-off`.
 4. **Write the spec section.** Embed the approved model as `## Data Model` in
    the spec (format below) and record the approval as a CLEAR ledger row with
    the diagram file or chat message as its source.
@@ -105,7 +109,8 @@ The approved model lands in the spec as a `## Data Model` section containing:
   repo, diffs like text. The mermaid block is the durable form; the SVG and
   ASCII previews were throwaway approval aids.
 - One line per entity below the block: **ownership** (which feature writes it)
-  and **lifecycle** (created / updated / deleted by what).
+  and **lifecycle** (created / updated / deleted by what), as the user approved
+  them with the model.
 
 ````
 ## Data Model

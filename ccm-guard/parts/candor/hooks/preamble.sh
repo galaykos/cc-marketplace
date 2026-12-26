@@ -1,5 +1,5 @@
 #!/bin/bash
-# UserPromptSubmit and SubagentStart: adds ccm-guard's five working moves as context, once per session on the first prompt whose head has a making verb in an imperative clause, and once per agent_id for an agent type that can edit, after recording the worker in flight.
+# UserPromptSubmit and SubagentStart: adds ccm-guard's six working moves as context, the first of them asking (a subagent: returning) every open choice, once per session on the first prompt whose head has a making verb in an imperative clause, and once per agent_id for an agent type that can edit, after recording the worker in flight.
 # Misses a work session opened with a question until its first imperative prompt; a compaction drops the text and it is not re-sent. Advisory; fails open. CC_PREAMBLE=off silences the text, never the record, and does not answer to CC_REMIND; unset, /config cc_preamble.
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/preamble.sh
 
@@ -160,8 +160,10 @@ MARKER_TTL_MIN=1440
       | ccm-code:frontend-reviewer) exit 0 ;;
     esac
     ctx="$aid"
+    first='A gap, contradiction or choice the user would notice is not yours: leave that part undone and return it under `QUESTIONS`, with the options and what each costs.'
     extra=' A subagent with no browser tool proves what its own tools reach and names the browser check as untested for its caller. On one part of a larger run, test your own change and leave the full suite to your caller.'
   else
+  first='Every open choice that affects the user is theirs (scope, behaviour, design, copy, data, packages, architecture, cost, branch, deletions, skipped checks): ask with AskUserQuestion, 2-4 options with gains and costs, one marked (Recommended) with why. Nothing open: confirm your reading. No answer: list the questions and stop. Only a hands-off mode typed in this request decides without them.'
   extra=''
   prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null) || exit 0
   [ -n "$prompt" ] || exit 0
@@ -185,7 +187,7 @@ MARKER_TTL_MIN=1440
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-preamble-*' -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
   mkdir "${TMPDIR:-/tmp}/cc-preamble-$key" 2>/dev/null || exit 0
 
-  jq -cn --arg m 'ccm-guard: five moves before the first edit, this session. (1) Make the smallest change that satisfies the ask; anything more needs a trigger named in place — the user asked, a stated criterion, an observed defect — or is listed, not done; an unasked feature or file admitted afterwards is not a trigger. Add no code comment unless it states what the code cannot; a CLAUDE.md house style wins. (2) Prove it through the surface the user will use — the browser, the live endpoint, the real host — never only a double you wrote: it encodes your guess and cannot disagree with you. If the user said they will test it themselves, name what is untested and stop. (3) After the last edit, test the change and the full suite once; a run before it or under your own load is no evidence. (4) Before stating a limitation (a missing tool or host), run the command that checks it. (5) The final message names what is untested, what you cut, and what the user must configure.'"$extra" \
+  jq -cn --arg m 'ccm-guard: six moves before the first edit, this session. (1) '"$first"' (2) Make the smallest change that meets the ask and its stated criteria; list and offer anything more, a defect you noticed included, never do it and admit it afterwards. Add no code comment unless it states what the code cannot; a CLAUDE.md house style wins. (3) Prove it through the surface the user will use — the browser, the live endpoint, the real host — never only a double you wrote: it encodes your guess and cannot disagree with you. If the user said they will test it themselves, name what is untested and stop. (4) After the last edit, test the change and the full suite once; a run before it or under your own load is no evidence. (5) Before stating a limitation (a missing tool or host), run the command that checks it. (6) The final message names what is untested, what is still open, what the user agreed to leave out, and what they must configure.'"$extra" \
     --arg e "$event" '{hookSpecificOutput:{hookEventName:$e,additionalContext:$m}}' 2>/dev/null
 } 2>/dev/null
 exit 0

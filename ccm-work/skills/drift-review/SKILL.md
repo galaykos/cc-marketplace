@@ -33,12 +33,13 @@ and the `.gitignore` beside it, which stays (step 2 names what can stay).
    ARE the criteria; use them verbatim.
 2. **The user's stated task** — the request this work descends from, plus whatever success
    criteria they named.
-3. **Neither available** — ask for the one-line task and its criteria, or state the working
-   criteria explicitly in your reply before reviewing against them.
+3. **Neither available** — ask for the one-line task and its criteria. In a subagent, headless
+   or unanswered: report "no criteria, not reviewed" and stop.
 
 A criteria-less X is unusable: every change trivially "serves" a broad enough goal, so a
-review against one proves nothing. If X is vacuous, sharpen it before reviewing, and say
-you did.
+review against one proves nothing. If X is vacuous, ask the user which criteria it should
+meet, with two to four you read out of their request as options; never write them yourself and
+review against your own.
 
 **Do not invent a criterion to fit a stray, and do not restate X to make a stray fit.**
 Redirecting X is the user's call, not yours — a model-authored change to what the task
@@ -133,24 +134,28 @@ And flag **drift** when a hunk touches a file or concern **no criterion mentions
 entirely inside the declared file set and still be drift: this judges *intent*, not file
 membership.
 
-## 4 — On a finding, fix it — don't paper over
+## 4 — On a finding, show it and ask — don't paper over
+
+Run from /ccm-work:finish: return the findings and ask nothing. That command asks about them.
 
 For each `DRIFT` / `CORNER-CUT`, check the flag against the diff and X first, since a reviewer
-can be wrong. Then:
+can be wrong. Then show every flag, one line each, with what you found: it holds, or the criterion
+the hunk serves or the line that disproves it. Ask which way each goes (AskUserQuestion, one question per
+flag, four to a call), the one you would take marked (Recommended) with why:
 
-- **Fix it** — revert the stray, restore the weakened test, finish the skipped criterion,
-  replace the stub with real work; **or**
-- **Ask** — when it is a genuine judgment call, surface it and let the user decide; **or**
-- **Reject the flag** — only by naming the criterion the hunk serves or the line that
-  disproves it, and list it as rejected with that reason.
+- **Fix** — revert the stray, restore the weakened test, finish the skipped criterion,
+  replace the stub with real work; costs that work and a new suite run.
+- **Keep** — the user wants the change after all; it stays, and X now includes it.
+- **Drop the flag** — it was wrong.
 
-Do not quietly accept a finding, and do not rationalize it into a "serves". If you believe
+Change nothing before the answer. No answer, headless or in a subagent: return the flags as open and
+leave the diff as it is. Only in a hands-off run the user typed do you take the recommended one and log it. Do not rationalize a flag into a "serves". If you believe
 X itself should change, say so and let them decide.
 
 ## 5 — Output: a findings list, nothing more
 
 Report a **short findings list** — per finding: the hunk, the flag
-(`DRIFT` / `CORNER-CUT`), and its resolution (fixed / reverted / asked / rejected, with why). A clean diff
+(`DRIFT` / `CORNER-CUT`), and what the user chose (fixed / kept / dropped) or `open`. A clean diff
 against X is one line saying so.
 
 No state file, no per-hunk record on disk, no cumulative ledger. This is a reasoning pass

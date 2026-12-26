@@ -15,10 +15,10 @@ A token system that exists only as CSS custom properties in one stylesheet is a
 theme, not a system: nothing else can read its structure, the roles are implied by
 naming convention alone, and a second brand or platform starts over. The Design Tokens
 Community Group format module reached its first stable version (2025.10) in October
-2025 and is what tooling has converged on, so it is the default answer to "where does
-this system live when it is not CSS".
+2025 and is what tooling has converged on, so it is the format to recommend when the system
+has to live somewhere besides CSS.
 
-Naming the format is a DIRECTION decision — it belongs in the theme brief beside the
+Whether to use it is the user's decision about DIRECTION — the answer belongs in the theme brief beside the
 role relationships, because it constrains what the generated system must be able to
 express. It is not a build step this skill performs.
 
@@ -58,7 +58,7 @@ The derivation already produces the right shape; the format only needs it named:
 Two tiers — primitive and semantic — is the floor. A third, component tier is a real
 option and a real cost: tokenizing every variant × size × state × property multiplies
 fast (a single button can reach the high hundreds of tokens, and the largest published
-systems run to six figures of tokens across megabytes of JSON). Adopt the component tier
+systems run to six figures of tokens across megabytes of JSON). Recommend the component tier
 only when several independent framework implementations consume the same system;
 otherwise add component tokens individually, where a component genuinely needs one.
 
@@ -69,9 +69,9 @@ otherwise add component tokens individually, where a component genuinely needs o
   design tool round-trips them, are project choices — name the format, not the vendor.
   Check the transformer's own DTCG-version support before assuming the newest spec version
   round-trips; tooling has historically lagged the spec.
-- **Whether to serialize at all.** A single-brand, single-platform build that will never
-  export is allowed to stay in CSS custom properties. Then the direction says so
-  explicitly, which is still a decision, rather than leaving it unasked.
+- **Whether to serialize at all.** Ask the user. Staying in CSS custom properties is the usual
+  answer for a single-brand, single-platform build: nothing extra to keep in step, and an export
+  later starts from prose. The direction records what they said.
 
 ## Anti-patterns
 

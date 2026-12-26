@@ -1,6 +1,6 @@
 ---
 name: code-redteam
-description: Use when a /ccm-work:run run closes and its code must be red-teamed before trust: the test-teeth lens once on every range run (the default); on a boosted (ultra/goal) run the full panel, three blind refuters plus a completeness critic, at each milestone and at the end. It attacks the shipped code, not the spec or cards. An ad-hoc diff: /ccm-code:review.
+description: Use when a /ccm-work:run run closes and its code must be red-teamed before trust: the test-teeth lens once on every range run; on a boosted (ultra/goal) run the full panel, three blind refuters plus a completeness critic, at each milestone and at the end. It attacks the shipped code, not the spec or cards. An ad-hoc diff: /ccm-code:review.
 ---
 
 # Code Red-Team
@@ -44,7 +44,7 @@ deliverable the input-side red-team skipped.
 
 ## The N=3 refuter panel — diverse lenses
 
-On a range run with no boost, the default, spawn one refuter with lens 3 below, its prompt
+On a range run with no boost, spawn one refuter with lens 3 below, its prompt
 opening `RT-LENS: teeth-<HEAD12>`, for one round (task-execution
 `references/range-verification.md` § At close). The three-lens panel, the critic and the
 repeat rounds are for a boosted run.
@@ -109,17 +109,20 @@ This is a DISCOVERY task, so the arithmetic is different from a single contested
 
 ## Confirmed findings reopen cards — fresh budget
 
-The panel's vote is not the last word: open the cited lines first. A finding the code
-contradicts is rejected, and the report names it with the reason. A confirmed defect is not a
-note in a report; it reopens the specific card(s) whose code carries it. Crucially, reopening grants a **fresh, bounded 3-cycle budget** — the reopened
+The panel's vote is not the last word: open the cited lines first. A confirmed critical or high
+defect that a card's own files and criteria cover is unfinished work, not a note in a report: it
+reopens the specific card(s) whose code carries it. Every other finding, whether a medium, a low or one
+the cited lines disprove, waits for the user before the close (task-execution
+`references/run-close.md` § The findings you did not fix); you drop none. Crucially, reopening grants a **fresh, bounded 3-cycle budget** — the reopened
 card does NOT inherit the per-card cycle ceiling it already spent producing the defective
 code. Red-team is a distinct phase; its findings buy a new bounded attempt, not a
 zero-budget dead end. That fresh budget is itself capped at three cycles so no unbounded
 loop opens: three failed fix cycles on the reopened card halts it with the evidence, same
 as any other task.
 
-Map each finding to the narrowest card that owns the touched lines; a finding that spans no
-single card's scope is a new card, not a silent edit.
+Map each finding to the narrowest card that owns the touched lines. One that spans no single card's
+scope would be a new card, and adding work to the run is the user's call: propose it with its files,
+its size and what leaving it out costs, and append it only on their yes. Never a silent edit.
 
 ## Inline fallback — only with NO dispatch mechanism
 
@@ -129,7 +132,7 @@ do not re-derive it). A missing `Workflow` tool is NOT the trigger: the Agent to
 dispatch path, so with it present the three refuters and the critic spawn as separate agents
 and the panel is real, tiered as above.
 
-With no mechanism at all (headless, cron, a refused budget), do not skip the red-team. Run one inline
+With no mechanism at all (headless, cron, a refused budget), do not skip the red-team by your own choice. Run one inline
 single-agent code-redteam pass over the same diff from the harness: one agent walks the
 three lenses in sequence, records evidence-backed defects, and dedups them via
 `--dedup`. A code red-team always runs — but the degraded pass is NOT the panel and must
@@ -138,9 +141,11 @@ not be reported as one: no "refuters", no "panel", no "verified". Its report hea
 refutation mean something did not exist). A skipped red-team is a silent regression,
 never an option; an unlabeled degraded one is a false claim, equally never an option.
 
-Record it as well as labelling it: `parts/task-runner/scripts/reduction-record.sh --kind redteam --id <ref>
+Closing the run on that pass is a lowered check, so the user decides: accept the inline pass (the
+run closes; nobody independent looked) or leave the run open until agents can be dispatched. On
+their yes, or in a hands-off run, record it: `parts/task-runner/scripts/reduction-record.sh --kind redteam --id <ref>
 --reason "<why>"`. That record is what lets the gate accept a short panel, and what makes
-the report's disclosure mandatory rather than optional.
+the report's disclosure mandatory rather than optional. No answer: the run stays open.
 
 ## When it fires
 

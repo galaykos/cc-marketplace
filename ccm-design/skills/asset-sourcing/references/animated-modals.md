@@ -7,7 +7,8 @@ never taught here.
 
 ## The sourcing decision (what this owns)
 
-When a modal / overlay carries an animation, decide via `sourcing-decision.md`'s six axes:
+When a modal / overlay carries an animation, offer the user these, compared on
+`sourcing-decision.md`'s six axes:
 
 - **Build-in-code** — a CSS / SVG / spring micro-animation (a checkmark draw, a confetti burst) is
   usually cheaper and more themeable coded than sourced.

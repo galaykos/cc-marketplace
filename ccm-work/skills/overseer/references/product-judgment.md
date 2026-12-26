@@ -1,33 +1,35 @@
-# Product judgment — what the overseer decides without asking
+# Product judgment — what the overseer proposes and the user picks
 
-The user gave one sentence. Everything below is decided by you, written to `charter.md`
-under `## Product decisions` with a one-line rationale each, and bound into every brief.
-A decision the user later overrides is re-recorded, never argued.
+The user gave one sentence; the charter needs an answer to everything below. Propose each with
+AskUserQuestion: 2-4 options, what each gains and costs, the one this page favours marked
+(Recommended) with why. Write the picks to `charter.md` under `## Product decisions` and bind them
+into every brief. A pick the user later changes is re-recorded, never argued. Only a hands-off
+program takes the favoured option itself, as an ASSUMED row.
 
 ## Build on what we have
 
 1. **Inventory first, choose second.** The component library, styling system, form
-   pattern, table pattern, toast, dialog and icon set already in the tree are the defaults.
+   pattern, table pattern, toast, dialog and icon set already in the tree are answers, not questions.
    A project with `components/ui/*.tsx` and `@radix-ui/*` IS a shadcn project — do not
-   introduce MUI beside it. A Blade project stays Blade unless the goal says otherwise.
+   propose MUI beside it. A Blade project stays Blade unless the goal says otherwise.
 2. **Extend the existing skeleton.** Reuse the app layout, auth, navigation, settings
    pages and test base classes. A new feature is a new page in the existing layout, a new
    route in the existing group, a new test beside its siblings.
-3. **Dependencies are a decision, not a reflex.** Adding a package needs a reason in
-   `decisions.md` and must pass the project's own rules (a `CLAUDE.md` that says "do not
-   change dependencies without approval" turns the add into a Clarify question or an
-   ASSUMED-NO). Prefer a 40-line component to a 400 KB package for one interaction.
+3. **Every new package or service is asked first.** Name the package, writing it by hand and doing
+   without, each with its size, upkeep and licence; the yes goes to `decisions.md`. Recommend a
+   40-line component over a 400 KB package for one interaction. Hands-off: a project rule such as
+   "do not change dependencies without approval" makes the answer an ASSUMED no.
 4. **Suggest what is missing; do not sneak it in.** No tests, no lint, no CI, no type
    check, no a11y baseline, no error monitoring, no seeders — each goes into the charter's
-   `## Suggested improvements` list with the milestone it would help. The first milestone
-   may add a test runner when there is none, because acceptance needs one; nothing else
-   arrives uninvited.
+   `## Suggested improvements` list with the milestone it would help, and is built only when the
+   user picks it. With no test runner, ask which to add in the first milestone: acceptance
+   needs a suite to run, so doing without costs that check.
 
 ## Known starter defects — check at discovery, not after a reviewer finds them
 
-The plugin has no memory across programs; this list is it. A starter matched here puts
-each row in the charter's product decisions as "fix in m1" or "suggested", never as a
-surprise in a review. Add a row when a simulation or a program finds one.
+The plugin has no memory across programs; this list is it. When a starter matches,
+show the rows and ask which to fix in m1 and which to keep as suggestions, so none is a
+surprise in a review.
 
 | Starter | Defect | Where it bit |
 | --- | --- | --- |
@@ -40,13 +42,15 @@ surprise in a review. Add a row when a simulation or a program finds one.
 
 ## Choosing a component library (greenfield only)
 
-Ask the Clarify round only when the tree has none AND the goal's register is unclear.
-Otherwise decide by register: product/admin UI → shadcn/ui (owned code, Radix, Tailwind);
-marketing/landing → the same plus `ccm-design` motion tiers when installed; a design
-system the client already owns → that one. Record the pick and the reason. `/ccm-design:build`
-and the `*-best-practices` skills own the how; you own the which.
+Ask when the tree has none, and recommend by register: product/admin UI → shadcn/ui (owned code,
+Radix, Tailwind); marketing/landing → the same plus `ccm-design` motion tiers when installed; a
+design system the client already owns → that one. Record the pick and the reason. `/ccm-design:build`
+and the `*-best-practices` skills own the how; the user owns the which.
 
-## Motion policy — decide it once per program
+## Motion policy — ask it once per program
+
+Offer the table below (Recommended: it explains state without slowing anyone), less (state changes
+only) or more (a crafted, animated surface, at the cost of build time and page weight).
 
 | Animate | Do not animate |
 | --- | --- |
@@ -62,14 +66,15 @@ undo-vs-confirm rule below are reconciled in `ccm-design:information-design`
 ## Clarity rules that every brief inherits
 
 - One primary action per screen, visibly primary. A destructive action names its object.
-  A reversible one runs at once with an undo ("Photo deleted · Undo"); only an irreversible
-  one confirms, naming the object and the consequence ("Delete photo permanently?").
+  A reversible one runs at once with an undo ("Photo deleted · Undo") when the user picked undo
+  for the product, because it keeps deleted records; an irreversible one confirms, naming the object and the consequence ("Delete photo permanently?").
 - Empty, loading, error and success states are designed, not defaulted: an empty state
   says what to do next; an error names the fix; success is confirmed once, not thrice.
 - Forms validate inline on blur and on submit, keep the user's input on failure, and
   say what was wrong in words a person would use.
 - Text is content, not filler: no "Lorem", no "Click here", no jargon the user did not
-  bring. Labels name the thing; buttons name the verb.
+  bring. Labels name the thing; buttons name the verb. Headlines, claims and promises you wrote are
+  drafts: show them with the brief's open lines and ask.
 - Mobile is a first-class width: nothing hides behind hover, tap targets ≥ 44 px, tables
   collapse or scroll deliberately, the primary action stays reachable.
 - Colour and contrast meet WCAG 2.2 AA; `/ccm-design:audit` when installed, else a manual
@@ -78,6 +83,6 @@ undo-vs-confirm rule below are reconciled in `ccm-design:information-design`
 ## Scope discipline
 
 - A milestone ships one user-visible capability with its states and its tests.
-- "While I'm here" work becomes a queued milestone or a suggestion, never a diff.
-- The walking skeleton comes first in a greenfield project; the riskiest integration
-  (payments, uploads, third-party auth) comes second, not last.
+- "While I'm here" work is a suggestion the user may queue as a milestone, never a diff.
+- Propose the walking skeleton first in a greenfield project, and the riskiest integration
+  (payments, uploads, third-party auth) second, not last.

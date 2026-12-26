@@ -3,7 +3,11 @@
 Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugin's folder, the one that holds
 the `skills/` directory this file is in. Write its absolute path into a command before running it.
 
-Read before drawing hero, feature or tile art for a marketing surface by hand. The kit lives in
+Read when offering or making hero, feature or tile art for a marketing surface. Rendering is one of the
+options in `../SKILL.md` § Render it: start only after the user picked it. For the question: two
+sessions that rendered their hero this way spent $3.94 and $3.55 (13.5 and 12.5 minutes) on the whole
+landing page, against $2.10–3.30 and 7–11 minutes for six with CSS and SVG only (measured 2026-12-21).
+The kit lives in
 `${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/render-kit/`: `find-blender.sh`, `kit.py` (the helper library a
 scene imports), `render.sh` (render, WebP, provenance), `layer-motion.css` and `layer-motion.js`
 (the page side), and `examples/hero-dock.py`. It ships code, never art: every render is the
@@ -82,8 +86,9 @@ Read every PNG, and a composite on the page colour, `s=` being the size you rend
 (cd .cc-artifacts/craft-layer/renders/hero && ffmpeg -v error -f lavfi -i color=c=0xf4f5f7:s=400x400 -i hero-base.png -i hero-subject.png -filter_complex '[0][1]overlay[a];[a][2]overlay' -frames:v 1 composite.png)
 ```
 
-Judge it as an art director, in at most two draft rounds. Say what each round changed, and name
-anything still weak rather than starting a third:
+Judge it as an art director, in at most two draft rounds. Then show the user the render, say what each
+round changed and what is still weak, and ask: place it, one more round, or another kind of art. Look
+for:
 
 - every edge catches a highlight; curves are smooth, not faceted;
 - paint, metal, rubber and the emissive parts read as different materials;
@@ -108,7 +113,7 @@ Each WebP gets one record in the project's manifest (the first of `ASSETS`, `CRE
     - ref: public/art/hero-base.webp · origin: first-party · licence-class: first-party · source: artwork/hero.py · tool: Blender 5.3.0 (render-kit)
 
 A JSON manifest gets the same fields as an object (python3 edits it). The source is the scene
-script, so commit it with `kit.py`. `divergence.mjs`'s `asset-manifest` reads these records
+script, so keep it in the project with `kit.py`. `divergence.mjs`'s `asset-manifest` reads these records
 (`licence-discipline.md`); the record says who made the file, not that a page uses it.
 
 ## On the page

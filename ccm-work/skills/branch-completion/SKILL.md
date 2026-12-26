@@ -13,6 +13,10 @@ does not bind a guide. A `references/...` path inside a guide is relative to tha
 | Acting on review comments, or asking for a review | `references/review-exchange/guide.md` |
 | Work that needs its own worktree | `references/worktree-isolation/guide.md` |
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options, each with what it
+gains and costs, one marked (Recommended) with why. No answer or nobody there: list the open questions and stop. A
+hands-off mode typed in this request decides the rest, never a merge, a push, a discard or a PR.
+
 ## Done code is not a done branch
 
 "Implementation complete" describes the diff, not the branch. A branch is done
@@ -55,7 +59,8 @@ else markdown). Offer, never default: small branches don't earn the ceremony.
 For a feature whose base is NOT the default branch, offer all four: merge
 locally, push and open a PR, keep the branch open, discard the work. When the
 base IS the default branch, drop "merge locally" — offer only push and open a
-PR, keep the branch open, discard the work. Never assume which applies: an
+PR, keep the branch open, discard the work. Say with "merge locally" and "discard" that
+the branch and its worktree are deleted afterwards. Never assume which applies: an
 obviously mergeable branch may be an experiment, a scruffy spike may be
 tomorrow's release. Interactive sessions ask via AskUserQuestion; headless
 sessions report evidence and options, then stop — destructive defaults are how
@@ -97,14 +102,14 @@ the default branch is finished via the PR protocol, never a local merge.
 1. Update the base first: `git fetch`, then fast-forward the local base
    branch. Merging into a stale base produces a green merge that explodes on
    push.
-2. Merge the feature branch into the base; resolve conflicts in favor of
-   intent, not convenience: read each side's commit messages, PR, and the issue it
-   closes before choosing, never invent behavior neither side had, and never
-   `--abort` to dodge a hunk — resolve, run the checks, finish. One exception, and it
-   is not this skill's call: a track merge under `/ccm-work:run --tracks` DOES abort
-   and park, because there a textual conflict proves the disjoint-file invariant the
-   orchestrator promised was broken, and resolving it by hand hides that. Outside a
-   tracks run, a conflict is ordinary and you resolve it.
+2. Merge the feature branch into the base. For each conflict read both sides' commit
+   messages, PR, and the issue it closes. Where only one side changed behavior, or both
+   changes fit together, resolve it so both intents hold. Where both changed the same
+   behavior, ask which wins: this side, that side, or a combination you describe, each
+   with what is lost. No answer: leave the merge in progress and say so. Never invent
+   behavior neither side had, and never `--abort` to dodge a hunk. One exception: a
+   track merge under `/ccm-work:run --tracks` DOES abort and park, because there a
+   textual conflict proves the disjoint-file promise was broken.
 3. Re-run the full suite on the merged result. The pre-merge pass certified
    the branch against an old base; the merged tree is new code nobody has
    tested. Conflict resolutions are edits like any other.
@@ -176,8 +181,8 @@ git push --force-with-lease origin m2   # rewrites m2: the suite passes and the 
 gh pr edit <m2> --base main
 ```
 
-**Several PRs into one.** When the user wants one PR in place of several ("a mega PR"), or several
-branches edit one shared file so each merge conflicts the next, combine them once and run CI once:
+**Several PRs into one.** When the user wants one PR in place of several ("a mega PR"), combine them once
+and run CI once. When several branches edit one shared file, so each merge conflicts the next, offer it:
 
 ```bash
 git fetch origin
@@ -187,7 +192,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/combine-branches.sh" --ba
 It makes a new branch from the base and merges each source in the order given with `--no-ff`. A PR
 number merges the head commit `gh` names; quote `'#12'` or write `12`, since a bare `#` starts a
 shell comment. At the first conflict it stops, names the branch and files and leaves the merge in
-progress: resolve it from both sides' intent (Merge protocol, step 2), `git commit --no-edit`, then run
+progress: resolve it as in Merge protocol, step 2, `git commit --no-edit`, then run
 the merges it printed for the rest. It pushes, opens, closes and deletes nothing. It prints the push,
 `gh pr create` and `gh pr close` commands: run the full suite on the combined branch, push and open
 the PR when the user says so, and close the source PRs only after the combined one merges. Exit
@@ -196,8 +201,8 @@ tested in the marketplace repository; **recorded** for running it and for that o
 
 ## Keep-open protocol
 
-Parking is a decision, not a default. Record why the branch stays open and
-what is missing, so the next session is not reverse-engineering intent from a
+Parking is a decision, not a default. Ask why the branch stays open and
+what is missing, and record the answer, so the next session is not reverse-engineering intent from a
 diff: `python3 "${CLAUDE_PLUGIN_ROOT}/parts/later/scripts/later.py" add "<branch>: <what is missing>" --when "<tag, date or PR>"`
 names it at the session start once that has come. A kept branch keeps its worktree; no written
 reason = a zombie with paperwork pending.

@@ -10,9 +10,10 @@ upgrading it up front gives every downstream phase (grill rounds, the spec, the
 cards) the sharpest possible starting point — and it is the one improvement that
 lands even on a hands-off run where no user is present to clarify.
 
-This step is **mode-agnostic**: it runs the same in an interactive run and a
-hands-off one. It records nothing mode-specific — the goal-mode ledger recording is
-owned by the `ultra` skill's Goal mode, not here.
+The steps are the same in an interactive run and a hands-off one the user typed. Only the
+questions differ: a hands-off run derives an unstated reason (step 2) and does not ask
+whether the statement is right (step 3). The goal-mode ledger recording is owned by the
+`ultra` skill's Goal mode, not here.
 
 ## Procedure
 
@@ -29,7 +30,8 @@ owned by the `ultra` skill's Goal mode, not here.
      by the deriver from the two facets above; the scout stays facts-only and
      never opines.
    In doing so, name what a better prompt would have specified — the constraints,
-   scope boundaries, and success shape the raw ask left implicit.
+   scope boundaries, and success shape the raw ask left implicit. The statement states
+   those the repo or the prompt settles; each other one is an UNKNOWN row to ask.
 
    **The reason is asked, not guessed.** When the prompt gives no reason and the scout
    report does not settle one, do not derive the first facet. Ask it before anything
@@ -43,13 +45,16 @@ owned by the `ultra` skill's Goal mode, not here.
    - no suggestion carries "(Recommended)": a suggested reason is a guess, and a
      marked one gets picked over the true one.
    A bare question with no suggestions is the failure this rule had in its first
-   test run. A reason the prompt states is never re-asked. With no user (headless,
-   Goal) derive it and mark its ledger row ASSUMED; a user who picks "no real
-   reason" gets the same ASSUMED row. Standing: agent-graded.
-3. **Show it with the first ledger print.** Print the upgraded statement together
+   test run. A reason the prompt states is never re-asked. No answer: the row stays
+   UNKNOWN (grill § When nobody answers). A user who says "no real reason" has answered:
+   the row is CLEAR and the statement carries no reason. In a hands-off run the user
+   typed, derive it: ASSUMED, Source `hands-off`. Standing: agent-graded.
+3. **Show it with the first ledger print, and ask.** Print the upgraded statement together
    with the first ambiguity-ledger table so the user sees, from round one, the
-   statement the interrogation is actually working from. In an interactive run this
-   is itself a cheap confirmation prompt; a wrong sharpening gets corrected early.
+   statement the interrogation is actually working from. Printing it confirms nothing:
+   round 1 also asks whether it is right. Options: as written, or another reading of the
+   prompt, each with what it would change; the free-text choice takes a correction. No
+   answer: the statement is an UNKNOWN row.
 4. **Embed it in the spec header.** When the spec is written, carry the pair into
    its header under the exact labels `**Raw prompt:**` and `**Upgraded statement:**`
    — these labels are parse anchors for downstream steps (task-cards copies the
@@ -84,8 +89,7 @@ sharpens; it does not reinterpret scope. It may make the goal concrete, name
 implied constraints, and expose the success shape — it may **not** add capabilities
 the user did not request, drop ones they did, or swap the objective for a
 "better" one you preferred. When sharpening would require a scope decision the raw
-prompt does not settle, that is a question for the interrogation (or an ASSUMED row
-with a named default), not a silent rewrite. The raw prompt remains the authority
+prompt does not settle, that is a question for the user, not a silent rewrite. The raw prompt remains the authority
 on *what*; the upgrade only clarifies it.
 
 ## Worked example
@@ -99,17 +103,16 @@ to improve ultra-goal or other tasks."
 prompt-content (SKILL.md, references, agents, commands, hooks, templates) where a
 safeguard against (a) silently skipping tasks/steps, (b) changing a symbol without
 checking its call sites, or (c) answering from memory instead of fetching, exists on
-one execution path but is absent, contradictory, or unenforceable on another —
-prioritizing ccm-work's refutation/verification teeth. Additionally, give
-the taskmaster pipeline a prompt-upgrade step that derives exactly this kind of
+one execution path but is absent, contradictory, or unenforceable on another.
+Additionally, give the taskmaster pipeline a prompt-upgrade step that derives exactly this kind of
 improved task statement from any raw prompt plus the scout's findings. Every fix must pass
 validate.sh, check-version-bumps.sh, context-budget.sh, generate.sh --check, and the CI
 smoke suites.*
 
 Notice what the upgrade added and what it did not. It **added**: the concrete
 surface (which file kinds count as prompt-content), the precise defect shape (a
-safeguard present on one path, absent/contradictory on another), a priority order,
-and the enforcement gates every fix must clear — the kind of facts a scout report
-supplies. It did **not** invent new goals — "fix skip bugs", "check usage", "don't
+safeguard present on one path, absent/contradictory on another), and the
+enforcement gates every fix must clear — the kind of facts a scout report supplies.
+Which defects to fix first is not in the prompt, so it is a question, not a sentence. It did **not** invent new goals — "fix skip bugs", "check usage", "don't
 skip research", and "improve self-prompting" are all still exactly the user's asks,
 only made concrete and testable.

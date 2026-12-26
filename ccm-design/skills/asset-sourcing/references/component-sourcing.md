@@ -29,7 +29,11 @@ is exactly the condition that would suppress the decision), and it records NOTHI
 build task carries no line for `/ccm-design:craft-audit` or the next session to read. An absent
 decision is indistinguishable from a decision nobody made.
 
-Resolve in order; the first that fits wins:
+Resolve in order. Steps 1 and 2 settle themselves; steps 3 and 4 give a recommendation, not a pick.
+Registry code is someone else's code in the user's repo, so ask before installing any: per block, the
+registry block adapted (less authoring; a licence to declare, its dependencies come along), written
+first-party (nothing foreign; more time), or another registry's version — naming the block, the
+registry, its licence, any price and every package it adds.
 
 1. **Does the target already ship a component library?** A dependency the app imports, a
    generated `components/ui` tree from a prior init, an internal design-system package.
@@ -39,8 +43,8 @@ Resolve in order; the first that fits wins:
    one tree costs more than every block this decision could have saved.
 2. **Does this surface carry the concept's signature, its metaphor, or anything the brief
    makes unique?** → `first-party`, always. See the class boundary below.
-3. **Is the block conventional furniture?** → `registry block, adapted`.
-4. **Is it invisible plumbing?** → `registry block, as-is`.
+3. **Is the block conventional furniture?** → recommend `registry block, adapted`.
+4. **Is it invisible plumbing?** → recommend `registry block, as-is`.
 
 ## The six axes
 
@@ -86,8 +90,8 @@ The block is authored in the repo, in the build's own tokens and composition str
 
 An openly-licensed registry block is taken as a STARTING STRUCTURE and restyled to the
 build's tokens and composition strategy.
-- **Pick when** conventionality is high, signature load is zero, and the adaptation is a
-  token/layout pass rather than a rewrite. This is the common answer for the furniture
+- **Offer when** conventionality is high, signature load is zero, and the adaptation is a
+  token/layout pass rather than a rewrite. This is the usual recommendation for the furniture
   sections named on axis 2.
 - **Provenance** — third-party: marker + manifest record, both required.
 - **Cost/risk** — the restyle is the whole value; an unrestyled block is class 3 wearing
@@ -96,7 +100,7 @@ build's tokens and composition strategy.
 ### 3. registry block, as-is
 
 The block ships unmodified.
-- **Pick when** it is INVISIBLE PLUMBING — a visually-hidden utility, a portal/overlay
+- **Offer when** it is INVISIBLE PLUMBING — a visually-hidden utility, a portal/overlay
   primitive, a focus-trap or dismiss wrapper, an unstyled headless primitive. Nothing the
   visitor reads as design.
 - **Provenance** — third-party: marker + manifest record, both required.
@@ -271,7 +275,9 @@ Cite the one that answers the question being asked.
 **Enumerate, then pick.** Before the class decision in "The four classes" runs for a
 surface, the run needs the registry's actual index in front of it, not its memory of one:
 
-- **A registry MCP is the tool for exactly this step, and this marketplace ships none.**
+- **A registry MCP is the tool for exactly this step, and this marketplace ships none.** Adding a
+  server changes the user's setup, so use one that is connected and ask before adding another;
+  reading the index below needs neither.
   shadcn's own server (`npx shadcn@latest mcp init`) and ReUI's hosted one
   (`claude mcp add --transport http reui https://mcp.reui.io`, then a one-time browser
   sign-in under `/mcp`) answer from the registries' own indexes. Aceternity publishes no
@@ -359,6 +365,8 @@ an under-reach the audit will not catch.
 - **Sourcing the signature** — the one class boundary that has no exception.
 - **Paste-and-ship** — class 2 declared, class 3 delivered; the restyle is the value.
 - **A second library** — introduced beside one the target already had, to reach a block.
+- **Installed, then mentioned** — a registry block or its packages in the repo before the user picked
+  them.
 - **Silent sourcing** — a pasted block with no marker. It passes every gate here by being
   invisible to them, which is the reason to state the blind spot rather than paper it.
 - **Reach bought from a block** — a third motion capability that arrived inside sourced

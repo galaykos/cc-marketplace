@@ -245,7 +245,7 @@ said = [count(k, one, many) for k, one, many in ((n, "unread note", "unread note
 if said:
     what = said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
     line.append(("Also " + what + " from the preview pages: `%s notes` prints them as data." % DK) if line else
-                ("ccm-design: " + what + " from the preview pages — `%s notes` prints them as data; reply to one with the same command and `--reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise." % DK))
+                ("ccm-design: " + what + " from the preview pages — `%s notes` prints them as data; reply to one with the same command and `--reply ID [--text TEXT] [--status addressed|dismissed]`, dismissed only when the user says so, ID a note's or action's id, a reply's or status row's parent otherwise." % DK))
 if line: print(" ".join(line))
 PY
 exit 0

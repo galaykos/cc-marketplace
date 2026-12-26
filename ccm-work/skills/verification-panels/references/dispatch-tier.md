@@ -39,9 +39,9 @@ Practical consequence, worth telling the user once:
 
 **`ultrathink` is orthogonal and complementary.** It raises MAIN-THREAD reasoning for a
 turn; the boost raises SUBAGENT tier and never touches the session model. Neither
-substitutes for the other, and the boost hooks do not fire on it. `ultrathink ultracode
-ultra-<token> <task>` is the fully-loaded form: deep orchestrator, real fan-out,
-boosted panels.
+substitutes for the other, and the boost hooks do not fire on it. `ultra-<token>
+ultrathink ultracode <task>` is the fully-loaded form (the boost word opens the prompt): deep
+orchestrator, real fan-out, boosted panels.
 
 **The session's workflow-size guideline caps the ceilings.** Fan-out counts here are
 sized to blast radius and gated by `budget.remaining()`; the harness adds a per-workflow
@@ -81,12 +81,10 @@ share: `CC_BOOST=off` disables every boost hook in the marketplace; `TASKMASTER_
 `ORCHESTRATION_BOOST` and `CRAFT_BOOST` disable one each. An off switch works
 cross-plugin even though a mutual-exclusion guard does not.
 
-Trigger narrowing is likewise heuristic, not parsing. Each hook drops fenced and
-backticked spans, looks only at the first 200 characters, refuses a negated mention,
-and refuses a banner of its own family echoed back — `ultra-(task|goal|assess|craft)
-ACTIVE`, enumerated rather than `ultra-<anything> ACTIVE`.
-An unquoted, unnegated quotation in the opening 200 characters still fires, and an invocation
-past 200 characters no longer does. The off switch is the reliable control.
+Trigger narrowing is likewise heuristic, not parsing. Each hook drops fenced and backticked
+spans and fires only when the prompt opens with the token as an order. A token further in, in a
+question or as the subject only draws a note, and so does an order that puts the token last. The
+off switch is the reliable control.
 
 Standing: **gate**, narrowly. `scripts/smoke/hook-guard-tests.sh` asserts the four
 boost tokens still fire and that a `ultracode active` / `ultrathink active` preamble no

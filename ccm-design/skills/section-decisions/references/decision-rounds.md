@@ -1,4 +1,4 @@
-# Decision rounds — batching, caps, and how this degrades
+# Decision rounds — batching, the checkpoint, and runs with nobody there
 
 A guided build competes with a one-shot build on TOTAL cost to the user, not on
 thoroughness. Eight sections asked one at a time is roughly twenty exchanges;
@@ -31,42 +31,52 @@ exchange as parallel questions (`AskUserQuestion` takes up to four), so eight
 sections cost two exchanges rather than eight.
 
 Order the batches by consequence: the sections carrying the plain-what, the price,
-and the proof come first. If the user exits early, the decisions that mattered are
-already made.
+and the proof come first. If the user hands the rest over early, the decisions that
+mattered are already theirs.
 
 ### Round 3 — Signature (one exchange, at most)
 
 Only for the ONE section carrying the concept's signature interaction. This is the
 single decision worth full-fidelity staging (real components, live preview), and
-it is only worth it once. If the concept's signature is already unambiguous, skip
-this round rather than manufacture a choice.
+it is only worth it once. Skip the round only when the concept the user picked already names
+the section and the move: asking again would manufacture a choice. When two sections could
+carry it, that is the question.
 
 Skipping the ROUND never skips the ROW. Write the `signature` ledger row either way —
-`source: auto` when unambiguous — because the craft flow's motion step resolves the build
-task's `Signature:` line from it and the audit greps that section for the named mechanism.
+`why: settled by the concept pick` when the round was skipped, with `source: user`, or
+`source: auto` in a hands-off run, where nobody picked the concept — because the craft flow's
+motion step resolves the build task's `Signature:` line from it and the audit greps that section
+for the named mechanism.
 A signature nobody assigned to a section is the concept evaporating one step from the build.
 
 ## The cap
 
-**Three rounds, and a hard ceiling of six exchanges including any iteration.** At
-the cap, decide the remainder against the concept and the archetype defaults,
-report what was auto-decided, and proceed. A guided flow that outlives the user's
-patience has failed even if every answer was good.
+**Three rounds, and a checkpoint after six exchanges including any iteration.** At
+the checkpoint, show the rows still open and ask how to go on:
 
-Iteration on a single pick stops after two revisions, asked in the dialog or staged on a drawing
+- **keep going** — every section stays the user's pick; it costs about one exchange per four rows;
+- **hand over some rows** — the user names which; those are decided against the concept and the
+  archetype defaults, and the rest are still asked;
+- **stop here** — the picks are kept in the ledger, and the build waits for the open rows.
+
+Reaching the cap decides nothing by itself. A row nobody handed over stays open.
+
+Iteration on a single pick pauses after two revisions, asked in the dialog or staged on a drawing
 page. On ccm-work's mockup page a layout or creative pass has that limit itself: three passes for
 one decision, the first included. Any other pass kind there stops at two passes, so one revision. A
-design-kit board states no limit, so the two is this skill's. Past that, take the closest option and
-note the reservation in the ledger. Standing: recorded.
+design-kit board states no limit, so the two is this skill's. Then ask: keep the closest version (with
+what is still wrong about it written in the ledger), one more revision, or a different treatment.
+Standing: recorded.
 
 ## Always-available exits
 
-Offer these as real options, not as a fallback mentioned once:
+Say these once, when you show the agenda, and take them whenever the user uses them:
 
-- **"Decide the rest for me"** — available at every exchange. Auto-decides the
-  remaining agenda against the concept + archetype defaults, writes ledger entries
-  marked `auto`, and proceeds to the build. This is the graceful path back to
-  one-shot behaviour and must never be treated as failure.
+- **Handing rows over** — the user says "you decide" about rows they name ("you pick the FAQ and the
+  footer"). That covers those rows only: decide them against the concept and the archetype defaults,
+  write `source: delegated` with the user's words, and keep asking about the others. "You decide
+  the rest" names every row still open, so list them back with what you will pick before you build.
+  Never offer it as a one-click option beside the treatments.
 - **"Show me one option"** — user wants a recommendation rather than a menu:
   present the strongest option and ask only for a yes/change-it.
 - **Fidelity refusal** — the mockup consent gate (`ccm-work:visual-decisions`)
@@ -81,8 +91,8 @@ A round can draw its options as artboards with
 board or checks that its pick reached the ledger.
 
 - **One board per decision, one artboard per option.** Round 1's board holds the two or three
-  whole-page outlines; a round staged on a drawing page may hold up to 5 options when the
-  directions are really different, and never more than 6, which is that page's own count rule. A Round 2 section gets a board only when the user wants it drawn, so a batch
+  whole-page outlines; any other board holds two to four options, like a question in the dialog. A
+  Round 2 section gets a board only when the user wants it drawn, so a batch
   stays one exchange. Round 3's one signature decision is the one most worth a board. The board's
   brief is the decision: the slot, the concept's metaphor and voice, and how the options differ in
   structure. The option rule still binds — artboards that differ in decoration are a fake choice.
@@ -95,21 +105,26 @@ board or checks that its pick reached the ledger.
 - **Stop at the pick.** The board's own next-step offer (render it in the codebase, build it now)
   belongs to a standalone design run. Here the next step is the next decision, and the build reads
   the ledger.
-- **The cap still counts.** A board revision is one of the two revisions a pick allows, every board
-  exchange counts toward the six, and "Decide the rest for me" stays beside the pick question.
+- **The cap still counts.** A board revision is one of the two revisions before you ask how to go on,
+  and every board exchange counts toward the six.
 
 ## Headless / non-interactive runs
 
-With no interactive user (a scheduled or piped run), do not stall waiting for a
-pick. Auto-decide the entire agenda, mark every ledger entry `auto`, and print the
-agenda with what was chosen so a human can review and rerun any single decision
-later. A guided skill that hangs a headless run is a defect, not a safeguard.
+A question nobody answers is still open, whether the run is scheduled, piped, or the user
+closed the dialog. Do not wait for a pick that cannot come and do not make it: write the
+rows already settled to the ledger, print the open agenda with each row's options and
+trade-offs, and stop before the build. The user picks it up from there.
+
+Only a hands-off run decides the agenda itself: a hands-off mode typed in this request, or passed on
+by the command that called this one. It takes the
+recommended option on each row, marks it `source: auto`, and prints the agenda with what
+was chosen, so the user can review it and re-decide any single row later.
 
 ## What a round is NOT
 
 - **Not a grill.** No ambiguity ledger, no convergence loop, no re-asking until
   the answer is airtight — that is `ccm-work:grill`'s job, on requirements.
-  Here, a pick is final when made.
+  Here, a pick is final when made, until the user reopens it.
 - **Not an approval queue.** The user is choosing between options, not signing
   off on work already done. Never present a built section and ask "is this ok?" —
   that is a review, and it costs the rebuild the checkpoint existed to prevent.
@@ -118,11 +133,10 @@ later. A guided skill that hangs a headless run is a defect, not a safeguard.
 
 ## Anti-patterns
 
-- **Round creep** — a fourth and fifth round because more could be decided;
-  the cap is the feature.
-- **Reopening a settled round** — revisiting page order during treatment; carry
-  the reservation into the ledger instead and let the walkthrough catch it.
-- **Exit buried** — offering "decide the rest for me" only after the user has
-  already shown fatigue, rather than at every exchange.
+- **Round creep** — a fourth and fifth round nobody asked for because more could be
+  decided; the checkpoint is where the user says whether there is one.
+- **Reopening a settled round** — revisiting page order during treatment on your own;
+  carry the reservation into the ledger instead and let the walkthrough catch it.
+- **Cap as consent** — deciding the rows left at the checkpoint because the count ran out.
 - **Manufactured choice** — inventing a third option to fill a menu when the
   brief genuinely admits two.

@@ -41,16 +41,21 @@ Flip each user story into an attacker story. "As a user I reset my password" bec
 no rate limit, host-header injection in the reset link, token that never expires). Abuse
 cases turn STRIDE's abstractions into concrete, testable requirements.
 
-## 4. Decide a response per threat
+## 4. Propose a response per threat
 
-Every identified threat gets one of four dispositions — explicitly, not by silence:
+Propose one of four dispositions for every identified threat, with what it costs. A control
+nobody would notice (an authz check, a signed token) is ordinary secure code and needs no
+question. The user decides the rest: a control people feel or that costs money (a lockout,
+an extra login step, a paid service), and every Eliminate, Transfer, Accept or deferral.
+Until they answer, the row says `open`.
 
-- **Mitigate** — add the control (rate limit, authz check, signed token). The default.
-- **Eliminate** — remove the feature/data that creates the risk (don't store what you
+- **Mitigate** — add the control (rate limit, authz check, signed token). Usually the one
+  to recommend.
+- **Eliminate** — leave out the feature/data that creates the risk (don't store what you
   don't need).
 - **Transfer** — push it to someone equipped (use the provider's hosted checkout).
-- **Accept** — a documented decision that the risk is tolerable, with who accepted it.
-  "Accept" by never having considered it is not acceptance.
+- **Accept** — the user's documented decision that the risk is tolerable, with who accepted
+  it. "Accept" by never having considered it is not acceptance, and Claude cannot accept.
 
 ## The output: one row per threat
 
@@ -59,8 +64,8 @@ Whatever the size, the artifact is this table, in the design doc or in chat:
 | # | Boundary / asset | STRIDE | Abuse case | Likelihood × impact (H/M/L) | Disposition | Control, or who accepted and why |
 |---|---|---|---|---|---|---|
 
-An `Accept` row with an empty last cell is the silent acceptance named below, and the
-column `/ccm-code:security-audit` audits when a design doc is in its scope.
+An `Accept` row that names no person in its last cell is the silent acceptance named below,
+and the column `/ccm-code:security-audit` audits when a design doc is in its scope.
 
 ## A worked pass — password reset
 
@@ -72,15 +77,17 @@ column `/ccm-code:security-audit` audits when a design doc is in its scope.
   → take over any account).
 - **Abuse cases**: "reset someone else's password via a guessable token"; "harvest valid
   emails from the differing response".
-- **Dispositions**: high-entropy single-use token with a short TTL (mitigate); identical
-  response whether or not the email exists (mitigate disclosure); rate-limit per
+- **Dispositions to propose**: high-entropy single-use token with a short TTL (mitigate);
+  identical response whether or not the email exists (mitigate disclosure); rate-limit per
   email/IP (mitigate DoS); build the link from a server-configured base URL, never the
   request host (mitigate tampering). Each is now a testable requirement, before any code.
+  People feel the identical response and the rate limit, so ask the user about those two.
 
 ## Prioritize by risk
 
-Not every threat earns a control now. Rank by **likelihood × impact**; fix the
-high-impact, plausible ones, consciously defer the rest. A threat model that mitigates
+Not every threat earns a control now. Rank by **likelihood × impact**, recommend fixing the
+high-impact, plausible ones first, and ask the user which of the rest to defer; a deferral
+is recorded like an acceptance, with who agreed to it. A threat model that mitigates
 everything equally has not prioritized — and usually ships nothing.
 
 ## How much is enough
@@ -88,8 +95,8 @@ everything equally has not prioritized — and usually ships nothing.
 Threat modeling scales to the stakes. A new payment flow or auth system earns a full
 pass with a data-flow diagram and a written disposition per threat; a small feature
 touching an existing boundary earns fifteen minutes of "what crosses the boundary here,
-walk STRIDE, note the two that matter". The failure modes are equal and opposite: a
-100-page model no one reads, and no model at all on the feature that moves money. Aim
+walk STRIDE, lead with the two that matter, list the rest". The failure modes are equal and
+opposite: a 100-page model no one reads, and no model at all on the feature that moves money. Aim
 for the lightest artifact that changes a design decision — usually a short threat list
 with dispositions, not a document.
 
@@ -108,5 +115,6 @@ with dispositions, not a document.
 - **Only the obvious threat** — modeling the injection you expected, missing the IDOR and
   the missing rate limit next to it.
 - **Mitigate-everything** — no prioritization, so the important controls drown.
-- **Silent acceptance** — an unaddressed threat treated as accepted by omission.
+- **Silent acceptance** — an unaddressed threat treated as accepted by omission, or a
+  risk accepted or deferred without the user's answer.
 - **One-and-done** — modeling at kickoff and never revisiting when the design changes.

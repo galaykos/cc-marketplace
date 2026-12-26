@@ -37,7 +37,8 @@ whatever renders the page around it. The same four rules hold under Next, Inerti
    typed or pasted. Stored and rendered back, it is user-controlled markup: sanitise at
    render time (DOMPurify in the browser, or the server's HTML sanitiser), and never pass it
    raw to `dangerouslySetInnerHTML`, `v-html` or Blade `{!! !!}`. Sanitising on input
-   alone is not enough. Where the product allows it, store `editor.getJSON()` instead. The
+   alone is not enough. Storing `editor.getJSON()` instead avoids raw markup but changes the
+   saved format, so offer it to the user and do not switch on your own. The
    general rule lives in `ccm-code:security-review` ("XSS").
 
 ## Mount per host
@@ -52,7 +53,7 @@ whatever renders the page around it. The same four rules hold under Next, Inerti
 
 **Tiptap 3 with React under SSR** (Next, or Inertia React with SSR on): pass
 `immediatelyRender: false` to `useEditor`, from a client component (`'use client'` on Next).
-Install `@tiptap/react`, `@tiptap/pm` and `@tiptap/starter-kit`. Set the option explicitly.
+Tiptap needs `@tiptap/react`, `@tiptap/pm` and `@tiptap/starter-kit`. Set the option explicitly.
 When it is unset, `@tiptap/react` 3.x falls back to `false` only where it detects Next, with
 a dev warning. Under any other SSR host it renders immediately on the client, and the result
 does not match the server HTML (a hydration mismatch). The option is React-only:
@@ -67,7 +68,8 @@ does not match the server HTML (a hydration mismatch). The option is React-only:
 - The CSP bundle is gone. The worker now loads as a real URL, so the `worker-src blob:`
   workaround is no longer required.
 - WebGL2 is required (WebGL1 support is removed). Listen on `map.on('error', …)` and render
-  a non-map fallback (a list or table of the same places) when no WebGL2 context exists.
+  something else when no WebGL2 context exists: a short message (less work) or a list of the
+  same places (still useful). Ask the user which.
 - `GeoJSONSource.setData(data)` lost its second argument (`waitForCompletion`) and no longer
   returns `this`, so do not chain it.
 

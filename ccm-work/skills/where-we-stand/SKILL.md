@@ -19,7 +19,8 @@ Say so, and never report the PRs as fine. Ahead and behind are as of the last fe
 ## Report it
 
 - Lead with the verdict in one line: done, or not done and the main reason.
-- Then each Left item with what to do about it, in this order: what would ship wrong (a marker
+- Then each Left item with what could be done about it, in this order (doing any of it waits for the
+  user's pick): what would ship wrong (a marker
   line such as TEMP, debug or fake in uncommitted work; a failing check; a merge or rebase left
   half done; a PR targeting a branch nothing will merge), what would be lost
   (unpushed commits, a stash, commits only another worktree or branch holds), then housekeeping.
@@ -32,7 +33,9 @@ Say so, and never report the PRs as fine. Ahead and behind are as of the last fe
 
 ## The later list
 
-Work put off until a release, a date or a merged PR goes on one list per repository. ccm-work names a
+Putting off something the user asked for is their decision: offer it with what waiting costs, and add
+the row after their yes. Work put off until a release, a date or a merged PR goes on one list per
+repository. ccm-work names a
 row at the session start once its tag exists, its date has come or its PR is merged. A comment that
 says so (`TODO: drop once v2.0 is tagged`) goes on it by itself, and the row leaves with
 the comment. For anything else:

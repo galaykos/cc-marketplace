@@ -12,21 +12,28 @@ route→request→resource mapping by hand.
    `api-design` skill so the generated code honors its conventions (status codes,
    pagination, RFC 9457 errors, versioning).
 
-2. Detect the stack. For Laravel (the default here), map each spec operation to:
+2. Detect the stack. For Laravel, map each spec operation to:
    - a **route** in the correct api version group with the right verb and path;
    - a **FormRequest** with validation rules derived from the request schema
-     (types, required, formats, enums) and an authorize() stub;
+     (types, required, formats, enums) and an authorize() that calls the project's
+     existing policy for that resource;
    - an **API Resource** (and ResourceCollection) shaped to the response schema;
    - a **controller** action wired to the above, with a typed return.
    For a non-Laravel stack, produce the equivalent (router + validation + serializer).
+
+   **Ask about the gaps before generating.** Who may call an operation when neither the spec
+   nor an existing policy says, an operation with no response schema, a field the spec leaves
+   loose: ask with AskUserQuestion, 2-4 options, each with what it gains and costs, one marked
+   (Recommended) with why. No answer or headless: leave that operation out and list its
+   question. Never emit an authorize() that lets everyone in to fill the gap.
 
 3. Generate additively and idempotently: do not overwrite an existing handler — emit new
    files, and for existing ones show the diff to apply. Preserve the project's naming and
    directory conventions (read a sibling controller/request first).
 
 4. Report the mapping table — operation → route → FormRequest → Resource → controller —
-   so the spec-to-code correspondence is auditable, plus any spec gap that blocked
-   generation (an operation with no response schema).
+   so the spec-to-code correspondence is auditable, plus every operation left out and the
+   question it waits for.
 
    Then round-trip the validation before offering to write: re-derive the accepted
    input shape from each generated FormRequest's rules and diff it against the
@@ -39,11 +46,13 @@ route→request→resource mapping by hand.
    mismatch. A clean round-trip is not proof the endpoint validates as specced; only
    a request sent to it is, and this step sends none. Standing: recorded.
 
-5. Offer via AskUserQuestion: "Write the scaffolding now (Recommended)" / "Show the plan
-   only". On write, dispatch the mapping down the static chain `ccm-code:backend-engineer` when the files are `.php` →
+5. Offer via AskUserQuestion: "Write the new files and show me the diffs to existing ones
+   (Recommended: nothing you have changes yet; the routes wait for your yes)" / "Write them and
+   apply the diffs" / "Show the plan only". On write, dispatch the mapping down the static chain `ccm-code:backend-engineer` when the files are `.php` →
    `ccm-code:web-developer` for other web code → `ccm-work:task-executor` if installed → inline — never
    dead-end on a missing agent. The agent sees only its prompt: give it the mapping
    table, the absolute path of every file to create or diff, the spec's (or approved
    `api.html`'s) absolute path, and the line
-   `Read ${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md before writing`. Headless:
-   output the mapping and files as a plan, write nothing.
+   `Read ${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md before writing`. Its `QUESTIONS` go to
+   the user with their options; never answer one yourself. Headless: output the mapping and
+   files as a plan, write nothing.

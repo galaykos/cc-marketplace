@@ -12,39 +12,40 @@ step 0/1 beside `craft/offer-contract.md` and `craft/divergence-record.md`, in t
 working area (the taskmaster docs area when the project has one, otherwise the session
 scratch) — never in the shipped tree. The audit globs for it by that exact name.
 
-## It costs no exchange
+## Asked at the concept fork
 
-`one-shot` is pinned at exactly ONE exchange — the concept fork (Part 6 of
-`offer-contract.md`) — and this step does not add a second one. Two rules discharge it:
-
-- **The question rides the fork.** The content-source question is an ADDITIONAL question
-  inside the fork's existing single `AskUserQuestion` call, never a call of its own:
-  *"is there copy for this page already?"* — the live site named in the brief, a doc or
-  deck the user can paste, copy they want invented, or none. One exchange, three questions with the voice — four on a redesign, whose
-  mode rides the same call (`redesign-preservation.md`).
+- **The question is part of the fork's call** (`concept-deck.md` § The concept fork):
+  *"is there copy for this page already?"* Its options say what each one costs:
+  - **it exists** — a live site, a doc or a deck the user names or pastes: their own approved words;
+    they have to hand it over;
+  - **leave visible `{{lorem}}` slots** — nothing is invented; the page is not ready to publish until
+    someone fills them;
+  - **write it for me** — the page reads finished; every sentence needs the user's check, and it is
+    recorded as invented (next section).
 - **A brief-named URL or path is not a question at all.** It is a SUPPLIED INPUT: read it,
   do not ask permission to. The ask exists for the case where the brief names no source.
 
-**Headless, unattended, or unanswered → `source: none-located`**, and the build proceeds
-with visible `{{lorem}}` slots for every prose slot nobody supplied. That is the stated
-default, not a degraded path: an unattended run must never invent the client's claims
-because nobody was there to hand it theirs. A brief that itself orders the copy invented is
-the one exception, next.
+**No answer → stop**, with the question left open: neither placeholder copy nor written copy is a
+choice this run may make for the client. In a hands-off run the source is
+`none-located` and every prose slot nobody supplied ships as a visible `{{lorem}}`, because such a
+run must never invent the client's claims. A brief that itself orders the copy invented is the one
+exception, next.
 
 ## `invented-by-request` — the user ordered the copy made up
 
-A demo, a fictional company, a concept page: nothing exists to look for, so `none-located`
-would be false. Record `source: invented-by-request` with an `Ordered:` line quoting the
-user's words, from the brief or the fork's answer. Calling the company, product or page
-fictional, made up or a demo is that order. **No quote, no value**: a brief that only
-names a product nobody can find is `none-located`. The prose slots the quote covers then ship
+Sometimes nothing exists to look for: a fictional company, a concept page. Record
+`source: invented-by-request` with an `Ordered:` line quoting the user's words, from the brief
+("write the copy", "make up the testimonials") or the fork's answer. Calling the company, product or
+page fictional, made up or a demo is not that order yet: it is the reason to recommend *write it for
+me* when you ask. **No quote, no value**: a brief that only names a product nobody can find is
+`none-located`. The prose slots the quote covers then ship
 written copy in place of `{{lorem}}`. An order for PART of the page ("make up the testimonials")
 keeps `partial` or `none-located` on the `source:` line, marks only those rows of the gaps
 table `invented-by-request`, and every other slot ships as before. What does not change:
 
 - a source the user owns or named as theirs still owes its row and is reproduced verbatim; a
   style reference ("like that site") owes a row and is never copied;
-- figures, capability claims, and customer names and logos keep `content-depth.md`'s rules,
+- prices, figures, capability claims, and customer names and logos keep `content-depth.md`'s rules,
   unless the order names them;
 - no quote, endorsement or figure is put in the mouth of a real person or company.
 
@@ -72,8 +73,8 @@ carries the same source a second time as a brand-assets row, which is an additio
 never the thing that carries this elsewhere.
 
 **When a retrieval fails, escalate before concluding the source is unavailable.** The
-ladder — `403 || 5xx || empty document` → a real browser when one is available → only then
-substitute or record the gap — is stated once, in
+ladder — `403 || 5xx || empty document` → a real browser when one is available → only then ask the
+user for the content — is stated once, in
 `../../ultra-craft/references/research-mandate.md` § "When a fetch fails",
 and binds at EVERY tier including this step. Do not restate it here and do not invent a
 second version of it. Recording an obstacle is not the same as clearing one.
@@ -82,15 +83,19 @@ second version of it. Recording an obstacle is not the same as clearing one.
 
 - **Claims, numbers, prices and names are VERBATIM.** They are the client's assertions
   about their own product, and the build has no standing to restate them. Copy may be
-  re-broken across sections, re-ordered, and headings may be re-worded to fit the concept's
-  voice — the claim itself may not be rewritten, softened, sharpened, or "improved".
+  re-broken across sections and re-ordered. Headings stay as published unless the user agrees to new
+  ones: show each old heading beside the proposed one, say what the concept's voice gains and what
+  recognition or search ranking it may cost, and let them pick. The claim itself may not be
+  rewritten, softened, sharpened, or "improved".
 - **Legal blocks reproduce IN FULL** — risk warnings, disclaimers, regulatory notices,
   terms excerpts. Never trimmed, never softened, never hidden behind an accordion, a modal,
   or a "read more". They are also usually the best answer the page will ever get for the
   offer spine's **objection** slot ("what is the catch?"): they state the limits in the
   client's own approved words, which is exactly what the build must not write for itself.
-- **No copy for a slot → a visible `{{lorem}}`, never an invented substitute**, unless the user
-  ordered one (`invented-by-request`). A plausible
+- **No copy for a slot → ask, never an invented substitute.** The fork's answer already settles the
+  slots it covers: *leave visible slots* and *write it for me* are not asked again. When the user's own
+  copy turns out to lack some slots, list those and ask for each: paste it, leave a visible
+  `{{lorem}}`, or order it written (`invented-by-request`). A plausible
   marketing sentence the run wrote is indistinguishable, to every later reader, from a
   sentence the client approved — so it ships as their claim. A placeholder is visible,
   cheap to fill, and honest. Record every one of them in the artifact's gaps table.
@@ -111,7 +116,7 @@ second version of it. Recording an obstacle is not the same as clearing one.
 Some copy is on the page but not in the document: FAQ answers collapsed behind JS, prices
 assembled from a database, a testimonial in a carousel that renders one slide, text baked
 into an image. Mark each one `uncapturable` with its reason rather than paraphrasing what
-it probably said. An uncapturable slot falls back to `{{lorem}}` like any other gap.
+it probably said. An uncapturable slot is a gap like any other: ask for the words.
 
 ## Staleness — a fetch date the audit reads
 
@@ -214,6 +219,8 @@ never a fail. A build that never ran the ingestion step is not a build that fail
   visible `{{lorem}}`, indistinguishable ever after from approved copy.
 - **Never asked** — the cheapest question in the flow ("what content do you have?") skipped
   for a whole run, and raised by the user at the end.
+- **"Demo" read as an order** — a brief that says demo or fictional, and a page full of written copy
+  the user never asked for.
 - **Handed a URL, left no row** — the brief named a live site or a source repo and the
   Sources table has nothing about it. Read-and-not-recorded and never-read are the same
   artifact, which is why the missing row is the finding rather than the missing reading.

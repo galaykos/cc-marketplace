@@ -75,7 +75,8 @@ code DOES, and a fix whose report is narrower than its blast radius.
 
 **Ordering:** the fix-list pass runs once, after fixes are applied and before the run is called
 done. A run that fixes findings and stops has verified nothing about the fixes. What this pass
-refutes is fixed and checked by the gate or predicate that caught it, not by another panel.
+refutes goes to the user like any other finding (Reporting, below); a fix they pick is checked by the
+gate or predicate that caught the defect, not by another panel.
 
 ## Rule 3 — render it and LOOK, before calling any surface verified
 
@@ -118,8 +119,11 @@ Per attacked claim: the claim, a verdict of `refuted` or `survives`, and evidenc
 `file:line` or a reproducing input. Default to `refuted` when uncertain — a panel that blesses
 under doubt is worse than no panel, because it launders the doubt into a receipt.
 
-A `refuted` is a claim to check, not a ruling: open the cited line or run the input, fix what
-holds, and list what you rejected with the reason.
+A `refuted` is a claim to check, not a ruling: open the cited line or run the input first. Then show
+the user both lists — what holds, each with its fix, what the fix costs and what leaving it means;
+and what you would drop, each with the reason — and ask which to fix, drop or keep as it is. Mark
+your recommendation on each. No answer: report every finding as open. In a hands-off run, fix
+what holds and list what you dropped with the reason.
 
 State plainly when a panel did not run, or ran as a single inline pass. Never report a panel
 that did not happen.

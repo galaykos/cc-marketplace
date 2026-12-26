@@ -30,7 +30,7 @@ spec `creative-direction/references/type-strategy.md` derived — strategy, requ
 and features, coverage, licence class, KB ceiling, and what the anti-corpus disqualified —
 because type has hard filters (tabular figures, `opsz`, script coverage, licence tier)
 that "a modern sans" cannot express and no reviewer can check. Pass the spec through
-verbatim; the build matches a real family against it and records both.
+verbatim; the user picks from the real families that meet it, and the build records both.
 
 Filled example:
 
@@ -165,9 +165,11 @@ Rules:
   audience, problem, how-it-works, price, proof, objection, primary CTA), so the pinned
   contract reaches the build instead of stopping at the concept
   (`../../creative-direction/references/offer-contract.md`).
-- Every genuinely open choice was decided, not guessed — staged through whichever staging
-  surface is installed, or degraded to a written choice per `section-decisions`. On a
-  `one-shot` run the concept and archetype defaults decide, which counts as decided.
+- Every genuinely open choice was put to the user and answered, at every mode — staged through
+  whichever staging surface is installed, or asked as a written choice with 2–4 options and their
+  trade-offs. The concept and archetype defaults are what to recommend, not the answer. A choice
+  still open is listed as open and the brief waits; only a hands-off run fills it with
+  the recommendation and says so in the brief.
 - The `Decided` / `Locks` lines are NOT filled here. On a `guided` run the section-decisions
   step amends this task after the picks are made, before it reaches `/ccm-design:build`; the ledger
   does not exist yet at hand-off time. Leave the lines out and let that step add them — a

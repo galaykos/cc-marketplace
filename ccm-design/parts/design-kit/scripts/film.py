@@ -102,7 +102,7 @@ def cmd_doctor(a):
     row(os.path.exists(local), bin_name, local if os.path.exists(local) else f"not installed under {a.dir}")
     print("\n".join(rows))
     if missing:
-        print(f"{missing} missing — install inside {a.dir} where possible, else stop and name them to the user")
+        print(f"{missing} missing — name them to the user and ask before installing anything; an install goes inside {a.dir} where it can")
         return EXIT_MISSING
     return EXIT_OK
 

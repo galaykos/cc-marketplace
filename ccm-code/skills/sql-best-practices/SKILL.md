@@ -116,9 +116,12 @@ keeps only TRUE — so the row disappears instead of matching.
 ## Pagination
 
 - OFFSET reads and throws away every skipped row — page 1000 costs 1000 pages.
-  Use keyset pagination: `WHERE (created_at, id) < (?, ?) ORDER BY created_at
+  Keyset pagination: `WHERE (created_at, id) < (?, ?) ORDER BY created_at
   DESC, id DESC LIMIT ?`, with an index matching the sort. Include a unique
   tiebreaker column or rows straddle page boundaries.
+- Keyset gives next and previous only; page numbers and "jump to page 50" are gone. For
+  a list people browse, ask the user which they want: keyset (deep pages stay fast) or
+  OFFSET (page numbers stay, deep pages get slow). A job or export takes keyset.
 
 ```sql
 -- Bad: reads 20,000 rows, discards 19,980 — page 1000 is 1000x the work of page 1
@@ -136,14 +139,15 @@ mid-scroll; keyset cost is constant and the page boundary is a row, not a count.
 ## Migrations
 
 - Additive first: add nullable column → backfill in batches → add constraint.
-  Never write-and-constrain in one irreversible step on a live table.
-- Destructive operations (drop column/table) ship one release after the last
-  reader disappeared, never in the same deploy.
+  Never write-and-constrain in one irreversible step on a live table. What existing
+  rows get (a value, NULL, which duplicate survives) is the user's answer: ask.
+- Destructive operations (drop column/table) need the user's yes for that object, and
+  ship one release after the last reader disappeared, never in the same deploy.
 - Batch backfills (bounded UPDATE ... LIMIT loops or ranged by PK); one giant
   UPDATE locks the table and bloats logs/undo.
 - Every migration states its rollback path, even when that path is "irreversible —
   requires restore from backup". A migration with no rollback answer is not ready,
-  and a destructive one without a confirmed backup is not runnable.
+  and a destructive one without a backup the user has confirmed is not runnable.
 - Go through the project's migration tool (Alembic, Flyway, Prisma, Rails, Knex,
   golang-migrate). Raw ad-hoc DDL where a migration system exists is a bug.
 - Lint changed migrations with a tool the user already has; never install one. Postgres
@@ -164,13 +168,13 @@ mid-scroll; keyset cost is constant and the page boundary is a row, not a count.
 ## Schema design
 
 - Normalized by default — third normal form until a *measured* read pattern says
-  otherwise. Denormalization carries a written justification naming the query it
-  speeds and the number it improved; a duplicated column is a consistency bug you
-  have chosen to maintain forever.
+  otherwise. Denormalizing is a proposal to the user, naming the query it speeds and
+  the number it improves; a duplicated column is a consistency bug someone then
+  maintains forever.
 - One meaning per column. No nullable-boolean-as-tristate, no comma-joined lists,
   no `status` that means five things by convention.
 - Detect engine AND version before writing any DDL — configs, DSNs, compose files,
-  manifests. A `.sql` file alone proves no dialect.
+  manifests. A `.sql` file alone proves no dialect; if nothing names the engine, ask.
 - Index choice is a design decision driven by queries you have SEEN. An index on
   the wrong column is write cost with no read benefit, and removing a "redundant"
   one without checking what reads it is how a report query falls to a full scan.

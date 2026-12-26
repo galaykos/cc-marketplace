@@ -15,8 +15,9 @@ Every service, image tag, and extension in the generated files traces to a
 file in the repo. The doctrine is the one in `installed-versions`: lock beats
 manifest, runtime beats lock — a compose file written from memory is fiction
 with YAML syntax. Cite the source for every choice in the proposal
-(`php:8.5-fpm — config.platform.php`), and anything unverifiable gets an
-explicit `ASSUMED` marker in the output plus one line saying why.
+(`php:8.5-fpm — config.platform.php`), and what no file settles is marked
+`UNKNOWN` with its question. The user answers those before anything is written (see
+"Ask, then write"); never fill one in yourself.
 
 Run this plugin's `installed-versions` skill first and consume that report
 instead of re-scanning — map its
@@ -38,8 +39,8 @@ instead of re-scanning — map its
   from 25 on do not ship it, so `npm install -g corepack` first).
 - **Database**: `.env`/`.env.example` `DB_CONNECTION` and DSNs name the
   engine; CI workflow service images or an existing compose name the version;
-  `config/database.php` `default` breaks ties. No version anywhere: pin the
-  current stable minor and mark it `ASSUMED`.
+  `config/database.php` `default` breaks ties. No version anywhere: ask which one
+  production runs, recommending the current stable minor when nothing runs yet.
 
 ## Service derivation
 
@@ -57,7 +58,9 @@ Generate a service only when evidence demands it:
 | `vite` in devDependencies                    | `node` service, or a note to run Vite on host (HMR is simpler there) |
 
 A production S3 bucket in .env is not evidence for a local S3 server. `QUEUE_CONNECTION=sync`
-is NOT evidence for a worker. When in doubt, leave the service out and say so.
+is NOT evidence for a worker. Ask when a row is in doubt, and when two rows fit: php-fpm with
+nginx is closer to a usual production setup, `artisan serve` is one container less and slower;
+Vite in a container needs no local Node, on the host its HMR is simpler.
 
 ## Diagram before YAML
 
@@ -73,11 +76,24 @@ worker box?" asked at the picture costs nothing; asked after generation it
 costs a regeneration round. ASCII boxes in chat are an acceptable fallback
 for 3 services or fewer.
 
+## Ask, then write
+
+No compose file, Dockerfile or other project file is written before the user has seen the plan
+and said yes to it. With AskUserQuestion:
+
+1. One question per `UNKNOWN` row and per service in doubt: 2-4 options, each with what it
+   gains and costs, one marked (Recommended) with why.
+2. The finished plan, every row settled: "Generate these files" / "Change the plan first".
+
+No answer or nobody there: print the plan with its open questions, write nothing and stop.
+What the user already named in the request needs no question.
+
 ## Image pinning
 
 Exact minor tags, always: `php:8.5-fpm`, `mysql:9.7`, `postgres:18.7`,
 `redis:8.12-alpine`, `node:24.24-alpine`. These show the shape: when nothing in the
-repo names a version, look the current one up on endoflife.date. For Postgres the
+repo names a version, look the current one up on endoflife.date and offer it as the
+recommended answer. For Postgres the
 second number is the patch level, so move it with each release. Never `latest`,
 never a bare major — both change under you on the next pull. When CI or a production Dockerfile
 reveals the version actually deployed, match it exactly: local/prod version

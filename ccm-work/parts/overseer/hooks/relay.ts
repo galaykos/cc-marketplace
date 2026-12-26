@@ -1,5 +1,5 @@
 // Starts the next milestone in a clean conversation: program.sh relay writes a note for this session, and once the session is idle this module clears the
-// conversation and types /ccm-work:resume <milestone>. In a hands-off program it also asks a milestone that stops half way to go on, a few times. Anything the person types, and Esc, ends both.
+// conversation and types /ccm-work:resume <milestone>. In a hands-off program that command and every prompt carry --hands-off, and it also asks a milestone that stops half way to go on, a few times. Anything the person types, and Esc, ends both.
 // Misses: claude -p, the desktop app and an older Claude Code (program.sh relay refuses there), a fact said only in the chat, a goal the user set (cleared with the chat).
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
@@ -14,6 +14,9 @@ const WAITS_MS = [0, 60_000, 300_000, 900_000, 1_800_000]
 const RETRY_MS = 15_000
 
 const MAX_TRIES = 4
+
+// The write block looks for this word in each request, spaces around it, and /ccm-work:resume reads it: without it a session asks before it writes.
+const FLAG = '--hands-off'
 
 // A note written this soon after the person wrote into the same turn was decided without having read them.
 const UNREAD_MS = 60_000
@@ -144,7 +147,8 @@ async function startNext($: EngineInterface, own: Own, note: Note): Promise<void
     return
   }
 
-  const byHand = `Type /ccm-work:resume ${note.next} to go on.`
+  const args = note.handsOff ? `${note.next} ${FLAG}` : note.next
+  const byHand = `Type /ccm-work:resume ${args} to go on.`
   const refused = await $.session.load({ messages: [] }).then(({ skip }) => skip, error => (error instanceof Error ? error.message : String(error)))
 
   if (refused !== undefined) {
@@ -176,7 +180,7 @@ async function startNext($: EngineInterface, own: Own, note: Note): Promise<void
     Object.assign(own, now, { asks })
   }
 
-  void $.command.run({ command: 'ccm-work:resume', args: note.next }).catch(() => tell($, `${note.next} did not start by itself. ${byHand}`))
+  void $.command.run({ command: 'ccm-work:resume', args }).catch(() => tell($, `${note.next} did not start by itself. ${byHand}`))
 }
 
 // What an idle hands-off session owes the milestone it started: a prompt (ask) after a while (wait), a notification (tell) or nothing.
@@ -199,8 +203,8 @@ export function chase({ milestone, program, seen, asks }: Chase, text: string): 
     ...now,
     wait: WAITS_MS[now.asks - 1] ?? 0,
     ask: found.isOver
-      ? `Hands-off program: ${milestone} is ${found.status}. Run program.sh next, then program.sh relay for the milestone it names, or close the program when it names none.`
-      : `Hands-off program: ${milestone} is still "${found.status}". Go on until program.sh accept closes it, or park it with the reason. If you wait for a running command, say so and end the turn.`,
+      ? `${FLAG} program: ${milestone} is ${found.status}. Run program.sh next, then program.sh relay for the milestone it names, or close the program when it names none.`
+      : `${FLAG} program: ${milestone} is still "${found.status}". Go on until program.sh accept closes it, or park it with the reason. If you wait for a running command, say so and end the turn.`,
   }
 }
 
@@ -308,7 +312,7 @@ export function register(on: On, options: PluginOptions) {
       if (e.reason === 'aborted') {
         await handBack($, own)
       } else if (own.isHeld && own.milestone !== '') {
-        await tell($, `${own.milestone} stopped on an error. Type "go on" when it can.`)
+        await tell($, `${own.milestone} stopped on an error. Type "go on ${FLAG}" when it can.`)
       }
     }
 

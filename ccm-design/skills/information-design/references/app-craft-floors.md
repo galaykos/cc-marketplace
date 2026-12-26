@@ -9,9 +9,15 @@ reduced-motion — all of which a grey, sluggish, mouse-only admin panel passes
 perfectly.
 
 These are the floors for the surface behind the login. Same logic as the
-signature floor: **they fail a build for doing too little.** They apply when the
+signature floor: **they name what a build does too little of.** They apply when the
 archetype is `app/CRM`, and to the logged-in half of a `product/SaaS` build; the
 front door keeps the marketing floors.
+
+**A floor that adds a feature or changes behaviour is a question, not a fix.** Undo, a
+trash, a density switch, a command palette, optimistic writes, a new app state and motion on a
+table each add code, and some add stored data. Report what is missing with 2–4 options, what each
+gains and costs, and let the user pick; build the ones they pick. What breaks the screen as it is
+(focus lost to `<body>`, a blank grid where an error belongs) is a defect and reported as one.
 
 The reference class is the products this category is actually measured against —
 the ones whose craft is felt as speed and control rather than seen as decoration.
@@ -104,17 +110,19 @@ job each one does.
 
 ## 5. Density is offered
 
-Comfortable / cozy / compact is a user choice, not a designer's (see
-`dense-ui-patterns.md`), and the row-action target holds the 24×24 floor at every
-one of them.
+Comfortable / cozy / compact is a choice for the people who read the screen (see
+`dense-ui-patterns.md`). Whether the app offers the switch is the user's call. The row-action
+target holds the 24×24 floor at every height.
 
 ## 6. Undo over confirm
 
-Destructive actions in a data product should be reversible rather than gated by a
-modal. A confirm dialog interrupts every user to prevent the mistakes of a few
+Recommend making destructive actions in a data product reversible rather than gating them
+with a modal. A confirm dialog interrupts every user to prevent the mistakes of a few
 and is routinely click-throughed; an undo affordance costs the mistaken user
-seconds and everyone else nothing. Reserve confirmation for the genuinely
-irreversible, and say plainly what will be destroyed when you do.
+seconds and everyone else nothing. Undo costs something too: deleted records are kept for
+a while, which touches the data model and what the product may promise about deletion. Ask which
+behaviour the product gets before building either one; an app that already does one keeps it. Reserve
+confirmation for the genuinely irreversible, and say plainly what will be destroyed when you do.
 
 This is the reconciled form of "destructive actions confirm" (the overseer's product judgment
 cites it here). Both halves NAME THE OBJECT.

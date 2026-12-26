@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "The cc-plugins-marketplace plugins as four: work, code, design and guard.",
-    "version": "0.1.2181"
+    "version": "0.1.2183"
   },
   "plugins": [
     {
@@ -27,7 +27,7 @@
     {
       "name": "ccm-guard",
       "source": "./ccm-guard",
-      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and keeps plugins updated."
+      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and says which plugins are outdated."
     }
   ]
 }

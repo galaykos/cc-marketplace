@@ -113,7 +113,7 @@ fi
 
 detail=$(trim "$detail")
 case "$detail" in *'|'*|*$'\n'*|*$'\r'*) refuse "detail must be one line with no | in it" ;; esac
-[ "$to" != skipped ] || [ -n "$detail" ] || refuse "a skipped card says why it was dropped in --detail (the user dropped it, or the decision that made it moot)"
+[ "$to" != skipped ] || [ -n "$detail" ] || refuse "a skipped card is one the user dropped: say in --detail what they answered. A card that looks moot to you is a question: --to parked --reason needs-user"
 
 if [ "$to" != parked ]; then
   cell=$to; [ -z "$detail" ] || cell="$to — $detail"
@@ -122,7 +122,7 @@ else
     refuse "a parked card names its reason: one of ${REASONS// /, }. \"Too large\" or \"infeasible\" is a forecast, not a reason: make the card's smallest step and run its verify command first"
   fi
   if [ "$reason" != split ]; then
-    [ -n "$detail" ] || refuse "parked ($reason) needs a detail: what was tried and the failing line, the mismatch, the question, or the refusal text"
+    [ -n "$detail" ] || refuse "parked ($reason) needs a detail: what was tried and the failing line, the mismatch, the question with its options, or the refusal text"
     cell="parked ($reason: $detail)"
   else
     read -r -a kid_list <<<"${children//,/ }"

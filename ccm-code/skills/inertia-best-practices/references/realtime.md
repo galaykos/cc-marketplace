@@ -13,13 +13,14 @@ siblings need v2.2+, the `useEcho` hooks come from `@laravel/echo-react` / `@lar
 `@inertiajs/vue3/echo` or `@inertiajs/svelte/echo` and `configureEcho` called first. Inertia then
 reloads the prop when the event arrives, groups events that come together, pauses in a hidden tab,
 refreshes after a dropped connection and sends `X-Socket-Id`, so `toOthers()` works. `throttle:`
-limits a busy prop; a merge prop cannot be live. The channel still needs its authorization (below).
+limits a busy prop; a merge prop cannot be live. The channel still needs its authorization (below),
+and the app still needs a broadcaster; whether to run one is the question in the next section.
 Use the rest of this file on older versions, or for an event that feeds no prop. (Inertia 3.x docs,
 Live Props, read 2026-12-25.)
 
 ## Pick the transport
 
-| The page needs | Use |
+| The page needs | What fits |
 |---|---|
 | data that changes on a clock, where N seconds stale is fine (dashboards, job status, counts) | `usePoll(ms, { only: [...] })` — nothing extra to run; it throttles hidden tabs by 90% and stops on unmount |
 | another user's change on screen within a second or two (chat, presence, a board several people edit, alerts) | Echo + Reverb (or Pusher / Ably) |
@@ -28,7 +29,10 @@ Live Props, read 2026-12-25.)
 Echo + Reverb costs a long-running `php artisan reverb:start` under a process manager, a proxy
 serving `/app` and `/apps`, a queue worker (a `ShouldBroadcast` event is queued unless it is
 `ShouldBroadcastNow`), and past one server `REVERB_SCALING_ENABLED` with a shared Redis. Polling
-costs requests. Choose the socket when latency is the requirement, not by default.
+costs requests; Pusher and Ably cost a subscription. Unless the app already runs one of them, how
+fresh the page must be and whether that is worth the extra parts is the user's answer: show the
+options with these costs and ask. Recommend polling unless people must see each other's changes
+within a second or two.
 
 ## An event is a nudge; props stay the truth
 

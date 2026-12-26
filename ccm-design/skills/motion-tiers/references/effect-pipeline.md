@@ -77,7 +77,7 @@ Porting a raw GLSL `ShaderMaterial` so it runs on the WebGPU renderer too:
 
 When the ENTIRE need is one shader plane or a single small effect and bundle size is
 critical (a marketing/landing page that must stay light), **OGL** (~a few KB) is a lighter
-alternative to three.js — a thin WebGL wrapper with no scene-graph overhead.
+alternative to offer beside three.js — a thin WebGL wrapper with no scene-graph overhead.
 
 - Reach for OGL when: one full-screen shader quad, a single mesh with a custom material,
   and no need for a scene graph, loaders, or a postprocessing chain.

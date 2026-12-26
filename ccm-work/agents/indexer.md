@@ -187,9 +187,11 @@ existing `decisions.md` untouched. The marker is **read-only** to you.
 - `decisions.md` is append-only; `## Notes` sections are carried, never generated.
 - No per-symbol anchors or content-hash stamps — those are a later phase.
 - Prefer real, current paths and names; grep to confirm before writing a claim.
+- A gap, contradiction or choice the user would notice is not yours: leave that part undone and return
+  it under `QUESTIONS`, with the options and what each costs.
 
 ## Return
 
 Terse summary: mode (full / incremental / area), areas written or refreshed, any unassigned new
 files (with a `--full` suggestion), file count, decisions appended (0 when none or no marker),
-and the `built:` hash (or "(no git)").
+the `built:` hash (or "(no git)"), and `QUESTIONS` when there are any.

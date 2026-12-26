@@ -1,6 +1,6 @@
 #!/bin/bash
 # generated from templates/boost-hook.sh.tmpl by scripts/generate.sh — edit the template or .chassis.json, not this file
-# Fail open: injects the boost directive when the prompt's first 200 characters invoke its token outside code spans, not negated. Misses a token past them and a quoted mention, which still fires.
+# Fail open: injects the boost directive when the prompt opens with its token as an order ("ultra-… build X"); a token further in, in a question or as the subject only draws a note. Misses an order that puts the token last.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/boost-hook.sh.tmpl
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -37,6 +37,13 @@ cc_boost_root() {
     print o $0 }'
 }
 # One token: ultra-assess (also ultraassess / ultra-assessment). Output is findings, never task cards.
+# typed <head> <token ERE>: status 0 when the prompt opens with the token as an order; not in a question, and not as the thing being talked about.
+typed() {
+  local first; first=$(printf '%s' "$1" | sed -E 's/([.!?]).*/\1/')
+  case "$first" in *'?') return 1 ;; esac
+  printf '%s' "$first" | grep -qiE "^[[:space:]]*((please|run|do|use|start|with|in)[[:space:]]+)*($2)([[:space:]:,.!]|$)" \
+    && ! printf '%s' "$first" | grep -qiE "($2)[[:space:]]+(is|was|does|did|has|should|must|can|active|mode|section|skill|hook|flag|token|directive|vs|or)([^a-z]|$)"
+}
 {
   input=$(cat)
   prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null) || exit 0
@@ -52,10 +59,12 @@ cc_boost_root() {
   # A pasted banner is a transcript; tokens are listed because ultra-?[a-z]+ matched ultrathink, so a new boost token joins this list.
   printf '%s' "$head" | grep -qiE "ultra-?(task|goal|assess(ment)?|craft) +active" && exit 0
   # Quoted heredoc: the manifest text is literal; with expandRoot, cc_boost_root then writes the plugin root in.
-  if printf '%s' "$head" | grep -qiE '\bultra-?assess(ment)?\b'; then
+  if typed "$head" 'ultra-?assess(ment)?'; then
     cat <<'CC_BOOST_DIRECTIVE'
 ULTRA-ASSESS ACTIVE (model=auto, effort=xhigh) — Extreme Boost for this assessment run. Apply the ccm-work ultra-assess contract (${CLAUDE_PLUGIN_ROOT}/../../skills/verification-panels/references/ultra-assess.md): TIER subagents by role, not per-run: analytical/judgment lenses + the red-team + the completeness-critic get model:auto (model=auto resolves at dispatch to the session model or opus, whichever is higher on haiku<sonnet<opus<fable — escalate, never downgrade; also effort:xhigh, on the Agent tool only if it lists effort), while enumerate/locate readers and opinion-lens stay NATIVE (no override), run the fan-out → synthesize → red-team → completeness-critic recipe from the verification-panels + delegation-contracts skills with fan-out counts as CEILINGS sized to blast radius (2-voter panel small / N=3 default), print the ⚡ banner first. Output findings/backlog, NOT task cards, and write no execution marker. Fan out on EITHER dispatch path (Workflow agent() or the Agent tool); only with neither is the pass inline, labeled 'inline heuristic pass — single model, uncorroborated' (never reported as a panel).
 CC_BOOST_DIRECTIVE
+  elif printf '%s' "$head" | grep -qiE '(^|[^a-z])(ultra-?assess(ment)?)([^a-z-]|$)'; then
+    printf '%s\n' 'ccm-work: the prompt mentions a boost word but does not open with it as an order, so nothing is boosted and no choice is handed over. If the user may have meant to start one, ask.'
   fi
 } 2>/dev/null | cc_boost_root
 exit 0

@@ -20,9 +20,11 @@ needs), repeated class strings and near-duplicate components.
 ## When to extract
 
 Reuse or extend a listed component before creating one; a new component is named in your result with the
-reason no existing one fit.
+reason no existing one fit. These rules say when to recommend an extraction. Pulling copies out of files the
+request did not name is extra work: offer it with the places it would touch (`/ccm-design:reuse` asks per
+candidate).
 
-1. **Rule of three, for copies already in the app.** Extract at the third copy, or at the second when both copies
+1. **Rule of three, for copies already in the app.** Worth it at the third copy, or at the second when both copies
    must change together (one pricing card on two pages). Copies whose futures differ (a campaign hero and the docs
    hero) stay copies. Markup you are writing now is the other case: a shape your change would write twice becomes
    one component at the second use, as the ui-ux-engineer worker's rules say.

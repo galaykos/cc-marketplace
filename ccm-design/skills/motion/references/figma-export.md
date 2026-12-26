@@ -18,8 +18,9 @@ indistinguishable from the source frame.
 - The image URLs the API returns point at a CDN that sometimes resets connections. Retry every
   download and check each PNG's byte size before using it.
 
-**Flat image only.** The image is the reference. Rebuild what you can isolate and tell the user,
-before animating, which parts cannot be separated.
+**Flat image only.** The image is the reference. Rebuild what you can isolate, tell the user which
+parts cannot be separated, and ask before animating: those parts stay still, or the user sends the
+layered source.
 
 ## Layer export
 

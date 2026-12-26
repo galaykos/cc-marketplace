@@ -11,10 +11,11 @@ it touches auth mechanics (token model, OAuth2/OIDC flows, scopes, refresh
 rotation), also apply the api-auth skill from this plugin.
 
 Triage before the deep read: the short lane is a conjunction. A change that is
-single-file AND purely mechanical AND has no security-relevant surface earns a one-line
-verdict — state it and stop; any doubt is the full audit. Take the
-full audit below when the change touches auth, input handling, crypto, secrets, or
-dependencies, OR spans more than 5 files, OR exceeds 300 changed lines (a NEW file
+single-file AND purely mechanical AND has no security-relevant surface may stop at a one-line
+verdict that says the full audit did not run. Ask: stop there (Recommended: a mechanical change
+leaves an audit little to find) or run the full audit. Any doubt is the full audit, and so is
+no answer. Take the full audit below when the change touches auth, input handling, crypto,
+secrets, or dependencies, OR spans more than 5 files, OR exceeds 300 changed lines (a NEW file
 counts its full length as changed).
 
 **Generic OWASP pass — the host's, not a second one.** When triage takes the full
@@ -30,8 +31,8 @@ against the installed framework, `composer audit` / `npm audit` folding (or the
 disposition audit, the security-review (data-privacy guide) and api-auth lenses, the coverage inventory and
 the self-refute pass. Filter the built-in's findings through
 `ccm-code:security-review`'s exploitability triage before reporting — an
-unreachable-path finding is dropped subject to the same unless-nothing-else-is-found
-exception below. When $ARGUMENTS names a path or file set, or the host skill is
+unreachable-path finding gets a `Dropped:` line, subject to the same
+unless-nothing-else-is-found exception below. When $ARGUMENTS names a path or file set, or the host skill is
 absent, run the whole review inline as written: the built-in reviews only the
 branch diff and would not cover the requested scope. The `Checked:` line names
 which branch did the generic pass. Standing: recorded — nothing checks which ran.
@@ -51,7 +52,9 @@ section is the one place that looks back. Report findings one per line as
 `path:line — severity — problem; who can exploit it and how — fix`, ordered by severity
 (critical, high, medium, low); one the self-refute pass below keeps on doubt carries
 `PLAUSIBLE` after its severity.
-Skip theoretical issues with no reachable input path unless nothing else is found.
+A theoretical issue with no reachable input path is dropped from the list unless nothing else is
+found, never in silence: it moves to a line of its own under the list,
+`Dropped: path:line — problem — no reachable input`, so the user can bring it back.
 
 **Semgrep, when the user already has it.** On a full audit, when `command -v semgrep`
 finds it, run it over the files in scope. With the project's own rules (a
@@ -71,9 +74,10 @@ count the rest in `Checked:` as pre-existing. Not on PATH, or the run failed:
 install it. Standing: recorded — nothing checks the run happened.
 
 When the scope includes a design doc or threat model, audit its dispositions: every
-threat marked Accept must name who accepted it and why — an acceptance with no owner
+threat marked Accept must name the person who accepted it and why — an acceptance with no owner
 is acceptance-by-omission, the exact failure the threat-modeling skill names as an
-anti-pattern, and nothing else reads dispositions back.
+anti-pattern, and nothing else reads dispositions back. A row marked `open`, or a deferral with no
+name, is a question for the user: list it, never settle it.
 
 Close with a coverage inventory and a self-refute pass: state
 `Checked: host built-in | inline — …` (the branch that ran the generic pass as its first token) and `Not checked: … (why)` so it is explicit what was covered, what was clean, and what was
@@ -83,18 +87,24 @@ contradicts it (the guard, binding or middleware that blocks the path, or a semg
 result), named in the note; a doubt with no citation keeps it at its severity, marked `PLAUSIBLE`. Same-model
 second thoughts with no outside signal flip true findings too (Huang et al., ICLR 2024).
 
-When findings exist, decide whether remediation is on the table. The first rule that applies
-settles it:
+When findings exist, the first line that fits settles whether anything is fixed:
 
 - **The user said no fixes**: their request, or a brief it sent you to, asks for a report
   only or for nothing to change. Report and ask nothing; what they said last counts.
 - **Another command ran this review**: give it the findings and ask nothing; any offer is
   that command's.
-- **The user already asked for fixes**: dispatch as below, no question.
+- **The user already asked for fixes**: that is the answer; dispatch as below. Ask only about a
+  fix with more than one way, or one that people will feel (a login that ends sooner, an
+  upload that is refused).
 - **Headless**: bare instructions only. Print each fix as an instruction a later run can apply, and dispatch nothing.
-- **Otherwise** offer remediation as a selectable choice (AskUserQuestion): "Apply now,
-  critical first" / "Report only".
+- **Otherwise the user picks**: AskUserQuestion, multiSelect, one finding per option, critical
+  first, up to 4 questions of 4 a call and further calls for the rest, one slot a call being
+  "Stop, fix nothing more". Each option says what the fix changes and what leaving the hole
+  open costs, with (Recommended) and why on the ones you would fix. A fix with more than one
+  way, or one that people will feel, gets its own question. What is not picked stays open in
+  the report.
 
-Standing: recorded. To remediate, dispatch the finding list down the static chain
+Standing: recorded. To remediate, dispatch the picked findings down the static chain
 `ccm-code:security-engineer → ccm-work:task-executor if installed → inline` — never
-leave the user to retype findings.
+leave the user to retype findings. A `QUESTIONS` list in the worker's return goes to the user
+with its options; never answer it yourself.

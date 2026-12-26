@@ -10,18 +10,19 @@ edits made without a plan.
 The taskmaster/task-runner pipeline enforces this discipline through commands
 and cards. This file covers the rest of coding — the quick fix, the small
 feature, the "just change X" — where no pipeline runs but the same failure
-modes bite. Bias is caution over speed; for genuinely trivial edits, judgment applies.
+modes bite. Bias is caution over speed. A small edit gets one short question, the user's yes to
+your reading of it, not a round of them.
 
 ## Surface assumptions before code
 
 Confusion hidden at the start becomes a rewrite at the end:
 
-- State load-bearing assumptions explicitly before implementing; if one is a
-  guess, ask instead of guessing silently.
+- Turn each load-bearing assumption into a question before implementing: the repo
+  answers some, the user the rest. Stating an assumption is not asking.
 - Multiple readings of the request? Present them and let the user pick — a
   silently chosen interpretation is a coin flip billed as work.
 - See a simpler approach than what was asked? Say so BEFORE building the asked
-  one. Pushback with a reason is a service; compliance with a flaw is not.
+  one, and ask which to build. Pushback with a reason is a service; compliance with a flaw is not.
 - Something unclear mid-implementation: stop, name precisely what is unclear,
   ask. "Powering through" confusion produces confident wrong code.
 
@@ -79,7 +80,8 @@ Minimum code that solves the stated problem:
 
 ## Vague ask in, verifiable goal out
 
-Transform the request before starting, not after finishing:
+Transform the request before starting, not after finishing, and show the user the goal you made of
+it: which inputs, which status code, what counts as done are theirs to confirm.
 
 - "Add validation" → "these five invalid inputs get rejected with 422 —
   test proves it."

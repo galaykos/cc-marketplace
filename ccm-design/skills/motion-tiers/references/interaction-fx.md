@@ -22,7 +22,8 @@ the interaction here.
 
 ## Decide: does the pointer effect aid affordance?
 
-Answer before adding anything; take the first that fits:
+Answer before adding anything; the first that fits is the one to recommend, and the user picks
+(`../SKILL.md`, **Ask first**):
 
 1. The control already reads as interactive (a button looks like a button) → **no cursor
    FX.** Do not add motion that competes with a clear affordance.
@@ -38,7 +39,7 @@ Pointer FX earns its cost when it strengthens an affordance or a brand signature
 cursor trail that says nothing is decoration competing with the content. Magnetic
 buttons and tilt cards are on the sameness-fingerprint list
 (`../../creative-direction/references/sameness-fingerprint.md`): the overused default
-pointer signature. Pick them because the brief earned them, never as the default.
+pointer signature. Recommend them only when the brief earned them, never as the default.
 Standing: agent-graded — the fingerprint list is what the craft reviewer grades against.
 
 ## The patterns

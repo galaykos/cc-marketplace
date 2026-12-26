@@ -7,7 +7,8 @@ the `package-hygiene` skill from this plugin. Invoke the skill first.
 
 Detect: check for `composer.json` and `package.json` at the project root. Determine
 the JS package manager from the lockfile present: package-lock.json → npm,
-yarn.lock → yarn, pnpm-lock.yaml → pnpm. If an ecosystem's manifest is absent, skip
+yarn.lock → yarn, pnpm-lock.yaml → pnpm. With two of them, audit each and list which one to
+keep as an open question. If an ecosystem's manifest is absent, skip
 it and say so in the report. If neither manifest exists, do not stop: an infra-only
 repo has dependencies too, they are just base images; run the image axis below and
 report that alone.
@@ -27,10 +28,16 @@ upgrade-lane summary: counts per lane, plus the outdated-but-not-vulnerable pack
 grouped patch/minor/major. Then the licence lane and the image lane below, each under its
 own heading; an axis that could not run says why. The offer comes last.
 
-This command is report-only — apply nothing unasked. End by offering as a selectable
-choice (AskUserQuestion when available): "Apply the patch-lane fixes now
-(Recommended)" / "Skip — report only". When headless, print the exact commands the
-user would run instead.
+This command is report-only — apply nothing unasked. End with the picks (AskUserQuestion when
+available), multiSelect, one package per option, worst advisory first, up to 4 questions of 4 a
+call and further calls for the rest, one slot a call being "Stop, change nothing more". Each
+option names the version it moves to, what else that brings and what staying costs, with
+(Recommended) and why on the ones you would take: a patch or minor bump that closes an advisory,
+as a rule. A major bump, an override and a replacement each get their own question with the ways
+as options, and so does a licence finding: replace the package, or record an exception. Two lockfiles: ask
+which package manager to keep, naming the one CI installs from. The user already asked for the
+fixes: that covers every bump inside its constraint, so ask only about the rest. Nothing
+picked: report only. When headless, print the exact commands the user would run instead.
 
 ## Image lane
 

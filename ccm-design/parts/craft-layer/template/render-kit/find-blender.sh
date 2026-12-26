@@ -35,6 +35,6 @@ done
 command -v flatpak >/dev/null 2>&1 && flatpak info org.blender.Blender >/dev/null 2>&1 && try flatpak run org.blender.Blender
 [ -x /snap/bin/blender ] && try /snap/bin/blender
 
-printf 'find-blender: no Blender 4.2+ found in $BLENDER, PATH, ~/Applications/blender-*/blender, /opt/blender*/blender, Blender.app, flatpak or snap%s; install one or set BLENDER=/path/to/blender\n' \
+printf 'find-blender: no Blender 4.2+ found in $BLENDER, PATH, ~/Applications/blender-*/blender, /opt/blender*/blender, Blender.app, flatpak or snap%s; the user can install one or set BLENDER=/path/to/blender\n' \
   "${skipped:+ (too old or not runnable:$skipped)}" >&2
 exit 1

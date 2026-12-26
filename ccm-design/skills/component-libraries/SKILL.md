@@ -30,24 +30,26 @@ The guides listed above carry the idioms of MUI, PrimeReact, Astryx and Aceterni
 - Build in the library the project has. Adding a second because a component "is
   easier" there is the top defect this skill exists to stop: two token
   vocabularies, two focus-ring styles, two a11y models on one surface.
-- No library and no design system? Say so and build with Tailwind or plain CSS
-  under the project's tokens — do not install one unasked. A decided
-  `Stack:`/`Locks:` line in the dispatch outranks this rule.
-- A toast stack, a draggable bottom drawer, a command menu or an animated number is
-  not hand-built. Use what the manifest already has for that job; if nothing does, the
-  map's Single-purpose components section names one library per job (Sonner, cmdk,
-  NumberFlow, and the project library's own Drawer). Naming and adding one for that job
-  is not a second component library. Standing: **agent-graded**.
+- No library? A project with components of its own keeps building in them. With none to follow, ask
+  before the first one: the project's own CSS or Tailwind (no dependency; every widget's keyboard and
+  ARIA work is yours to write), or a library (that work comes with it; so do a dependency, its look
+  and its licence). Name two or three from the map that fit. A decided `Stack:`/`Locks:` line in
+  the dispatch is that answer.
+- A toast stack, a draggable bottom drawer, a command menu or an animated number is easy to
+  hand-build badly. Use what the manifest already has for that job. If nothing does, ask: the
+  library the map's Single-purpose components section names for it (Sonner, cmdk,
+  NumberFlow, or the project library's own Drawer), with its size and licence, or a hand-written
+  one. One small library for one job is not a second component library. Install nothing the user
+  did not pick; a subagent returns the question. Standing: **agent-graded**.
 - The project IS an organisation's own service or platform app — said in the brief or
   evident in the repo: a GOV.UK domain (`gov.uk/myservice`, `myservice.service.gov.uk`,
   `myblog.blog.gov.uk` — not every `*.gov.uk` site), a US federal `.gov` site, a Shopify app's
   embedded admin UI (App Home), an IBM product, an Atlassian app? Its official package (GOV.UK
   Frontend, USWDS, Polaris, Carbon,
-  Atlassian — the map's Organisation design systems rows) is the required library. That
-  ranks above "do not install one unasked": the system is the requirement. Against "build
-  in the library the project has", a repo already on a different library makes it a
-  migration to raise with the user, never a second library added silently; a decided
-  `Stack:`/`Locks:` line still outranks it. Never recreate its CSS by hand; never import
+  Atlassian — the map's Organisation design systems rows) is the one to recommend, with the
+  organisation's own rule as the reason. Ask before installing it. A repo already on a different
+  library makes it a migration, which is the user's call too, never a second library added
+  silently; a decided `Stack:`/`Locks:` line has already answered. Never recreate its CSS by hand; never import
   its tokens and override most of them. A lookalike brief — the look, not the
   organisation — never installs a restricted system (GOV.UK, the USWDS banner, Polaris,
   Atlassian); another UK public-sector site may use GOV.UK's patterns, never its crown,
@@ -131,6 +133,7 @@ skill plus the docs URL there.
 
 - **Second library for one component** — the date picker from Mantine dropped
   into a shadcn app.
+- **Installed, then mentioned** — a package the user first meets in the diff.
 - **Instance-level tokens** — `style={{ color: '#4f46e5' }}` on a themed button.
 - **Wrapper explosion** — `<Modal isDanger isLarge hideClose noPadding …>`.
 - **Primitive twins** — a bespoke dropdown beside the library's Menu.

@@ -20,8 +20,9 @@ is the target. The names and the skill each loads:
 An unknown name aborts with one line printing that list. `--concern all` loads every rubric.
 
 1. Determine scope from the target — a file, directory, diff/branch reference, or design
-   document. If empty, default to recent changes (`git diff` against the merge base,
-   falling back to the latest commits).
+   document. If empty, default to recent changes (`git diff` against the merge
+   base); when nothing differs, ask which commits to read, recommending the last one
+   (no answer: say so and stop).
 
    **Diff risk score, inform only.** When the scope is a diff (a branch, a ref, or the
    default recent changes), run `bash "${CLAUDE_PLUGIN_ROOT}/parts/resilience/scripts/diff-risk.sh"` from the
@@ -38,19 +39,22 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
 
 2. Run a triage pass before the deep read. The short lane is a conjunction: a change that
    is single-file AND purely mechanical (a rename, a move, a format) AND clear of every
-   risk clause below earns a one-line verdict — state it and stop; any doubt is the deep pass. Treat the change as risky and
+   risk clause below may stop at a one-line verdict that says the deep pass did not run. Ask:
+   stop there (Recommended: a mechanical change leaves a second read little to find) or run the
+   deep pass. Any doubt is the deep pass, and so is no answer. Treat the change as risky and
    take the deep pass when it touches auth, data, migrations, concurrency, hot paths,
    queries, caching or the render path, OR spans more than 5 files, OR exceeds 300
    changed lines (a NEW file counts its full length as changed).
 
-   **Hand up when the scope is wider than these rubrics.** If the resolved scope contains
+   **Ask when the scope is wider than these rubrics.** If the resolved scope contains
    files outside them (a file that touches none of the six surfaces the
-   `--concern` table names), `/ccm-code:review` takes it: hand the
-   WHOLE scope to it, with anything the user said about fixes, and stop. An explicit `--concern` skips this hand-up: the user picked
-   the rubric, and the fan-in takes no such flag. It is the fan-in for overlapping review surfaces and loads
-   every matching stack skill — including the rubrics here the diff selects — in one pass; running the
-   per-concern passes beside it produces the duplicate findings the fan-in exists to
-   prevent. Deferring is not a smaller answer.
+   `--concern` table names), ask which review they want: the WHOLE scope through
+   `/ccm-code:review` (Recommended: one pass that loads every matching stack skill, with the
+   rubrics here the diff selects, and reports nothing twice; it takes longer), or only these
+   rubrics here, with the other files named under `Not checked`. On the first, hand the scope
+   over with anything the user said about fixes, and stop; never run both, which is what
+   produces duplicate findings. No answer, headless, or called by another command: these
+   rubrics, as asked. An explicit `--concern` skips the question: the user picked the rubric.
 
 3. Choose the rubrics. With `--concern`, load that one skill from this plugin and nothing
    else; for a rubric that is a guide, Read `${CLAUDE_PLUGIN_ROOT}/skills/resilience-design/references/<guide>/guide.md`. Without it, load `resilience-design` always, then add each other skill whose
@@ -93,23 +97,30 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
    with no citation keeps it, as `PLAUSIBLE`. Same-model second thoughts with no outside
    signal flip true findings too (Huang et al., ICLR 2024).
 
-7. **When findings exist, decide whether to fix.** Take the first line that fits:
+7. **When findings exist, settle what gets fixed.** Take the first line that fits:
    - **Fixes are ruled out**: the request, or a brief the user pointed you to, says report
      only, change nothing or no fixes. Stop at the report and ask nothing. The user's latest
      word counts.
    - **Another command called this review**, as `/ccm-design:craft-audit` does: hand it the
      findings and ask nothing, since the caller makes the one offer.
-   - **Fixes were already asked for**: dispatch them as below, with no question.
+   - **Fixes were already asked for**: that is the answer; dispatch them as below. Ask only
+     about a fix with more than one way.
    - **Headless or non-interactive**: report only and print the apply command instead of
      dispatching. That command is the one line the user can paste into an interactive
      session, naming each rubric group and the worker the chain below sends it to.
-   - **Anything else**: offer the choice (AskUserQuestion): Apply all / Apply critical+high
-     only / Report only — with `performance-tuning` loaded, the middle option is "Measure
-     first, then decide": take the measurement each suspected finding names, changing no
-     code, then make the offer again with the numbers beside the findings.
+   - **Anything else: the user picks.** AskUserQuestion, multiSelect, one finding per option,
+     worst first, up to 4 questions of 4 a call and further calls for the rest, one slot a
+     call being "Stop, fix nothing more". Each option says what the fix changes and what
+     leaving it costs, with (Recommended) and why on the ones you would fix. A fix with more
+     than one way (what people see while a dependency is down, how old a cached value may be)
+     gets its own question. What is not picked stays open in the report.
+     With suspected performance findings, first ask "Measure first" (Recommended: take the
+     measurement each finding names, changing no code, then pick with the numbers beside them)
+     / "Pick now, without numbers".
 
-   Standing: recorded. To fix, dispatch the finding list down the static chain, grouped by
-   rubric: `ccm-work:task-executor` if installed → inline. Give each group the absolute path of its rubric,
+   Standing: recorded. To fix, dispatch the picked findings down the static chain, grouped by
+   rubric: `ccm-work:task-executor` if installed → inline. A `QUESTIONS` list in its return
+   goes to the user with its options; never answer it yourself. Give each group the absolute path of its rubric,
    observability's being `${CLAUDE_PLUGIN_ROOT}/skills/resilience-design/references/observability-design/guide.md`, and ask
    the performance group for a before and an after number for each fix, or "not measured" and why. Never leave the user to retype
    findings as instructions.

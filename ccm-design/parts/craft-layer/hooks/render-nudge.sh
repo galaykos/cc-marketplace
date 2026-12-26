@@ -1,5 +1,5 @@
 #!/bin/bash
-# render-nudge.sh — PostToolUse on Write|Edit|MultiEdit: once per session whose typed prompts ask to build or redesign a site, landing page, app or design system (cc_build_ask, or ran /ccm-design:craft), when a written .html/.astro/.jsx/.tsx/.vue/.svelte file (not under dist/ build/ .next/ .astro/ node_modules/) holds a hero id or class and no .webp/.png/.jpg/.avif image, <picture> or 3D model, runs find-blender.sh once and, if Blender is found, names it and the render-kit steps. Advisory; exits 0. Off: CC_RENDER_NUDGE=off (or CC_REMIND=off for every nudge).
+# render-nudge.sh — PostToolUse on Write|Edit|MultiEdit: once per session whose typed prompts ask to build or redesign a site, landing page, app or design system (cc_build_ask, or ran /ccm-design:craft), when a written .html/.astro/.jsx/.tsx/.vue/.svelte file (not under dist/ build/ .next/ .astro/ node_modules/) holds a hero id or class and no .webp/.png/.jpg/.avif image, <picture> or 3D model, runs find-blender.sh once and, if Blender is found, tells Claude to ask the user whether to render the hero's art, with the options, their cost and the render-kit steps. Advisory; exits 0. Off: CC_RENDER_NUDGE=off (or CC_REMIND=off for every nudge).
 # Misses: Bash writes; a build ask cc_build_ask misses (its block names them: past 400 bytes, in the passive, question-led); a <Hero> component, Astro class:list or Svelte class:hero; art the page gets from CSS or another file (it fires anyway); every later hero file once the session spoke or found no Blender.
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/hooks/render-nudge.sh
 
@@ -288,11 +288,15 @@ cc_build_ask_seen() {
   blender=${found%%"$tab"*} version=${found##*"$tab"}
 
   msg=$(printf '%s\n' \
-    "ccm-design: $rel has a hero section with no rendered art in it (no .webp/.png/.jpg/.avif image, <picture> or 3D model). Blender $version is installed on this machine ($blender), so render the hero's product art now with ccm-design's render kit: first-party 3D layers that move." \
-    "A demo, diagram or CSS/SVG visual shows how the product works; it is not hero art. Keep it, and put the rendered object behind or beside it (move the demo to the next section if the two crowd). In the review this kit came from, the build whose hero was a Blender render read as premium and the one with hand-drawn SVG read flat." \
-    "Cost, measured 2026-12-21: the two fresh sessions that rendered their hero this way spent \$3.94 and \$3.55 (13.5 and 12.5 minutes) on the whole landing page, against \$2.10-3.30 and 7-11 minutes for six that drew only CSS and SVG; Blender renders a draft layer in seconds." \
-    "Skip only if the user asked for no imagery. A demo already in the hero is not a reason to skip." \
-    "Next tool call: Read $plugin/../../skills/asset-sourcing/references/render-kit.md. Then:" \
+    "ccm-design: $rel has a hero section with no rendered art in it (no .webp/.png/.jpg/.avif image, <picture> or 3D model). Blender $version is installed on this machine ($blender), so ccm-design's render kit can make first-party 3D layers for it. Whether it does is the user's choice: render nothing yet." \
+    "Already settled in this request (the user named the art, said no imagery, or picked a concept that argues for none)? Follow that and ask nothing. In a subagent, return the question to your caller instead of asking." \
+    "Otherwise ask with AskUserQuestion, and mark the one you recommend with why:" \
+    "- Render product art: a hero that moves and reads premium. It adds a scene script, the kit and image files to the repo, and time. Measured 2026-12-21: two fresh sessions that rendered their hero this way spent \$3.94 and \$3.55 (13.5 and 12.5 minutes) on the whole landing page, against \$2.10-3.30 and 7-11 minutes for six that drew only CSS and SVG." \
+    "- The user's own photo or artwork: the real product, once they supply the file." \
+    "- Keep the hero as it is: nothing added. Right when a demo, a diagram or the type is meant to carry it; in the review this kit came from, hand-drawn SVG read flat beside a render." \
+    "No answer: leave the hero as it is and list the question as open. Only a hands-off mode typed in this request, or passed on by the command that called this one, lets you pick, and then name the pick at the end." \
+    "If they pick the render (a demo already in the hero stays unless they say otherwise):" \
+    "1. Read $plugin/../../skills/asset-sourcing/references/render-kit.md." \
     "2. Copy kit.py, render.sh and find-blender.sh from $kit/ into artwork/render-kit/, and layer-motion.css and layer-motion.js from there beside the page's own CSS and JS." \
     "3. Write artwork/hero.py starting from $kit/examples/hero-dock.py: an object that stands for this product, its --accent the brand accent." \
     "4. From the project root: bash artwork/render-kit/render.sh --size 400 --samples 32 artwork/hero.py <assets dir> -- --accent '<brand hex>'. Read the PNGs in .cc-artifacts/craft-layer/renders/hero/, fix the scene, then render at full size (drop --size and --samples)." \

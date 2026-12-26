@@ -1,6 +1,6 @@
 ---
 name: ultra-craft
-description: Use when a craft run is EXPLICITLY boosted — "ultra-craft"/"ultracraft" in a prompt, or a bare `ultra` as FIRST token of /ccm-design:craft's own args; another command's token never fires it. Pins maximal ambition, live dated-source research, escalated reviewer tiers, and a red-team.
+description: Use when a craft run is EXPLICITLY boosted — a prompt that opens with "ultra-craft"/"ultracraft" as an order, or a bare `ultra` as FIRST token of /ccm-design:craft's own args; another command's token never fires it. Pins maximal ambition, live dated-source research, escalated reviewer tiers, and a red-team.
 ---
 
 # Ultra-craft — Extreme Boost for a craft run
@@ -22,15 +22,17 @@ award-grade page out of a cheap one-shot run.
 
 Active for THIS run when either holds this turn:
 
-- `parts/craft-layer/hooks/ultra-craft.sh` matched `ultra-craft`/`ultracraft` in a free-text prompt
-  and injected the directive, or
-- `/ccm-design:craft` ran with `ultra-craft` in its args, or with a bare `ultra`
-  as the FIRST token of that command's own argument string.
+- a free-text prompt opened with `ultra-craft`/`ultracraft` as an order, so
+  `parts/craft-layer/hooks/ultra-craft.sh` injected the directive, or
+- `/ccm-design:craft` ran with arguments that open with `ultra-craft`, `ultracraft` or a bare
+  `ultra`, or the user typed `ultra-craft`/`ultracraft` as an order elsewhere in that command's
+  own arguments.
 
 Ownership rule: `ultra` is a shared word. Another command's flag — `/caveman ultra` preceding
 a craft request, an `--ultra` belonging to some other tool — never fires this. Only the
 explicit `ultra-craft` token may cross a command boundary. Outside a real craft request the
-directive is inert: a stray token in pasted content, a log, or quoted chat changes nothing.
+directive is inert: a stray token in pasted content, a log, or quoted chat changes nothing, and a
+prompt that only mentions it ("what does ultra-craft do?") gets its answer, not a boosted run.
 Single-run and stateless — no flag file, no `off` command, re-type the token to boost the
 next run.
 
@@ -69,9 +71,10 @@ asset lookups — stay NATIVE. Escalating a builder buys latency, not craft.
    trust-first, the two orders conflict — ASK, never silently pick.
 
 2. **Mode → `guided`.** Step 3's section walkthrough runs: agenda derived from the spine,
-   batched rounds, section ledger written. A headless run still runs the agenda,
-   auto-decides, and marks every row `source: auto`. "Decide the rest for me" stays on offer
-   at every exchange — guided is a right to be asked, not a duty to answer.
+   batched rounds, section ledger written. A row nobody answered stays open and the build waits
+   for it; the user can hand rows over by naming them. The boost is not a hands-off mode: only
+   one typed as well, or passed on, lets the run decide rows itself, each marked `source: auto`
+   (`../section-decisions/references/decision-rounds.md`).
 
 3. **Live research, not recalled research.** Step 1's mining must actually FETCH. The
    minimums, the dating rule, and what a source has to carry live in
@@ -89,8 +92,9 @@ asset lookups — stay NATIVE. Escalating a builder buys latency, not craft.
 4. **Reference-board readout before the build.** Persist `craft/reference-board.md` and echo
    it to the user BEFORE step 2 generates a single token: the fetched sources, the patterns
    pulled from each, the palette/type/motion direction they imply, and the section agenda
-   that will be built. The user confirms or redirects there — the cheapest place to change
-   direction is before the first file exists. Format in `references/research-mandate.md`.
+   that will be built, with its open questions asked as real options. The user confirms or redirects
+   there — the cheapest place to change direction is before the first file exists. No answer: stop at
+   the board. A hands-off run confirms it with the recommended options and lists them. Format in `references/research-mandate.md`.
 
 5. **Red-team the shipped result, AND the fixes.** After step 7's audit, blind refuters
    attack the built tree against the contract and the divergence record, N=3 as a CEILING
@@ -101,8 +105,9 @@ asset lookups — stay NATIVE. Escalating a builder buys latency, not craft.
    panel owes — SWEEP an interactive signature's reachable state space instead of reasoning
    about representative values, attack the post-audit FIX LIST as its own claim set, and
    RENDER the surface and look at it before calling it verified — are in
-   `references/red-team-contract.md`. Each catches a defect a gate-clean build can still
-   ship: a surface that argues against the concept's own claim. (Proportionality: size the panel to the blast radius; a count is a ceiling, not a quota.)
+   `references/red-team-contract.md`, with how its findings go to the user, who picks what is fixed.
+   Each rule catches a defect a gate-clean build can still ship: a surface that argues against the
+   concept's own claim. (Proportionality: size the panel to the blast radius; a count is a ceiling, not a quota.)
 
 6. **Persist the boost so the audit can read it back.** The contract's `Boost` row
    carries `ultra-craft` (or `none`). A boost that was only spoken cannot be
@@ -161,6 +166,7 @@ workflow-size ceiling: `verification-panels` `references/dispatch-tier.md` § Na
   **fix list taken on trust** — refuting the build, then blessing its repairs.
 - **Verified without looking** — calling a surface right when no image was opened.
 - **Silent boost** — pinning ultra-craft from a brief that never asked for it.
+- **Boost as consent** — reading the token as leave to skip a question. It buys more asking, not less.
 
 ## Residual: no cross-plugin activation guard
 

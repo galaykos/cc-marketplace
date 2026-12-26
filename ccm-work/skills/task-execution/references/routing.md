@@ -53,9 +53,11 @@ a before and an after number for each fix, or "not measured" and why.
    and inject a `Read <abs-path>` line into the same prompt (delegation-contracts
    § Skill priming) — a delegate cannot self-load skills. Do this **unconditionally, not
    only under ultra**: unprimed, a framework card is written framework-blind.
-   When a stamped skill's `SKILL.md` cannot be resolved (plugin not installed), do not
-   proceed silently: print one line in the run output — `degraded: card <id> runs
-   framework-blind ("<skill>" not installed; install <plugin> to fix)` — and continue.
+   Resolve every card's stamped skills once, before the start round. One whose `SKILL.md` cannot
+   be resolved (plugin not installed) is a question there: install the plugin first, or run the
+   card without it (`run-start.md` § Ask first). On "without", print one line in the run output —
+   `degraded: card <id> runs framework-blind ("<skill>" not installed; install <plugin> to fix)`.
+   Found later: park the card `needs-user` with the same question.
 5. **Dispatch** the resolved worker with that prompt. **The resolution binds only if the
    dispatch names the worker:** `subagent_type: <resolved>` on the Agent path, the
    `agentType` option on `Workflow` (`agent(prompt, {agentType: 'ccm-work:task-executor', …})`).
@@ -71,7 +73,8 @@ a before and an after number for each fix, or "not measured" and why.
    catches a recipe. It cannot read a prose instruction like this one and confirm the
    orchestrator followed it — that is the residual, and the run-report line above is the
    only place it becomes visible after the fact.
-6. **Enforce + verify on return.** Run a **diff-vs-declared-files check** (git diff of
+6. **Enforce + verify on return.** First take each entry under `QUESTIONS`: it is the user's to
+   answer, never yours, so park the card `needs-user` with it as asked. Then run a **diff-vs-declared-files check** (git diff of
    the paths the worker touched vs the declared allowed-files); reclaim/reject a card
    that touched out-of-set files. Then re-verify the card yourself (§ Delegating parallel
    groups), whether or not a PostToolUse hook fired inside the subagent. Under
@@ -88,7 +91,7 @@ a before and an after number for each fix, or "not measured" and why.
    re-dispatch, then reclaim the card for inline execution where the inner-loop 3-cycle
    ceiling applies; exit 5 halts, unless it says `--auto` found no edit (run it again
    with `--mutate`). The standard exemptions apply (a manual/visual
-   line, or a card declaring no single implementation file → `--skip "<why>"` with the same
+   line, or a card declaring no single implementation file → on the user's yes, `--skip "<why>"` with the same
    `--record-dir` and `--card`, `references/negative-control.md` § Exemptions) — never a silent pass.
 7. **Worker check.** After each worker returns, run `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/worker-check.sh" --since <sha before the card>`.
    Exit 1 names a stray commit on another branch (stop and show the user; never reset it
@@ -149,8 +152,9 @@ applied per member. Differences:
 
 The scope lock's follow-up-and-continue rule (`task-execution/SKILL.md` § Scope lock) is for
 *improving* an unlisted file. Evidence that the current change *breaks* an unlisted file is a
-different signal — mis-scoped card / blast radius — and must halt-with-evidence or flag the
-orchestrator, never become a silent follow-up. Three detection points:
+different signal — mis-scoped card / blast radius. It must halt-with-evidence or flag the
+orchestrator, never become a silent follow-up; the orchestrator parks the card `needs-user`: widen
+the card to that file, take another approach, or leave the change out. Three detection points:
 
 1. Any compile/type/test error naming an unlisted file.
 2. A call-site grep of a symbol being changed reveals callers in unlisted files.

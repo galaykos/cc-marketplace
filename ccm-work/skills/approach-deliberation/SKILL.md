@@ -27,8 +27,8 @@ Deliberate when ANY of these holds:
 
 - The change introduces a new capability, or is a refactor/rewrite/migrate request.
   File COUNT alone is not the trigger: a few mechanical lines across a few files is
-  already-decided work, and `ccm-work:coding-entry` sends it straight to the
-  edit.
+  already-decided work, and `ccm-work:coding-entry` recommends doing it
+  inline.
 - Two or more shapes are genuinely viable (new module vs extend existing, sync vs
   async, rewrite vs strangler, migrate vs wrap, extract vs restructure in place).
 - The territory is unfamiliar — new subsystem, new dependency, new domain.
@@ -50,10 +50,11 @@ nonsense.
 
 ## Double-run guard
 
-One deliberation per task; a second is re-litigation, and the manual commands do
-not bypass it. Check the MARKER, never memory — `.cc-artifacts/approaches/deliberated.json` at the repo root
+One deliberation per task; a second is re-litigation. On `/ccm-work:compare` or
+`/ccm-work:opinions`, name the recorded pick and ask: keep it, or deliberate again. Check the MARKER,
+never memory — `.cc-artifacts/approaches/deliberated.json` at the repo root
 (`{"task": "<kebab-case slug>", "by": "approach-deliberation", "at": "<ISO-8601>"}`):
-read it FIRST, skip if it names this task, write it on completion — through
+read it FIRST, skip if it names this task, write it only after the pick (step 4) — through
 `bash "${CLAUDE_PLUGIN_ROOT}/parts/approaches/scripts/mark-deliberated.sh" check --task <slug>` (exit 0: already
 decided; 1: not yet; 3: a bad argument, most often a slug that is not lowercase kebab-case, so
 fix it, never read 3 as "not yet"; 4: no marker can be kept here, no jq or no project root, so
@@ -99,21 +100,21 @@ Same protocol, same output, two ways of generating the candidates:
    who maintains it, and on the agent that reads, edits and runs it next (greppable,
    scriptable, testable from a CLI, documented where an agent looks). Rows filled
    honestly — if the table only ever justifies the first idea, the table is theater.
-4. Pick — and surface it, never self-approve it. The pick elevates all three of UX,
+4. Recommend one, and let the user pick; never self-approve it. The recommendation elevates all three of UX,
    DX and AX without breaking anything: existing behaviour, public contracts, data
    and green tests survive, or the breakage is named in the option. A candidate that
    buys one at another's cost is a trade the user makes — name it in the option, never
    inside the reasoning. One paragraph of reasoning naming
    what was given up, then one AskUserQuestion: "Proceed with <pick>
-   (Recommended)" vs the strongest runner-up, one line of trade-off each. When the
+   (Recommended)" vs the strongest runner-up, each with what it gains and costs. When the
    candidates differ in file-level SHAPE (different modules created, different
-   migration topology), offer the competing plans as the options instead. Proceed
-   without asking only when `printenv CC_AUTOPROCEED` prints `on` or in a hands-off goal
-   run (ultra-goal / `Goal:` marker), recording the pick and the options. Headless with
-   neither (no AskUserQuestion): inside a taskmaster round (§ Defer rule), hand the pick
-   back as an ASSUMED row naming the runner-up and the kill-trigger, and that pipeline goes
-   on, since its headless fallback lists every ASSUMED row for a later veto; otherwise
-   print the pick, the runner-up and the kill-trigger, and stop before any plan or code.
+   migration topology), offer the competing plans as the options instead. Take your own pick
+   without asking only when this request carries a typed hands-off mode (`goal`, `goal-lean`,
+   `ultra-goal`, `--hands-off`); record the pick and the options. A `Goal:` marker in a file
+   or an environment variable is not a typed mode. Without one, no answer or no
+   dialog leaves the choice open: print the recommendation, the runner-up and the kill-trigger
+   (inside a taskmaster round, § Defer rule, hand them back as an UNKNOWN row), and stop
+   before any plan or code.
 5. State the kill-trigger: the concrete mid-implementation discovery that would
    flip the choice ("if the API turns out not to support batch, switch to
    approach B"). A pick without a kill-trigger is a hope.
@@ -146,8 +147,8 @@ A slate, end to end. Task: add export-to-CSV for a large report.
 - C "Paginate the API" (reversibility): client-side assembly via paged JSON.
   Sketch: API param + small frontend loop.
 
-Pick: A — current maximum report is 20k rows, streams in under two seconds.
-Kill-trigger: if product confirms the 500k-row tenant migrates in, switch to B.
+Recommend A — current maximum report is 20k rows, streams in under two seconds; ask A or B.
+Kill-trigger: if product confirms the 500k-row tenant migrates in, B becomes the better pick.
 
 Three variants of one idea would be one candidate wearing costumes; these differ in
 which risk they accept.
@@ -159,8 +160,9 @@ Mid-implementation, when reality contradicts the pick's assumptions:
 1. Stop at the contradiction — do not push through on sunk cost.
 2. Re-run the comparison with the new fact; it usually takes three lines, because
    the table already exists.
-3. Switching is cheap before the halfway mark and expensive after; the
-   kill-trigger exists precisely to force the check early.
+3. Ask before you switch: stay with the pick or change to the runner-up, and what each costs
+   from here. Switching is cheap before the halfway mark and expensive after; the
+   kill-trigger exists precisely to force the check early. A typed hands-off run decides and logs it.
 4. No new fact, just cold feet → keep going. Re-litigating a made decision without
    new information is its own anchoring failure.
 
@@ -168,7 +170,7 @@ Mid-implementation, when reality contradicts the pick's assumptions:
 
 - Product shape unclear (what to build, for whom) → `/ccm-work:brainstorm`. This
   skill starts after WHAT is settled.
-- Winner picked → plan-before-code for file-level planning, then implement.
+- Winner picked by the user → plan-before-code for file-level planning, then implement.
 - Pattern-level choice inside the winner (factory vs builder) → the pattern-selection
   guide (`references/pattern-selection/guide.md`).
 
@@ -177,12 +179,12 @@ Mid-implementation, when reality contradicts the pick's assumptions:
 - **Costume variants**: candidates that differ in naming, not structure.
 - **Trade-off theater**: a table reverse-engineered from a pre-made choice.
 - **Deliberating the trivial**: a typo fix does not get a candidate slate.
-- **Analysis loop**: more than one round without new information — pick and move;
+- **Analysis loop**: more than one round without new information — recommend and ask;
   the kill-trigger protects the downside. A second panel is anchoring in
   committee form.
 - **Standing voices**: personas that keep commenting as work proceeds. They exist
   for one round of dispatches, then they are gone.
-- **Blocking on consensus**: waiting for agreement before starting. Alignment on
-  shape is enough; divergence is recorded, not resolved.
-- **Silent switching**: abandoning the pick mid-build without recording that the
-  kill-trigger fired and what the new fact was.
+- **Blocking on consensus**: running more rounds until the takes agree. Show the divergence
+  and let the user pick.
+- **Silent switching**: abandoning the user's pick mid-build without telling them which new
+  fact fired the kill-trigger and asking.

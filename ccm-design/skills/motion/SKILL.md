@@ -7,13 +7,17 @@ argument-hint: "[figma-url | image path] [--website] [--no-export]"
 <!-- host-ok --> The host's own `/motion` makes a new animation from a brief as a claude.ai artifact (Desktop and cloud
 sessions, Team or Enterprise); this animates a design that already exists, as local files.
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options,
+each with what it gains and costs, one marked "(Recommended)" with why. No answer or nobody there
+(headless, `-p`, no TTY): print the plan with its open questions and their options, and stop before
+building. Only a hands-off mode typed in this request, or passed on by the command that called this
+one, decides without them; even then a background you cannot reproduce ends the run with the reason.
+
 ## Entry: /ccm-design:motion
 
 Run this section only when a new animation starts; loaded mid-task, skip to the rules. The input is
 `$ARGUMENTS` when typed (a Figma URL or an image path), else the user's request; `--website` picks
-the Website column below, `--no-export` skips Part C's exports. Headless (`-p`, no TTY): ask
-nothing — showcase unless the input names a page, no added stories on a website mockup, and a
-background you cannot reproduce ends the run with the reason.
+the Website column below, `--no-export` skips Part C's exports.
 
 1. **Context first** — it changes what moves and what ships:
 
@@ -26,20 +30,23 @@ background you cannot reproduce ends the run with the reason.
    | Text | exported layers, so the frame is exact | live HTML in the site's font, for SEO and accessibility |
    | Ships | page + three exports | the sections in the site's code; exports only when asked |
 
-   No site and only a design → showcase. Unclear → ask once. On a website, a product or
+   No site and only a design → showcase, named in the plan. Unclear → ask. On a website, a product or
    dashboard mockup gets the loading intro only; ask before adding stories to it. In a
    `/ccm-design:craft` build, `motion-tiers` owns the tier and budget; this skill owns the choreography.
 2. **Toolchain.** Capture needs Node with Playwright's Chromium; export needs `ffmpeg`;
    a Figma source needs a personal access token, in `FIGMA_TOKEN` unless the user names another
    variable or a keychain entry (`references/figma-export.md`). Name what is missing
-   before building, never mid-way.
+   before building, never mid-way, and ask before installing any of it.
 3. **Workspace.** `.cc-artifacts/design-kit/motion/<slug>/index.html` (resuming an older project's
    `.design-kit/motion/<slug>/`: copy it there first); exports in `out/`; captured
    frames in `.frames/` — a dot directory the preview server neither lists nor watches, so
    thousands of PNGs never trigger a reload. `bash "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/dk.sh"
-   serve` prints the URL; never assemble one from a port. On the first design of a session,
-   show the live page before recording, so the direction is corrected cheaply.
-4. State the plan in six lines (Output format, below), build, verify, then export.
+   serve` prints the URL; never assemble one from a port.
+4. **Plan, then a yes.** State the plan in six lines (Output format, below) and ask: build it, change
+   a line, or stop. Where a visual could act out more than one story, ask which. Build only
+   after the yes, and verify.
+5. **Show the live page before recording** and ask: record it, change something, or stop here
+   without exports. A correction is cheap now and costs a full capture later.
 
 ## Part A — the frame must be the design
 
@@ -49,8 +56,8 @@ Figma REST calls, layer placement, background and clipping recipes are in
 
 - **Source of truth.** Render the node as the reference PNG; every layer position is
   `absolute bounds − frame origin`. A flat image cannot be separated perfectly: rebuild
-  what isolates, and tell the user which parts cannot before animating them. Never fake
-  fidelity by animating a screenshot as one block.
+  what isolates, tell the user which parts cannot, and ask before animating: those parts stay
+  still, or the user sends the layered source. Never fake fidelity by animating a screenshot as one block.
 - **Text stays an exported layer in a showcase.** Retyped HTML text never matches kerning
   and line metrics.
 - **The background is sacred.** It never moves, blurs, scales, fades or recolours — not in
@@ -74,15 +81,17 @@ the choreography kinds, the story table, accents and the cycle. Never invent ad 
   order, about 2 to 2.5 s for a full frame.
 - **Never `scale(0)` an object.** Only lines and bars grow from zero, because they draw.
   Bars and meters fill as left-to-right `clip-path` wipes. Never add a loading line or any
-  shape the design does not have.
+  shape the design does not have, except the helpers and accents the user approved in the plan
+  (a cursor, a duplicate item, a pulse, a photo's skeleton), hidden in `?still`.
 - **Covered layers arrive last and leave first,** or they ghost through.
 - **Stories are the main act.** Every visual acts out what it does — a list receives an
-  item, a chart is read, a prompt is typed. Name each story in one sentence before building.
+  item, a chart is read, a prompt is typed. Each one is a sentence in the plan the user approved.
   A frame that loads and then sits with a few pulses is not finished.
 - **Every story starts and ends on the exact design,** uses the design's own elements, and
   changes text only for counters and typing. Typing reveals glyph by glyph, never a wipe.
 - **Obvious, not busy, and offset.** A clear beat every one to two seconds; cards never act
-  in unison; anything under ~4 px in the 800×500 GIF is enlarged or replaced.
+  in unison. Anything under ~4 px in the 800×500 GIF cannot be read there: name it and ask whether
+  to enlarge it for that file (the design then differs) or leave it as drawn.
 - **Reset everything at the cycle's end** — CSS by a no-transition class, and every JS value
   (masks, tracks, typed text, helpers) by hand. The last frame must equal the first.
 - **One JS clock** drives everything time-based, from loop time, never wall clock, so
@@ -132,10 +141,10 @@ Recorder, page-side contract, checks and `ffmpeg` lines: `references/capture-exp
 
 ## Output format
 
-Before building, six lines: **Context** (website: each section and what it gets) ·
+Before building, six lines the user says yes to (Entry step 4): **Context** (website: each section and what it gets) ·
 **Layout** (app frame or separate cards, the clip shapes) · **Background** (kept exactly, or
 what cannot be) · **Choreography** (load order, kind per group) · **Stories** (one sentence
-per visual, plus accents) · **Cycle** (length and phases).
+per visual, plus every accent and helper it adds) · **Cycle** (length and phases).
 
 After: still fidelity (overall and worst container PSNR), overflow and seam results, the
 three files with size, dimensions, fps and duration, and anything not reproduced exactly.

@@ -65,10 +65,14 @@ Four filters on the hue, applied before any step derivation:
 4. **Not a category default.** The hue families in `sameness-fingerprint.md` cost the build
    its authored feel before a word is read.
 
+These filter the hues you propose. A brand accent the user gave, or one the project already ships, is not
+yours to move: when it fails a filter, show the collision and ask what gives way — the accent, the status
+hue, or neither, with shape and text telling them apart.
+
 **Chroma follows from role, not from taste.** An accent that must coexist with a shouting
 status set should be low-chroma and dark — closer to ink than to a brand colour — so the
 loud roles stay loud. An accent that IS the product's expression, on a surface with little
-status, can afford saturation. Decide which of those the brief is before picking a chroma.
+status, can afford saturation. When the brief does not say which of those it is, ask.
 
 ## The required contrast rules
 

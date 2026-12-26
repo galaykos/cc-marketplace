@@ -5,11 +5,12 @@ blocklist has exactly one complement, so a run pushed off the same points lands 
 remaining pocket every time. This deck is the other half — a POSITIVE generator that gives
 each run a distinct starting point before a single candidate is written.
 
-**Drawn from, never chosen from.** A craft run DRAWS one option per axis under the seeding
-rule below. Nobody picks the combination they like best; picking is how a taste attractor
-reasserts itself through the front door. An option that genuinely cannot serve the brief is
-REDRAWN on that axis alone, with the reason recorded — never quietly swapped for a
-favourite.
+**Drawn from, never chosen from by the run.** A craft run DRAWS one option per axis under the
+seeding rule below. The run does not pick the combination it likes best; that is how a taste
+attractor reasserts itself through the front door. An option that genuinely cannot serve the brief
+is REDRAWN on that axis alone, with the reason recorded and shown at the fork — never quietly
+swapped for a favourite. The user sees the draw at the concept fork and can ask for another one, or
+name an option they want: their pick beats the draw.
 
 **A draw is a constraint, not a design.** The five drawn options are the STARTING
 CONSTRAINT the concept must work inside. They are not a description of the finished page,
@@ -35,7 +36,8 @@ improvised seed. It receives the draw, the seed and the lens carry in its dispat
    applied per axis. If an axis has fewer than two options left, drop its oldest exclusions
    until two are drawable again.
 3. Seed every run, log or no log, from the brief text plus today's date: the first field of
-   `printf '%s' "$brief$(date +%F)" | cksum`. The log decides only what step 2 excludes. An
+   `printf '%s' "$brief$(date +%F)" | cksum`. A new draw the user asks for at the fork adds `-2`,
+   then `-3`, after the date. The log decides only what step 2 excludes. An
    absent, empty or malformed log excludes nothing: it is a first run, never an error.
 4. Draw ONE option per axis — five in total — and record them before generating candidates.
    Read the axes from the seed as the digits of one mixed-radix number, in the order listed
@@ -257,21 +259,22 @@ returns **2–3 candidates rather than one**, and a person chooses. Variety a hu
 beats variety a model reports having produced.
 
 Run the fork at **every tier, `one-shot` included.** Present each candidate as
-{ the five-axis draw · central metaphor · editorial voice · signature interaction } and ask
-which one the build runs on with a single `AskUserQuestion`.
+{ the five-axis draw · central metaphor · editorial voice · signature interaction · what it rules
+out }, say what each gains and costs, mark the top-scored one (Recommended) with why, and ask which
+one the build runs on with `AskUserQuestion`. The last option is **another draw**: a fresh seed, new
+candidates, one more round of drafting.
 
-**That one call carries a second question**, never a second call, so it adds no exchange to
-a `one-shot` run: does copy for this page already EXIST (the live site, a doc, a deck), or
-does the build ship visible `{{lorem}}` slots, or copy the user orders invented? A URL or path the brief ALREADY named is a
-supplied input, not a question — read it without asking. The rules binding ingested copy
-are in `content-source.md`. On a redesign the same call also carries the mode question
-(`redesign-preservation.md`), whose options carry the never-change approvals — four questions
-with the voice below, the host's limit, still one call.
+**The same call asks about the copy**, as its own question: does copy for this page already EXIST
+(the live site, a doc, a deck), or does the build ship visible `{{lorem}}` slots, or does the user
+want it written for them? A URL or path the brief ALREADY named is a supplied input, not a question
+— read it without asking. The rules binding ingested copy are in `content-source.md`. On a redesign
+the mode was settled with the contract, before the draw (`redesign-preservation.md`); a never-change
+value the picked candidate would alter is asked after the pick, one question per value.
 
 **The voice is its own question in that call**, its options the candidates' editorial
 voices, so a user who likes one concept's signature move and another's voice can say so
-without rejecting both. The picked voice is the one `voice-contract.md` makes buildable;
-headless, it is the picked concept's. On a marketing/campaign archetype no candidate's voice
+without rejecting both. The picked voice is the one `voice-contract.md` makes buildable. On a
+marketing/campaign archetype no candidate's voice
 breaks toward restraint or plainness — a documentary, understated or no-promises voice —
 unless the brief asks for restraint: a page selling one idea has to sell it. A drawn
 restraint option (`Documentary plainness`, `Stillness by design`) binds the setting or the
@@ -283,16 +286,17 @@ pass. Standing: agent-graded — no gate reads a voice against the archetype.
 one accent. `/ccm-design:theme` already forks on colour at its own step, and a second colour fork
 here buys nothing.
 
-Three degenerate cases, each with a defined answer:
+Four cases, each with a defined answer:
 
-- **Headless, unattended, or unanswered** — auto-pick the top-scored candidate and record
-  `source: auto` on the chosen row, the same lane a `guided` ledger already uses, so an
-  unattended choice stays reviewable instead of invisible. Copy defaults to
-  `source: none-located` and visible `{{lorem}}` slots — never invented copy, unless the brief
-  itself orders it (`invented-by-request`).
-- **Fewer than 2 candidates clear the usability floor** — there is nothing to fork BETWEEN,
-  so do not ask. Inherit the weak-round path: regenerate once, then return the winner
-  flagged `low-confidence` for human review.
+- **No answer, a closed dialog, or nobody there** — nothing is picked. Print the candidates and the
+  voice and copy questions with their options, and stop: every later step inherits this choice.
+- **A hands-off run** — take the top-scored candidate and its voice, and record
+  `source: auto` on the chosen row, so the pick stays reviewable. Copy is `source: none-located` with
+  visible `{{lorem}}` slots — never invented copy, unless the brief itself orders it
+  (`invented-by-request`).
+- **Fewer than 2 candidates clear the usability floor** — regenerate once. Still one: ask anyway,
+  with that candidate marked `low-confidence` and its weakness named, beside another draw and the
+  user's own direction in a sentence. The voice and copy questions ride along as usual.
 - **A candidate is chosen** — its draw is the one persisted, logged and gated. The unchosen
   draws are discarded, not kept as alternates.
 
@@ -300,10 +304,10 @@ Three degenerate cases, each with a defined answer:
 
 - **Choosing instead of drawing** — reading the deck and picking the combination that feels
   right; that reproduces the attractor the deck exists to escape.
-- **Forking on one candidate** — presenting a single concept as a choice. A fork with one
-  arm is a report, and the fork exists precisely to stop that.
-- **Redrawing until it is comfortable** — one redraw per axis, with a recorded reason. A
-  second redraw is a choice wearing a draw's clothes.
+- **Forking on one candidate** — presenting a single concept with nothing beside it. A fork with
+  one arm is a report; offer another draw and the user's own direction next to it.
+- **Redrawing until it is comfortable** — the run gets one redraw per axis, with a recorded reason. A
+  second one is the run choosing in a draw's clothes. A redraw the user asks for is theirs.
 - **Treating the draw as the design** — shipping the five option names as if they were a
   concept; they are the constraint the concept is generated inside.
 - **Letting the draw license a default** — if a drawn option's laziest execution IS an

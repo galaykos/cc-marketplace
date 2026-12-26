@@ -5,18 +5,18 @@ how far it must REACH. Without it, "award winning", "go over the top" and "make 
 graphical" are unpinnable: they are adjectives in a prompt, they bind nothing downstream,
 and the build satisfies every gate it has while ignoring them.
 
-The tier is a SLOT in the offer contract, pinned from the user's own words, persisted with
+The tier is a SLOT in the offer contract, settled by the user, persisted with
 the rest of it, and read back by the audit. It is the same mechanism `Mode` and `Length`
 already use, and it works for the same reason — a decision nobody wrote down cannot be
 checked.
 
 ## The three tiers
 
-| Tier | Pinned when | The build owes |
+| Tier | Recommend it when | The build owes |
 | --- | --- | --- |
-| `restrained` | the `restrained` token, or the user asks for conventional, trust-first, understated, corporate, or "keep it simple" | the signature floor only |
-| `standard` *(default)* | the `standard` token, or no ambition language either way | the signature floor only |
-| `maximal` | the `maximal` token, or the user asks for reach in ANY words | the signature floor **plus** the four reach floors below |
+| `restrained` | the user asks for conventional, trust-first, understated, corporate, or "keep it simple" | the signature floor only |
+| `standard` | the brief says nothing about reach either way | the signature floor only |
+| `maximal` | the user asks for reach in ANY words | the signature floor **plus** the four reach floors below |
 
 **A leading token pins the row outright.** `maximal`, `standard` or `restrained` — lowercase,
 as the first token of `/ccm-design:craft`'s own argument string, or the first token after a
@@ -24,15 +24,15 @@ boost token that owns that slot — states the tier rather than implying it, and
 The token exists because `ultra-craft` had this half and this row did not: a user could demand
 the expensive PROCESS explicitly and only hint at the expensive OUTPUT, which is the wrong way
 round, since this is the tier that spends bundle weight. A token that CONTRADICTS the brief's
-own prose — `restrained` in front of "an award-winning showpiece" — is two orders, not one, and
-gets the same ASK the ambiguous-words rule below already mandates.
+own prose — `restrained` in front of "an award-winning showpiece" — is two orders, not one: ASK
+which one wins.
 
-**Absent a token, pinning `maximal` is a reading of intent, not a keyword match.** "award winning",
-"awwwards", "dribbble", "over the top", "very graphical", "cinematic", "showpiece", "make it
-pop", "with effects and animations" all pin it; so does naming heavy motion libraries as the
-POINT of the brief rather than as a stack constraint. When the words are ambiguous, ASK —
-`maximal` costs real bundle weight and build time, and pinning it silently is as wrong as
-ignoring it.
+**Absent a token, ASK.** The three tiers are the options, each with what it buys and what it costs:
+`maximal` spends real bundle weight and build time, `standard` and `restrained` may read as less than
+the brief hoped for. Words such as "award winning", "awwwards", "dribbble", "over the top", "very
+graphical", "cinematic", "showpiece", "make it pop" or "with effects and animations" make `maximal`
+the recommendation; so does naming heavy motion libraries as the POINT of the brief rather than as
+a stack constraint. Settling the tier silently is as wrong as ignoring the words.
 
 **A boosted run pins `maximal` outright.** `ultra-craft` (`ccm-design:ultra-craft`) is the
 process boost — live dated research, a confirmed reference board, guided rounds, escalated
@@ -47,8 +47,9 @@ explicitly conventional request is recorded as a DECISION — the same escape ha
 
 ## The four reach floors (`maximal` only)
 
-Each is checkable from the shipped tree. Each may be waived, but only in the divergence
-record, with the brief reason — a waiver nobody wrote down is an under-reach.
+Each is checkable from the shipped tree. Each may be waived, but only by the user: say what the
+floor buys and what leaving it out loses, and record their words beside the reason in the
+divergence record. A floor missed without that is an under-reach.
 
 ### 1. Tier reach — at least three distinct motion capabilities
 
@@ -107,6 +108,9 @@ At least one surface carries a motion tier ABOVE the cheapest that would have fi
 on the build task's `Motion:` line as `<surface>: <tier> (escalated ← <reason>)` and checkable
 in the shipped tree.
 
+Which surface departs, and to what, is a question to the user with the motion plan
+(`motion-tiers` § Pick a tier): two or three surfaces, each with the weight it adds.
+
 This floor exists because floor 1 counts and does not reach. Three CHEAP capabilities satisfy a
 count of three, and the tier picker produces exactly that on its own: `craft.md` has it take
 "the CHEAPEST tier that fits each surface", so a `maximal` build can clear every other floor
@@ -140,7 +144,7 @@ The reach floors raise what a build must REACH FOR. They lower nothing:
 
 An `maximal` build that clears its reach floors by breaking a ceiling has not reached
 further; it has shipped a defect with more moving parts. Where the two genuinely conflict,
-the ceiling wins and the floor is waived in the record with that as the reason.
+the ceiling wins; tell the user which floor that leaves unmet and ask them to waive it.
 
 ## What this does not buy
 
@@ -157,12 +161,11 @@ craft goes — which is further than `standard`, and is not the same as the top 
 
 - **Ambition as adjective** — "award winning" echoed in the contract's prose scope line and
   bound to no slot; it then reaches nothing and checks nothing.
-- **Silent maximal** — pinning the tier from a brief that never asked, and spending the
-  bundle on it.
+- **Silent maximal** — settling the tier without asking, and spending the bundle on it.
 - **Reach by weight** — clearing the tier floor with a second eager engine instead of a lazy
   one, trading a reach finding for a budget finding.
 - **Decoration as system** — a cursor-reactive ambient background added to satisfy floor 2.
   The fingerprint registry already names that move; a system the concept does not need is a
   sameness finding whichever floor it was meant to clear.
-- **Waiver by silence** — under-reaching without a recorded reason. The floors are waivable;
-  the record is not optional.
+- **Waiver by silence** — under-reaching without the user's word on record. The floors are theirs to
+  waive, not the run's.

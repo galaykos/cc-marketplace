@@ -9,7 +9,10 @@ skill's `references/graphql-grpc.md` as the review rubric instead of the REST ru
 
 Branch decision (do this first): when $ARGUMENTS describes endpoints that do not exist
 yet (a design task rather than a review), switch to the skill's contract-preview
-protocol: render the proposed contract as the live HTML artifact with real example
+protocol. First ask what the request leaves open and a consumer would notice: who may
+call each endpoint, pagination, versioning, what a failure says. Use AskUserQuestion, 2-4
+options each, with what each gains and costs and one marked (Recommended) with why. Then
+render the contract as the live HTML artifact with real example
 payloads and get it approved before any implementation. An empty diff on a design task
 still routes to contract-preview here — never to a "nothing to review" report.
 Otherwise take the review branch below.
@@ -19,13 +22,13 @@ Review branch:
 1. Resolve scope — the route files, controllers, FormRequests, API Resources, and
    OpenAPI/JSON Schema specs named in $ARGUMENTS, or the current diff if no argument.
 
-2. **Hand up when the scope is wider than this rubric.** If the scope includes files
+2. **Ask when the scope is wider than this rubric.** If the scope includes files
    other than the API files step 1 lists (for GraphQL and gRPC: schemas, resolvers, `.proto`)
-   and their tests, hand the WHOLE scope to `/ccm-code:review` and stop. It is the fan-in for overlapping review surfaces and loads
-   every matching stack skill, `api-design` included, in one pass; running the
-   per-stack commands separately is what produces the duplicate findings the fan-in
-   exists to prevent, and leaves the stacks nobody happened to invoke unreviewed.
-   Deferring is not a smaller answer — the aggregator applies this rubric too.
+   and their tests, ask which review they want: the WHOLE scope through `/ccm-code:review`
+   (Recommended: one pass that loads every matching stack skill, `api-design` included, and
+   reports nothing twice; it takes longer), or only the API files here, with the rest named
+   under `Not checked`. On the first, hand the scope over and stop; never run both, which is
+   what produces duplicate findings. No answer or headless: the API files, as asked.
 3. Judge the contract the consumer sees (paths, methods, status codes, error shape,
    pagination, filtering, versioning, idempotency), not internal code style. When
    uncertain about semantics, verify against the RFCs (9110 for methods/status codes,
@@ -59,10 +62,24 @@ Review branch:
    Same-model second thoughts with no outside signal flip true findings too (Huang et al.,
    ICLR 2024).
 
-End with an offer, not a bare report. In the review branch, ask via AskUserQuestion
-"Apply these fixes now (Recommended)" / "Report only"; after an approved contract
-preview, ask "Start implementing this contract now (Recommended)" / "Stop here — spec
-only". On either apply pick, dispatch the work down the static chain
+End with an offer, not a bare report. In the review branch, the first line that fits settles
+what gets fixed:
+
+- **The user said no fixes**: report and ask nothing.
+- **The user already asked for the fixes**: that is the answer. Ask only about a fix with
+  more than one way.
+- **Headless**: findings only.
+- **Otherwise the user picks**: AskUserQuestion, multiSelect, one finding per option, worst
+  first, up to 4 questions of 4 a call and further calls for the rest, one slot a call being
+  "Stop, fix nothing more". Each option says what the fix changes, for existing clients too,
+  and what leaving it costs, with (Recommended) and why on the ones you would fix. A fix with
+  more than one way gets its own question. What is not picked stays open in the report.
+
+After an approved contract preview, ask "Start implementing this contract now (Recommended: it
+was just approved)" / "Stop here — spec only". Headless: the draft and its open questions; it
+is not approved, so nothing is built.
+
+To apply either, dispatch the work down the static chain
 `ccm-code:backend-engineer when the fixes land in .php files → ccm-code:web-developer for
 other web code → ccm-work:task-executor if installed → inline` — naming the chain is the
 only thing that keeps an approved contract from dying in chat. The agent sees only its
@@ -70,4 +87,4 @@ prompt: give it the findings with absolute file paths (review branch) or the app
 `api.html`'s absolute path (contract preview), and the line
 `Read ${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md before writing`
 (`references/graphql-grpc.md` in place of `SKILL.md` when that reference was the rubric).
-Headless: findings or approved contract only.
+Its `QUESTIONS` go to the user with their options; never answer one yourself.

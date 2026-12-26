@@ -167,7 +167,7 @@ EOF
 
     if [ "$residual" -gt 0 ]; then
       printf 'RESIDUAL — occurrence(s) survive with no allowlist entry:\n%s' "$resid_files"
-      printf 'either finish them, or record each survivor with:\n'
+      printf 'either finish them, or ask the user which may stay and record each of those with:\n'
       printf '  %s --allow --id %s --file <path> --reason "<why it stays>"\n' "$PROG" "$id"
       exit 2
     fi

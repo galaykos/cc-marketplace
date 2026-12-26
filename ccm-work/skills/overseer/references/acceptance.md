@@ -26,7 +26,7 @@ never silent.
 | `viewport:mobile` | the feature walked at 375 px wide | screenshot; no horizontal scroll; primary action reachable; tap targets measured |
 | `viewport:tablet` | same at 768 px | screenshot |
 | `viewport:desktop` | same at 1280 px | screenshot |
-| `console-clean` | browser console and network panel read after the walk, since the last navigation | the dump — zero errors the milestone introduced; one that also shows on the base branch is named in the note and recorded as a suggestion, not fixed here |
+| `console-clean` | browser console and network panel read after the walk, since the last navigation | the dump — zero errors the milestone introduced; one that also shows on the base branch is named in the note and goes to step 6 as a suggestion |
 | `keyboard` | the full path driven with Tab, Enter, Space and Escape only, from page load to the success feedback, including the destructive action's confirm | screenshot with the focus ring visible on the primary action, plus the key sequence in the note |
 | `motion` | `prefers-reduced-motion: reduce` emulated — Playwright MCP: `browser_emulate_media` with `reducedMotion: "reduce"` (an older MCP without it: `browser_run_code_unsafe`, RCE-equivalent, with `await page.emulateMedia({ reducedMotion: 'reduce' })`; `browser_evaluate` cannot), Chrome MCP: DevTools rendering — and the walk repeated | screenshot; the note says which animations stopped and that none looped |
 
@@ -83,43 +83,47 @@ the loading state the charter promised must be seen, not inferred from the code)
    `browser_take_screenshot`, `browser_console_messages`) or the Chrome MCP; delegate the
    walk with the browser-tester prompt when the walk is long. Without any browser tool,
    `npx playwright test` with a generated spec is the last resort — and if that is also
-   unavailable, the milestone stays `accepting` and the board says why. Never substitute a
-   `curl` of the HTML for a browser.
+   unavailable, the milestone stays `accepting`: tell the user what is missing and ask how to
+   go on. Never substitute a `curl` of the HTML for a browser.
    **Newcomer pass**, when the milestone changes how a user gets something done: one reader (`dispatch
    check --kind reader`) with a browser, told who the user is, what they want and the URL, never the
    screens or the acceptance lines, tries it and returns where someone new gets stuck, one line each.
    Those lines are findings for step 6.
 4. **Charter and product-truth check.** Open `charter.md` § Product decisions next to the
    running app: every state it promised (empty, loading, skeleton, progress, success,
-   error) is either seen or the charter is amended through `program.sh decision add`
-   before accept. For any marketing or summary surface (a homepage, a dashboard card, an
-   onboarding screen): every capability, noun and count it shows exists in a done or
+   error) is seen, or the user picks: build it, or take it out of the charter
+   (`program.sh decision add` records the answer) before accept. For any marketing or summary
+   surface (a homepage, a dashboard card, an onboarding screen): every capability, noun and count it shows exists in a done or
    queued milestone with the same words — the overseer is the only one who sees all the
    milestones, so this check is yours, not a reviewer's. Take your own product look
    here, before anything is recorded (full-page screenshots at 1280 and 375, light and
    dark): reviewers grade code against a spec; only you grade the spec against the
-   product. For an `integration` milestone
+   product. What you see goes to step 6. For an `integration` milestone
    (or the last one when every branch already contains the others) the walk crosses
    features in one tree — landing page → sign in → each feature in the order a new user
    meets them — and that walk is the evidence, not a re-run of each milestone's own.
 5. **Read the console** after the walk, not before: hydration warnings, 404s on assets,
    failed XHRs are findings. Read since the last navigation — a log carrying an earlier
    wrong-port error is not "clean because we fixed it".
-6. **Triage once, before recording anything.** Finish steps 3 to 5 first, then sort every
-   finding from the whole walk in one pass. Recording first means the first fix voids all
+6. **Triage once, with the user, before recording anything.** Finish steps 3 to 5 first, then list
+   every finding from the whole walk, numbered, and ask in one pass which to fix now, drop or put
+   off: a multi-select, one option per finding, saying what the fix costs and what leaving it means.
+   Recording first means the first fix voids all
    nine rows (the stale-evidence gate), and fixing as you go means one re-walk per finding.
-   - **Buys a fix:** a brief acceptance line that FAILs, or a reproduced `critical`/`high`
-     on something this milestone built or changed. Softening an acceptance line to make it
-     pass is the one edit this protocol forbids.
-   - **A suggestion** (`program.sh suggestion add --from <id>`), never a fix here:
+   Hands-off: do what you would recommend.
+   - **Recommend a fix:** a brief acceptance line that FAILs, or a reproduced `critical`/`high`
+     on something this milestone built or changed. Never soften an acceptance line to make it
+     pass; only the user changes one.
+   - **Recommend a suggestion** (`program.sh suggestion add --from <id>`):
      everything lower; anything that also shows on the base branch; a miss against the
      list below on a screen the milestone did not touch.
-   - Send all the fixes as one dispatch (`<n>-followup.md` to a live worker, `<n>-fix.md`
+   - Send all the picked fixes as one dispatch (`<n>-followup.md` to a live worker, `<n>-fix.md`
      to a fresh one), then walk again. The second walk is a regression pass over the same
-     lines: a new observation below the bar is a suggestion, not another cycle.
+     lines: recommend a suggestion, not another cycle, for a new observation below the bar.
    - A milestone buys three fix dispatches, counted across review and acceptance — every
      worker gated during acceptance is one, whatever its name (**gate** — `dispatch check`
-     refuses the fourth). Then park it with the failing line as the reason (**agent-graded**). `--over-cap "<why>"` is for the user who asked for one more; hands-off parks.
+     refuses the fourth). Then ask: park it with the failing line as the reason, buy one more
+     (`--over-cap "<their words>"`), or change the line. Hands-off parks it (**agent-graded**).
 7. **Record**, one call per item. A browser tool writes screenshots only inside its own
    allowed roots (the Playwright MCP: its `.playwright-mcp/` dir under the session cwd);
    save there, then move the files into `milestones/<id>/evidence/`, `Read` each one (the
@@ -130,7 +134,7 @@ the loading state the charter promised must be seen, not inferred from the code)
 ## What the browser walk is checking for, beyond "it renders"
 
 On the screens this milestone built or changed. A miss is a failed line when the brief's
-acceptance names it or it blocks the path a user takes; otherwise step 6 makes it a
+acceptance names it or it blocks the path a user takes; otherwise step 6 recommends it as a
 suggestion (**agent-graded**).
 
 - The primary action is findable without instructions; the empty state tells a new user

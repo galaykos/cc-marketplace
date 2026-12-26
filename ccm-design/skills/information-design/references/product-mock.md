@@ -18,7 +18,8 @@ measured them.
 
 ## 1. Which screen
 
-Show the one screen the buyer uses first. Show one screen, not a collage of four.
+Show the one screen the buyer uses first. Show one screen, not a collage of four. The table
+is what to recommend; which screen goes on the front door is the user's pick.
 
 | Product | The screen |
 | --- | --- |
@@ -63,6 +64,10 @@ One exception: a capability list shown as exploded fragments has no base window.
 must be a real control state ("Audit log · Enabled"), never a decorative toast. `recorded`
 
 ## 5. Data: fictional, specific, consistent
+
+Ask first whose rows these are: the user's own sample data (true to the product, theirs to clear for
+publishing) or fictional rows written for the mock (nothing to clear, theirs to check). Written rows
+follow this section.
 
 - **Specific:**
   - named entities with a mark, and people with avatars and roles;

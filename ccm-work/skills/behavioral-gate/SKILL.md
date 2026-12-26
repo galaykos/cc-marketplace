@@ -20,14 +20,14 @@ nothing; it is deliberately not the whole thing:
 
 1. **Author-time (`ccm-work:verify-teeth`).** Blocks a weak Verify *line* before code
    exists — the cheap first filter.
-2. **Per-card runtime (negative-control, in `task-execution`).** On a range run (the
-   default) no card gets one: the close's teeth-lens red-team round stands in. On a per-card
+2. **Per-card runtime (negative-control, in `task-execution`).** On a range run
+   no card gets one: the close's teeth-lens red-team round stands in. On a per-card
    run it proves each card with a
    resolvable target and an automatable verify — on every dispatch path (inline, delegated,
    parallel-group, and tracks, plus the crew fix-loop re-check on directly-dispatched
    cards) — goes RED against a targeted feature disable,
    that the check discriminates. The residual exempt classes (manual/visual verify lines, an
-   unresolvable `--target`) are skipped with a note, not proven here, and lean on this gate.
+   unresolvable `--target`) are skipped on the user's yes, not proven here, and lean on this gate.
 3. **Completion runtime (this gate).** Runs the whole produced artifact once at the end —
    the suite is non-empty, the code executes, entrypoints and their flags actually do
    something.
@@ -107,12 +107,14 @@ run's live tree.
 
 `no-behavioral-coverage` has one exit that is not "write the tests": a changed language has
 **no test runner in the project at all** — React files in a repo with no JS runner, say. A
-measured run with ~40 such files could close only by deleting `active-run.json`. Record it
-instead, against the HEAD the gate ran on:
+measured run with ~40 such files could close only by deleting `active-run.json`. Closing
+without that proof is the user's call (task-execution `references/run-close.md` § Both completion
+gates): add a runner and tests, or close with the new code never run. No answer: record nothing, and
+the run stays open. On their yes to closing, against the HEAD the gate ran on:
 
 1. `"${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/reduction-record.sh" --kind coverage --id bg-$(git rev-parse HEAD | cut -c1-12) --reason "<which files, why no runner>"`
    — inside a registered run, a PreToolUse hook (`rv-consent.sh`) notes the record to the user
-   and to you as it is written; it neither asks nor blocks.
+   and to you as it is written. It does not block, so the asking is yours.
 2. Close the run with `parts/task-runner/scripts/close-run.sh` (task-execution `references/run-close.md` § The close), as for a green gate.
 3. Name `bg-<HEAD12>` and its reason in the closing report.
 

@@ -8,6 +8,8 @@
 #                                            # refuses when this Claude session was opened in another project (exit 2) unless --foreign-session says why
 #                                            # --model (default opus): the tier every dispatch may use — opus: nothing above opus; auto: judgment
 #                                            # seats (reader, reviewer) may run at the session model (MODEL: inherit), workers stay at opus
+#                                            # --hands-off: only when the user typed that flag; --reason quotes the request that carries it
+#   program.sh hands-off on|off --reason "<why>"   # what the user said on resume: on quotes the typed flag, off the answer; a decisions.md row
 #   program.sh relay --id mN                 # start mN in a clean conversation once this turn ends (hooks/relay.ts does it); exit 2 where the session cannot
 #   program.sh budget --tokens <n>|off       # dispatch check refuses every dispatch once this session, with those that relayed to it, has spent <n> tokens;
 #                                            # passes with a WARN when this session's spend cannot be read (no session id or transcript)
@@ -19,8 +21,8 @@
 #                                            # kinds: kinds.tsv (default feature) — its row also carries the EVIDENCE PROFILE accept demands:
 #                                            #   `ui` (default): the nine browser kinds · `headless` (audit, library): tests + run-log, no screen to walk
 #                                            # size (default M): only S may skip taskmaster for a direct worker
-#                                            # rigour: how much adversarial scrutiny the milestone buys (dispatch-prompts.md § Rigour) — decided from
-#                                            # the brief's signals, so it may be set later; unset draws a WARN on every gated dispatch
+#                                            # rigour: how much adversarial scrutiny the milestone buys (dispatch-prompts.md § Rigour) — recommended from
+#                                            # the brief's signals and picked by the user, so it may be set later; unset draws a WARN on every gated dispatch
 #   program.sh milestone set --id <id> --status <queued|briefed|building|accepting|parked> [--reason "<r>"]
 #   program.sh milestone set --id <id> --size <S|M|L|XL> | --rigour <profile>  --reason "<why>"   # re-sized / re-rigoured with a reason, kept in history
 #   program.sh evidence add --id <id> --kind <kind> --note "<n>" [--file <path>]   # --file required for file kinds; the row stores the milestone branch's sha
@@ -31,7 +33,9 @@
 #                                            # files present, each newer than the last gated worker dispatch and recorded at the branch's current tip
 #                                            # (a branch that does not resolve here is a WARN) · hands-off has an ASSUMED row
 #   program.sh decision add --text "<what>" --rationale "<why>" [--options "<a | b>"]
+#                                            # after the user answered; a choice they handed over: --rationale "delegated: <their words>"
 #   program.sh decision add --assumed --text "<what>" --alternative "<other reading>" --rationale "<why>" [--evidence measured|inferred|guess]
+#                                            # a hands-off program only: any other asks the user (exit 2)
 #                                            # an ASSUMED row's rationale opens with its evidence tier; unset, it is "guess"
 #   program.sh dispatch check <prompt-file> [--kind worker|reader|reviewer|followup|brief] [--milestone <id>] [--over-cap "<why>"]
 #                                            # exit 0 records the file (checksum, kind, time) in its dispatch/.gated — accept counts only those
@@ -46,7 +50,7 @@
 #                                            # brief: milestones/<id>/brief.md only — a literal `Verify: range` line, ## Acceptance, ## Scope, an existing skill
 #                                            # path (WARN: no `Milestone: <id>` line naming this milestone); recorded in .gated, so on the taskmaster route its
 #                                            # pins count at accept and no reviewer is sent to carry one
-#                                            # fix cap: a milestone's 4th fix dispatch is refused — park it. A fix is any follow-up, a worker file named
+#                                            # fix cap: a milestone's 4th fix dispatch is refused — ask the user (hands-off: park it). A fix is any follow-up, a worker file named
 #                                            # *fix*, and any other worker gated once the milestone has an evidence row, an accepting status or a gated
 #                                            # reviewer (re-checking an unchanged file gated before that is not one);
 #                                            # --over-cap "<why>" passes it and writes the reason to decisions.md (the user asked for another cycle)
@@ -55,14 +59,14 @@
 #                                            # --milestone + worker: WARN when the milestone is sized M or larger and no taskmaster index newer than
 #                                            # the milestone's registration names it: a `Milestone: <id>` marker above its first table (ccm-work's index
 #                                            # grammar), else, with no such marker, the id in its path or first five lines — an M+ milestone is briefed to
-#                                            # taskmaster, a direct worker needs a decision row
+#                                            # taskmaster, a direct worker needs the user's yes in decisions.md
 #                                            # --milestone + worker + index: WARN when the index's boost marker disagrees with the rigour profile — Ultra:/Goal:
 #                                            # without boost=off on lean/standard (hands-off: brief goal-lean); adversarial with none or with Goal: (boost=off) —
 #                                            # or a surface kind (auth api data-model form) is lean
 #                                            # every kind: a state file named without an absolute path is a WARN
 #   program.sh close [--divergent-ok "<why>"] # every milestone done/parked → archive the program (evidence paths rewritten); init may follow
 #                                            # refuses when two done milestones' branches contain neither the other and no done milestone
-#                                            # has kind integration — the product was never seen in one tree — unless --divergent-ok says why
+#                                            # has kind integration — the product was never seen in one tree — unless --divergent-ok quotes the user saying they merge later
 #   program.sh log                           # timeline from the record: status changes, dispatches, evidence, decisions — generated, not typed
 #   program.sh suggestion add --text "<t>" [--from <id>]   # deferred-suggestion ledger (suggestions.md), printed at close
 # Exit codes: 0 ok · 2 gate refused / bad vocabulary · 3 no program or bad usage · 4 jq missing · 5 state write failed
@@ -157,7 +161,7 @@ session_root_check() {
   t=$(ls -d "$HOME"/.claude/projects/*/"$sid".jsonl 2>/dev/null | head -1); [ -n "$t" ] || return 0
   enc=$(basename "$(dirname "$t")"); want=$(printf '%s' "$root" | sed 's#[^A-Za-z0-9]#-#g')
   case "$enc" in "$want" | "$want"-*) return 0 ;; esac   # a folder inside the project counts; so does a sibling <root>-x, encoded alike
-  echo "program.sh: this Claude session was opened in another directory (transcript dir $enc), not in $root — the pipeline commands (ccm-work, ccm-design) are unreachable from here; start the session in $root, or pass --foreign-session \"<why>\" to init (recorded, every dispatch then WARNs)" >&2
+  echo "program.sh: this Claude session was opened in another directory (transcript dir $enc), not in $root — the pipeline commands (ccm-work, ccm-design) are unreachable from here; start the session in $root, or, when the user picks to go on here, pass --foreign-session \"<their words>\" to init (recorded, every dispatch then WARNs)" >&2
   return 2
 }
 # pinned_groups_status <kind> <files...>: one "ok|missing|uninstalled <group>" line per group; a pin counts only when its path EXISTS.
@@ -315,7 +319,7 @@ case "$cmd" in
     printf '%s' "$slug" | grep -Eq '^[a-z0-9][a-z0-9-]*$' || { echo "program.sh: slug must be [a-z0-9-]" >&2; exit 2; }
     in_list "$model" $TIERS || { echo "program.sh: --model must be one of: $TIERS (opus: no seat above opus; auto: judgment seats may inherit the session model)" >&2; exit 2; }
     if [ "$hands" = true ] && [ -z "$why" ]; then
-      echo "program.sh: --hands-off needs --reason — why nobody can answer a question (headless run, user asked for it, …)" >&2; exit 2
+      echo "program.sh: --hands-off needs --reason — quote the request in which the user typed --hands-off; a run with nobody there and no typed flag lists its questions and stops" >&2; exit 2
     fi
     if [ -s "$state" ] && jq -e '(.milestones|length)>0' "$state" >/dev/null 2>&1; then
       echo "program.sh: a program with milestones exists here — /ccm-work:resume to continue it, or 'program.sh close' once every milestone is done or parked" >&2; exit 2
@@ -328,7 +332,7 @@ case "$cmd" in
     seal || { echo "program.sh: $state written but its checksum was not" >&2; exit 5; }
     [ -n "$foreign" ] && echo "program.sh: WARN foreign session recorded (\"$foreign\") — ccm-work and ccm-design commands are unreachable; every phase they own runs on the fallback" >&2
     [ "$hands" = true ] && [ "$budget" = null ] && echo "program.sh: WARN hands-off with no token budget — only the $FIX_CAP-fix-dispatch cap per milestone bounds this run; set one: program.sh budget --tokens <n>" >&2
-    [ -f "$dir/decisions.md" ] || printf '# Decisions taken on the user'"'"'s behalf\n\nRows marked ASSUMED answer a question the user was not asked; the options column holds the reading that was NOT taken.\n\n| when | decision | options | rationale |\n| --- | --- | --- | --- |\n' > "$dir/decisions.md"
+    [ -f "$dir/decisions.md" ] || printf '# Decisions\n\nWhat the user answered and, in a hands-off run, what was decided for them: a row marked ASSUMED answers a question the user was not asked, and its options column holds the reading that was NOT taken.\n\n| when | decision | options | rationale |\n| --- | --- | --- | --- |\n' > "$dir/decisions.md"
     echo "program initialised: $state (base: $base, model tier: $model)";;
 
   status)
@@ -452,7 +456,7 @@ case "$cmd" in
         write --arg id "$id" --arg t "$title" --arg b "$branch" --arg kind "$kind" --arg size "$size" --arg rig "$rigour" --argjson deps "$deps" --arg at "$(now)" \
           '.milestones += [{id:$id,title:$t,branch:$b,kind:$kind,size:$size,rigour:$rig,depends:$deps,status:"queued",reason:"",evidence:[],history:[{status:"queued",at:$at}]}]'
         mkdir -p "$dir/milestones/$id/evidence" "$dir/milestones/$id/dispatch"
-        echo "added $id ($branch, $kind, $size, rigour: ${rigour:-unset — set it from the brief before the first dispatch})";;
+        echo "added $id ($branch, $kind, $size, rigour: ${rigour:-unset — ask which to buy before the first dispatch})";;
       set)
         has_ms "$id" || { echo "program.sh: no milestone $id" >&2; exit 2; }
         if [ -n "$newsize" ] || [ -n "$newrig" ]; then
@@ -556,7 +560,7 @@ case "$cmd" in
     if [ -n "$unpinned" ]; then
       echo "program.sh: $id NOT accepted — kind $mkind requires a skill from each group below, and no gated dispatch under milestones/$id/dispatch/ pins one by a path that exists:" >&2
       for g in $unpinned; do echo "  $g" >&2; done
-      echo "pin it in the brief's skills list and gate it again (dispatch check <brief> --kind brief), or in the next dispatch (skill-path.sh <plugin> <skill>), or change the kind: this is the routing table in kinds.tsv — never send a reviewer only to carry a pin" >&2
+      echo "pin it in the brief's skills list and gate it again (dispatch check <brief> --kind brief), or in the next dispatch (skill-path.sh <plugin> <skill>): this is the routing table in kinds.tsv — never send a reviewer only to carry a pin" >&2
       exit 2
     fi
     # Every required row must be newer than the newest gated worker/follow-up file: a walk before the last fix cycle walked older code.
@@ -594,9 +598,9 @@ case "$cmd" in
     nfiles=$(jq -r --arg id "$id" '[.milestones[]|select(.id==$id)|.evidence[]|select(.file!="")|.file]|unique|length' "$state")
     [ "${nfiles:-0}" -ge 2 ] || echo "program.sh: WARN $id: every evidence row points at the same file — every kind behind one artefact is a claim, not a record (acceptance.md: one screenshot per line, one run log per run)" >&2
     # A gated brief carries Verify: range, so its run's close reviewed the range: no reviewer of the ccm-work's own is owed.
-    [ -n "$(gated_files "$id" "reviewer brief")" ] || echo "program.sh: WARN $id: no gated reviewer dispatch (--kind reviewer) and no gated brief — the review step ran nowhere the record can see; a skipped review is a decisions.md row" >&2
+    [ -n "$(gated_files "$id" "reviewer brief")" ] || echo "program.sh: WARN $id: no gated reviewer dispatch (--kind reviewer) and no gated brief — the review step ran nowhere the record can see; skipping it is the user's choice, recorded in decisions.md" >&2
     if jq -e '.hands_off' "$state" >/dev/null 2>&1 && ! grep -q '^| [^|]* | ASSUMED: ' "$dir/decisions.md" 2>/dev/null; then
-      echo "program.sh: $id NOT accepted — hands-off program with no ASSUMED decision; record what the Clarify round would have asked:" >&2
+      echo "program.sh: $id NOT accepted — hands-off program with no ASSUMED decision; record what the Clarify step would have asked:" >&2
       echo "  program.sh decision add --assumed --text \"<reading taken>\" --alternative \"<reading not taken>\" --rationale \"<why>\"" >&2
       exit 2
     fi
@@ -632,6 +636,7 @@ case "$cmd" in
       --assumed) assumed=true; shift;; --evidence) tier=$(arg "$1" "${2:-}") || exit 3; shift 2;; *) usage;; esac; done
     [ -n "$text" ] && [ -n "$why" ] || usage
     if [ "$assumed" = true ]; then
+      jq -e '.hands_off == true' "$state" >/dev/null 2>&1 || { echo "program.sh: --assumed is for a hands-off program, and this one is not — ask the user, then record the answer: decision add --text \"<what>\" --options \"<a | b>\" --rationale \"user: <answer>\" (a choice they handed over: \"delegated: <their words>\")" >&2; exit 2; }
       [ -n "$alt" ] || { echo "program.sh: --assumed needs --alternative (the reading you did NOT take)" >&2; exit 2; }
       text="ASSUMED: $text"; opts="not taken: $alt"
       tier=${tier:-guess}
@@ -675,6 +680,16 @@ case "$cmd" in
     unlock
     if [ -n "$row" ]; then printf '| %s | %s | %s | %s |\n' "$(now)" "program.json edited outside program.sh, resealed" "-" "$why" >> "$dir/decisions.md"; echo "state resealed: $state.sum (decisions.md records why)"
     else echo "state sealed: $state.sum (it had no checksum yet)"; fi;;
+
+  hands-off)
+    need_state
+    on=""; why=""
+    while [ $# -gt 0 ]; do case "$1" in on) on=true; shift;; off) on=false; shift;; --reason) why=$(arg "$1" "${2:-}") || exit 3; shift 2;; *) usage;; esac; done
+    [ -n "$on" ] && [ -n "$why" ] || usage
+    write --argjson b "$on" --arg r "$why" '.hands_off = $b | .hands_off_reason = (if $b then $r else "" end)'
+    [ "$on" = true ] && say="hands-off switched on" || say="hands-off switched off"
+    printf '| %s | %s | %s | %s |\n' "$(now)" "$say" "-" "$why" >> "$dir/decisions.md"
+    echo "$say";;
 
   relay)
     # What an earlier call left is taken back first, so a refusal below leaves nothing that starts.
@@ -724,7 +739,7 @@ case "$cmd" in
       if [ -z "$sp" ]; then warn="$warn
   token budget $bud set, but this session's spend is unreadable: $cl"
       elif [ "$sp" -ge "$bud" ]; then
-        echo "program.sh: dispatch prompt $f NOT ready: token budget $bud spent ($cl). Stop dispatching: write what the milestone did not buy to decisions.md and ask the user to raise it (program.sh budget --tokens <n>); hands-off: park the milestone with that reason" >&2; exit 2
+        echo "program.sh: dispatch prompt $f NOT ready: token budget $bud spent ($cl). Stop dispatching: ask the user whether to raise it (program.sh budget --tokens <n>) or park the milestone, and say what it did not buy yet; hands-off: park it with that reason" >&2; exit 2
       fi
     fi
     # a file under milestones/<id>/dispatch/ names its milestone; --milestone overrides (and is required elsewhere for the kind WARNs)
@@ -767,7 +782,7 @@ case "$cmd" in
     if [ -n "$isfix" ]; then
       spent=$(fix_cycles "$ms" "$(basename "$f")" | tr '\n' ' ')
       if [ "$(printf '%s' "$spent" | wc -w | tr -d ' ')" -ge "$FIX_CAP" ]; then
-        [ -n "$overcap" ] || { echo "program.sh: dispatch prompt $f NOT ready: $ms has spent its $FIX_CAP fix dispatches ( $spent). Park it with the failing line (program.sh milestone set --id $ms --status parked --reason \"<line>\") and record the rest as suggestions; --over-cap \"<why>\" only when the user asked for another cycle (hands-off: park)" >&2; exit 2; }
+        [ -n "$overcap" ] || { echo "program.sh: dispatch prompt $f NOT ready: $ms has spent its $FIX_CAP fix dispatches ( $spent). Ask the user: park it with the failing line (program.sh milestone set --id $ms --status parked --reason \"<line>\"), buy another fix (--over-cap \"<their words>\"), or change the acceptance line. Hands-off: park it and record the rest as suggestions" >&2; exit 2; }
         caprow="fix dispatch over the cap of $FIX_CAP on $ms: $(basename "$f")"
       fi
     fi
@@ -862,7 +877,7 @@ case "$cmd" in
       mrig=$(jq -r --arg id "$ms" '.milestones[]|select(.id==$id)|.rigour // ""' "$state")
       hands=$(jq -r '.hands_off // false' "$state")
       [ -n "$mrig" ] || warn="$warn
-  $ms has no rigour profile — score the brief's signals (dispatch-prompts.md § Rigour) and set it: program.sh milestone set --id $ms --rigour lean|standard|adversarial --reason \"<signals>\""
+  $ms has no rigour profile — score the brief's signals (dispatch-prompts.md § Rigour) and ask the user which to buy (hands-off: the scored one), then set it: program.sh milestone set --id $ms --rigour lean|standard|adversarial --reason \"<signals>\""
       if [ "$mrig" = lean ] && in_list "$mkind" $SURFACE_KINDS; then warn="$warn
   kind $mkind is never lean — its defects are irreversible or leak data; re-rigour to standard or adversarial"; fi
       if [ "$kind" = worker ]; then
@@ -879,7 +894,7 @@ case "$cmd" in
           if [ -z "$idx" ] || newer "$i" "$idx"; then idx="$i"; fi
         done < <(find "$root/.cc-artifacts/taskmaster/tasks" "$root/taskmaster-docs/tasks" -name 00-INDEX.md 2>/dev/null)
         [ "$msize" = S ] || [ -n "$idx" ] || warn="$warn
-  size $msize: $ms is briefed to taskmaster (/ccm-work:task <brief>), and no card index under .cc-artifacts/taskmaster/tasks/ registered after $ms names it — a direct worker here needs a decisions.md row saying why the pipeline was skipped"
+  size $msize: $ms is briefed to taskmaster (/ccm-work:task <brief>), and no card index under .cc-artifacts/taskmaster/tasks/ registered after $ms names it — a direct worker here needs the user's yes to skipping the pipeline, recorded in decisions.md"
         # Ultra:/Goal: is ccm-work's Extreme Boost (code red-team included); the rigour profile says whether it is worth buying. `Goal: true (boost=off)` is goal-lean.
         if [ -n "$idx" ]; then
           # Markers sit above the index's first table, exact from their first character (ccm-work's index grammar).
@@ -888,10 +903,10 @@ case "$cmd" in
               if [ "$hands" = true ]; then warn="$warn
   rigour $mrig, but the card index $idx is boosted — hands-off no longer needs the boost: brief /ccm-work:task goal-lean <brief>"
               else warn="$warn
-  rigour $mrig, but the card index $idx carries an Ultra:/Goal: marker — the code red-team was bought where the profile says not to; brief /ccm-work:task <brief> without the token, or re-rigour with the signal that changed"; fi
+  rigour $mrig, but the card index $idx carries an Ultra:/Goal: marker — the code red-team was bought where the profile says not to; brief /ccm-work:task <brief> without the token, or, when the user bought it, re-rigour with their answer as the reason"; fi
             fi
           elif [ "$mrig" = adversarial ]; then warn="$warn
-  rigour adversarial, but the card index $idx carries no Ultra: marker (or a Goal: boost=off one) — brief /ccm-work:task ultra <brief> (interactive) or goal, never goal-lean (hands-off), or drive the code red-team yourself (dispatch-prompts.md § Rigour) and record it"
+  rigour adversarial, but the card index $idx carries no Ultra: marker (or a Goal: boost=off one) — brief /ccm-work:task ultra <brief> (interactive) or goal, never goal-lean (hands-off), or, when the user picked less scrutiny, re-rigour with their answer as the reason"
           fi
         fi
       fi
@@ -921,7 +936,7 @@ case "$cmd" in
       done
       if [ -n "$div" ]; then
         echo "program.sh: cannot close — done milestones on branches that contain neither the other:$div" >&2
-        echo "  the product has never been walked in one tree: add a milestone --kind integration (merge, walk across features, accept), or close --divergent-ok \"<why the user merges later>\" (recorded in decisions.md)" >&2; exit 2
+        echo "  the product has never been walked in one tree: add a milestone --kind integration (merge, walk across features, accept), or, when the user said they merge later, close --divergent-ok \"<their words>\" (recorded in decisions.md)" >&2; exit 2
       fi
     fi
     [ -n "$divok" ] && printf '| %s | %s | %s | %s |\n' "$(now)" "closed with divergent done branches" "-" "$divok" >> "$dir/decisions.md"

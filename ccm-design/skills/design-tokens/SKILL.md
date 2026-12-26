@@ -76,8 +76,9 @@ A component using `blue-500` directly has broken the tier boundary; it should us
 
 ## Starting a token system
 
-Pick the base unit and ratio (4px spacing, a 1.2–1.25 type ratio) — everything derives
-from those two. Define the six families above as the smallest scale that covers real
+Ask the user for the base unit and the type ratio — everything derives from those two, so
+they set how dense and how loud the whole product looks. Recommend 4px spacing and a
+1.2–1.25 ratio, and say what a coarser unit or a larger ratio would change. Define the six families above as the smallest scale that covers real
 needs, map semantic color onto the generated ramp (`shadcn-theming`), then wire it into
 the stack. The system exists the moment arbitrary values stop appearing.
 

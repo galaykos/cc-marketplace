@@ -23,12 +23,12 @@ hand-dispatches work an installed plugin owns. Standing: agent-graded.
 | --- | --- | --- | --- |
 | understand | `ccm-code` (`/ccm-code:report`), `ccm-work` (`/ccm-work:brain`, the map) | — | read manifests and lockfiles yourself; `find` the routes, pages, models, tests |
 | shape | `ccm-work` (grill, visual-decisions, erd, experience-walkthrough; `/ccm-work:compare`, `/ccm-work:opinions`), `ccm-design` (`/ccm-design:theme`, `/ccm-design:build`) | official `frontend-design` | write the spec yourself from the brief: goal, criteria, non-goals, ASCII wireframe; no mockup server |
-| decide | `ccm-work` (approach-deliberation, with its build-vs-buy guide) | — | one paragraph per option, pick, kill-trigger, in `decisions.md` |
+| decide | `ccm-work` (approach-deliberation, with its build-vs-buy guide) | — | one paragraph per option with what it gains and costs, then ask; the pick and its kill-trigger go to `decisions.md` |
 | plan | `ccm-work` (task-cards, coverage-check, verify-teeth, plan-before-code) | — | write cards yourself: one file set, one verify command, one done-criterion each |
 | build | `ccm-work` (`/ccm-work:run`, `--tracks`, task-executor, test-engineer), `ccm-code` (backend-engineer, web-developer, database-engineer, security-engineer; devops-engineer for the `infra` kind), `ccm-design` (ui-ux-engineer, the component-libraries skill; `/ccm-design:craft`, a per-milestone build tool for a crafted surface — a landing or marketing page; it consumes a spec, it never owns the program) | project `.claude/skills/*` | dispatch general-purpose workers with the discipline preamble; one per disjoint file set |
 | verify | `ccm-work` (testing-best-practices, work-verification, drift-review, behavioral-gate) | official `playwright` (not a marketplace plugin — the scan never lists it as installable), `claude-in-chrome` MCP | run the suite yourself; browser via Playwright MCP, Chrome MCP, or `npx playwright` — see acceptance.md |
 | review | `ccm-code` (`/ccm-code:review`, the fan-in, which loads the stack skills the diff touches; `/ccm-code:security-audit`, `/ccm-code:resilience-review --concern <name>`, `/ccm-code:api-review`), `ccm-design` (`/ccm-design:audit`, ui-ux-reviewer) | — | one read-only reviewer subagent with the diff, `path:line — severity — problem — fix` |
-| ship | `ccm-work` (`/ccm-work:finish`, the `branch-completion` skill and its worktree-isolation guide) | official `commit-commands` | offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); headless: keep and print the command |
+| ship | `ccm-work` (`/ccm-work:finish`, the `branch-completion` skill and its worktree-isolation guide) | official `commit-commands` | offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); no answer: keep and print the command |
 | guard | `ccm-guard` (secret scanning, the claim gate) | auto mode and `permissions.deny` rules, for destructive commands | none — say in the charter that no secret or claim guard is active |
 
 Rules:
@@ -45,10 +45,9 @@ Rules:
 - **Project skills count.** A `.claude/skills/<name>/SKILL.md` in the target project (Laravel
   Boost ships several) is a build-phase source; pin it by absolute path in every worker
   prompt that touches its domain, the same as a marketplace skill.
-- **A command you have and do not use is a decision.** `/ccm-code:report`,
-  `/ccm-design:audit`, `/ccm-work:finish` installed and skipped is fine
-  when the inline route was cheaper — one `decision add` row per skip, so the user can see
-  what strength was left on the table.
+- **Skipping a command you have is the user's choice.** Before you leave `/ccm-code:report`,
+  `/ccm-design:audit` or `/ccm-work:finish` out where the table names it, say what the inline route
+  saves and what it misses, and ask; one `decision add` row records the answer.
 - **A missing stack plugin is a finding, not a blocker.** No `ccm-code` plugin in a Laravel
   repo: the worker prompt pins the project's own skill or, failing that, says "follow the
   conventions of sibling files" — and the charter's suggestions list carries the install.

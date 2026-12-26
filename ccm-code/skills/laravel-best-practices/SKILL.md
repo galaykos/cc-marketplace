@@ -29,10 +29,11 @@ is the wrong guess almost always — an uncertain introduction stays unpinned.
 
 Accessing a relationship inside a loop fires one query per iteration. Eager load with `with()`
 before the loop, or `loadMissing()` when a collection may already have some relations loaded
-(skips ones already present). In dev/CI, call `Model::preventLazyLoading(!
-app()->isProduction())` in `AppServiceProvider::boot()` so a missed eager load throws in
+(skips ones already present). `Model::preventLazyLoading(!
+app()->isProduction())` in `AppServiceProvider::boot()` makes a missed eager load throw in
 tests/local dev instead of silently degrading production — staying off in production so an
-unexpected access degrades rather than 500s for real users.
+unexpected access degrades rather than 500s for real users. It covers the whole app and can turn
+passing tests red, so where it is missing, offer it instead of adding it in passing.
 
 ```php
 // Bad: N+1 — one query per post to fetch its author
@@ -45,9 +46,9 @@ foreach (Post::with('author')->get() as $post) { echo $post->author->name; }
 
 Scope: this rule and the thin-controller rule below are for HTTP controllers. Livewire components validate with `#[Validate]`, `rules()`,
 `$this->validate()` or Form objects, and Filament resources with field rules (`->required()`, `->rules([...])`) — don't push FormRequests or
-controller doctrine into either. For their idioms use the vendors' own guidance: Laravel Boost (`composer require laravel/boost --dev`, then
-`php artisan boost:install`) installs the `livewire-development` skill and, when selected, Filament's `filament-development` skill (Boost and
-Filament docs, checked 2026-09-26). Standing: **recorded** — nothing checks which kind of class a rule was applied to.
+controller doctrine into either. For their idioms use the vendors' own guidance: Laravel Boost installs the `livewire-development`
+skill and, when selected, Filament's `filament-development` skill (Boost and Filament docs, checked 2026-09-26). Where Boost is missing, offer it:
+it adds a dev package and files to the repo, so run `composer require laravel/boost --dev` and `php artisan boost:install` only after the user agrees. Standing: **recorded** — nothing checks which kind of class a rule was applied to.
 
 Controllers should not call `$request->validate()` inline or hand-roll rules. Extract a `FormRequest` per action: it centralizes rules, keeps `authorize()` next to validation, and is testable independent of the controller.
 
@@ -129,8 +130,9 @@ columns take the attributes array — `'slug' => fn (array $a) => Str::slug($a['
 ## Queue slow work — small, idempotent payloads
 
 Dispatch anything slow (email, exports, external API calls) to a queued job instead of blocking
-the request. Pass IDs, not hydrated models: `SerializesModels` re-fetches a fresh copy on
-execution, so dispatch-time attributes are discarded — don't rely on stale state. The real
+the request. The result then arrives later and production must run a worker; where the app has
+none yet, ask the user before queueing. Pass IDs, not hydrated models: `SerializesModels`
+re-fetches a fresh copy on execution, so dispatch-time attributes are discarded — don't rely on stale state. The real
 bloat/fragility risk is loaded relations (serialized recursively, re-fetched too) and
 appended/non-Eloquent properties; keep payloads to ids/scalars. Jobs run more than once — write
 `handle()` so it's safe to run twice.
@@ -156,7 +158,7 @@ $key = config('services.stripe.key'); // config/services.php: 'key' => env('STRI
 ## Migrations — additive-first, honest `down()`, never edit shipped ones
 
 Prefer additive migrations (new column, new table) over destructive ones on tables with data;
-drop/rename later once code no longer depends on the old shape. Write a `down()` that actually
+drop/rename later once code no longer depends on the old shape and the user has agreed to it. Write a `down()` that actually
 reverses `up()` — an empty or wrong `down()` makes rollback silently lose data or fail. Once a
 migration ships to any shared environment, don't edit it: add a new migration instead, since
 editing history breaks anyone who already ran it.

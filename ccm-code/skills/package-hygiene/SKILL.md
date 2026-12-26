@@ -45,8 +45,9 @@ hand-edit it: resolved graphs and integrity hashes are generated artifacts.
   `composer update vendor/pkg` for the packages your side touched.
 - One package manager per repo. Detect it from the lockfile present —
   `package-lock.json` = npm, `yarn.lock` = yarn, `pnpm-lock.yaml` = pnpm —
-  and use that one. Two lockfiles in a repo are two competing truths; delete
-  the stale one deliberately, never let both drift.
+  and use that one. Two lockfiles in a repo are two competing truths, and which one
+  goes is the user's call: ask which package manager to keep, with what CI, the
+  `packageManager` field and the newer file point at, then delete the other.
 
 ## Audit workflow
 
@@ -60,7 +61,10 @@ Triage each finding on three axes before touching anything:
 - **Direct vs transitive** — direct deps you bump yourself; transitive ones
   need the parent to move, or an explicit override until it does.
 
-Three fix lanes, in order of preference:
+Three fix lanes, in the order to recommend them. A request to fix the advisories covers
+lane 1, which stays inside what the constraint already allows. Lanes 2 and 3 are offered
+first, never taken unasked: say what each costs, with waiting for an upstream fix as one
+of the options.
 
 1. **Bump within constraint** — `composer update vendor/package` /
    `npm update package`. Cheapest; the constraint already allows the fix.
@@ -70,7 +74,8 @@ Three fix lanes, in order of preference:
    advisory ID and its removal condition — an override without an expiry is
    a permanent fork of reality.
 3. **Replace the package** — when upstream is abandoned and no fix is
-   coming. That decision is a task, not a hotfix.
+   coming. That is a task, not a hotfix: show 2-3 candidates with their trade-offs
+   and let the user pick.
 
 Never blanket `npm audit fix --force`: it applies semver-major bumps across
 the tree — an unreviewed upgrade-everything PR wearing a security hat. Standing:
@@ -80,13 +85,16 @@ gate where this plugin is installed — `parts/stack-scan/hooks/install-guard.sh
 ## Upgrade strategy
 
 Survey first: `composer outdated --direct` / `npm outdated`. Route each
-package into a lane:
+package into a lane, show the lanes, and ask which packages move now unless the
+request already named them. Merging is always the user's yes:
 
-- **Patch** — apply, run the suite, merge. No changelog reading required.
+- **Patch** — apply, run the suite, show the result. No changelog reading required.
 - **Minor** — read the changelog first (new deprecations, changed
-  defaults), then apply and run the suite.
+  defaults), then apply and run the suite. A changed default people would notice is
+  asked about before the bump.
 - **Major** — its own task with the package's migration/UPGRADE notes in
-  hand. One major per PR; budget for code changes, not just a version bump.
+  hand, started when the user says so. One major per PR; budget for code changes, not
+  just a version bump.
 
 ## Anti-patterns, by name
 

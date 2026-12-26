@@ -91,10 +91,11 @@ over budget — the user-visible facts. Cause-based alerts (CPU high,
 disk 80%, pod restarted) page when nothing is wrong and sleep through
 novel failures.
 
-Every alert must be actionable — a named responder, a plausible
+Every alert must be actionable — a named responder (ask who), a plausible
 action, a real consequence of ignoring it. An alert nobody acts on is
-noise that trains the team to ignore the one that matters; delete it
-or demote it to a dashboard panel.
+noise that trains the team to ignore the one that matters. List the ones
+that look like that and ask the user about each: delete it, move it to a
+dashboard panel, or keep it with a new threshold.
 
 ## Health checks
 

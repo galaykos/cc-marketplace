@@ -31,7 +31,7 @@ One row per agenda item, in spine order:
 | `choice` | the picked option, one line: what the section IS |
 | `locks` | what the pick commits: a component, an instrument, a data need, a copy slot |
 | `why` | the one-line tradeoff that decided it |
-| `source` | `user` (picked) or `auto` (decided at the cap, or headless) |
+| `source` | `user` (picked), `delegated: "<the user's words>"` (a row they handed over), or `auto` (only in a hands-off run) |
 | `staged` | optional: where the option was drawn — a `/ccm-design:design` board and artboard number, or a mockup path — so a later session can reopen the pick |
 
 A `long-scroll` run adds one `order-and-rhythm` row covering sequence, section-shape
@@ -39,10 +39,14 @@ variety, CTA cadence, and where the heavy instruments sit.
 
 When the Signature round runs (or is skipped as unambiguous), add one `signature` row naming
 the section that owns the concept's ONE signature interaction, with the move and its owning
-craft skill in `locks`. Skipped-as-unambiguous still gets a row — `source: auto`, `why:
-unambiguous from the concept`. The craft flow's motion step reads it to resolve the build
-task's `Signature:` line, and the audit's signature gate greps that section for the named
-mechanism. No row means the motion step assigns the section itself from the divergence record.
+craft skill in `locks`. Skipped-as-unambiguous still gets a row — `why: settled by the concept
+pick`, with `source: user`, or `source: auto` in a hands-off run, where nobody picked the concept.
+The craft flow's motion step reads it to resolve the build task's `Signature:` line, and the audit's signature gate greps that section for the named
+mechanism. No row (a `one-shot` run) means the motion plan asks the user which section owns it.
+
+A hands-off run of `/ccm-design:sections` on its own has no contract row to say so, so it writes
+`Hands-off: typed` on the line under the ledger's `Run:` stamp. The line records who made the `auto`
+rows; it never switches a later command on.
 
 Rows are append-only within a run. A revision replaces `choice`/`why` in place and
 keeps the row — the audit checks the FINAL state, not the history.
@@ -74,9 +78,10 @@ chosen:
   scope the user never approved;
 - each row's `locks` is present — the named instrument, component, or copy slot
   actually ships;
-- `source: auto` rows are REPORTED, not flagged: they are legitimate (the cap, a
-  headless run) but the user should see which parts of the page they did not
-  choose.
+- `source: delegated` rows are REPORTED, not flagged: the user should see which parts of
+  the page they handed over. So are `source: auto` rows when the contract's `Mode` row says
+  `hands-off`, or the ledger carries `Hands-off: typed`; on any other run an `auto` row is a
+  decision nobody asked about, one finding per row.
 
 A mismatch is one finding per row, naming the slot. Absent ledger → this gate does
 not run at all; a one-shot build is not a finding, it simply was not guided.
@@ -93,7 +98,7 @@ whether the chosen treatment was good — that decision was the user's.
 - **Retro-fitting** — writing ledger rows after the build to describe what was
   made; the ledger records DECISIONS, and a retro-fitted one makes the
   conformance gate tautological.
-- **Auto rows hidden** — omitting `source` so the user cannot tell which sections
+- **Source hidden** — omitting `source` so the user cannot tell which sections
   they actually chose.
 - **Rows without `locks`** — a pick that commits nothing checkable, which the
   build can satisfy with anything.

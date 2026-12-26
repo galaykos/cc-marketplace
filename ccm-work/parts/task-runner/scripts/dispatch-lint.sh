@@ -135,19 +135,19 @@ $copy
 EOF
 if [ "$n" -gt 0 ]; then
   more=""; [ "$n" -gt 1 ] && more=" (+$((n - 1)) more)"
-  say "over-constrained: fixed copy \"$first\"$more — give the message, let the worker write the words"
+  say "over-constrained: fixed copy \"$first\"$more — ask the user for the words, or have the worker return options"
 fi
 f=$(printf '%s\n' "$input" | grep -oE '\b(Inter|Archivo|IBM Plex|Roboto|Helvetica|Arial|Geist|Satoshi|Manrope|Poppins|Montserrat|Lato|Raleway|Nunito|Outfit|Sora|Syne|Space Grotesk|Space Mono|DM Sans|DM Serif|Work Sans|Sohne|Neue Montreal|Clash Display|General Sans|Cabinet Grotesk|Instrument Sans|Instrument Serif|Playfair|Fraunces|Recoleta|JetBrains Mono|Fira Sans|Fira Code|Source Sans|Source Serif|Open Sans|Noto Sans|Lexend|Rubik|Urbanist|Bricolage Grotesque|Unbounded|Mona Sans|Public Sans|Plus Jakarta Sans|Figtree|Onest)\b' | awk '!s[$0]++' | unsaid)
-[ -z "$f" ] || say "over-constrained: typeface $f, $who — leave type open or offer two"
+[ -z "$f" ] || say "over-constrained: typeface $f, $who — ask the user, or have the worker return two to pick from"
 m=$(printf '%s\n' "$input" | grep -oiE '\b(isometric|axonometric|technical drawing|line drawing|line art|hand-drawn|3d (render|model|scene)s?|blender|three\.js|webgl|photograph(y|s)?|stock photos?|pixel art|watercolou?r|claymation|collage|flat illustration|vector illustration|lottie|svg (scene|drawing|illustration|path)s?|python[- ]generated|generated (svg|image|drawing)s?)\b' | tr '[:upper:]' '[:lower:]' | awk '!s[$0]++' | unsaid)
-[ -z "$m" ] || say "over-constrained: medium $m, $who — ask, or offer it as a choice"
+[ -z "$m" ] || say "over-constrained: medium $m, $who — ask the user, or have the worker return a choice"
 bans=$(printf '%s\n' "$input" | grep -oiE '(^[[:space:]]*([-*][[:space:]]+)?|[,;:(][[:space:]]*)(no|never|avoid) [a-z][a-z-]*' \
   | grep -viE '(no|never|avoid) (other|preamble|more|longer|need|files?|changes?|edits?|writes?|prose|essays?)$' | grep -c .)
 [ "$bans" -lt 4 ] || say "over-constrained: a $bans-item ban list — keep only the bans the user asked for"
 secs=$(printf '%s\n' "$input" | grep -oiE '\b(hero|sections?|strips?|blocks?|bands?|faq|cta|footer|testimonials?|pricing table|feature (list|grid)|how it works|comparison table|link row|legend)\b' | grep -c .)
 seqs=$(printf '%s\n' "$input" | grep -oiE '\b(then|below|followed by|after that|finish with|ends? with)\b' | grep -c .)
 if [ "$secs" -ge 5 ] || { [ "$secs" -ge 3 ] && [ "$seqs" -ge 2 ]; }; then
-  say "over-constrained: a fixed section list ($secs named) — state the page's job, let the worker propose the structure"
+  say "over-constrained: a fixed section list ($secs named) — state the page's job, and ask the user for the structure or have the worker return options"
 fi
 
 exit "$fail"

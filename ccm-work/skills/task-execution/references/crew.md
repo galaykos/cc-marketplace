@@ -79,19 +79,24 @@ verify that had teeth pre-crew. The authored-test set is **frozen after authorin
                                post-fix diff → HALT the card (never close red or teeth-less),
                                regardless of the rest; a control isolation failure (exit 5) halts always
 1. else live reviewer critical/high → HALT the card (dominates tests)
-2. else unsatisfied authored test   → remove it (case-level if the file has passing
-                                       siblings, else the file — an allowed orchestrator
-                                       edit, not a re-author), record a backlog line
-                                       flagged "authored test unsatisfied — may be a real
-                                       defect, triage", and CLOSE the card
+2. else unsatisfied authored test   → keep the test and PARK the card `needs-user` with what
+                                       the test expects and what the code does: fix the
+                                       code (the test found a defect) / drop the test
+                                       (case-level if the file has passing siblings, else
+                                       the file; the behavior stays unproven) / keep it
+                                       failing (the card closes, the suite stays red and
+                                       the report names the test)
 ```
 
-Removal in branch 2 keeps the full-suite completion gate green.
+The kept test leaves the full suite red, so the run cannot close before the answer. After "keep it
+failing" it closes as `run-close.md` § Both completion gates, "No suite that can pass", says. Never
+remove or weaken it on your own.
 
 ## Eligibility — the test half
 
 The reviewer half runs on every directly-dispatched card. The **test-authoring half** fires
-only when **all** hold, else it is skipped silently (logged, never a failure):
+only when **all** hold. The first and the last are read per card and logged. A run with no test runner or no
+`test-engineer` has no authoring half at all: say so in the start round and ask, reviewers alone or stop:
 
 - the card touches ≥1 **code source file**, decided by a declared code-extension allowlist —
   at least `.ts .tsx .js .jsx .py .go .rb .php .java .rs`; docs/config/manifests and
@@ -119,8 +124,8 @@ from it (`effort` only where the Agent tool lists it, per `verification-panels`
 
 - **R1** — authored tests execute unreviewed in the completion gate. Accepted: first-party
   `test-engineer`, additive test files only; the residual risk is test quality; logged.
-- **R2** — a parked failing authored test may have caught a real defect. Accepted: surfaced
-  on the flagged backlog line; the card independently passed its own acceptance verify.
+- **R2** — an authored test that keeps failing may be wrong itself and still parks its card.
+  Accepted: only the user can say whether the code or the test is right.
 - **R3** — best-effort runner detection may false-positive. Accepted: `test-engineer` runs
   only its own new tests, bounding the blast radius; logged.
 - **R4** — crew tests may overlap a downstream `testing` card. Accepted: logged; no de-dup.

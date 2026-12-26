@@ -20,19 +20,27 @@ Outside auto mode Claude Code asks before it reads a plugin's guide or reference
 
 Built by `scripts/build-ccm.py` from: ui-ux, ui-libraries, craft-layer, design-kit. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
 
+## Asking first
+
+Claude does not decide or assume for you. Every choice that affects you comes to you first: scope, behaviour, design, copy, data, packages, architecture, deletions, skipped checks. Each question gives two to four options, says what each gains and costs, and marks one as recommended with the reason. No answer means no work on what depends on it.
+
+- **With `ccm-work` on, no project file is written until you have answered a question about the request.** A small fix asks you to confirm the reading. Turn it off with `cc_clarify_gate`.
+- **To skip the questions for one request,** say so in it: "no questions", "just do it" or "you decide".
+- **To hand every choice over,** type a hands-off mode in the request: `--hands-off`, `--run-to-end`, or `goal` as the first word after a command that takes it. Claude then decides and logs each choice. A mention, an old marker file or a run with nobody there does not switch it on.
+
 ## Commands
 
 | Name | Arguments | What it does |
 |---|---|---|
-| `/ccm-design:audit` | `[files-or-diff]` | Audit UI code for accessibility against WCAG 2.2 AA |
-| `/ccm-design:build` | `[what-to-build]` | Build or restyle a UI component/layout via ui-ux-engineer, using stack best-practice and token skills |
-| `/ccm-design:craft-audit` | `[path-or-scope]` | Audit a crafted web app's motion and asset gates, delegating a11y and performance to their owning tools |
-| `/ccm-design:craft` | `[product-idea]` | Create or redesign a website, homepage, landing page or crafted web app end to end |
-| `/ccm-design:motion-kit` | `[list \| add <primitive...> \| tokens [path]]` | List the motion kit, install its primitives into this project, or audit the project's durations and easings into tokens |
-| `/ccm-design:research` | `[product-or-reference]` | Turn a product or reference into buildable design direction |
-| `/ccm-design:reuse` | `[path] [--apply]` | Find markup to turn into shared components in a React, Vue, Svelte or Blade app, pick which to extract, then have ui-ux-engineer build each and update every call site |
-| `/ccm-design:sections` | `[page-or-scope]` | Decide a crafted page section by section with the user |
-| `/ccm-design:theme` | `[brand-color-vibe-or-reference]` | Create or restyle a UI colour theme (shadcn/ReUI/Aceternity CSS variables, Tailwind, Astryx `defineTheme()`, or Bootstrap Sass) with a live preview URL for the colours |
+| `/ccm-design:audit` | `[files-or-diff] [--hands-off]` | Audit UI code for accessibility against WCAG 2.2 AA |
+| `/ccm-design:build` | `[what-to-build] [--hands-off]` | Build or restyle a UI component/layout via ui-ux-engineer, using stack best-practice and token skills |
+| `/ccm-design:craft-audit` | `[path-or-scope] [--hands-off]` | Audit a crafted web app's motion and asset gates, delegating a11y and performance to their owning tools |
+| `/ccm-design:craft` | `[product-idea] [--hands-off]` | Create or redesign a website, homepage, landing page or crafted web app end to end |
+| `/ccm-design:motion-kit` | `[list \| add <primitive...> \| tokens [path]] [--hands-off]` | List the motion kit, install its primitives into this project, or audit the project's durations and easings into tokens |
+| `/ccm-design:research` | `[product-or-reference] [--hands-off]` | Turn a product or reference into buildable design direction |
+| `/ccm-design:reuse` | `[path] [--apply <names>] [--hands-off]` | Find markup to turn into shared components in a React, Vue, Svelte or Blade app, pick which to extract, then have ui-ux-engineer build each and update every call site |
+| `/ccm-design:sections` | `[page-or-scope] [--hands-off]` | Decide a crafted page section by section with the user |
+| `/ccm-design:theme` | `[brand-color-vibe-or-reference] [--hands-off]` | Create or restyle a UI colour theme (shadcn/ReUI/Aceternity CSS variables, Tailwind, Astryx `defineTheme()`, or Bootstrap Sass) with a live preview URL for the colours |
 
 Claude Code has its own `/design`, `/motion`, `/slides`, `/theme`: type the `ccm-design:` prefix for the one here.
 
@@ -106,7 +114,7 @@ Set one under `/config`, or with its environment variable, which wins. An option
 
 | Option | Variable | Default | What it does |
 |---|---|---|---|
-| `cc_boost` | `CC_BOOST` | `on` | Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. |
+| `cc_boost` | `CC_BOOST` | `on` | Boost hooks that raise model and effort when a prompt opens with an ultra- word: on or off. |
 | `cc_design_contract` | `CC_DESIGN_CONTRACT` | `on` | When the project declares .cc-artifacts/design-kit/design-system/contract.json, name UI lines an edit adds that hand-build a surface, use a raw palette class or an arbitrary hex/px value: on or off. |
 | `cc_design_kit_auto_bundle` | `CC_DESIGN_KIT_AUTO_BUNDLE` | `on` | Rebuild an artifact when the session edits its source under .cc-artifacts/design-kit/artifacts/.src/, and cut one version per changed artifact at the end of the turn: on or off. |
 | `cc_design_kit_pick` | `CC_DESIGN_KIT_PICK` | `on` | Tell the session when a pick sent from a design-kit board is unread, how many notes, page actions and replies wait for dk notes, and when a page was restored to an older version: on or off. |
@@ -114,7 +122,7 @@ Set one under `/config`, or with its environment variable, which wins. An option
 | `cc_palette` | `CC_PALETTE` | `on` | Name the category-default indigo, violet or purple accent when a UI write uses it: on or off. |
 | `cc_preview_guard` | `CC_PREVIEW_GUARD` | `on` | Ask before a page from the mockups folder is published as a remote artifact instead of served locally: on or off. |
 | `cc_remind` | `CC_REMIND` | `on` | Reminder hooks that add guidance to the session: on or off. Here it covers these parts: ui-ux, craft-layer, design-kit. |
-| `cc_render_nudge` | `CC_RENDER_NUDGE` | `on` | In a session that asked to build or redesign a site, landing page, app or design system (or ran /ccm-design:craft), when a page hero is written with no rendered art and Blender is installed, name the render-kit steps once per session: on or off. |
+| `cc_render_nudge` | `CC_RENDER_NUDGE` | `on` | In a session that asked to build or redesign a site, landing page, app or design system (or ran /ccm-design:craft), when a page hero is written with no rendered art and Blender is installed, have Claude ask once per session whether to render its art: on or off. |
 | `cc_ui_check` | `CC_UI_CHECK` | `on` | Send the turn back once when a UI file changed and was not checked in a browser since: on, warn (print, never send back) or off. |
 | `craft_boost` | `CRAFT_BOOST` | `on` | The ultra-craft prompt boost that raises model and effort: on or off. |
 
@@ -168,9 +176,10 @@ dk snapshot --routes /dashboard --device both --storage-state .cc-artifacts/desi
 ```
 
 The file is a Playwright `storageState` JSON: cookies, plus localStorage per origin. Sign in
-once through the project's walk access, meaning a self-registered or seeded test user with a
-password the agent set, or an env-guarded local-only login. **Never use the user's own
-account.** Then save the state from that same Playwright MCP browser in one
+once through the project's walk access. When the project has none, ask the user which to add before
+adding it: a test user with a password the agent sets (no code change, one account to remove later) or
+an env-guarded local-only login (repeatable, but a login route in the code). **Never use the user's
+own account.** Then save the state from that same Playwright MCP browser in one
 `browser_run_code_unsafe` call:
 
 ```js

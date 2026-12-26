@@ -13,11 +13,12 @@ every run — a boosted run prints the ⚡ banner (owned by the taskmaster `ultr
 skill; the banner IS its status line); a standard run prints
 `▷ taskmaster standard run — session <model> · subagents inherit it unless their agent pins a tier · effort: <effort> · boost: off` — substitute `<model>` with the session model and `<effort>` with `$CLAUDE_EFFORT` (resolve via `echo ${CLAUDE_EFFORT:-inherit}`); when the harness does not expose it, that prints the literal `inherit`.
 
-**Boost flags:** Extreme Boost fires only when the arguments begin with a bare
-`ultra` (boost) or `goal` (boost + hands-off) token, or contain the explicit
-`ultra-task`/`ultratask` or `ultra-goal`/`ultragoal` token. Only the explicit
-tokens cross a command boundary — a bare token owned by an earlier chained
-command (e.g. `caveman ultra` preceding this command) never triggers this run.
+**Boost flags:** Extreme Boost fires only when the arguments open with its token:
+`ultra` or `ultra-task`/`ultratask` (boost), `goal` or `ultra-goal`/`ultragoal`
+(boost + hands-off). Later in the text, quoted, in pasted content or owned by an
+earlier chained command (`caveman ultra`), the word is text, not a flag. A
+hands-off token counts only when the user typed it in this request, or a
+hands-off run they started passes it on (the `ultra` skill, § Triggers).
 No tier suffixes: the tier is fixed at model=auto, effort=xhigh (`auto` =
 session model or opus, whichever is higher — escalate, never downgrade). On a
 match, strip the matched token and apply the taskmaster `ultra` skill
@@ -28,6 +29,10 @@ it and apply the `ultra` skill's Goal-lean section (`ULTRA-GOAL ACTIVE (boost=of
 every Goal auto-take rule, standard tier, no red-team mandate, `▷` status line not
 the ⚡ banner, marker `Goal: true (boost=off)`). It has no free-text form.
 <!-- boost-preamble:end -->
+
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options, each
+with what it gains and costs, one marked (Recommended) with why. No answer or nobody there: list the open
+questions and stop. Only a hands-off mode typed in this request decides without them.
 
 **Goal in this command:** auto-take every design decision (derive-then-take) and
 auto-select the "Continue" handoff into `/ccm-work:task`, which carries
@@ -84,11 +89,12 @@ A brainstorm may end without a design. When the purpose, the constraints or the 
 show the idea should not be built, or not yet — the codebase already solves it, the cost
 outweighs the stated outcome, a precondition is missing — say so with the reason instead of
 shaping further: a detailed design makes a weak idea easier to continue, not better. Ask via
-AskUserQuestion: "Stop here and record why (Recommended)" / "Keep shaping". On stop, write
+AskUserQuestion: "Stop here and record why (Recommended)" — no more time goes into it; the idea
+waits / "Keep shaping" — the design goes on with the objection written in it. On stop, write
 `.cc-artifacts/taskmaster/no-go/YYYY-MM-DD-<slug>.md` — `Status: not building` or `not now`,
 the reason, and what would change the answer — clear the phase sentinel, and offer no handoff.
-Headless: record and stop. Goal mode has no such exit: there it is the `ultra` skill's
-halt-with-evidence. Standing: agent-graded.
+Nobody answers: put the reason and the question in the reply, record nothing, and stop. Goal mode
+has no such exit: there it is the `ultra` skill's halt-with-evidence. Standing: agent-graded.
 
 ## One question at a time
 
@@ -103,8 +109,8 @@ asking next — a batch built before the answer is a batch half-wasted. Rules:
   worked).
 - Visual and creative choices are staged, not settled in prose — see The staging
   area below, which brainstorm owns for the whole session.
-- No user to ask and no Goal (headless): answer each question with your recommendation,
-  list those answers in the doc as assumptions, and stop at the user gate.
+- Nobody answers and no Goal (headless, a closed dialog): put every question still open in the
+  reply, each with its options and what they cost, write no design doc, and stop.
 
 ## The staging area
 
@@ -114,13 +120,13 @@ determined → a skippable offer; otherwise staging is mandatory, floor included
 
 ONE fidelity consent per session, and in a brainstorm-led run brainstorm is the
 step that asks it — once, on the first staged decision, via AskUserQuestion. The
-question's WORDING is owned by `visual-decisions`; brainstorm's one exception is
-dropping the dormant/none option, because the floor here is describe-only which still
-RECORDS a decision. Whichever step reaches the gate first asks it and the answer
-then holds all session, so erd and visual-decisions reuse it and never re-ask.
-Brainstorm does not hand the ASKING off mid-run:
+question's WORDING is owned by `visual-decisions`; brainstorm's one exception is its
+last option, which here reads "Words only": each direction is described, you pick from
+the text, and the pick is recorded all the same. Whichever step reaches the gate first
+asks it and the answer then holds all session, so erd and visual-decisions reuse it and
+never re-ask. Brainstorm does not hand the ASKING off mid-run:
 visual-decisions is a rendering backend only, its first-use gate treated as
-already answered (shell = "Full mockups", ASCII = "Quick ASCII only", never
+already answered (shell = "Full mockups", ASCII = "Quick ASCII only", words =
 "No mockups"). Route fidelity by decision kind and host (consent may downgrade):
 
 | Decision | Tier |
@@ -154,17 +160,18 @@ design shapes are viable, generate them as structurally different candidates, ne
 variations on one draft. Follow `ccm-work:approach-deliberation`,
 which owns the mechanism choice: its inline slate by default, its blind panel
 (`references/blind-panel.md`, which owns the persona roster and the dispatch contract) only
-when the idea reworks existing code. Synthesize alternatives + recommendation, then WRITE the
-round's marker through that skill's `mark-deliberated.sh write`, never by hand: unwritten, the
+when the idea reworks existing code. Synthesize alternatives + recommendation, ask the user
+for the pick, then WRITE the round's marker through that skill's `mark-deliberated.sh write`, never by hand: unwritten, the
 double-run guard is unarmed and the question is re-litigated downstream.
-Its pick-approval is satisfied here by the design doc's approval gate below.
+The pick is its own question: the design doc's approval below comes later and does not stand in for it.
 Draft the candidates before you pick one, blind to each other: one fresh subagent per candidate when the run
 already fans out, otherwise one step that lists k candidates, each with your estimated probability,
 and keeps at least one unlikely candidate (verbalized sampling). Rank and criticise only after all
 exist. Why: one context drafting options in sequence fixates on its first.
 Standing: agent-graded. If only one approach exists, say so — "alternatives considered: none viable
-because X" is a legitimate answer; silence is not. YAGNI applies at design level: strike
-every capability the idea does not need this round; moved-to-later is a decision, not a loss.
+because X" is a legitimate answer; silence is not. YAGNI applies at design level: name each
+capability the idea does not need this round and ask whether it stays (what it costs now) or moves
+to the non-goals (what is missing until later). None is struck unasked.
 
 ## Present the design in sections
 
@@ -186,27 +193,31 @@ serves/trades/breaks rationale, tier).
 
 Then self-review with fresh eyes before showing it:
 
-1. Placeholders — any TBD, TODO, or hand-wave left? Fix inline.
+1. Placeholders — any TBD, TODO, or hand-wave left? Fill it from an answer you have; a gap no
+   answer covers is a question.
 2. Contradictions — do sections disagree? Does the architecture actually
    support every described behavior?
 3. Scope — still one implementable design, or did it grow into a decomposition
-   candidate during writing?
-4. Ambiguity — any sentence readable two ways? Pick one, make it explicit.
+   candidate during writing? If it grew, ask what to split off.
+4. Ambiguity — any sentence readable two ways? Ask which is meant, then make it explicit.
 5. Staging — for a surface idea, is every visual/creative decision staged and
    recorded in Staged decisions? A self-review prompt, not a machine gate.
 
 Then the user gate: ask the user to review the written doc — not the
-conversation, the doc — and change it until they approve it. Goal self-approves it (the `ultra`
-skill). Headless without Goal: the doc's first line says `Status: not approved`, and § Handoff stops.
+conversation, the doc — and change it until they approve it. The doc's first line says
+`Status: not approved` until they do, then `Status: approved YYYY-MM-DD`. Goal mode goes on without
+that yes (the `ultra` skill) and leaves the line as it is, because the user has not seen the doc.
+Nobody answers: it stays not approved, and § Handoff stops.
 
 ## Handoff
 
 The approved design feeds the taskmaster pipeline, not the editor — but offer,
 do not auto-run: ask via AskUserQuestion whether to continue into the taskmaster
 pipeline now — "Continue (Recommended)" runs `/ccm-work:task` with the design
-doc as input; "Stop here" prints that command for later. Goal mode auto-selects
-Continue (above); headless without Goal stops after the doc and prints the command. Grill seeds its ledger from the doc, a doc marked not approved
-included (grill's Step 0): most ledger dimensions arrive pre-answered; grill closes what
+doc as input, and asks what the design left open; "Stop here" prints that command for later and
+builds nothing. Goal mode auto-selects Continue (above); with nobody answering, stop after the doc
+and print the command. Grill seeds its ledger from the doc: an approved one arrives with most
+ledger dimensions pre-answered, and each choice in one marked not approved is asked again. Grill closes what
 design legitimately left open — edge cases, sequencing, exact data shapes — then
 visual decisions, walkthrough for multi-screen work, spec, cards. Skipping grill
 because "the design covers it" ships the design's blind spots straight into code.

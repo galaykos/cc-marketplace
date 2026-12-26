@@ -9,6 +9,11 @@ when_to_use: Also a GraphQL or gRPC schema (.graphql, .proto). README, CHANGELOG
 - A change that left a README, CHANGELOG, docstring, config doc or example untrue, or a
   `/ccm-code:drift` run: read `references/docs-upkeep.md`, the drift catalog.
 
+**The project's own convention wins; where it has none, the rules below are what to recommend,
+and the user picks.** Ask, with 2-4 options and what each gains and costs, before settling who may
+call an endpoint, a first versioning or pagination scheme, which fields go out, or anything that
+breaks an existing client. No answer: leave that part open and list the question.
+
 ## Resources are nouns
 
 - Plural, kebab-case nouns: `/purchase-orders`, `/order-items`. The HTTP method is
@@ -59,7 +64,8 @@ and stop. Every other code is a trivia question for your consumers.
 - Cursor/keyset for anything unbounded or feed-like: opaque `cursor` param in,
   `next_cursor` out. Offset re-reads every skipped row and duplicates/drops
   items when rows insert mid-scroll — the `sql-best-practices` keyset section is the
-  storage half of this rule.
+  storage half of this rule. Where people browse by page number, ask the user first: keyset
+  has next and previous only.
 - `page`/`per_page` only for small bounded admin-style sets. Cap `per_page`
   server-side; an uncapped limit is self-service denial of service.
 - Return `total` only when it is cheap; a `COUNT(*)` over millions of rows to
@@ -78,7 +84,7 @@ and stop. Every other code is a trivia question for your consumers.
 
 ## Versioning
 
-- URL major version (`/v1/`) as the pragmatic default: visible in logs,
+- URL major version (`/v1/`) is the one to recommend: visible in logs,
   testable with curl, routable at the proxy. Header versioning is purer, and
   nobody can see which version a request used.
 - Additive changes never bump: new endpoints, new optional fields, new enum
@@ -86,8 +92,8 @@ and stop. Every other code is a trivia question for your consumers.
 - Breaking = removing/renaming fields, changing a type or format, tightening
   validation on existing input, changing status codes or the error shape,
   making optional required. Any of these behind the same `/v1/` is a silent
-  contract violation — bump or don't ship.
-- Two live versions max, with a published sunset date for the old one.
+  contract violation — bump or don't ship, and ask the user which.
+- Two live versions max, with a published sunset date for the old one; the user sets the date.
 - A changed OpenAPI spec: when `oasdiff` is on PATH, `oasdiff breaking --format json <base-ref>:<spec> <spec>`
   lists the breaking changes (route details in `/ccm-code:api-review`); not installed → say it was not checked.
 
@@ -141,8 +147,9 @@ and stop. Every other code is a trivia question for your consumers.
 
 ## Preview the contract before building it
 
-For new endpoints or breaking redesigns, render the proposed contract as one
-self-contained HTML page and get it approved before any route exists:
+For new endpoints or breaking redesigns, ask the open choices first (see the top), then
+render the proposed contract as one self-contained HTML page and get it approved before
+any route exists:
 
 - Per endpoint: method + path, a REAL example request and response (actual
   field values, not `<string>`), the error responses with their problem+json

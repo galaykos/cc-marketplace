@@ -218,7 +218,7 @@ untrusted_checkout() {
   printf '%s' "$text" | grep -qE "$priv_trigger" \
     && printf '%s' "$text" | grep -qE '^[[:space:]]*ref:[^#]*(\$\{\{[^}]*github\.(head_ref|event\.(pull_request\.(head|merge_commit_sha)|workflow_run\.(head|pull_requests\[[0-9]*\]\.head)))|refs/pull/)'
 }
-checkout_reason="ccm-code blocked this write: the workflow checks out the pull request's code under pull_request_target or workflow_run, which runs it with the repository's secrets and a write token. Build the PR under pull_request with no secrets, or check out the base ref and treat the PR tree as data."
+checkout_reason="ccm-code blocked this write: the workflow checks out the pull request's code under pull_request_target or workflow_run, which runs it with the repository's secrets and a write token. Two ways out, and the user picks: build the PR under pull_request, where a fork's job gets no secrets, or keep the trigger, check out the base ref and treat the PR tree as data, so the PR's code never runs. Ask them."
 
 # Reads $text; sets $reason, empty when neither shape is present.
 judge_workflow() {

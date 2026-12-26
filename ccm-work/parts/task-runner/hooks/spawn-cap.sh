@@ -137,10 +137,10 @@ tr_state_dir() {
   [ "$n" -eq "$t" ] || exit 0
 
   if [ -n "$run" ]; then
-    msg="ccm-work: subagent dispatch #$n in this session (each is billed), inside the registered run $run ($plan); next notice at #$((n * 2)). Continue if this matches the plan; otherwise stop re-dispatching and read the last report."
+    msg="ccm-work: subagent dispatch #$n in this session (each is billed), inside the registered run $run ($plan); next notice at #$((n * 2)). Continue if this matches the plan the user saw; otherwise read the last report and ask them before dispatching more (in a hands-off run they typed: decide and log it)."
   else
     # A note outside a run too since 0.64.0: a dispatch spends money but loses nothing, and the ask idled unattended sessions.
-    msg="ccm-work: subagent dispatch #$n in this session; each is billed and none shows in the transcript. Next notice at #$((n * 2)). Continue if this many was planned; otherwise stop re-dispatching and read the last report. CC_SPAWN_CAP=<n> moves the threshold (off disables it)."
+    msg="ccm-work: subagent dispatch #$n in this session; each is billed and none shows in the transcript. Next notice at #$((n * 2)). Continue if the user agreed to this many; otherwise read the last report and ask them before dispatching more (in a hands-off run they typed: decide and log it). CC_SPAWN_CAP=<n> moves the threshold (off disables it)."
   fi
   jq -cn --arg r "$msg" '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
   exit 0

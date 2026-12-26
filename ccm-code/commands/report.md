@@ -23,6 +23,9 @@ repository root if no argument). Steps:
 4. End with the one-line stack summary other commands can reuse (e.g. "PHP 8.5 /
    Laravel 13 / MariaDB 11.4 / Node 24 + pnpm / Vue 3.5").
 
-5. If red flags were found, ask via AskUserQuestion: "Fix the addressable
-   flags now (Recommended)" (e.g. remove the duplicate lockfile, align the
-   runtime pin) / "Skip — inventory only". Headless: inventory only.
+5. If red flags were found, ask via AskUserQuestion, one question per flag that can be fixed,
+   "leave it" always among the options: two lockfiles → which one to keep, and what the other's
+   removal changes for CI and the team; a runtime mismatch → which side moves, the pin or the
+   runtime; no lockfile → commit one or not. Say what each gains and costs and mark one
+   (Recommended) with why. Fix only what they answered. Headless: inventory only, with the
+   questions listed.

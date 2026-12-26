@@ -4,27 +4,33 @@ description: Use when asked to make a video from a brief rather than from an exi
 argument-hint: "[brief.md | product URL] [--run-to-end]"
 ---
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options,
+each with what it gains and costs, one marked "(Recommended)" with why. No answer or nobody there
+(headless, `-p`, no TTY): list the open questions with their options and stop. Only `--run-to-end`,
+or another hands-off mode, typed in this request or passed on by the command that called this one,
+decides without them: take the recommended option and log it with its reason in `brief.txt`. No such mode covers a call that spends credits, a
+missing product URL or a login wall: stop there and say what is needed.
+
 ## Entry: /ccm-design:film
 
 Run this section only when a new film starts; loaded mid-build, skip to the order.
 
 1. **Brief.** Fill the fields in `references/brief-and-files.md` from `$ARGUMENTS` and the
-   conversation. Blanks are yours to decide: write each choice and its reason into `brief.txt`.
-   Run mode: stop at every ⏸ (one AskUserQuestion, strongest option first, "(Recommended)") or
-   `--run-to-end` (take the strongest yourself and log why in `brief.txt`). Headless (`-p`, no TTY)
-   runs as `--run-to-end`, picks HyperFrames over Remotion, and ends at a missing product URL or a
-   login wall, saying what is needed.
+   conversation. Ask every field still blank before any install, sound or storyboard, with the
+   options that table gives, up to four questions a call; write the answers to `brief.txt`. After
+   that the film stops at every ⏸ for one question, the strongest option first.
 2. **Workspace.** Everything lives in `.cc-artifacts/design-kit/film/<slug>/` (resuming an older
    project's `.design-kit/film/<slug>/`: copy it there first); frames go in its `.frames/`, a
    dot directory the preview server neither lists nor watches.
 3. **Tools.** `python3 "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/film.py" doctor --renderer <r> --dir <ws>`.
-   Exit 3 names what is missing: install it inside the workspace where you can, else stop and
-   tell the user. The renderer's own skills carry its API — offer them, never assume them:
+   Exit 3 names what is missing: tell the user, and ask before installing any of it (what is
+   downloaded, that it stays inside the workspace where it can, and what the film loses without
+   it). The renderer's own skills carry its API — offer them the same way, never assume them:
    HyperFrames `npx hyperframes skills update` (its Core Skills; `npx skills add heygen-com/hyperframes`
    run by an agent has no picker and installs all ten), Remotion `npx remotion skills add` in a
    Remotion project, else `npx skills add remotion-dev/skills`.
-   **Remotion needs a paid company licence for a for-profit organisation over 3 employees** — ask
-   before choosing it for one. Neither renderer → hand-rolled HTML under the frame contract below,
+   **Remotion needs a paid company licence for a for-profit organisation over 3 employees**: the
+   renderer question says so. Neither renderer → hand-rolled HTML under the frame contract below,
    captured with the `seek(t)` loop in `references/picture-and-sound.md`; `doctor` then reports
    the renderer row missing, and every other row still binds.
 4. **Facts.** Pull every usable fact from the facts source into `facts.json` with its original
@@ -47,7 +53,8 @@ undelivered.
 3. **timing.json** — scenes, text lines with their `fact` ids, actions — then **style lock**:
    `style.json` (six colours at most, easing curves, handoff positions) and three stills ⏸.
 4. **Build** one component per scene; every value computed from the frame number.
-5. **Full render**, then **review rounds** and the **self-check**; then deliver.
+5. **Full render**, then **review rounds** and the **self-check**; the user settles what the rounds
+   left open (`references/roles.md`), then deliver.
 
 Roles, their inputs and their exact dispatch prompts: `references/roles.md`.
 

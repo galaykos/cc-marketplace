@@ -19,15 +19,17 @@ a mockup of a sentence is theater. Those stay as multiple-choice questions.
 
 Before building the session's FIRST visual artifact, ask via `AskUserQuestion`:
 
-- **Full mockups (Recommended)** — shell-based HTML at the live preview URL.
-- **Quick ASCII only** — wireframes/tables in chat; no server, no files, skip HTML/Preview.
-- **No mockups** — dormant for the session; visual choices become plain multiple-choice.
+- **Full mockups (Recommended)** — shell-based HTML at the live preview URL: you see the real look and spacing;
+  takes minutes per pass and a local server.
+- **Quick ASCII only** — wireframes/tables in chat: seconds, no server or files; shows placement, not look.
+- **No mockups** — dormant for the session: fastest; you choose from plain multiple-choice text alone.
 
 The answer holds all session — never re-ask, and record it as a grill ledger row
 (Source: "consent gate") so it rides the per-round persist and survives compaction or a
 subagent hop instead of living only in prose. The gate is lazy: fire only when a
-genuinely visual choice exists and a build is imminent, never at task intake. No user to ask
-(headless, Goal): take Full mockups as an ASSUMED row; § Asking for the pick covers the pick.
+genuinely visual choice exists and a build is imminent, never at task intake. No answer: build
+nothing and leave the question open (grill § When nobody answers). In Goal mode take Full mockups,
+an ASSUMED row, Source `hands-off`.
 
 ## The fidelity ladder — climb only as high as the decision requires
 
@@ -92,7 +94,8 @@ switcher is a header control whose named options restyle every frame's content a
 - **Switchers.** At most three, in the order Palette, Style, Type; at most 4 options each; names unique in a
   switcher, 1 to 24 characters of ASCII letters, digits, space, hyphen, underscore. One with fewer than two options
   is not shown. Gate: E7 for the limits, a test in the marketplace repository for order and hiding.
-- **Passes.** Up to 3 for one decision; the user asks for another in chat. "More like B" keeps that frame and adds
+- **Passes.** Up to 3 for one decision; the user asks for another in chat. No pick after the third: ask whether to
+  go on, take a shown frame or describe it in words. "More like B" keeps that frame and adds
   up to 5 variations. "Different directions" replaces every frame. A mix yields the merged frame plus its two
   sources. Every pass letters frames A onward; a kept frame's caption says which pass and letter it came from.
   Agent-graded.
@@ -182,12 +185,13 @@ side-by-side `.vd-code` frames in `api.html` (differing keys in `<mark>`) — se
 - Ignore a pick whose `pass` is not the current page's, and ask again (agent-graded). The server drops a repeat of
   the newest pick while that one is unread; a repeat after you read it arrives as a new row (gate).
 - No pick from the page (`wait` exit 3 after 600 s, or a lower rung): ask via `AskUserQuestion`, one option per
-  frame with its tradeoff line for up to 4; for 5 or 6, the first three letters plus "Another frame", leading to
-  the rest; a mix as free text. Then one question per switcher shown. A one-frame page asks accept or change
-  (agent-graded).
-- Hands-off run (no user to ask): derive a recommended frame and look, take it and record it as ASSUMED, as
+  frame with its tradeoff line for up to 4, the one you recommend marked with why; for 5 or 6, the first three
+  letters plus "Another frame", leading to the rest; a mix as free text. Then one question per switcher shown.
+  A one-frame page asks accept or change. No answer there either: the row stays UNKNOWN, nothing is built on a
+  frame, and the question goes back with the others (agent-graded).
+- Goal mode only: derive a recommended frame and look, take it and record it as ASSUMED, Source `hands-off`, as
   `../ultra/SKILL.md` rules for unmarked choices (recorded).
-- Record the pick as a CLEAR ledger row (source: the mockup file path) with its letter and look; quote both in the
+- Record the user's pick as a CLEAR ledger row (source: the mockup file path) with its letter and look; quote both in the
   spec. A picked palette seeds `/ccm-design:theme` when ccm-design is installed; that command still decides and writes the
   theme. Standing: recorded.
 - On an ACCEPTED pick (not ASCII-only, not abandoned), save the winning frame to the gallery with the picked look

@@ -1,11 +1,18 @@
 ---
 description: Audit a crafted web app's motion and asset gates, delegating a11y and performance to their owning tools
-argument-hint: [path-or-scope]
+argument-hint: [path-or-scope] [--hands-off]
 ---
 
 Audit the craft gates for the target in `$ARGUMENTS` (if empty, ask which path or scope first). Load the
 `motion-tiers` skill for the tier taxonomy and its budgets. This command MEASURES, RESOLVES and REPORTS;
 the `craft-reviewer` agent owns the gate checks — dispatch to it, never restate its check list here.
+
+**Ask first.** Installing the audit's tooling and fixing, dropping or waiving a finding are the user's
+calls: ask with AskUserQuestion, 2–4 options, each with what it gains and costs, one marked (Recommended)
+with why. No answer or nobody there: report, list the open questions and stop. Only a hands-off mode typed
+in this request, or passed on by the command that called this one, decides without them. It never
+waives a finding. A `· hands-off` saved in the contract's `Mode` row records how the build ran and switches
+nothing on here. Strip the flag from `$ARGUMENTS`; what is left is the scope.
 
 1. **Detect what shipped.** Grep the scope for each animation tier's imports and entry points (Framer
    Motion/`motion`, anime.js, Three.js/R3F/`<canvas>`, sprite sheets, the Vector tier —
@@ -81,10 +88,12 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
 
 4. **RUN THE SCRIPT GATES — they are Bash, so they are yours, not the reviewer's.** Run them from the
    PLUGIN, never a copy: a vendored gate is a snapshot with no freshness signal, and a stale gate reports
-   green with authority. `gates.spec.ts` costs `@playwright/test` + `@axe-core/playwright` + a Chromium
-   download in the target's tree — install those only when the suite is actually going to run, this
-   session, against a reachable server, and name them in step 8 as the audit's own tooling: nothing in
-   the project imports them, so a later review reads them as dead dependencies.
+   green with authority. `gates.spec.ts` needs `@playwright/test` + `@axe-core/playwright` + a Chromium
+   download in the target's tree. When they are missing and a server is reachable, ask before installing:
+   install them (the browser gates, the finish pass and the shots run; the project gains two dev packages
+   and a browser download) or go without (those rows read `not measured`). No reachable server: do not ask
+   and do not install. Name what was installed in step 8 as the audit's own tooling: nothing in
+   the project imports it, so a later review reads it as a dead dependency.
 
    ```
    cd <project> && CLAUDE_PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" \
@@ -108,12 +117,11 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    and a Tab stop whose focus changes nothing visible; its source half flags a file that fetches and maps
    the fetched list with no such branch (a Next.js `loading`/`error` file counts as one). Standing: **gate**
    where run. A control whose click handler is delegated to `document`, `window` or `body` (Bootstrap's
-   data API, jQuery `.on(document, …)`) is reported dead — a false positive; waive it by target. It
-   misses: one 1280x800 viewport; a dead button
+   data API, jQuery `.on(document, …)`) is reported dead — a false positive: offer a waiver for that
+   target in step 10. It misses: one 1280x800 viewport; a dead button
    from a library that always passes handlers (MUI `ButtonBase`, AntD `Button`), which reads live; closed
    shadow roots and iframe contents; focus-ring contrast and size; a phrase split across inline elements; a
-   list fetched in another file. Exit 1 is a FINDING, waivable in `waivers.json` under the
-   rule name (`dead-control`, `placeholder-copy`, `stateless-collection`, `focus-ring`); 2 is `not
+   list fetched in another file. Exit 1 is a FINDING, waivable by the user under the rule name (`dead-control`, `placeholder-copy`, `stateless-collection`, `focus-ring`); 2 is `not
    measured` (no URL, the page did not load or did not finish within `--timeout`, default 120 s,
    `CRAFT_EXPECT_TITLE` unmatched); 3 and 4 name the missing
    playwright package or Chromium, and are `not measured` too. `--json` prints the report as one object.
@@ -185,9 +193,13 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    scrolling, is over the budget in `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/tier-budgets.md`; its line prints the p95.
    Standing: **gate** where the suite runs; it slows the CPU only, so GPU cost is not measured.
 
-   Carry the verdicts into the table: **exit 1 is a FINDING** to resolve or waive in
-   `<project>/.cc-artifacts/craft-layer/waivers.json` with a reason (an older project's
-   `.craft-layer/` files copied across first, as `/ccm-design:craft` step 0 does) · **exit 2 is `not measured`, EXCEPT from
+   Carry the verdicts into the table: **exit 1 is a FINDING** for the user to rule on in step 10. A waiver
+   they give goes into `<project>/.cc-artifacts/craft-layer/waivers.json` (an older project's
+   `.craft-layer/` files copied across first, as `/ccm-design:craft` step 0 does) in the shape
+   `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/register-corpus.md` § Waivers shows, their own words
+   in `approved_by_user`; `divergence.mjs` and `finish-lint.mjs` ignore an entry without them. `contrast.mjs`
+   and the browser suite read no waivers: list a finding of theirs the user accepted in the report, with
+   their words · **exit 2 is `not measured`, EXCEPT from
    `contrast.mjs`, where the script's own contract makes it a FAILURE** (see above — a contrast gate
    that cannot see the build has not cleared it) · a gate never run is `not checked`. None of the four
    is a pass.
@@ -237,9 +249,9 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    Collect its `path:line — severity — problem — fix` lines.
 
 7. **Delegate what this audit does not own** — do not re-implement: full accessibility →
-   `/ccm-design:audit $ARGUMENTS` (the accent-vs-surface contrast pre-check stays a craft gate; a11y owns the
-   comprehensive pass); performance / Core Web Vitals → `/ccm-code:resilience-review --concern performance $ARGUMENTS`, skipped when
-   the `ccm-code` plugin is absent. Same scope, collect both verdicts. Neither delegate asks its own
+   `/ccm-design:audit <scope>` (the accent-vs-surface contrast pre-check stays a craft gate; a11y owns the
+   comprehensive pass); performance / Core Web Vitals → `/ccm-code:resilience-review --concern performance <scope>`, skipped when
+   the `ccm-code` plugin is absent. Same scope, without the hands-off flag; collect both verdicts. Neither delegate asks its own
    fix question, `/ccm-code:resilience-review`'s closing offer included: step 10 makes the one offer.
 
 8. **Report — lead with COVERAGE, of gates AND of triggers.**
@@ -297,25 +309,33 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    is treated as EMPTY and warned about, never fatal. This is what the next run's `draw-repeat` grades
    against — an unwritten row makes the next run repeat this one.
 
-10. **Offer the fix, when one is open.** Findings that map to real files, first match wins:
+10. **Ask what happens to each finding.** First check every agent-graded finding against the file it
+    cites; one that does not hold is shown as rejected, with the line that proves it. Then, first match wins:
     - **The user ruled fixes out**: their request, or a brief it told you to follow, says report only,
       change nothing or no fix round. Report only, ask nothing. Their latest word counts.
-    - **The command running this audit already decided to fix** (`/ccm-design:craft` step 7 does): no
-      question, dispatch the fixes below.
-    - **The user already asked for the fixes**: no question, dispatch below.
-    - **Headless**: report only, and print the exact `/ccm-design:audit` and
+    - **The user already asked for the fixes**: no question about fixing, dispatch below. What you would
+      drop or waive is still asked.
+    - **A hands-off mode was typed in this request, or passed on by the command that called this one** (never
+      read from the contract's `Mode` row): dispatch below for every finding that holds, build no added feature, waive
+      nothing, and list what you fixed and what you left.
+    - **Nobody there to answer**: report only, and print the exact `/ccm-design:audit` and
       `/ccm-code:resilience-review --concern performance` commands to rerun.
-    - **Otherwise** an AskUserQuestion choice: "Fix the craft findings now" / "Report only".
+    - **Otherwise** ask which findings to fix, with AskUserQuestion `multiSelect`. One option is one
+      finding, or the findings that share one cause and one fix. It says what the fix changes and what
+      leaving it costs; mark the ones you would fix (Recommended) with why, and give each question a
+      `None of these` option. What does not fit goes into the next question.
+
+    Two kinds of finding always get a question of their own. A `question` row from the reviewer adds a
+    feature or changes behaviour: ask whether to build it, with its cost. A finding you would waive: fix it,
+    leave it open, or waive it, one question per finding. What the user did not pick stays open in the report.
 
     Standing: recorded. The auditing agents are read-only, so route accepted fixes to
     `ccm-design:ui-ux-engineer` for markup, style, motion and component work, and to
     `ccm-work:task-executor` when installed, else inline, for the rest: build config, manifests,
     content files. Accessibility findings go to
     `ccm-design:a11y-engineer`; performance findings to `ccm-work:task-executor` when installed, else inline, with the absolute path of
-    ccm-code's `performance-tuning` skill and a request for a before and an after number for each fix, or "not measured" and why. Before dispatching,
-    check each agent-graded finding against the file it cites; fix what holds, and list what you
-    rejected with the reason. Each fix dispatch
-    names, per finding, the skill that owns it; a craft finding also carries the absolute
+    ccm-code's `performance-tuning` skill and a request for a before and an after number for each fix, or "not measured" and why. A worker's `QUESTIONS` go to the user as asked, never answered here. Each fix
+    dispatch names, per finding, the skill that owns it; a craft finding also carries the absolute
     `${CLAUDE_PLUGIN_ROOT}/skills/<skill>/SKILL.md` and the absolute step-6 Read paths its check cites —
     none of these workers can load a skill by name.
 

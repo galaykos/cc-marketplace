@@ -290,7 +290,7 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '30' ]; then
-      msg='ccm-work: before writing this by hand, check whether a library or service already does it; if one fits, use it'
+      msg='ccm-work: before writing this by hand, check whether a library or service already does it; if one fits, show the user the choices with what each costs, and ask before adding it'
       printf '%s (%s).\n' "$msg" '/ccm-work:approach-deliberation, its build-vs-buy guide'
     fi
     sweep_stale_markers

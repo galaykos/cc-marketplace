@@ -43,6 +43,8 @@ export default function Page() { /* fetch moves to useEffect, SEO gone */ }
 Since Next.js 15, `fetch` defaults to `no-store`, GET route handlers are uncached, and
 the client router cache uses `staleTime: 0` for pages — the Next 14 cached-by-default
 mental model is inverted. Read `next.config` first: `cacheComponents` picks the model.
+How old a cached page may be is the user's answer: where the spec gives no time, ask before you
+write a `revalidate` or `cacheLife` value.
 
 `cacheComponents` off (15.x; 16 apps that never set it) — opt in per source, tag what you cache:
 
@@ -106,10 +108,11 @@ shared data-access function directly instead.
 Push updates with server-sent events: a `GET` route handler returning a `ReadableStream`
 as `text/event-stream`, read by an `EventSource` opened in a client effect and closed in
 its cleanup. Never host a WebSocket server in a route handler — on serverless hosts the
-connection closes on timeout or once the response is generated; use a managed realtime
-service or a separate long-lived server. Streams get cut, so give each event an `id:`
-(the browser resends `Last-Event-ID`) and refetch current state on every reconnect before
-applying new events — anything sent while disconnected is otherwise lost. Standing: recorded.
+connection closes on timeout or once the response is generated. If server-sent events are not
+enough, a managed realtime service (a vendor to pay) or a separate long-lived server (a process
+to run) can carry it: show the user both with their cost and add one only after they agree.
+Streams get cut, so give each event an `id:` (the browser resends `Last-Event-ID`) and refetch
+current state on every reconnect before applying new events — anything sent while disconnected is otherwise lost. Standing: recorded.
 
 ## Maps, rich-text editors, charts: client-only, destroyed on unmount
 

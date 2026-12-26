@@ -1,11 +1,9 @@
 # Range verification — `Verify: range` in the index
 
 Read this when `00-INDEX.md` carries a `Verify: range` line above its card table (ccm-work's
-`task-cards/references/index-grammar.md`), or when the run has no index and was started without
-`--per-card` or `--crew`. An overseer milestone brief carries the line and
-ccm-work's task-cards copies it into the index; `/ccm-work:run` writes it itself before the
-first card of every serial run (not `--tracks`) started without `--per-card` or `--crew`, at any size and without asking
-(`run-start.md` § Review mode). A `--tracks` run on an index that already carries it follows this page too, as
+`task-cards/references/index-grammar.md`), or when the run has no index and the user picked range. An overseer milestone brief carries the line and
+ccm-work's task-cards copies it into the index; `/ccm-work:run` writes it when the user picks range at
+the start of a run (`run-start.md` § Review mode). A `--tracks` run on an index that already carries it follows this page too, as
 `track-orchestration/SKILL.md` § An index that already carries `Verify: range` says.
 An index without the line is a per-card run. This page is the procedure; ccm-work's
 `range-verify.md` points here. Scripts named here are this plugin's (`<plugin root>/parts/task-runner/scripts/`).
@@ -38,7 +36,7 @@ Before it, the questions that waited (`run-close.md`, its first section).
 
 1. The whole-range review, exactly as on a plain run: `/ccm-code:review <start>..HEAD`
    with `RV-RANGE: <head>`. Critical/high findings that hold against the code go back through the fix loop
-   (three cycles); a rejected one is named in the report with the reason.
+   (three cycles); the rest goes to the user before the gates (`run-close.md` § The findings you did not fix).
 2. ONE code-redteam round over the range with the does-the-test-have-teeth lens always
    included; its prompt opens `RT-LENS: teeth-<head 12 chars>`. That lens replaces the
    per-card negative controls. Add the correctness and security lenses when the index is

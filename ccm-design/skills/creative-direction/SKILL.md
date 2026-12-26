@@ -9,7 +9,7 @@ This skill is the CREATIVE FRONT END of a craft build: it decides the distinctiv
 CONCEPT and the substance targets before `design-research` mines references (mining is
 convergent — it averages toward the category norm). It is a **pure router**: every
 subsystem's decision logic lives in a reference file; this body only routes, states the
-seam, and holds the reuse boundaries. It decides:
+seam, and holds the reuse boundaries. It settles, with the user:
 
 - the **offer contract** (what the build sells) → `references/offer-contract.md`
 - the **work-type archetype** and its dials → `references/archetypes.md`
@@ -24,13 +24,20 @@ It does NOT generate tokens/palettes (`/ccm-design:theme`, `design-tokens`, `sha
 or mine references (`design-research`). It produces DIRECTION + a concept; those tools
 own values and mining.
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2–4 options,
+each with what it gains and costs, one marked (Recommended) with why. No answer or nobody there: list
+the open questions with their options and stop. Only a hands-off mode typed in this request, or passed
+on by the command that called this one, decides without them. The references below say what to ask and when.
+
 ## The seam — runs before design-research
 
-Loaded with no craft run open, for a page the user wants built: run `/ccm-design:craft` with their
-request, which calls this skill as step 0. That command owns the seam: it classifies the archetype, dispatches
-the `creative-director` agent, then passes the chosen concept (and its divergence record)
-as an INPUT into the `design-research` briefs. `design-research` mines by its own method
-and takes the concept as an input that biases the theme brief + build task. The
+Loaded with no craft run open, for a page the user wants built: ask which run they want, and start
+only that one — `/ccm-design:craft` (concept, tokens, art, motion, build and audit; the most time and
+the most questions), `/ccm-design:build` (the page alone, quicker, no concept stage), or a concept
+to look at with nothing built. `/ccm-design:craft` calls this skill as step 0 and owns the seam: it
+classifies the archetype, dispatches the `creative-director` agent, then passes the concept the user
+picked (and its divergence record) as an INPUT into the `design-research` briefs. `design-research`
+mines by its own method and takes the concept as an input that biases the theme brief + build task. The
 concept never reaches the build except through those briefs, so the command must thread
 it; a concept generated and dropped is the failure this seam exists to prevent.
 
@@ -39,11 +46,11 @@ it; a concept generated and dropped is the failure this seam exists to prevent.
 A distinctive page that never says what the product is, who buys it, what it costs, or what
 to click has failed the commission. Before the archetype, pin ONE product under its real
 name, the audience, the one primary action, the route list and route horizon, the page
-length, the MODE (`one-shot` by default, `guided` when the user asks to decide section by
-section), the AMBITION (a leading `maximal`/`standard`/`restrained` token pins it outright;
-absent one, `maximal` when the brief asks for reach in any
-words — `references/ambition-tiers.md` owns the floors it adds), and what is
-not shipping — and ASK when the brief admits several products rather than building all of them.
+length, the MODE (`one-shot` asks in batches, `guided` section by section), the AMBITION (a leading
+`maximal`/`standard`/`restrained` token pins it outright — `references/ambition-tiers.md` owns the
+floors it adds), and what is not shipping. A row the user stated is settled; a row you read out of
+the brief is a question to them before the concept (`references/offer-contract.md` Part 1a). When the
+brief admits several products, ask which one rather than building all of them.
 The concept's metaphor is a design language, not a rebrand. A long scroll is legitimate when
 DECLARED, and then carries its own rules. Slots, scope rule, and teeth live in
 `references/offer-contract.md`; the craft audit checks it.
@@ -53,9 +60,9 @@ DECLARED, and then carries its own rules. Slots, scope rule, and teeth live in
 Classify the brief into one work-type archetype — creative/portfolio, marketing/campaign,
 product/SaaS, editorial/content, or app/CRM — because every downstream dial (density,
 motion energy, spine bias, depth target, palette mood) is archetype-keyed. Ambiguous or
-multi-type → pick the nearest and adjust dials. A brief matching none (e-commerce, docs,
-web3, game, community) uses the `general` fallback. The dial-set and the classification
-rule live in `references/archetypes.md`.
+multi-type → ask which one leads, the nearest match recommended. For a brief matching none
+(e-commerce, docs, web3, game, community) the recommendation is the `general` fallback. The dial-set
+and the classification rule live in `references/archetypes.md`.
 
 ## Generate the concept — dispatch the creative-director agent
 
@@ -83,7 +90,8 @@ that leaves the draw out.
 
 Award-grade pages are substantial and specific, not skeletal. The per-archetype budget
 (section-count range + copy-volume guidance + a typed-slot specificity rule) lives in
-`references/content-depth.md`. It is checked by the craft audit, not enforced here.
+`references/content-depth.md`, with the rule that prices, limits, figures and names come from the
+user. It is checked by the craft audit, not enforced here.
 
 ## Type direction — derive a SPEC, not an adjective
 
@@ -92,8 +100,8 @@ part of it, and it is the field a build most often defaults into. This layer der
 strategy, required axes and features, coverage, licence class, KB ceiling, and what the
 anti-corpus disqualifies — which the theme brief carries and the audit reads back. It
 never names a family: naming answers is a catalog, naming families to diverge from is the
-fingerprint's job. Eight filters, hardest-cutting first, in
-`references/type-strategy.md`. Scales stay `design-tokens`; the static contract
+fingerprint's job. The user picks the family from the ones that meet the spec. Eight filters,
+hardest-cutting first, in `references/type-strategy.md`. Scales stay `design-tokens`; the static contract
 (fluid sizing, `text-wrap`, loading, licence tiers) stays `../motion-tiers/references/type-system.md`.
 
 ## Palette direction — mood + don't-repeat, not colour
@@ -110,8 +118,8 @@ source-of-truth of the recurring spine, component vocabulary, and recent hues. N
 those there is cataloguing what to DIVERGE FROM — the anti-corpus — not a prescription.
 The audit fails a build on either of two counts: a divergence record that is empty or
 contradicted by what shipped, or the recurring spine end-to-end with ≥3 named vocabulary moves
-unbroken and nothing in the record justifying it. An absent record is `not checked`, and an
-explicit request for a conventional design is a justification.
+unbroken and nothing in the record justifying it. An absent record is `not checked`, and the
+user's own request for a conventional design is a justification.
 **Standing: that whole clause is `agent-graded`** — a reviewing agent counts the spine and
 the moves. `gate` covers the slices `divergence.mjs` reads instead: the type families and
 the copy register LIVE from the registry, plus the hue band, the repeat window, emoji as
@@ -124,7 +132,8 @@ The agent reasons from a taxonomy of MOVE CATEGORIES (hero archetypes, scroll de
 type treatments, motion signatures) with when-to-use — categories, never enumerated named
 moves (that would be the forbidden catalog). Cached by default; an opt-in live per-brief
 research pass is run by the main thread through `ultra-deep-research` before the dispatch
-(the agent has no tool to run it), its findings passed in; absent, it degrades to the cache.
+(the agent has no tool to run it), its findings passed in. Asked for and unavailable, it is a
+question to the user, never a quiet switch to the cache.
 Detail: `references/moves-taxonomy.md`.
 
 ## Reuse — never duplicate
@@ -144,8 +153,8 @@ Concept and DIRECTION belong here; values, mining, and generation belong to thos
 ## References
 
 - `references/offer-contract.md` — deliverable scope, product identity, the offer-spine slots.
-- `references/content-source.md` — ingesting copy that already exists: verbatim claims, legal blocks in full, the `{{lorem}}` default, the dated staleness rule.
-- `references/redesign-preservation.md` — an existing site's redesign mode (`keep-brand` by default) and the values it never changes without asking, recorded in `preserve.json`.
+- `references/content-source.md` — ingesting copy that already exists: verbatim claims, legal blocks in full, visible `{{lorem}}` for copy still owed, the dated staleness rule.
+- `references/redesign-preservation.md` — an existing site's redesign mode, which the user picks, and the values it never changes without asking, recorded in `preserve.json`.
 - `references/ambition-tiers.md` — the reach tiers, their token + prose pinning vocabulary,
   the four `maximal` floors, and the ceilings that never move.
 - `references/archetypes.md` — the work-type dial-set, classification rule, `general` fallback.
@@ -157,7 +166,7 @@ Concept and DIRECTION belong here; values, mining, and generation belong to thos
 - `references/type-strategy.md` — the typeface SELECTOR: eight filters deriving a spec,
   the archetype→strategy table, and the never-name-a-family rule.
 - `references/moves-taxonomy.md` — MOVE categories + when-to-use; the opt-in live pass and
-  its probe→degrade fallback.
+  what to ask when it cannot run.
 - `references/archetype-recipes.md` — each hero shape → its mechanism, the skills that build
   it, and its budget anchor; names no sites.
 - `references/voice-contract.md` — the four voice dimensions, the build task's `Voice:` line,

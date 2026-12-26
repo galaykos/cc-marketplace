@@ -5,10 +5,10 @@ description: Use when a craft build should be decided section by section with th
 
 ## What this decides
 
-A one-shot craft build shows the user nothing until it is finished, so every
-misread of the brief survives the whole run and surfaces at review. This skill
+A `one-shot` craft build asks about the contract, the concept and the plan, but
+not about each section, so a misread section shows only in the finished page. This skill
 inserts the checkpoint: the user picks each section's TREATMENT before it is
-built. It decides:
+built. It settles, with the user:
 
 - the **agenda** — which sections come up for decision, and in what order → below
 - the **round structure** and its batching → `references/decision-rounds.md`
@@ -17,7 +17,12 @@ built. It decides:
 
 It does NOT author mockups, run preview servers, generate palettes, or invent a
 catalogue of section designs. Those belong to the surfaces in Reuse, and to the
-concept the creative-director agent already produced.
+concept the user already picked at the concept fork.
+
+**Ask first.** Every treatment is the user's pick: ask with AskUserQuestion, 2–4 options, each with
+what it gains and costs, one marked (Recommended) with why. No answer or nobody there: print the open
+agenda with its options and stop. Only a hands-off mode typed in this request, or passed on by the
+command that called this one, decides without them.
 
 ## The agenda is derived, never invented
 
@@ -50,10 +55,10 @@ concept slot asks for — is the sprawl this rule exists to stop.
 Eight slots asked one at a time is an exhausting flow that gets abandoned halfway,
 which is worse than one-shot: the user ends up owning half the page. Decisions are
 therefore BATCHED into rounds — structure settled across the page before any
-single section's treatment — with a cap on rounds and an explicit
-decide-the-rest-for-me exit available at every step. The round shapes, the
-batching rule, the cap, and the degradation paths live in
-`references/decision-rounds.md`.
+single section's treatment — with a point after six exchanges where the user says
+whether to go on or which open rows to hand over. A row nobody handed over stays
+open. The round shapes, the batching rule, that checkpoint, and what happens with
+no staging surface live in `references/decision-rounds.md`.
 
 ## Options must be structurally different
 
@@ -103,8 +108,9 @@ and dropped.
 
 Standing: recorded — taskmaster clarifies REQUIREMENTS; this decides SECTION TREATMENT
 for a scope the offer contract already pinned. When a taskmaster spec or a `## Visual
-contract` section exists, CONSUME it: treat its decisions as settled and ask only about
-what it left open.
+contract` section exists, CONSUME it: treat the user's decisions in it as settled and ask
+only about what it left open or marked ASSUMED. An ASSUMED row whose `Source` starts with
+`delegated` or `hands-off` is settled too.
 
 ## Reuse — never duplicate
 
@@ -120,8 +126,8 @@ what it left open.
 
 ## References
 
-- `references/decision-rounds.md` — round shapes, batching rule, round cap, the
-  decide-the-rest-for-me and headless degradations, and staging a round on a design-kit board.
+- `references/decision-rounds.md` — round shapes, batching rule, the checkpoint after six exchanges,
+  handing rows over, runs with nobody there, and staging a round on a design-kit board.
 - `references/section-ledger.md` — ledger schema, where it lives, how the build
   task carries it, and the audit's conformance rule.
 
@@ -131,8 +137,9 @@ what it left open.
   for; the agenda is derived from the spine, not brainstormed.
 - **Fake options** — two or three variants of one structure, so the user spends
   a decision and the page gains nothing.
-- **One-at-a-time interrogation** — eight ungrouped questions; batch into rounds
-  and always leave the decide-the-rest exit open.
+- **One-at-a-time interrogation** — eight ungrouped questions; batch into rounds.
+- **Tired means yes** — taking a cap, a silence or a short answer as leave to decide the rows still
+  open.
 - **Re-teaching mockups** — authoring an HTML/ASCII pipeline here instead of
   routing to the surfaces that own it.
 - **Ledger dropped** — picks recorded, then a build that ignores them.

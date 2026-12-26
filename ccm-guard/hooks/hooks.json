@@ -57,6 +57,16 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "Agent|Task|Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/avert.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|.*apply_patch|.*create_new_file",
         "hooks": [
           {
@@ -97,6 +107,16 @@
       }
     ],
     "PostToolUseFailure": [
+      {
+        "matcher": "Agent|Task|Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/candor\" \"${CLAUDE_PLUGIN_ROOT}/parts/candor/hooks/avert.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
       {
         "matcher": "Bash",
         "hooks": [

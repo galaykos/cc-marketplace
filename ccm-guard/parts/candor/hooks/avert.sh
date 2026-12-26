@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Agent, Task, Write, Edit, MultiEdit, Bash: notes to the user and the model (a systemMessage; CC_AVERT=on asks instead), once per term per session, a call whose text declares a substitute or precaution, or names a legal, generic, look-alike or inspired-by term beside a cut cue (skip, avoid, drop, instead, omit…) in one clause, and no human turn contains it.
-# Skips a line a whole-file Write re-sends from the file as it stands, a topic term with no cut cue in its clause or in a write to an auto-memory note (.claude/projects/*/memory/), a Bash git commit message or gh pr create|edit body. Misses a hedge outside its vocabulary or with its cue in another clause, an avert that never names its reason, a hedge a subagent's dispatch already wrote; notes when the transcript is missing; under CC_AVERT=on an ask is a deny in -p. No jq or a bad payload: silent. CC_AVERT=on asks, =off disables; unset, /config cc_avert (default notify).
+# PreToolUse on Agent, Task, Write, Edit, MultiEdit, Bash: asks the user (CC_AVERT=notify, or a request that typed a hands-off mode: a note to the user and the model instead) before a call whose text declares a substitute or precaution, or names a legal, generic, look-alike or inspired-by term beside a cut cue (skip, avoid, drop, instead, omit…) in one clause, and no human turn or dialog answer contains it. Once per term per session: a note counts when shown, a question once PostToolUse or PostToolUseFailure shows the asked call ran, so a refused call asks again.
+# Skips a line a whole-file Write re-sends from the file as it stands, a topic term with no cut cue in its clause or in a write to an auto-memory note (.claude/projects/*/memory/), a Bash git commit message or gh pr create|edit body. Misses a hedge outside its vocabulary or with its cue in another clause, an avert that never names its reason, a hedge a subagent's dispatch already wrote; asks when the transcript is missing, and on every call when the payload has no tool_use_id or the Post events are not wired; a hands-off mode is known only while ledger.sh runs (CC_ASK_LEDGER). An ask is a deny in -p. No jq or a bad payload: silent. CC_AVERT=off disables; unset, /config cc_avert (default on).
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/avert.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -75,10 +75,21 @@ unbody() {
 
 {
   command -v jq >/dev/null 2>&1 || exit 0
-  mode=$(cc_option CC_AVERT notify)
+  mode=$(cc_option CC_AVERT on)
   [ "$mode" = "off" ] && exit 0
+  tmp="${TMPDIR:-/tmp}"
 
   input=$(cat)
+  # After a call: turn its pending mark, cc-avert-ask-<call>-<term>, into the term's own. Quotes inside a JSON string are escaped, so this text is only ever the payload's own field.
+  case "$input" in *'"hook_event_name":"PostToolUse'*)
+    set -- "$tmp"/cc-avert-ask-*
+    [ -d "$1" ] || exit 0
+    call=$(printf '%s' "$input" | jq -r '(.transcript_path // .session_id // "") + "|" + (.tool_use_id // "")' 2>/dev/null | cksum | cut -d' ' -f1)
+    for p in "$tmp/cc-avert-ask-$call"-*; do
+      [ -d "$p" ] && mkdir -p "$tmp/cc-avert-${p##*-}" && rmdir "$p"
+    done
+    exit 0 ;;
+  esac
   tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null) || exit 0
   case "$tool" in
     Agent|Task) text=$(printf '%s' "$input" | jq -r '.tool_input.prompt // empty' 2>/dev/null); what="dispatch prompt" ;;
@@ -100,9 +111,9 @@ unbody() {
   fi
 
   # "instead of X use Y" and "avoid N+1" stay silent: "instead of" needs the real or official thing, "to avoid" a legal or rights object.
-  swap='(original|invented|made-up|fictional|placeholder|stand-in|look-?alike) (mascot|character|creature|design|version|substitute|logo|brand|name|asset|art)s?|not (a )?cop(y|ies) of|(instead of|rather than|in place of) (the |any )?(real|actual|official|licensed|branded|named) |to (be|stay|play it) safe|as a precaution|to (avoid|sidestep|steer clear of) (any |the )?(legal|licen|copyright|trademark|ip |brand|rights|infring)'
+  swap='(instead of|rather than|in place of) (the |any )?(real|official|licensed|branded) |as a precaution|to (avoid|sidestep|steer clear of) (any |the )?(legal|licen|copyright|trademark|ip |brand|rights|infring)'
   # These name a subject as often as a reason (a risk list, a homoglyph probe, a credits line): they ask only beside a cut cue in one clause, never in a memory note, which records a decision already made.
-  topic='trademark|copyright|infring|licen[cs](e|ing) (concern|risk|issue|reason)|legal(ly)? (risk|reason|concern|safe|issue)|generic (mascot|character|creature|design|version|substitute|logo|brand|name|asset|art)s?|look-?alike|inspired[- ]by'
+  topic='(original|invented|made-up|fictional|placeholder|stand-in|look-?alike) (mascot|character|creature|design|version|substitute|logo|brand|name|asset|art)s?|not (a )?cop(y|ies) of|to (be|stay|play it) safe|trademark|copyright|infring|licen[cs](e|ing) (concern|risk|issue|reason)|legal(ly)? (risk|reason|concern|safe|issue)|generic (mascot|character|creature|design|version|substitute|logo|brand|name|asset|art)s?|look-?alike|inspired[- ]by'
   cut="(^|[^a-z])(skip|won'?t|won’t|will not|not include|(do(es)?n'?t|don’t|do(es)? not) (include|use|add|ship|show|copy|reference)|without the|leave out|left out|leav(e|ing) (it|them) out|drop(s|ped|ping)?([^a-z]|\$)|out of scope|avoid|instead|rather than|in place of|defer|omit|exclud(e|es|ed|ing)|steer clear|sidestep)"
   printf '%s' "$text" | grep -qiE "$swap|$topic" || exit 0
   mem=0
@@ -117,25 +128,36 @@ unbody() {
 
   transcript=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
   if [ -n "$transcript" ] && [ -f "$transcript" ]; then
-    # Human turns only: a tool_result is skipped, so a worker's report cannot launder a hedge into "the user said it".
-    jq -r 'select(.type=="user" and (.isSidechain|not)) | .message.content
-           | if type=="string" then . else ([.[]? | select(.type=="text") | .text] | join(" ")) end' \
+    # Human turns and the options they picked in a dialog: any other tool_result is skipped, so a worker's report cannot launder a hedge into "the user said it".
+    jq -r 'select(.type=="user" and (.isSidechain|not)) | (.message.content
+           | if type=="string" then . else ([.[]? | select(.type=="text") | .text] | join(" ")) end),
+             (.toolUseResult | objects | .answers | objects | .[] | tostring)' \
        "$transcript" 2>/dev/null | grep -qiF "$stem" && exit 0
   fi
 
   ctx="${transcript:-$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)}"
   [ -n "$ctx" ] || exit 0
   key=$(printf '%s|%s' "$ctx" "$stem" | cksum | cut -d' ' -f1)
-  find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-avert-*' -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
-  mkdir "${TMPDIR:-/tmp}/cc-avert-$key" 2>/dev/null || exit 0
+  find "$tmp" -maxdepth 1 -name 'cc-avert-*' -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
+  # A hands-off mode the user typed (ledger.sh's mark) lets Claude decide and log: nobody waits at a prompt. Its notes count apart, so a later request still asks.
+  [ ! -e "$tmp/cc-ask-ledger-$(printf '%s' "$ctx" | cksum | cut -d' ' -f1)/free" ] || { mode=free; key=$key-free; }
+  [ ! -e "$tmp/cc-avert-$key" ] || exit 0
 
-  reason="ccm-guard: this $what adds a hedge the user never raised (\"$term\") — doing less than what they named is their call, not yours. Ask them first, or proceed only if they already decided it; the next call with this term is not asked again. CC_AVERT=notify turns this prompt into a note; CC_AVERT=off disables this guard."
-  # 0.17.0: a note by default, since local text loses nothing and an unanswered ask stalls an unattended run; CC_AVERT=on asks.
-  if [ "$mode" = "on" ]; then
-    jq -cn --arg r "$reason" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}' 2>/dev/null
-  else
-    reason="ccm-guard: noted, not asked — this $what adds a hedge the user never raised (\"$term\"). Doing less than what they named is their call: tell them, or go on only if they already decided it. This term is not flagged again this session. CC_AVERT=on asks instead; CC_AVERT=off disables this guard."
-    jq -cn --arg r "$reason" '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
+  ask="ask with AskUserQuestion"; none=" No answer: leave that part undone and put the question in your reply."
+  [ -z "$(printf '%s' "$input" | jq -r '.agent_id // empty' 2>/dev/null)" ] || { ask="leave that part undone and return the question to your caller under QUESTIONS"; none=""; }
+  ask="$ask, with what they named and each alternative as options, what each gains and costs, one marked (Recommended) with why"
+  if [ "$mode" != notify ] && [ "$mode" != free ]; then
+    id=$(printf '%s' "$input" | jq -r '.tool_use_id // empty' 2>/dev/null)
+    [ -z "$id" ] || mkdir "$tmp/cc-avert-ask-$(printf '%s|%s\n' "$ctx" "$id" | cksum | cut -d' ' -f1)-$key" 2>/dev/null
+    reason="ccm-guard: this $what says \"$term\", so it may do less than you asked, for a reason you did not give. Allow it if that is what you want: this term is then not asked about again this session. Refuse it, and Claude has to ask you what to do instead. CC_AVERT=notify turns this question into a note; CC_AVERT=off disables this guard."
+    note="ccm-guard asked the user about \"$term\" in this $what. If the call was refused or nobody could answer, do not reword it and try again: $ask.$none"
+    jq -cn --arg r "$reason" --arg n "$note" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r,additionalContext:$n}}' 2>/dev/null
+    exit 0
   fi
+  mkdir "$tmp/cc-avert-$key" 2>/dev/null || exit 0
+  todo="Doing less than what they named is their call. Unless they already decided it, before you go on $ask. This term is not flagged again this session."
+  [ "$mode" != free ] || todo="This hands-off run may decide it: log the decision."
+  reason="ccm-guard: noted, not asked: this $what adds a hedge the user never raised (\"$term\"). $todo CC_AVERT=on asks the user instead; CC_AVERT=off disables this guard."
+  jq -cn --arg r "$reason" '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
 } 2>/dev/null
 exit 0

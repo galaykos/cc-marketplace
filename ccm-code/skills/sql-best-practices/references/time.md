@@ -27,7 +27,9 @@ represent — a calendar date and a recurring local time.
   wall-clocks from one row; a connection pool where one connection ran `SET
   time_zone` and the rest did not returns shifted rows at random. Fix at the server
   (`default_time_zone = '+00:00'`) and again on every connection — an ORM's
-  `timezone` option (Laravel's `DB_TIMEZONE`, Django's `USE_TZ`) issues that `SET`.
+  `timezone` option (Laravel's `DB_TIMEZONE`, Django's `USE_TZ`) issues that `SET`. On a
+  database that already holds rows this changes what `NOW()` writes into `DATETIME`
+  columns, so ask the user before setting it.
 - `TIMESTAMP` ends at **2038-01-19 03:14:07 UTC** and starts at 1970-01-01 00:00:01 —
   a 20-year loan, a retention date, or a "never expires" sentinel of 9999-12-31 fails
   the insert. (MariaDB ≥ 11.5 extends the range to 2106 for NEW tables only; confirm on
@@ -82,8 +84,9 @@ test suite passes and production is off by an hour twice a year:
 Postgres adds the `days` part of an interval in the session zone (calendar
 semantics) and the `hours` part as elapsed time. MySQL `DATE_ADD` on a naive
 `DATETIME` has no zone at all — `INTERVAL 1 DAY` is pure wall-clock arithmetic, right
-for UTC columns and wrong for local ones. Decide which semantics the domain wants
-("same time tomorrow" vs "24 hours from now") and write the interval that says it.
+for UTC columns and wrong for local ones. If the spec does not say which one the
+domain wants ("same time tomorrow" or "24 hours from now"), ask the user, then write the
+interval that says it.
 
 ## `now()` in migrations and fixtures
 
@@ -113,8 +116,8 @@ the column (`sql-best-practices` "Sargable predicates"):
 - On a DST day the range is 23 or 25 hours long. A report that assumes 24-hour
   buckets double-counts or drops one hour of rows.
 - The UTC day and the local day disagree for up to 14 hours either side of midnight;
-  a "daily" job keyed on UTC midnight fires at 01:00 or 02:00 local depending on the
-  season, which is a bug only if the spec said local.
+  a "daily" job keyed on UTC midnight fires at 01:00 or 02:00 in Berlin depending on the
+  season. If the spec does not say whose day the job means, ask.
 
 ## Recurring events need the zone name, not the offset
 

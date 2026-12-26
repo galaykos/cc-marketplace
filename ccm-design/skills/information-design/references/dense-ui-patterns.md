@@ -27,12 +27,13 @@ spend the invention on the data, not the shell.
 
 ## Density modes
 
-Offer a density the surface can switch, not one baked-in row height:
+Ask whether the surface gets a switch (readers choose; a control and a stored preference to build) or
+one row height (less to build; it fits fewer readers), and which height it opens in:
 
 | Mode | Row height | Font | Use for |
 | --- | --- | --- | --- |
 | Comfortable | 48–56px | body (14–16px) | onboarding, low-volume, touch |
-| Cozy (default) | 40–44px | 14px | most CRM/admin lists |
+| Cozy (recommended) | 40–44px | 14px | most CRM/admin lists |
 | Compact | 32–36px | 13px | power users, >50 rows on screen |
 
 Keep the vertical rhythm on the scale: cell padding steps (`8 / 12 / 16`), not
@@ -252,7 +253,8 @@ are in `../../threejs-best-practices/references/data-3d.md`. The list-twin rule 
   settings are consulted, not read top to bottom.
 - Forms are single-column at a readable max-width; a full-width settings form
   is a line length no eye can track back.
-- **Declare explicit-save or auto-save per section, and say which.** Either is
+- **Explicit save or auto-save, asked per section and shown in the UI.** Explicit
+  save lets people back out; auto-save spares a click and can store a slip. Either is
   fine; mixing them silently is the failure — a user who learned "changes save
   themselves" loses the one section where they did not.
 - Destructive zone last, visually set apart, and undo-governed per

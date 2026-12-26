@@ -19,7 +19,7 @@ find.*
 - **A print and a dark scheme that hold.** The shell's `prefers-color-scheme: dark` tokens and its
   print rule; nothing legible in one scheme only.
 - **No remote assets.** Every image, font, style and script inlined or beside the source; a host the
-  page needs shows as a `network:` line, and the reply names it.
+  page needs shows as a `network:` line, is kept only when the user agreed to it, and the reply names it.
 - **Text as text.** No words inside an image; a chart's or a diagram's labels are SVG text.
 - **Numbers formatted and dated.** A unit on every number, thousands grouped, one precision per
   column, and "as of <date and time>" with the command or source that produced them. Never chart a
@@ -51,7 +51,8 @@ alone: its CSS becomes a style; its images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.w
 `.avif`, `.ico`, `.bmp`) and fonts (`.woff`, `.woff2`, `.ttf`, `.otf`, `.eot`) become data URLs;
 the `.json` and `.txt` files it imports are inlined too, so import only what you would publish, and
 no other kind of asset. An import from a URL fails the bundle. With no esbuild in the project the
-bundle stops and says so: write the page as HTML. An HTML page's `<script type="module">` is never
+bundle stops and says so: ask whether to add it to the project (a dev dependency; the component stays
+as written) or write the page as HTML (nothing to install; the component is rewritten). An HTML page's `<script type="module">` is never
 compiled: each import it holds is printed as `unresolved-import:`, so inline that code or write the
 page as a component.
 

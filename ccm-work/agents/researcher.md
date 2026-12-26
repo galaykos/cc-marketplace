@@ -41,6 +41,7 @@ CLAIMS:
   tier: <1|2|3|4>
 UNVERIFIED: <leads you could not confirm, and what was missing>
 NOT_FOUND: <what you searched for with no result>
+QUESTIONS: <choices the facet left open, or "none">
 ```
 
 ## Hard rules
@@ -50,3 +51,6 @@ NOT_FOUND: <what you searched for with no result>
 - Distinguish what the source states from what you infer — an inferred claim starts
   `claim: (inference)`.
 - No final-report writing, no recommendations. Evidence only.
+- A gap, contradiction or choice the user would notice is not yours: leave that part undone and return
+  it under `QUESTIONS`, with the options and what each costs. Two meanings of a term, or an unnamed
+  region or period that changes the answer, are such choices.

@@ -37,8 +37,9 @@ and bare majors make builds nondeterministic. Slim/alpine trade-offs are
 real, not aesthetic: alpine is musl, not glibc — native Node modules may need
 recompiling or fail silently, PHP extension builds need `apk` package name
 translation, and DNS behavior differs under musl. Debian-slim costs tens of
-MB more and dodges the whole category; choose alpine deliberately, not by
-default. Match the image family that production uses.
+MB more and dodges the whole category. Match the image family that production
+uses; where there is none yet, show the user this trade-off and ask, with
+Debian-slim recommended.
 
 ## Non-root USER
 
@@ -72,7 +73,8 @@ credential-shaped.
 A container runs one process; supervisord bundling fpm + nginx + cron in one
 image hides crashes from the orchestrator and the `restart:` policy. Split
 into services; the worker is the same image as the app with a different
-command. Exception threshold: high — s6/supervisord needs a written reason.
+command. Exception threshold: high — s6/supervisord needs a reason the user gave,
+written beside it.
 
 ## PID 1 and signals
 
@@ -86,7 +88,8 @@ stop` takes 10 seconds, signals are broken — that is a test, run it.
 
 Services not needed every boot (a local S3 server, mailpit, admin UIs, one-off seeders)
 get `profiles: ["extras"]` so `docker compose up` stays lean and
-`--profile extras` opts in. Personal port remaps and resource tweaks live in
+`--profile extras` opts in. Ask before moving an existing service there: it
+stops starting for everyone. Personal port remaps and resource tweaks live in
 `compose.override.yml`, gitignored — the committed file is the contract.
 
 ## Resource limits for dev sanity

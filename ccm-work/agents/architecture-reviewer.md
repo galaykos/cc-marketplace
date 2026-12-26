@@ -42,4 +42,6 @@ severity-ordered (critical, high, medium, low), then a one-line coverage
 inventory of what was checked and what was skipped. A critical or high
 finding names its evidence in the problem clause: the import or call that
 creates the edge, or the members that carry the second responsibility. No
-praise, no fixes applied, no restating the diff.
+praise, no fixes applied, no restating the diff. When a fix is a choice the user would notice (a moved
+boundary, another owner for data, a new dependency), name the options and what each costs instead of
+choosing one; the caller asks the user.

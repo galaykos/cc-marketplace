@@ -54,7 +54,7 @@ to keep it one service:
   services both write is not two services; it is one service with two deploys and a
   hidden coupling that breaks silently.
 - Replication is a deliberate choice with a staleness budget, not an accident of
-  convenience. State how the copy goes stale and who tolerates it.
+  convenience. State how the copy goes stale; the user sets how stale it may get.
 
 ## Scaling path
 
@@ -86,16 +86,18 @@ territory; the *placement* decision — which layer owns which data's cache — 
 
 ## Single points of failure
 
-Name each SPOF the design keeps and why keeping it is acceptable — or what removes it
-later. An unnamed SPOF is one discovered in an incident; a named one is a decision.
+Name each SPOF the design keeps, what it costs when it fails and what would remove it, and
+ask the user whether to keep it. An unnamed SPOF is one discovered in an incident.
 
 ## Present options, record rejections
 
-When the choice is non-obvious, put at least two viable shapes on the table, each
-with what it costs and what it buys, recommend one, and say why the others lose. A
-design decision recorded without its rejected alternatives is not reviewable — it is
-an assertion. Implement the chosen shape in the smallest reviewable increments: one
-boundary move, one schema change, one integration swap per step.
+Put at least two viable shapes on the table, each with what it costs and what it buys,
+recommend one, say why the others lose, and ask the user which (AskUserQuestion). A
+boundary, a store, who owns which data, a cache's staleness, a hop made asynchronous: each
+is its own question, unless the request or the system in place already answers it. No
+answer: list what is open and build none of it. A design decision recorded without its
+rejected alternatives is not reviewable — it is an assertion. Implement the shape the user
+picked in the smallest reviewable increments: one boundary move, one schema change, one integration swap per step.
 
 When a service or data boundary moves (a service added, split or merged; a store, table, queue or topic changing
 owner), offer a decision record: `plan-before-code` § Decision records.
@@ -118,3 +120,4 @@ owner), offer a decision record: `plan-before-code` § Decision records.
 - **Cache without invalidation** — a stale-read bug traded for a latency win.
 - **Silent async hop** — a queue with no answer for duplicates, loss, or ordering.
 - **Decision without alternatives** — a shape chosen with no rejected options shown.
+- **Architect's fiat** — a recommendation built before the user picked it.

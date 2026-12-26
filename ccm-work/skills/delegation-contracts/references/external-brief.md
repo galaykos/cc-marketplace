@@ -31,10 +31,10 @@ Copy it, fill it, delete the hints in angle brackets.
 
 ## Constraints, in the user's own words
 > "<verbatim quote>" (the user)
-<a constraint the user did not state is a choice, not a constraint: put it under Open>
+<a constraint the user did not state is a choice: ask them, then write their answer here>
 
 ## Open
-<what the tool decides: anything the user did not fix, such as typeface, medium or layout>
+<only what the user said the tool may choose, in their words: "pick the typeface yourself"; else: none>
 
 ## Acceptance bar
 <how the user will judge it, in their words: "as good as <reference>", "a founder gets it in five
@@ -48,8 +48,10 @@ Ask me questions before you start if anything is unclear.
 
 ## Rules the template does not show
 
-- **Leave open what the user did not decide.** A typeface, a medium or a headline you picked reads
-  to the tool as the user's. Fix only what the user fixed; name the rest under Open.
+- **Ask about what the user did not decide.** A typeface, a medium or a headline you picked reads to
+  the tool as the user's, and one you leave open is picked by the tool. Ask with 2-4 options, each with
+  what it gains and costs; "let the tool choose" may be one, and only its picks go under Open. No answer:
+  the brief does not go out.
 - **One or two bans the user asked for, not a list.** A long avoid-list steers the tool toward the
   look it bans and leaves no room for what the user wants.
 - **The newest verdict wins.** When the user has rejected something, the brief says so in their words
@@ -59,7 +61,7 @@ Ask me questions before you start if anything is unclear.
 ## Check it
 
 `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/brief-lint.sh" <file>` scores the file against the eight fields
-(Open is not scored) and names each one it cannot find. Exit 1 means at least one is missing.
+(Open is not scored: check by hand that each item there quotes the user) and names each one it cannot find. Exit 1 means at least one is missing.
 `parts/task-runner/hooks/brief-check.sh` runs it once per session on a written file whose name contains "brief"
 (`.md` or `.txt`) and adds a note. Standing: field presence is a **gate** where run, and advisory
 from the hook; whether a field is true (the audience really confirmed, the quote really the user's)

@@ -49,7 +49,7 @@ if [ -n "$(section 'assets?|attach(ed|ments?)|inputs?|materials?|files? (provide
 else miss "assets available" "list what is attached and what the tool must make itself"; fi
 
 if has "$input" '(user|owner|client|founder|customer)(.s)? (own )?(words|said|says|wrote|asked|quote)|in (their|the user.s|the owner.s|my|our) (own )?words|verbatim'; then pass
-else miss "constraints in the user's own words" "quote the user, marked as theirs; a constraint they did not state goes under Open"; fi
+else miss "constraints in the user's own words" "quote the user, marked as theirs; ask them about one they did not state"; fi
 
 if has "$input" 'acceptance|accept(ed)? (if|when)|done when|definition of done|success (criteria|means|looks like|is)|\bthe bar\b|quality bar|good enough (means|when|if|is)|judged? (by|against)|sign[- ]?off|approved? (if|when)|it works if'; then pass
 else miss "acceptance bar" "how the user will judge it, in their words, or a check a reviewer can run"; fi

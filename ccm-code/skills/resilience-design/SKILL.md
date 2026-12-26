@@ -69,24 +69,29 @@ When a dependency is down, stop hammering it. After N consecutive
 failures or an error-rate threshold, open the circuit: fail immediately
 without making the call, probe occasionally, close when probes succeed.
 The caller gets a fast, honest failure it can act on; the dependency
-gets room to recover. A fallback returned in 5ms beats a request queued
+gets room to recover. An error returned in 5ms beats a request queued
 behind a dead service for 30s — queueing forever is not patience, it is
 resource exhaustion on layaway.
 
 ## Graceful degradation
 
-Rank features by criticality before the outage, not during it. For each
-dependency, write down what still works when it is down:
+Settle what still works when a dependency is down before the outage, not
+during it. That is a product decision, and for an order or a price a money
+decision. Ask the user, one question per dependency, with what each option
+gains and costs:
 
-    recommendations down  -> show cached bestsellers
-    search down           -> category browsing still works
-    payment provider down -> accept order, charge asynchronously
+    recommendations down  -> show cached bestsellers, or hide the block
+    search down           -> category browsing only, or an error on search
+    payment provider down -> refuse the order and lose the sale, or accept
+                             it and charge later, when the card may fail
     auth down             -> nothing works; that is the critical path
 
-Cached or stale answers usually beat errors — a five-minute-old price
-beats a 500 page. But degrade loudly: emit a log line and a metric every
-time a fallback fires. Silent degradation means learning about the
-outage from customers, or serving stale data for weeks, or never.
+Old data is the same question: a day-old bestseller list rarely hurts, a
+day-old price may have to be honoured, so ask how old is acceptable. Until
+the user answers, let the call fail visibly and add no fallback. Write the
+answers down, one line per dependency. Then degrade loudly: emit a log line
+and a metric every time a fallback fires. Silent degradation means learning
+about the outage from customers, or serving stale data for weeks, or never.
 
 ## Backpressure and queues
 
@@ -94,11 +99,14 @@ Bounded queues only. An unbounded in-memory queue is deferred OOM — it
 converts "the consumer is slow" into "the process is dead" with a delay
 long enough to make the crash mysterious. When the bound is hit, shed
 load early and explicitly: reject at the front door with 429/503 rather
-than accepting work you will silently drop later.
+than accepting work you will silently drop later. Which users or requests
+are turned away first is the user's choice; ask when the spec is silent.
 
-Pick delivery semantics per operation and write the choice down:
+At-least-once is the safe starting point, and metrics or cache hints may be
+at-most-once. For a message that a person would miss, ask the user before
+allowing a loss. Write the choice down per operation:
 
-- At-most-once: fire and forget; loss acceptable (metrics, hints).
+- At-most-once: fire and forget; a lost message is gone for good.
 - At-least-once: duplicates possible; every consumer must be idempotent
   (most job queues live here).
 - Effectively-once: at-least-once delivery plus idempotent processing —
@@ -134,12 +142,12 @@ decided now, by what the failure paths bothered to record.
       success -> record, return 200
       transient failure -> up to 2 retries, backoff + jitter
       retries exhausted -> dead-letter queue + metric, return 500
-      degraded mode (charge circuit open): accept-and-queue --
-        persist to bounded queue, return 200, drain when circuit
-        closes; queue full -> 503, loudly
+      charge circuit open -> 503, so the sender delivers again
+        only if the user chose accept-and-queue: persist to bounded
+        queue, return 200, drain when circuit closes; full -> 503
 
-Every decision — timeouts, key, retry cap, DLQ, degraded mode — is in
-the code before the first webhook arrives.
+Timeouts, key, retry cap and DLQ are in the code before the first webhook
+arrives, and so is the degraded mode the user chose.
 
 ## Boundaries
 

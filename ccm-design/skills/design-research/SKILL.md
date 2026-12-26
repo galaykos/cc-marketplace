@@ -100,11 +100,14 @@ must describe one product, not two.
 
 ## When to preview
 
-A brief encodes a decision. When the decision is still open — two layout directions, two
-motion energies — stage it before committing. Route the undecided fork to
+A brief encodes a decision, and the decision is the user's. When it is still open — two layout
+directions, two motion energies — stage it before committing. Route the undecided fork to
 the real-component rung of `ccm-work:visual-decisions`, which renders the
-options with the project's own components. Decided direction goes straight to the briefs;
-only genuinely open questions preview.
+options with the project's own components, or ask it in words: 2–4 options, each with what it gains
+and costs, one marked (Recommended) with why. Direction the user already gave goes straight to the
+briefs. No answer: leave the fork open, name it in the brief, and stop before the build. Only a
+hands-off mode typed in this request, or passed on by the command that called this one, decides
+without them.
 
 ## Reuse map
 
@@ -138,5 +141,5 @@ Token DIRECTION belongs in the brief; token VALUES belong to those skills.
   copying, not researching.
 - **Re-teaching the reuse skills** — restating scales or palette rules here instead of
   linking their paths.
-- **Previewing the decided** — staging a direction already chosen, or briefing one still
-  open; preview only genuine forks.
+- **Previewing the decided** — staging a direction the user already chose, or briefing one still
+  open as if it were settled; preview only genuine forks.

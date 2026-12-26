@@ -8,22 +8,26 @@ Before reporting, validate mechanically against the artifact where a tool exists
 
 1. Determine scope from $ARGUMENTS — a file, directory, diff/branch reference, or
    design document. If empty, default to recent changes (`git diff` against the merge
-   base, falling back to the latest commits).
+   base); when nothing differs, ask which commits to read, recommending the last one
+   (no answer: say so and stop).
 
 2. Run a triage pass before the deep read. The short lane is a conjunction: a change that
    is single-file AND purely mechanical (a rename, a move, a format) AND clear of every
-   risk clause below earns a one-line verdict — state it and stop; any doubt is the deep pass. Treat the change as risky and
+   risk clause below may stop at a one-line verdict that says the deep pass did not run. Ask:
+   stop there (Recommended: a mechanical change leaves a second read little to find) or run the
+   deep pass. Any doubt is the deep pass, and so is no answer. Treat the change as risky and
    take the deep pass when it touches auth, data, migrations, or concurrency, OR spans
    more than 5 files, OR exceeds 300 changed lines (a NEW file counts its full length as
    changed).
 
-   **Hand up when the scope is not this stack's alone.** If the resolved scope contains
+   **Ask when the scope is not this stack's alone.** If the resolved scope contains
    anything besides CI, Kubernetes, deploy, secret, Terraform, Dockerfile or compose files,
-   hand the whole scope to `/ccm-code:review` and stop.
-   It is the fan-in for overlapping review surfaces and loads every matching stack skill in one pass; running the per-stack commands
-   separately is what produces the duplicate findings the fan-in exists to prevent, and
-   leaves the stacks nobody happened to invoke unreviewed. Deferring is not a smaller
-   answer — the aggregator reaches the rubrics below too.
+   ask which review they want: the whole scope through `/ccm-code:review` (Recommended: one
+   pass that loads every matching stack skill, the rubrics below included, and reports nothing
+   twice; it takes longer), or only the infrastructure files here, with the rest named under
+   `Not checked`. On the first, hand the scope over and stop; never run both, which is what
+   produces duplicate findings. No answer, headless, or called by another command: the
+   infrastructure files, as asked.
 
 3. Load the skills from this plugin and apply each across every file in scope, not only
    the first match:
@@ -90,19 +94,25 @@ Before reporting, validate mechanically against the artifact where a tool exists
    Same-model second thoughts with no outside signal flip true findings too (Huang et al.,
    ICLR 2024).
 
-6. When findings exist, the first rule that applies settles what happens next:
+6. When findings exist, the first line that fits settles what happens next:
    - **The user said no fixes** (report only, change nothing): report and ask nothing.
    - **Another command ran this review** (`/ccm-code:audit` hands Dockerfile and
      compose judgment here): give it the findings and ask nothing.
-   - **The user already asked for fixes**: dispatch as below, no question.
+   - **The user already asked for fixes**: that is the answer; dispatch as below. Ask only about
+     a fix with more than one way.
    - **Headless or non-interactive**: report only; close with the findings addressed to
      `ccm-code:devops-engineer` as its fix list, and dispatch nothing.
-   - **Otherwise** offer the choice (AskUserQuestion): Apply all / Apply critical+high
-     only / Report only.
+   - **Otherwise the user picks**: AskUserQuestion, multiSelect, one finding per option, worst
+     first, up to 4 questions of 4 a call and further calls for the rest, one slot a call being
+     "Stop, fix nothing more". Each option says what the fix changes and what leaving it costs,
+     with (Recommended) and why on the ones you would fix. A fix with more than one way (a
+     rollout strategy, where a secret lives) gets its own question. What is not picked stays
+     open in the report.
 
-   To apply, dispatch the finding list down the static chain devops-engineer →
+   To apply, dispatch the picked findings down the static chain devops-engineer →
    ccm-work:task-executor if installed → inline — never leave the user to retype
-   findings as instructions.
+   findings as instructions. A `QUESTIONS` list in the worker's return goes to the user with
+   its options; never answer it yourself.
 
 You may close by recommending a re-run with `ultra-assess` in the first 200 characters
 of the prompt (ccm-work's boost hook, only when that plugin is installed) when the

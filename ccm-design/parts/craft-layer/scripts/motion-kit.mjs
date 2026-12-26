@@ -135,7 +135,7 @@ if (json) {
   const out = ['motion-kit: ' + (dry ? 'plan for ' : 'added ') + names.join(', ') + ' → ' + dest + (adapter ? ' (' + adapter + ')' : '')];
   for (const p of plan) out.push('  ' + p.action.padEnd(10) + p.path + (p.barrel !== undefined ? '  (barrel: ' + p.barrel + ')' : ''));
   out.push(tally('write') + ' new, ' + (tally('update') + tally('overwrite')) + ' updated, ' + tally('same') + ' unchanged, ' + tally('kept') + ' kept as the project changed them, ' + conflicts.length + ' conflicts' + (dry ? ' — nothing written' : ''));
-  if (conflicts.length) out.push('A conflict is a kit file the project changed; compare it, then re-run with --skip-conflicts to keep it and write the rest, or --force to replace it.');
+  if (conflicts.length) out.push('A conflict is a kit file the project changed; show the difference and ask which copy stays, then re-run with --skip-conflicts to keep the project copy and write the rest, or --force to replace it.');
   process.stdout.write(out.join('\n') + '\n');
 }
 process.exit(conflicts.length ? 3 : 0);

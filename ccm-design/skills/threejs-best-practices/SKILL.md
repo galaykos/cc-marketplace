@@ -47,7 +47,9 @@ that renderer "still a work in progress". R3F 10, the WebGPU-first line, is in b
   WebGLRenderer only) do NOT run on WebGPU. A stack using any of them stays on R3F's
   default WebGL renderer — the correct choice, not legacy.
 - Want WebGPU in R3F → TSL node materials and `RenderPipeline` for post; check every drei
-  import against its docs first. Decide once per canvas, record why. Standing: recorded.
+  import against its docs first. One choice per canvas: when the project's own stack leaves it open,
+  ask (WebGPU: newer effects, work in progress in R3F; WebGL: every drei effect runs) and record the
+  answer. Standing: recorded.
 
 ## Scene and render-loop discipline
 

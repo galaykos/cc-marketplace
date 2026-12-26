@@ -4,6 +4,11 @@ description: Use when a project needs its design system written down from what a
 argument-hint: "[repo | https://url | brand-dir] [--out DIR]"
 ---
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options,
+each with what it gains and costs, one marked "(Recommended)" with why. No answer: the choice stays
+open and nothing is built on it. Only a hands-off mode typed in this request, or passed on by the
+command that called this one, decides without them.
+
 ## Entry: /ccm-design:system
 
 Run this section only when a new extraction starts — the user typed `/ccm-design:system`
@@ -12,8 +17,8 @@ to the next section.
 
 Every script call below except step 2's dry run goes through
 `bash "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/dk.sh"` (it records the workshop state the other skills read).
-Headless (`-p`, no TTY): ask nothing — list conflicting sources as open in the reply, skip
-`contract.json`, and leave CLAUDE.md alone (step 5's Recommended).
+Headless (`-p`, no TTY): ask nothing — list conflicting sources, `contract.json` and the CLAUDE.md
+block as open questions in the reply, and write neither of the last two.
 
 1. Resolve the target from `$ARGUMENTS`: a URL, a directory, or nothing (= the
    current repo). Do not guess a URL from the project name. `--out` overrides the
@@ -22,26 +27,28 @@ Headless (`-p`, no TTY): ask nothing — list conflicting sources as open in the
    (older projects: `design-system/`, still read until a run writes the new one).
 2. Dry-run first on a repo you have not seen:
    `python3 "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/system-extract.py" <target> --dry-run`
-   and read the table. If two sources disagree on one token (two `primary`
+   and read the table. For each token two sources disagree on (two `primary`
    rows with different sources), ask the user which is canonical before the
-   full run, one question, and record the answer for step 6.
+   full run: one question per token, up to four a call, each option naming the source and its
+   value. Record the answers under `## Notes` ("Reading what came back", 1).
 3. Full run + kit + server in one call: `dk.sh system <target> [--out DIR]`. It
    prints the summary line (tokens, components, sources), every `note:` line — the
    URL-mode "without running JavaScript" caveat is part of the answer, not noise —
    and `url=…/previews/kit.html`. Give the user that URL; the gallery at the base
    URL lists it too. On its first run in a repo dk.sh adds `.cc-artifacts/design-kit/` and
-   `__design-kit__/` to `.gitignore` in a managed block (`DESIGN_KIT_IGNORE=off` skips it); repeat
-   its `design-kit: added …` line.
+   `__design-kit__/` to `.git/info/exclude`, this clone's own ignore list, which git never commits
+   (`DESIGN_KIT_IGNORE=off` skips it); repeat its `design-kit: added …` line.
 4. Repo target only: draft `contract.json` beside `tokens.json` (shape and readers:
    `references/contract.md`) from the component inventory: the card or panel primitive as
    `surface`, its folder as `primitives`, the layout files as `shell.owner`, the UI source root
-   as `scope`. Show it and ask once (AskUserQuestion): keep it, edit a field, or skip it. Never
-   name a component the inventory did not find.
+   as `scope`. Show it and ask before writing it (AskUserQuestion): keep it, edit a field, or skip
+   it. Never name a component the inventory did not find.
 5. Offer, with AskUserQuestion, exactly two options: "Append the `## Design system`
-   block to CLAUDE.md so every artifact, design and deck starts from it" /
-   "Leave CLAUDE.md alone — the block stays in .cc-artifacts/design-kit/design-system/DESIGN-SYSTEM.md
-   (Recommended)". Append only on the first; if CLAUDE.md already has a
-   `## Design system` heading, replace that section rather than adding a second.
+   block to CLAUDE.md so every artifact, design and deck starts from it; every session then reads
+   it" / "Leave CLAUDE.md alone — the block stays in .cc-artifacts/design-kit/design-system/DESIGN-SYSTEM.md,
+   which this plugin's skills read anyway (Recommended)". Append only on the first. When CLAUDE.md
+   already has a `## Design system` heading, the first option is "Replace that section" instead of a
+   second one, and the question shows the text it would remove.
 6. Close with the `## Not found` list from `DESIGN-SYSTEM.md` in one line each, so
    the user knows what the source does not define. Never fill a gap by hand.
 
@@ -60,7 +67,7 @@ read what comes back, and what never to add by hand.
 
 **Recording values is this skill; GENERATING them is `/ccm-design:theme`.** When the `## Not
 found` list says the source has no palette, no dark mode or no scale, that is the
-deliverable — and the next move is `/ccm-design:theme`, which derives a contrast-checked
+deliverable — and the next move to offer is `/ccm-design:theme`, which derives a contrast-checked
 light/dark token set with a live preview, written into the project's stylesheet. Re-run
 the extraction afterwards and the record catches up.
 
@@ -110,7 +117,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/system-extract.py" <targ
   is the user's answer, named in the source. Dark mode, motion, shadows and components are not read:
   `DESIGN-SYSTEM.md` lists them under `## Not read`, never as not found. Exit 3 names a missing
   Playwright or Chromium (`dk.sh system` renders once and passes the code through); nothing is
-  installed. Gate where run. `dk.sh check`
+  installed, so ask before you install it. Gate where run. `dk.sh check`
   re-reads the repo, not the page, so after a url or rendered run its `check:` lines are not drift.
 - **brand** (a directory with no manifest): `.css`, `.svg` fills and strokes, `.md`/`.txt`
   lines carrying a hex code or a "Typeface: X" phrase.
@@ -140,8 +147,8 @@ repo; the full run writes `tokens.json`, `components.json`, `DESIGN-SYSTEM.md`, 
 When Claude Code builds an artifact, it "looks for an existing design system in your
 project before choosing its own" palette, typography and layout, in the plain form `DESIGN-SYSTEM.md`'s
 `## Design system` block uses, and ranks it: **prompt > your design system > its own
-defaults**. Entry step 5 offers to append that block to `CLAUDE.md`; the default is to
-leave `CLAUDE.md` alone and point at `.cc-artifacts/design-kit/design-system/DESIGN-SYSTEM.md` instead. Either
+defaults**. Entry step 5 offers to append that block to `CLAUDE.md`; without that yes `CLAUDE.md`
+stays as it is and the block lives in `.cc-artifacts/design-kit/design-system/DESIGN-SYSTEM.md`. Either
 way, `/ccm-design:design`, `/ccm-design:slides` and `/ccm-design:artifact` read the
 block first (agent-graded — nothing proves a sibling skill read it).
 

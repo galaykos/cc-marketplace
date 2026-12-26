@@ -77,17 +77,17 @@ that sees unexplained changes in `git status` stops to report them; tell it firs
 Program: <goal>  ·  Branch: <branch>  ·  Depends on: <ids or none>
 ## Goal
 One paragraph: what a user can do when this is done, and why it is next.
-## Acceptance (each line is something a browser can show)
-- [ ] <user action> → <visible result>
-- [ ] <invalid input> → <named error, input preserved>
-- [ ] Works at 375, 768 and 1280 px wide; no horizontal scroll; primary action reachable
-- [ ] Console clean; suite green (`<verify command>`)
-- [ ] The main path is kept as a browser test in the project's suite, and it fails with the feature broken
+## Acceptance (each line is something a browser can show; it ends in (user) when the user stated or approved it, else in (open))
+- [ ] <user action> → <visible result> (user | open)
+- [ ] <invalid input> → <named error, input preserved> (user | open)
+- [ ] Works at 375, 768 and 1280 px wide; no horizontal scroll; primary action reachable (user)
+- [ ] Console clean; suite green (`<verify command>`) (user)
+- [ ] The main path is kept as a browser test in the project's suite, and it fails with the feature broken (user)
       (drop this line when neither Playwright nor Pest's browser plugin is installed; never install one for it)
 ## Binding decisions (from charter.md)
-Library: … · Motion: … · States: … · Dependencies: none without a decisions.md entry
+Library: … · Motion: … · States: … · Dependencies: none without the user's yes in decisions.md
 Amended since the charter: <decisions.md rows that change a promise or carry a user instruction, or none>
-Primitives to ADD to the owned library first: <list or none> — decided here, never by a worker
+Primitives to ADD to the owned library first: <list or none> — approved with the charter, never chosen by a worker
 ## Scope
 Touch: <dirs/files>. Do not touch: <dirs/files>.
 ## Skills to read (absolute paths)
@@ -115,19 +115,24 @@ line, `## Acceptance`, `## Scope`, a skill path that exists). A gated brief is r
 a dispatch, so the skills it lists satisfy the kind's groups at `accept` and the taskmaster
 route owes no reviewer of yours just to carry a pin (**gate**; that task-cards copied the
 skills into the cards is **agent-graded**). Amend the brief and you gate it again. Hand it over as
-`/ccm-work:task <brief>` (interactive; the acceptance lines are the user's own statements, so grill records them CLEAR and
-asks only about what the brief left open), `/ccm-work:task ultra <brief>` when the profile
-is adversarial, or hands-off: `/ccm-work:task goal-lean <brief>` (lean/standard: autonomy
-without the boost) and `goal <brief>`
-(adversarial: autonomy plus the boost). Every milestone sized M
-or larger goes to taskmaster; only an S milestone may skip to the worker template below, and
-the skip is a `decisions.md` row (`dispatch check --milestone` WARNs when it is missing). When
-the cards should run as concurrent tracks, add a `Tracks: true` line under `Milestone:` before
+`/ccm-work:task <brief>`. Grill records an acceptance line that ends in `(user)` as CLEAR; one that
+ends in `(open)`, or in neither, is UNKNOWN and grill asks it, together with whatever else the brief
+leaves open. So mark a line `(user)` only when the user stated it or approved those words; a line you
+wrote yourself is `(open)`, however obvious it looks. The template's last three lines stand in every
+brief: name them in the charter, so the user's yes to it covers them. Use
+`/ccm-work:task ultra <brief>` when the user picked adversarial. Hands-off: `/ccm-work:task goal-lean <brief>` (lean/standard: autonomy
+without the boost) and `goal <brief>` (adversarial: autonomy plus the boost); there grill takes the
+open lines itself, as ASSUMED rows with Source `hands-off`. Every milestone sized M
+or larger goes to taskmaster; only an S milestone goes straight to the worker template below, after
+you asked its open lines yourself. Skipping taskmaster for a larger one is the user's choice, recorded in
+`decisions.md` (`dispatch check --milestone` WARNs). When
+the cards could run as concurrent tracks, ask first (sooner done, for more tokens at once), then add a
+`Tracks: true` line under `Milestone:` before
 handing over: task-cards copies it and ccm-work's handoff then runs `/ccm-work:run --tracks`,
 hands-off included (serial when fewer than two of its milestones are eligible). Without the line
-the handoff never adds the flag; interactively you may stop it at "Stop here" and run it yourself.
+the handoff never adds the flag.
 
-## Rigour — what scrutiny a milestone buys, decided from the brief, not from its size
+## Rigour — what scrutiny a milestone buys, recommended from the brief, picked by the user
 
 The size letter says how much work a milestone is; it says nothing about how wrong the
 work can be. The boost buys the full code red-team over the shipped diff (three refuters, a
@@ -136,8 +141,10 @@ tier escalation. Nothing is free: the run's range review and teeth lens (`Verify
 and ccm-work's spec red-team (three or more criteria, more than one module, a security, auth, data or external surface, or an ASSUMED row) are bought every time,
 so rigour buys only what sits on top of them.
 
-Score four signals from the brief, one line each in the block; the profile is the sum,
-overrides first (**agent-graded** — no script reads a brief for blast radius). Novelty and
+Score four signals from the brief, one line each in the block; the sum is your recommendation,
+overrides first. Then ask once, naming for each profile what it catches and what it costs, the scored one marked
+(Recommended). Say in the question that all three review the milestone once as a whole: a review of every
+card is not available inside a program, whose brief must carry `Verify: range` (**gate**); hands-off, take the scored one (**agent-graded** — no script reads a brief for blast radius). Novelty and
 volume are not signals: they made every game milestone `adversarial` (retro above, § 1c):
 
 | # | signal | where it shows |
@@ -153,15 +160,15 @@ volume are not signals: they made every game milestone `adversarial` (retro abov
 - **sum 2 → `standard`**: `/ccm-work:task <brief>`; after the run, the correctness lens
   (plus security with a surface) over the same range as reviewer dispatches (`--kind
   reviewer`) — the run already ran the teeth lens — then the fix loop.
-- **sum ≥ 3 → `adversarial`**: `/ccm-work:task ultra <brief>` (hands-off: `goal`, never
-  `goal-lean`): the
+- **sum ≥ 3 → `adversarial`**: `/ccm-work:task ultra <brief>`, only once the user picked it
+  (hands-off: `goal`, never `goal-lean`): the
   full code red-team; stop after the critic round unless its fixes touched source no test
   covers. A first milestone with money maths and new primitives scores 3; an application
   form (name, email, phone) is signal 1 → adversarial, which `--kind feature` never
   reaches — register it `--kind form`.
 
-Record the profile: `program.sh milestone set --id <id> --rigour <profile> --reason
-"<the signals>"` (or `--rigour` at `milestone add` when the roadmap already shows it);
+Record the profile the user picked: `program.sh milestone set --id <id> --rigour <profile> --reason
+"<the signals; the answer>"`;
 `status` prints it; `dispatch check --milestone` WARNs while it is unset, when a surface
 kind is lean, and when the card index disagrees with it — a boosted `Goal:`/`Ultra:` marker
 on a lean/standard milestone (interactive: brief without the token; hands-off: `goal-lean`,
@@ -171,7 +178,7 @@ left is not a rigour input. It is a ceiling: with `--budget-tokens` (or `program
 --tokens`), `dispatch check` refuses every dispatch once this session's spend reaches it
 (**gate**; one session's transcripts only, so a fresh session counts from zero; fail-open
 with a WARN when the spend cannot be read — no session id or no transcript).
-What the rule never cuts: the run's range review and
+What no profile cuts: the run's range review and
 teeth lens.
 
 ```
@@ -192,7 +199,9 @@ MODEL: <opus | sonnet | haiku — the seat table; the Agent call passes the same
 STATE FILES: brief <abs>, findings <abs>, decisions <abs>.   SIBLINGS: <none | who, files>.
 OWNER: you own exactly TOUCH ONLY; a sibling owns <files> — do not read-modify-write theirs.
 TOUCH ONLY: <files, listed — never "the files in the brief">. DO NOT TOUCH: <files>.
-Adding a dependency is out of scope. Never leave a dev server running: stop what you
+Adding a dependency is out of scope. A gap, contradiction or choice the user would notice is not
+yours: leave that part undone and return it under QUESTIONS, with the options and what each costs.
+Never leave a dev server running: stop what you
 start and delete the hot file before returning.
 READ FIRST: <skill abs paths, one per line, with why — at least one, always>.
 DESIGN (page or component builds only; binding, from charter.md § Product decisions):
@@ -205,8 +214,14 @@ VERIFY: run <commands>; paste the last 15 lines of each. For a guard you add, pa
 control run with the guard removed showing the new test fail. For a token, variant or
 shared-primitive change: list every consumer you checked (grep the class or token).
 RETURN (max 25 lines): completion table; files touched; behaviour no test exercises;
-parked items. No narrative. Your final message is data for the orchestrator.
+parked items; QUESTIONS. No narrative. Your final message is data for the orchestrator.
 ```
+
+QUESTIONS in any return go to the user with their options; never answer them for the user (hands-off:
+answer, and record an ASSUMED row). An answer is not a fix. Until the milestone has an evidence row, an
+`accepting` status or a gated reviewer, put it with the work it leaves into a fresh worker prompt,
+`dispatch/<n>.md` (no `fix` in the name): `dispatch check` does not count that one, while a follow-up
+always spends one of the three. After that point every worker counts, so send the answer with the next batch.
 
 ## Direction (a read-only creative or technical direction, BEFORE a build)
 
@@ -221,12 +236,14 @@ libraries you mandate (motion core + features ≈ 42 KB gz; say the number, then
 PRODUCT VOCABULARY: <the nouns and counts the other milestones ship — stages, roles,
 object names>; never describe a capability that is not in a done or queued milestone.
 MODEL: <opus under the default tier; inherit only when the program was started --model auto>
-RETURN (max 120 lines, this structure): <sections>. No narrative outside it.
+RETURN (max 120 lines, this structure): <sections>; QUESTIONS: each choice the user would notice,
+2-4 options with what each gains and costs, yours marked. No narrative outside it.
 ```
-Gate it with `program.sh dispatch check <file> --kind reader`. The overseer amends the
-returned direction in `decisions.md` before the build worker sees it — and checks it
+Gate it with `program.sh dispatch check <file> --kind reader`. Check the returned direction
 against the other milestones' contracts (a direction that sells four renameable stages
-contradicts a product that ships five fixed ones).
+contradicts a product that ships five fixed ones), then show it to the user and ask: take it, change
+what, or another direction. The build worker sees it only after that; the answer is a
+`decisions.md` row.
 
 ## Reviewer (read-only)
 
@@ -237,13 +254,13 @@ MODEL: <opus | inherit — the seat table>
 Report only lines this diff added or changed; a defect already on <base> goes under LATER.
 BLOCKING (max 10 lines): `path:line — critical|high — problem — fix` — only what breaks an
 acceptance line in <brief abs path>, loses or exposes data, or fails for a real user.
-LATER (max 5 lines): anything lower. It is recorded as a suggestion, not fixed now.
+LATER (max 5 lines): anything lower; the user picks what becomes of it.
 RETURN `CLEAN` when BLOCKING is empty.
 ```
 
-Only BLOCKING lines can buy a fix, and only once reproduced; LATER lines go to
-`program.sh suggestion add --from <id>`. A reviewer asked for "findings" returns thirty,
-and each one fixed is a re-walk (`acceptance.md` step 6).
+Show both lists and ask which lines to fix, drop or put off. Recommend a fix only for a BLOCKING line
+you reproduced, and `program.sh suggestion add --from <id>` for the rest: every fix is a re-walk
+(`acceptance.md` step 6). Hands-off: do exactly that. A reviewer asked for "findings" returns thirty.
 
 No preamble: that file is worker discipline and its clauses contradict a seat that writes
 nothing. Save it as `dispatch/<n>-review-<name>.md` and gate it with `--kind reviewer` before
@@ -295,5 +312,5 @@ No narrative; your final message is data for the orchestrator.
 Save it as `dispatch/<n>-walk.md`, gate it with `--kind reader`, and send it to an agent type
 that holds the browser tools (`general-purpose`; a Read, Grep, Glob reviewer has none). Move
 each returned screenshot into `milestones/<id>/evidence/`, `Read` it, and record it with
-`program.sh evidence add` (`acceptance.md` step 7); a FAIL on an acceptance line buys a fix
-(`acceptance.md` step 6), never a softened line.
+`program.sh evidence add` (`acceptance.md` step 7); a FAIL on an acceptance line goes to the user as a finding
+(`acceptance.md` step 6); you never soften the line yourself.

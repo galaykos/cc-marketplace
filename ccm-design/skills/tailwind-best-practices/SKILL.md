@@ -81,9 +81,10 @@ Standing: recorded — no check reads a class string for these.
 
 ## Migrating v3 → v4
 
-1. **Decide the browser floor first.** v4 targets Safari 16.4+, Chrome 111+ and Firefox 128+. A product
-   that must support older browsers stays on v3.4 (the `v3-lts` npm tag).
-2. **Run `npx @tailwindcss/upgrade` on a new branch** (it needs Node 20+). It updates dependencies,
+1. **Ask the user for the browser floor first.** v4 (the current major) targets Safari 16.4+,
+   Chrome 111+ and Firefox 128+; a product whose visitors use older browsers stays on v3.4 (the
+   `v3-lts` npm tag). Not migrating is one of the answers.
+2. **On their yes, run `npx @tailwindcss/upgrade` on a new branch** (it needs Node 20+). It updates dependencies,
    moves the config into CSS and rewrites template classes; then review the diff and the rendered
    pages for the quiet rows above, which compile clean either way.
 3. **Check the second stylesheets**: every CSS module and `<style>` block using `@apply` needs its
@@ -100,8 +101,9 @@ Standing: recorded — the order is advice; the upgrade tool is the only automat
 - **A repeated arbitrary value is a missing token.** `w-[137px]` once is a one-off;
   twice is `@theme` (v4) or `theme.extend` (v3). The scales themselves are
   `design-tokens`; the colour values are `shadcn-theming`.
-- **Class order belongs to the formatter.** Install `prettier-plugin-tailwindcss` and
-  stop reviewing order by hand — hand-sorting is the noisy-diff source, not the fix.
+- **Class order belongs to the formatter.** Do not review or sort it by hand: hand-sorting is the
+  noisy-diff source, not the fix. A project without `prettier-plugin-tailwindcss` gets the offer
+  to add it (order settles itself; the first run touches many files).
 
 ## RTL: logical utilities, not physical ones
 

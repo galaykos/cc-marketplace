@@ -7,8 +7,9 @@ wants theatre — the dial is where you start, not where you must land).
 
 ## Classify the brief
 
-The `/ccm-design:craft` command picks ONE archetype from the product description and
-audience, before it dispatches the creative-director agent:
+The `/ccm-design:craft` command reads ONE archetype out of the product description and audience and
+puts it to the user as a contract row (`offer-contract.md` Part 1a) before it dispatches the
+creative-director agent. A brief that names the kind of page ("a portfolio") has answered:
 
 - **creative/portfolio** — a studio, designer, agency, or showcase whose product IS the
   craft. Distinctiveness is the deliverable.
@@ -18,10 +19,11 @@ audience, before it dispatches the creative-director agent:
 - **app/CRM** — a logged-in product surface; the marketing pages are a front door to a
   data-dense app.
 
-Ambiguous or multi-type → pick the NEAREST and adjust dials (a "SaaS for creatives" leans
-product/SaaS on structure, creative/portfolio on motion energy). A brief that matches NONE
-(e-commerce/storefront, docs site, web3/dapp, game, community/forum) → the **`general`
-fallback** below.
+Ambiguous or multi-type → ask which one leads, and say what each brings (for a "SaaS for creatives",
+product/SaaS brings structure and pricing blocks, creative/portfolio brings space and motion); the
+nearest one is the recommendation, with the other's dials offered on top. For a brief that matches
+NONE (e-commerce/storefront, docs site, web3/dapp, game, community/forum) recommend the
+**`general` fallback** below.
 
 ## The dials
 
@@ -48,9 +50,9 @@ draw and the concept can push against, exactly like every other dial here.
 shape a build lands on when nothing decides, because it is the shape prose defaults to — one
 measure, top to bottom, no exceptions. That makes it simultaneously the RIGHT answer for a
 publication and the tell of a page that never chose. A run that draws it outside
-editorial/content should be able to say why in one line; the `composition-shape` assertion in
-`parts/craft-layer/template/craft-gates/divergence.mjs` fails the undecided version and takes a waiver for the
-deliberate one. A marketing/campaign brief that ships editorial's composition has not
+editorial/content says at the fork what it costs here; the `composition-shape` assertion in
+`parts/craft-layer/template/craft-gates/divergence.mjs` fails the undecided version and takes a
+user-approved waiver for the deliberate one (`register-corpus.md` § Waivers). A marketing/campaign brief that ships editorial's composition has not
 under-reached on motion or colour — it has answered a different archetype's question.
 
 ## How the dials feed downstream
@@ -75,9 +77,9 @@ sets no spine: the concept orders the slots `offer-contract.md` owes, because th
 section order, only the common one. Composition is likewise a dial `general` does
 not set to a middle value — there is no middle composition, and the nearest thing to one is
 the centred spine this file just warned about. `general` takes the Axis 1 draw as it falls. The agent still generates a divergent
-concept — the fallback sets neutral dials, it does not skip creative direction. Prefer a
+concept — the fallback sets neutral dials, it does not skip creative direction. Recommend a
 nearest-archetype match with adjusted dials over `general` whenever one is defensible;
-`general` is the floor, not the default.
+`general` is the floor, not the usual answer.
 
 ## Anti-patterns
 

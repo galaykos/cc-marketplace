@@ -396,9 +396,9 @@ EOF
     real=$(real_rel "$rel") && { exempt "$real" || in_scope "$real"; } && continue
     # Past the command's named targets, a path is only what changed since the previous call: who wrote it is unknown.
     if [ "$i" -gt "$named" ]; then
-      line=$(printf '[ccm-work] scope-lock: %s changed since the previous tool call and is NOT among the files %s declared. This command may not have written it — a parallel agent, an IDE or a job may have. Check `git diff -- %s`: if your command changed it, add it to the task definition or record it as a follow-up and undo your change; never revert a change you did not make.' "$rel" "$task" "$rel")
+      line=$(printf '[ccm-work] scope-lock: %s changed since the previous tool call and is NOT among the files %s declared. This command may not have written it — a parallel agent, an IDE or a job may have. Check `git diff -- %s`: if your command changed it, ask the user before keeping it (a subagent undoes it and returns the question); add it to the task definition only on their yes, else undo your change and record a follow-up. In a hands-off run the user typed, do not ask: undo it and log a follow-up. Never revert a change you did not make.' "$rel" "$task" "$rel")
     else
-      line=$(printf '[ccm-work] scope-lock: %s was edited but is NOT among the files %s declared. If intentional, add it to the task definition; otherwise this is scope creep — record it as a follow-up and revert this edit.' "$rel" "$task")
+      line=$(printf '[ccm-work] scope-lock: %s was edited but is NOT among the files %s declared. Which files a task may change is the user'"'"'s choice: ask before keeping this edit (a subagent reverts it and returns the question), and add the file to the task definition only on their yes. Otherwise revert this edit and record a follow-up. In a hands-off run the user typed, do not ask: revert it and log a follow-up.' "$rel" "$task")
     fi
     warn="${warn:+$warn
 }$line"

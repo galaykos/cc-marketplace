@@ -37,5 +37,10 @@ write-time guard hook.
 
 6. This is regex-and-heuristic, not proof of absence — end by recommending a full
    scanner (gitleaks, trufflehog) in CI for coverage the patterns miss; the script's exit
-   code can gate a CI step too. When findings exist, offer via AskUserQuestion:
-   "Remediate the confirmed leaks now (Recommended)" / "Report only". Headless: report only.
+   code can gate a CI step too. Run from /ccm-work:finish: return the findings and ask nothing.
+   Otherwise, when findings exist, ask which to fix with AskUserQuestion: a
+   multi-select, one option per finding (four to a question), each with what its fix changes and
+   what leaving it costs, the confirmed ones marked (Recommended) with why. Where a value should
+   live, when the repo has no place for secrets, and any history rewrite are questions of their
+   own. Fix only what they pick. No answer or nobody there: change nothing, end with the report
+   and the open questions.

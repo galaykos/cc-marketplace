@@ -500,6 +500,7 @@ run_owed=""
 run_items=""
 run_labels=""
 run_count=0
+run_ask=""
 notes=""
 pass_note=""
 person=""
@@ -528,7 +529,8 @@ pass_turn() {
   exit 0
 }
 
-run_item() { # <short label for the person> <action line for the model>
+run_item() { # <short label for the person> <action line for the model> [ask: the line offers a skip, a reduction or a parked card]
+  [ -z "${3:-}" ] || run_ask=1
   run_labels="$run_labels${run_labels:+, }$1"
   run_items="$run_items
   - $2"; run_count=$((run_count + 1)); }
@@ -734,7 +736,7 @@ run_clause() {
       cskip=$(jq -r 'if has("cards_skipped") then .cards_skipped else 0 end | tojson' "$gatepass" 2>/dev/null)
       how="record the counts in $trel/gate-pass.json as whole numbers, none negative, that add up, with cards_skipped beside the other three equal to the skipped rows of the index's card table and cards_total equal to its card rows"
       [ "$scripted" = 0 ] || how="run ccm-work's parts/task-runner/scripts/close-run.sh, which reads the counts from the index's card table and writes them to $trel/gate-pass.json: the counts there must be whole numbers, none negative, that add up and equal the table's done, parked, skipped and card rows"
-      run_item "card counts that add up" "$(printf 'Finish or park every card (a card the user dropped is skipped), then %s (now %s: done=%s parked=%s skipped=%s total=%s%s).' "$how" "$v" "$cdone" "$cpark" "$cskip" "$ct" "$idxnote")"
+      run_item "card counts that add up" "$(printf 'Finish or park every card; one is skipped only on the user'"'"'s answer. Then %s (now %s: done=%s parked=%s skipped=%s total=%s%s).' "$how" "$v" "$cdone" "$cpark" "$cskip" "$ct" "$idxnote")" ask
     fi
     # close-run.sh writes closed_by after checking the suite receipt, the behavioral-gate record, park-check and coverage-close: a
     #   pass without it was typed, and its counts and not_delivered criteria are the typist's.
@@ -751,7 +753,7 @@ run_clause() {
       nc_count=$(since "$sentinel" "$ncdir"/nc-pass-*.json "$ncdir"/nc-skip-*.json |
         sed -E 's#.*/nc-(pass|skip)-##; s#\.json$##' | sort -u | wc -l | tr -d ' ')
       if [ "$nc_count" -lt "$cdone" ] 2>/dev/null; then
-        run_item "checks that tests fail without the change" "$(printf 'Run the missing checks that a card'"'"'s test fails without the change (%s cards done, only %s have one in '"$trel"'/nc/) with ccm-work'"'"'s parts/task-runner/scripts/negative-control.sh --verify "<the card'"'"'s Verify command>" --target <the file the card changed> --record-dir '"$trel"'/nc --card <id>, or record a skip with its reason (--skip "<why>" --record-dir '"$trel"'/nc --card <id>).' "$cdone" "$nc_count")"
+        run_item "checks that tests fail without the change" "$(printf 'Run the missing checks that a card'"'"'s test fails without the change (%s cards done, only %s have one in '"$trel"'/nc/) with ccm-work'"'"'s parts/task-runner/scripts/negative-control.sh --verify "<the card'"'"'s Verify command>" --target <the file the card changed> --record-dir '"$trel"'/nc --card <id>. Without one, if the user agrees: --skip "<their answer>" --record-dir '"$trel"'/nc --card <id>.' "$cdone" "$nc_count")" ask
       fi
     fi
     local rvdir="$trd/rv" rv_count
@@ -760,7 +762,7 @@ run_clause() {
       rv_count=$(since "$sentinel" "$rvdir"/rv-seen-*.json "$rvdir"/rv-skip-*.json "$rvdir"/rv-exempt-*.json |
         sed -E 's#.*/rv-(seen|skip|exempt)-##; s#\.json$##' | grep -vE '^(range|milestone)-' | sort -u | wc -l | tr -d ' ')
       if [ "$rv_count" -lt "$cdone" ] 2>/dev/null; then
-        run_item "card reviews" "$(printf 'Dispatch the missing reviews (%s cards done, only %s have a review recorded in '"$trel"'/rv/) as ccm-work'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes, or record why not with ccm-work: parts/task-runner/scripts/review-skip.sh --card <id> --reason "<why>" (or --exempt no-reviewer-installed).' "$cdone" "$rv_count")"
+        run_item "card reviews" "$(printf 'Dispatch the missing reviews (%s cards done, only %s have a review recorded in '"$trel"'/rv/) as ccm-work'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes. Without one, if the user agrees: ccm-work: parts/task-runner/scripts/review-skip.sh --card <id> --reason "<their answer>" (--exempt no-reviewer-installed when none is installed).' "$cdone" "$rv_count")" ask
       fi
     fi
     # A card whose review diff (ccm-work's parts/task-runner/scripts/review-diff.sh) names a UI file owes ui-ux-reviewer: the count above let any reviewer stand in.
@@ -775,7 +777,7 @@ run_clause() {
           uicards="$uicards $card"
       done < <(since "$sentinel" "$rvdir"/diff-*.patch | sort)
       if [ -n "$uicards" ]; then
-        run_item "UI reviews" "$(printf 'Dispatch ccm-design:ui-ux-reviewer (no other reviewer counts) for each card that changed UI files and has no ui-ux-reviewer review recorded:%s, as ccm-work'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes, or record why not with ccm-work: parts/task-runner/scripts/review-skip.sh --card <id> --reason "<why>" (or --exempt no-reviewer-installed).' "$uicards")"
+        run_item "UI reviews" "$(printf 'Dispatch ccm-design:ui-ux-reviewer (no other reviewer counts) for each card that changed UI files and has no ui-ux-reviewer review recorded:%s, as ccm-work'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes. Without one, if the user agrees: ccm-work: parts/task-runner/scripts/review-skip.sh --card <id> --reason "<their answer>" (--exempt no-reviewer-installed when none is installed).' "$uicards")" ask
       fi
     fi
     # A run with start_sha owes one whole-range review at this HEAD (rv-observe records it from RV-RANGE); after a commit, `from` is the newest reviewed ancestor, so only the commits since it are owed.
@@ -791,7 +793,7 @@ run_clause() {
           git -C "$root" merge-base --is-ancestor "$from" "$rid" 2>/dev/null && from=$rid ;; esac
       done < <(since "$sentinel" "$rvdir"/range-*.json "$rvdir"/rv-skip-range-*.json "$rvdir"/rv-exempt-range-*.json)
       if [ "$range_ok" = 0 ]; then
-        run_item "the whole-diff review" "$(printf 'Run /ccm-code:review %s..HEAD with "RV-RANGE: %s" in its arguments (ccm-work'"'"'s commands/run.md step 4), as there is no whole-diff review recorded for HEAD %s, or record why it cannot run with ccm-work: parts/task-runner/scripts/review-skip.sh --card range-%s --reason "<why>" (or --exempt no-reviewer-installed).' "${from:0:12}" "${head:0:12}" "${head:0:12}" "${head:0:12}")"
+        run_item "the whole-diff review" "$(printf 'Run /ccm-code:review %s..HEAD with "RV-RANGE: %s" in its arguments (ccm-work'"'"'s commands/run.md step 4), as there is no whole-diff review recorded for HEAD %s. Without one, if the user agrees: ccm-work: parts/task-runner/scripts/review-skip.sh --card range-%s --reason "<their answer>" (--exempt no-reviewer-installed when none is installed).' "${from:0:12}" "${head:0:12}" "${head:0:12}" "${head:0:12}")" ask
       fi
     fi
     # Of the red verdicts only no-behavioral-coverage may pass, beside this HEAD's coverage reduction, which the report must then name.
@@ -810,7 +812,7 @@ run_clause() {
         if [ "$bgv" = "(none)" ]; then
           run_item "a behavioral-gate verdict" "$(printf 'Run ccm-work'"'"'s parts/task-runner/scripts/behavioral-gate.sh against HEAD %s: its record for it ('"$trel"'/bg/bg-<head>.json) names no verdict, and the script writes one on every exit.' "${head:0:12}")"
         elif [ "$bgv" = "no-behavioral-coverage" ]; then
-          run_item "tests for the changed files" "$(printf 'Add tests a runner here executes and re-run behavioral-gate.sh, which reached "no-behavioral-coverage" for HEAD %s (no test in this project exercises the files the run changed). Or, if that coverage is out of scope: from the repo root run ccm-work'"'"'s parts/task-runner/scripts/reduction-record.sh --kind coverage --id bg-%s --reason "<which files no runner covers, and why>", and name bg-%s and that reason in your closing report.' "${head:0:12}" "${head:0:12}" "${head:0:12}")"
+          run_item "tests for the changed files" "$(printf 'Add tests a runner here executes and re-run behavioral-gate.sh, which reached "no-behavioral-coverage" for HEAD %s (no test in this project exercises the files the run changed). A new test runner, or closing without coverage, is for the user to choose; if they agree to close without: from the repo root run ccm-work'"'"'s parts/task-runner/scripts/reduction-record.sh --kind coverage --id bg-%s --reason "<which files no runner covers, and their answer>", and name bg-%s and that reason in your closing report.' "${head:0:12}" "${head:0:12}" "${head:0:12}")" ask
         elif [ -n "$bgv" ]; then
           run_item "a passing behavioral gate" "$(printf 'Fix what behavioral-gate.sh reports and re-run it: it reached "%s" for HEAD %s.' "$bgv" "${head:0:12}")"
         fi
@@ -844,7 +846,7 @@ run_clause() {
         critic=$(since "$sentinel" "$rtdir"/rt-critic-*.json | wc -l | tr -d ' ')
         degraded=$(since "$sentinel" "$trd/reductions"/redteam-*.json | wc -l | tr -d ' ')
         if [ "$degraded" -eq 0 ] 2>/dev/null && { [ "$lenses" -lt 3 ] || [ "$critic" -lt 1 ]; } 2>/dev/null; then
-          run_item "the red-team panel" "$(printf 'Dispatch the missing red-team agents as ccm-work'"'"'s code-redteam skill describes, or record a reduced inline pass with ccm-work: parts/task-runner/scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>": the run is marked for max effort (Ultra or Goal in its index) and the red-team panel is short (%s of 3 refuters, %s of 1 completeness critic).' "$lenses" "$critic")"
+          run_item "the red-team panel" "$(printf 'Dispatch the missing red-team agents as ccm-work'"'"'s code-redteam skill describes: the run is marked for max effort (Ultra or Goal in its index) and the red-team panel is short (%s of 3 refuters, %s of 1 completeness critic). A reduced inline pass, if the user agrees: ccm-work: parts/task-runner/scripts/reduction-record.sh --kind redteam --id <ref> --reason "<their answer>".' "$lenses" "$critic")" ask
         fi
       fi
     fi
@@ -857,7 +859,7 @@ run_clause() {
         teeth=$(since "$sentinel" "$trd/rt"/rt-lens-teeth*.json | wc -l | tr -d ' ')
         [ "${teeth:-0}" -gt 0 ] 2>/dev/null ||
           [ -n "$(since "$sentinel" "$trd/reductions"/redteam-*.json)" ] ||
-          run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (ccm-work'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with ccm-work: parts/task-runner/scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
+          run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (ccm-work'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Without it, if the user agrees: ccm-work: parts/task-runner/scripts/reduction-record.sh --kind redteam --id <ref> --reason "<their answer>".' "${head:0:12}")" ask
       fi
     fi
     local ids skipids ndl tp pm report idl id n re hx missing tab after crit nmiss
@@ -937,6 +939,10 @@ EOF
     if [ "$run_count" -gt 0 ]; then
       local things=things; [ "$run_count" -eq 1 ] && things=thing
       run_msg=$(printf '[ccm-guard] Not finished: %s %s must be done before the task-runner run %s can close:%s' "$run_count" "$things" "$slug" "$run_items")
+      [ -z "$run_ask" ] || run_msg="$run_msg
+  Skipping or reducing is for the user to choose, before it happens: ask with AskUserQuestion, one question per skip, 2-4 options with
+    what each gains and costs, one marked (Recommended) with why, and record only their answer. No answer or nobody there: list
+    the questions in your reply and end the turn. Only a hands-off mode the user typed for this run decides without them, and logs it."
       run_brief="[ccm-guard] The task-runner run $slug still owes $run_count $things before it can close: $run_labels."
       run_note="ccm-guard sent the turn back: $run_count $things to do before the task-runner run $slug can close."
       run_owed="ccm-guard let the turn end, but the task-runner run $slug still owes $run_count $things: $run_labels."
@@ -962,14 +968,17 @@ EOF
     to closed-run.json."
   run_msg=$(printf '[ccm-guard] The task-runner run %s is not finished: HEAD %s has no recorded pass of behavioral-gate.sh, so do not end the turn here.
   Cards left: start the next card with a tool call now; naming it in prose and stopping leaves the user waiting.
-  Need a decision: ask it with AskUserQuestion. Blocked: park the card with a reason.
+  Need a decision, or a card is blocked: park the card with card-status.sh (--reason needs-user, the question and its options in
+    --detail) and go on with the others, then ask the parked questions with AskUserQuestion before the close, 2-4 options with what
+    each gains and costs, one marked (Recommended) with why. Skip a card only on their answer. Nobody there: the card stays parked
+    and the report carries its question. Only a hands-off mode the user typed for this run decides without them, and logs it.
   Every card done, parked or skipped: run the whole-diff review, then from the
     repo root, in the background, run ccm-work'"'"'s parts/task-runner/scripts/behavioral-gate.sh --isolate --changed "<the run'"'"'s touched
     files>" with a Bash timeout of 7200000 (the default can stop it at 30 minutes). --isolate makes and removes its
     own worktree: do not build a checkout or write any .env for it.
     Then %s The repo'"'"'s own test suite passing does not replace this.
   No rush: run one shell step per call and read its result; a denied or failed call ran nothing.
-  Not running this task list? Say so in one line and end the turn: this check sends back one stop per commit, and
+  The user asked for something other than this task list? Say so in one line and end the turn: this check sends back one stop per commit, and
     ccm-work'"'"'s parts/task-runner/scripts/register-run.sh replaces '"$trel"'/%s when the next run registers.' "$slug" "${head:0:12}" "$how" "${sentinel##*/}")
   run_brief="[ccm-guard] The task-runner run $slug is not finished: HEAD ${head:0:12} has no recorded pass of behavioral-gate.sh."
   run_note="ccm-guard sent the turn back: the task-runner run $slug is not finished."
@@ -1608,7 +1617,7 @@ report_verdict() {
   fi
   lock_drop
 
-  local msg note
+  local msg note who them
   case "$verdict" in
     citation)
       what="This turn"; [ "$evt" = "SubagentStop" ] && what="This report"
@@ -1634,19 +1643,23 @@ report_verdict() {
       note="ccm-guard sent the turn back: the reply took back its answer after pushback without re-checking anything." ;;
     lockfile)
       msg=$(printf '[ccm-guard] A dependency manifest changed and its lockfile did not: %s.\n' "$detail"
-        printf '  Run the installer (npm/pnpm/yarn install, composer update <pkg>, bundle install, cargo build, go mod tidy) and keep\n'
-        printf '  the lockfile with the manifest, or say why the lockfile stays unchanged. CC_LOCKFILE_GATE=off turns this check off.\n')
+        printf '  If the user asked for this dependency change, run the installer (npm/pnpm/yarn install, composer update <pkg>, bundle install,\n'
+        printf '  cargo build, go mod tidy) and keep the lockfile with the manifest. If they did not ask for it, if the installer would also move\n'
+        printf '  other versions, or if the lockfile should stay as it is, ask them first; a hands-off run they typed decides and logs it. CC_LOCKFILE_GATE=off turns this check off.\n')
       note="ccm-guard sent the turn back: a dependency manifest changed and its lockfile did not." ;;
     evidence)
       msg=$(printf '[ccm-guard] This turn says the work is done, but no command ran after the last edit.\n'
         printf '  Run the check that would fail if the change were broken (a test, build, lint, or the changed code) and show its\n'
-        printf '  output, or say what changed, what was not verified, and the command the user can run to verify it.\n'
+        printf '  output. If it cannot run here, say what changed, what was not verified, and the command the user can run to verify it;\n'
+        printf '  leaving out a check that could run is for the user to choose, so ask; a hands-off run they typed decides and logs it.\n'
         printf '  CC_EVIDENCE_GATE=off turns this check off (=warn only prints).\n')
       note="ccm-guard sent the turn back: the reply says the work is done, but nothing ran after the last edit." ;;
     coverage)
       what="This turn"; [ "$evt" = "SubagentStop" ] && what="This report"
+      who="the user"; them="ask them"; [ "$evt" = "SubagentStop" ] && { who="your caller"; them="return that as a question"; }
       msg=$(printf '[ccm-guard] %s says it read or reviewed every file in a set it names, but %s of them were not opened by any tool call this turn:%s\n' "$what" "${detail%%|*}" "${detail#*|}"
-        printf '  Read them now, or restate the claim and name what was not read (e.g. "not read: <path>, because …").\n'
+        printf '  Read them now. If %s did not ask for the whole set, you may instead restate the claim and name what was not read\n' "$who"
+        printf '  (e.g. "not read: <path>, because …"); if they did, leaving part of it out is not yours to decide: %s.\n' "$them"
         [ "$evt" = "SubagentStop" ] && printf '  Then re-send your COMPLETE report, corrected: only your last message reaches the caller.\n'
         printf '  CC_COVERAGE_GATE=off turns this check off (=warn only prints).\n')
       note="ccm-guard sent the turn back: the reply claims a whole set was read, and some of it was never opened." ;;

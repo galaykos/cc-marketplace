@@ -35,18 +35,22 @@ if [ "$init" -eq 1 ]; then
   cat > "$policy" <<'JSON'
 {
   "_comment": "distribution decides which copyleft classes matter. saas: AGPL is the hazard, MPL/LGPL are routine. distributed-binary: MPL/LGPL/GPL are the hazard. internal: almost nothing is. oss-*: your own outbound licence constrains what you may link.",
-  "distribution": "saas",
+  "distribution": "",
   "allow": [],
   "deny": [],
   "review": []
 }
 JSON
-  printf 'wrote %s — set "distribution" before relying on it.\n' "$policy"
+  printf 'wrote %s — "distribution" is empty: ask the user which mode it is, then set it. No scan runs until then.\n' "$policy"
   exit 0
 fi
 
 if [ -z "$mode" ] && [ -f "$policy" ]; then
   mode=$(jq -r '.distribution // empty' "$policy" 2>/dev/null)
+fi
+if [ -z "$mode" ] && [ -f "$policy" ]; then
+  printf '%s: "distribution" in %s is empty: ask the user which mode it is, then set it there.\n' "$PROG" "$policy" >&2
+  exit 3
 fi
 if [ -z "$mode" ]; then
   printf '%s: no distribution mode. Pass --distribution <saas|distributed-binary|internal|oss-permissive|oss-copyleft>,\n' "$PROG" >&2
@@ -172,8 +176,8 @@ unknown=$(awk -F'\t' '$2=="UNKNOWN"' "$WORK/pkgs" | wc -l | tr -d ' ')
 if [ -n "$denied" ]; then
   printf '\nDENIED for distribution=%s:\n%s' "$mode" "$denied"
   printf '\nEach is transitive unless it also appears in a manifest — check before assuming\n'
-  printf 'a direct dependency introduced it. Remove, replace, or record an exception in\n'
-  printf '%s under "allow" with a reason a reviewer can read.\n' "${policy#$dir/}"
+  printf 'a direct dependency introduced it. The user picks: remove it, replace it, or\n'
+  printf 'record an exception in %s under "allow" with a reason a reviewer can read.\n' "${policy#$dir/}"
 fi
 if [ "${unknown:-0}" -gt 0 ]; then
   printf '\n%s entry/entries declare no licence. Unresolved is not permissive — resolve each\n' "$unknown"

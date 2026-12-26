@@ -5,7 +5,7 @@ the `skills/` directory this file is in. Write its absolute path into a command 
 
 Which reviewer(s) a card gets after its verify passes: a tag-routed reviewer ADDED to the
 baseline pass, never removing one. Tags as in `references/routing.md`; serial only (§ Tracks).
-A `Verify: range` run, the default, gets no per-card pass; its milestone reviews (§ Milestone
+A `Verify: range` run gets no per-card pass; its milestone reviews (§ Milestone
 review) still run.
 
 ## The baseline reviewer pass
@@ -122,7 +122,7 @@ instruction, verbatim:
 Reviews of two real runs found the largest share of bugs in contracts between cards and in
 code rewritten beside a sibling's helper; a free hunt reached them late or not at all.
 **Blocking mediums:** a `[duplication]` or `[convention]` medium goes back into the card's fix
-loop like a high, on the same three-cycle ceiling; other mediums and lows go to the backlog.
+loop like a high, on the same three-cycle ceiling; other mediums and lows wait for the user.
 A card without contract lines gets the criteria inject alone. Standing: agent-graded.
 
 **Bound:** inject the card's `<skill>` names (deduped) + at most one agnostic domain
@@ -154,11 +154,13 @@ Runs after the card's verification passes — a command OR a recorded manual che
    The `ccm-code:security-review` skill, when it stands in, runs inline in the
    orchestrator after the batch joins.
 6. **Severity** (one scale, ccm-code's): **critical/high** → check the finding against the
-   code first. One that holds re-enters the existing **3-cycle fix loop** (`SKILL.md`'s
-   fix-loop rule); one that does not is rejected, and the report names it with what the code
-   shows. The same holds for the milestone, range and red-team findings of a run;
-   **medium/low** → the backlog, except accessibility findings and deferrals
-   to `/ccm-design:audit`, which close in the run (§ UI diffs). In the fix loop the runner applies fixes
+   code first. One that holds, and that the card's own criteria and files cover, is unfinished card
+   work and re-enters the existing **3-cycle fix loop** (`SKILL.md`'s fix-loop rule). One whose fix
+   needs an unlisted file, a package or a behavior the card does not name parks the card
+   `needs-user`. One the code contradicts, and every **medium/low**, is neither fixed nor dropped by
+   you: it goes on the list the user answers before the close (`run-close.md` § The findings you did
+   not fix). Accessibility findings and deferrals to `/ccm-design:audit` close in the run (§ UI diffs).
+   The same holds for the milestone, range and red-team findings of a run. In the fix loop the runner applies fixes
    (or re-dispatches the builder), re-runs verify, then re-reviews. A finding that names a
    mechanism (a middleware, a cache-key rule) first greps the run's diff for siblings.
 7. **Ultra:** routed reviewers inherit the `Ultra:` marker model override (`SKILL.md` § Extreme Boost).
@@ -177,9 +179,9 @@ across every card that touches it, a state with no exit, a second writer, a help
 between cards, an `<interface>` its consumer reads differently. Per-card passes cannot see
 these. Its critical/high findings that hold (item 6 above), and its `[duplication]`/`[convention]` mediums, go through
 the bounded fix loop on the card that owns the code; the fixes' verify commands re-run, and
-there is no second hunting pass. Other mediums go to the backlog. A skip is recorded,
-noted to the user and never asked, with `parts/task-runner/scripts/review-skip.sh --card milestone-<n> --reason "<why>"`,
-and named in the report, `Skipped: review of milestone-<n> — <why>`. An index without
+there is no second hunting pass. The rest waits for the user, as in item 6. Skipping this review is
+the user's call: ask, with what it saves and what stays unreviewed; on their yes record it with
+`parts/task-runner/scripts/review-skip.sh --card milestone-<n> --reason "<their answer>"` and name it in the report, `Skipped: review of milestone-<n> — <why>`. An index without
 milestones gets none: the run-close range review (`run-close.md`) is its one
 cross-card pass. Standing: agent-graded; no record counts milestone reviews.
 
@@ -189,12 +191,13 @@ On a UI diff:
 
 - **An accessibility deferral closes IN the run, whatever its severity.** At group close,
   send the group's deferrals to ONE `ccm-design:a11y-engineer` dispatch (else the card's
-  worker), routed per `routing.md`, before the UI walk (`ui-walk.md`). The alternative is
-  `review-skip.sh --card <id> --reason "a11y deferred: <item> — <why>"`. A card holds one
+  worker), routed per `routing.md`, before the UI walk (`ui-walk.md`). Leaving one unfixed is the
+  user's call: say who it shuts out and what the fix costs, and on their yes record
+  `review-skip.sh --card <id> --reason "a11y deferred: <item> — <their answer>"`. A card holds one
   record, and a second call replaces the first.
 - **`ui-ux-reviewer` is on every directly-dispatched UI card** (gate 2). No other reviewer
-  stands in for it. A UI card reviewed without it gets `--exempt no-reviewer-installed` or
-  `--reason "<why>"`.
+  stands in for it. A UI card reviewed without it gets `--exempt no-reviewer-installed`, or
+  `--reason "<their answer>"` once the user agreed to go without.
 
 Standing: the ui-ux-reviewer rule is a **gate** with ccm-guard installed. `rv-observe.sh` records
 each `RV-CARD` dispatch's agent type, and clause 4 blocks the close while a card whose

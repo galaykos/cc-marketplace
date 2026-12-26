@@ -8,10 +8,10 @@
 #   review-skip.sh --card <id> --exempt <leaf|no-reviewer-installed> [--record-dir <dir>]
 #
 # TWO KINDS, DELIBERATELY NAMED DIFFERENTLY:
-#   --reason  a DISCRETIONARY skip — a judgment call made mid-run (context pressure,
-#             time, "it looked trivial"). Writes rv-skip-<card>.json. The PreToolUse
-#             consent hook notes it to the user, never asks, and the completion
-#             gate refuses a clean stop whose final report does not disclose it.
+#   --reason  a skip the user agreed to: ask before the call (what it saves, what
+#             stays unreviewed); this script cannot tell whether you did. Writes
+#             rv-skip-<card>.json. A PreToolUse hook notes it to the user, and the
+#             completion gate refuses a clean stop whose final report does not disclose it.
 #   --exempt  a DESIGN carve-out — a parallel-group/track leaf gets no reviewer pass by
 #             the routing rules, and a reviewer plugin that is not installed cannot run.
 #             Writes rv-exempt-<card>.json. Routine, never prompts, still counted.
@@ -125,7 +125,7 @@ if [ "$EXEMPT" = no-reviewer-installed ]; then
     printf '%s: could not check that no reviewer is installed (%s); recorded unchecked.\n' "$PROG" "$unchecked" >&2
   elif [ -n "$owed" ]; then
     printf '%s: --exempt no-reviewer-installed refused for card %s: %s (claude plugin list --json).\n' "$PROG" "$CARD" "$owed" >&2
-    printf '%s: or record a skip the report must name: --card %s --reason "<why>".\n' "$PROG" "$CARD" >&2
+    printf '%s: or ask the user, and on their yes record a skip the report must name: --card %s --reason "<why>".\n' "$PROG" "$CARD" >&2
     exit 4
   fi
 fi

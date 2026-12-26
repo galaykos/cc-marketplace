@@ -62,7 +62,7 @@ for a single primary) silently corrupts expectations.
   and expect commit latency ≈ the slowest inter-segment RTT — Galera commits are
   synchronous to certification on every node.
 
-## DDL — two modes, pick per migration
+## DDL — two modes, the user picks per migration
 
 - **TOI** (total order, default): the DDL runs on every node at the same point in the
   replication stream — cluster-wide metadata lock; every node stalls for the DDL's
@@ -71,8 +71,10 @@ for a single primary) silently corrupts expectations.
   replication — no cluster stall, but YOU guarantee the schema change is
   backward-compatible with in-flight write-sets (the expand→contract discipline in
   `sql-best-practices` is mandatory, not advisory, under RSU).
-- The guide's "schema changes need a strategy chosen, not defaulted" bullet means:
-  name TOI or RSU in the migration plan, with the table size that justified it.
+- The guide's "schema changes need a strategy that the user picked" bullet means: show
+  the user both modes with the table size and what each costs (a stall of the whole
+  cluster, or a slower rollout that needs a backward-compatible change), then name the
+  one they picked in the migration plan.
 
 ## When NOT to apply this file
 

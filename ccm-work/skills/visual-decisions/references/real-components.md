@@ -58,11 +58,14 @@ is reachable in a way a scratch HTML file is not:
 Three artifacts, and the route lives in its OWN file — never describe it as a
 block inside `routes/web.php`; that wording contradicts the scratch surface below.
 
-Options: proceed / use the static shell mockup instead / skip. This gate is separate
+Options, one marked (Recommended) with why: *proceed* (your real components; files in the source
+tree until cleanup) / *use the static shell mockup instead* (nothing outside
+`.cc-artifacts/`; about 90% of the look) / *skip* (no preview; you choose from text). Name a
+`.claude/launch.json` entry (§ Server lifecycle) too when the preview has to add one. This gate is separate
 from the mockup fidelity consent — that one covered throwaway files in
-`.cc-artifacts/taskmaster/mockups/`, not the source tree. Ask once per session. No user to ask
-(headless, Goal): use the static shell mockup — a run nobody watches never writes into the
-source tree.
+`.cc-artifacts/taskmaster/mockups/`, not the source tree. Ask once per session. No answer: write
+nothing and leave the question open. Goal mode: the static shell mockup — a run nobody
+watches never writes into the source tree.
 
 ## The scratch surface — zero edits to existing files
 
@@ -168,9 +171,9 @@ never rename one. A preview that leaves files behind is a failed run, whatever w
 ## Fallback, and the anti-patterns this rung adds
 
 **Standing: `agent-graded`** — nothing detects a scaffold being stood up; the list
-below is the only guard. Detection failed, consent declined, or the server does not
-come up in its normal boot time → the shell mockup decides it. Never leave a decision
-undecided because the fancy path was unavailable. On top of the skill's own
+below is the only guard. Detection failed, or the server does not come up in its normal
+boot time → show the same variants on the shell mockup and ask for the pick there. The
+user declined → do what they picked at the gate. A missing preview never settles the choice for them. On top of the skill's own
 anti-patterns:
 
 - Editing existing project files to make the preview work — the scratch entry is

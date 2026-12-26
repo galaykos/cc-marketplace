@@ -21,17 +21,18 @@ A red-team is not free — run it only when the spec warrants it (a boost except
 - the spec has **three or more success criteria**, or
 - it **touches more than one module or directory**, or
 - it mentions a **security, auth, data, or external surface**, or
-- it carries any **ASSUMED (unconfirmed) row**.
+- it carries any **ASSUMED row** (a choice the user handed over, or a hands-off one).
 
-Otherwise the spec is trivial for this purpose — note "spec trivial for red-team —
-skipped" in one line and let the handoff proceed: a one-file, two-criterion spec does
-not earn a subagent. (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
+Otherwise the spec is trivial for this purpose: a one-file, two-criterion spec seldom earns a
+subagent. Skipping a check is still the user's call, so ask: *Skip it (Recommended)* — nothing here
+crosses a module, data or auth line; a missed edge case surfaces while building / *Run one adversary* —
+costs one subagent and its questions. No answer: the handoff waits. (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
 **Exception — a boosted run never skips.** Under `ULTRA-TASK ACTIVE` **or** `ULTRA-GOAL ACTIVE` the red-team runs regardless of the bullets (`ultra/SKILL.md`: "spec-redteam:
 always runs" in § The boost contract, "spec-redteam always runs under goal" in § Goal audit trail). Both directives count — goal injects `ULTRA-GOAL ACTIVE`, not the ultra-task string, and goal is hands-off, so no user is
 present to catch a wrong skip. Zero bullets under a boost still runs; § The panel sizes N.
 `ULTRA-GOAL ACTIVE (boost=off)` (goal-lean) is hands-off WITHOUT the boost: the bullets
-decide as on a standard run, and a skip is written to the goal ledger, not only inline.
+decide with no question, and a skip is written to the goal ledger, not only inline.
 
 ## Dispatch the adversary — blind
 
@@ -81,6 +82,9 @@ The agent returns a structured holes list grouped by lens, each hole tagged
 Standing: **agent-graded** — no script gates the spec→cards boundary on red-team resolution
 (`spec-ledger-lint.sh` reads the ledger, not the holes).
 
+**Ask first.** What happens to each hole is the user's choice: you recommend, they pick, and nothing is
+amended, accepted or dismissed before that. Only a hands-off mode typed in this request decides without them.
+
 Present the holes grouped by lens, each with its recommended resolution (one of the
 three below) and a one-line why. Before marking one Recommended, grep the tests and
 config for what it would change and name any conflict beside it ("breaks
@@ -93,22 +97,21 @@ config for what it would change and name any conflict beside it ("breaks
   it in the spec (a one-line note under the relevant section or non-goals) with the
   reason, so it is a decision, not an omission.
 - **Dismiss as a non-issue** — the adversary was wrong (a false positive, or a case
-  the spec already covers elsewhere). Say why in one line and move on.
+  the spec already covers elsewhere). Quote the spec line or `path:line` that shows it.
 
-Then ask ONE AskUserQuestion batch; the handoff waits:
+Then ask with AskUserQuestion, most severe first, four questions a batch, until each hole has an
+answer; the handoff waits:
 
-- **Own question**: each `blocker`, each failure & security lens hole, any hole
-  touching auth or stored data (loss, corruption, schema or migration, personal data)
-  whatever its lens, each statement-fidelity hole — the three resolutions, the
-  recommended one first, marked (Recommended).
-- **One shared question** for the rest: "Apply the recommended resolution for these N
-  holes?" → "Apply all (Recommended)" / "Walk through each" (each then asked as above).
-- At most four questions per batch; overflow goes into a second batch.
-- **No user to ask** (headless): resolve as Goal mode does (`ultra/SKILL.md` § Goal mode) —
-  take each recommendation, never auto-accept a hole that rule names — and print the
-  resolutions for a later veto.
+- **Own question**: each `blocker` and `major` hole, and whatever its severity each failure &
+  security lens hole, any hole touching auth or stored data (loss, corruption, schema or
+  migration, personal data) and each statement-fidelity hole — the three resolutions, each with
+  what it gains and costs, the recommended one first, marked (Recommended) with why. When a hole
+  can be closed in more than one way, offer the ways as the amend options.
+- **Minor holes**: § Minor holes.
+- **Nobody answers** (headless, a closed dialog): leave the spec as it is, put the open holes
+  with their options in the reply and stop; no cards.
 
-Loop until every hole is amended, accepted, or dismissed. Then continue to
+Loop until the user has had every hole amended, accepted, or dismissed. Then continue to
 task-cards on the hardened spec.
 
 The conflicts lens carries a **statement-fidelity sub-check** — active only when the
@@ -121,10 +124,11 @@ rule; dismiss remains reserved for demonstrated false positives).
 
 ## Minor holes
 
-Minor holes ride the shared question unless a rule above gives one its own — a pile of
-nitpicks must not block the handoff, or the gate becomes noise the user learns to skip.
-A minor-only return (none own-question) asks nothing: record each in the spec as
-Accept as a known risk, amend nothing unasked, say so in one line and proceed.
+Minor holes with no question of their own share `multiSelect` questions, up to four holes each: "Which
+of these should the spec close?" Each option is one hole, its smallest fix and what the fix costs; mark
+the ones you would close (Recommended) with why. The question says that an unpicked hole is recorded in
+the spec as a known risk; one you think is false says why in its option. A lone minor hole gets its own
+question. A minor-only return asks the same way.
 
 ## After amendments
 
@@ -146,7 +150,7 @@ A payments-webhook spec with four criteria and an external provider fires the ga
 Holes: a **blocker** (idempotency unstated, though delivery is at-least-once), a
 **major** (no behavior on a bad signature — auth) and a **minor** ("handles load", no
 number). The first two get their own questions, recommending Amend (an idempotency
-key; a 401); the minor rides the shared question as Accept. Then cards.
+key; a 401); the minor is an option in the minor-holes question, not marked. Then cards.
 
 ## Anti-patterns
 
@@ -155,9 +159,9 @@ key; a 401); the minor rides the shared question as Accept. Then cards.
   it only the spec path.
 - **Treating a dismiss as a failure.** The adversary produces judgment; a wrong hole
   dismissed with a reason is the system working, not a miss.
-- **Blocking on minor-only holes.** They are recorded, not gated.
-- **Batching an own-question hole.** A blocker, security, data or fidelity hole in
-  "Apply all" is accepted unread.
+- **Settling a minor hole yourself.** Which risks to carry is the user's choice too.
+- **One yes for several holes.** A blocker, security, data or fidelity hole inside an
+  "apply all" is accepted unread.
 - **Amending only in the conversation.** Cards are cut from the spec file.
 - **Letting the adversary propose the approach or write code.** It surfaces holes;
-  the pipeline decides everything else.
+  the user decides what becomes of them.

@@ -51,7 +51,7 @@ Advising above the locked version is a finding; confirm boundaries against the d
   server-side, read via the runtime's own env, never the client bundle.
 - `loadEnv(mode, cwd, prefix)` reads env files in config; mode files
   (`.env`, `.env.production`, `.env.local`) layer by mode with `.local` gitignored.
-  `envPrefix` widens the exposed prefix — a deliberate risk; never set it to `''`.
+  `envPrefix` widens the exposed prefix, so ask the user first; never set it to `''`.
 
 ## Dep pre-bundling / optimizeDeps
 
@@ -110,9 +110,10 @@ Advising above the locked version is a finding; confirm boundaries against the d
 ## build.target and browserslist
 
 - `build.target` sets the syntax floor the bundler (esbuild ≤7, Oxc on 8) transpiles down to — match
-  the browsers you support. Vite does not read `.browserslistrc`; if the project
-  uses browserslist elsewhere, keep `build.target` aligned by hand or the two
-  disagree about what ships.
+  the browsers the project supports. Where the repo does not name them, ask: a lower target
+  ships more code to everyone, a higher one breaks older browsers. Vite does not
+  read `.browserslistrc`; if the project uses browserslist elsewhere, keep `build.target`
+  aligned by hand or the two disagree about what ships.
 
 ## SSR
 

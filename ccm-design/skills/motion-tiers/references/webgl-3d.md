@@ -63,7 +63,8 @@ fallback is the source of truth for the surface, the scene is the enhancement.
 
 Poster-first (the two-render contract above) is the default arrival for every tier-3
 surface. A **scene-first** arrival — the page waits behind a loader until the scene is
-ready — is an exception, allowed only when every rule below holds:
+ready — is an exception, allowed only when the user picked it over poster-first (stronger entrance;
+visitors wait before they can act) and every rule below holds:
 
 - **Recorded.** On a craft build it is written on the build task's `Motion:` line as
   `<surface>: tier 3 scene-first (escalated ← <reason>)`, the mark defined in
@@ -84,8 +85,9 @@ ready — is an exception, allowed only when every rule below holds:
 Standing: the served-HTML rule is checked by `/ccm-design:craft-audit`'s served-HTML step,
 agent-run; a hero canvas or scene with no `<img>`/`<picture>`/poster in the same hero fails
 `divergence.mjs`'s `poster-first` (gate where run, source only: it cannot tell a real frame from
-a placeholder still; a decorative overlay canvas in a hero with no still fails too, so waive that one
-by its `<file>:<line>` with the reason); the rest is recorded. A page whose canvas IS the page — persistent across
+a placeholder still; a decorative overlay canvas in a hero with no still fails too, so ask the user to
+waive that one by its `<file>:<line>`, as
+`../../creative-direction/references/register-corpus.md` § Waivers says); the rest is recorded. A page whose canvas IS the page — persistent across
 routes, DOM synced to GL — follows
 `../../threejs-best-practices/references/webgl-first-site.md`.
 

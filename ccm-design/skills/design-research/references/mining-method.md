@@ -167,11 +167,11 @@ Record as adjectives and references — NOT hex or px. Values are generated down
   the brief which convergent element is load-bearing and why. The concept's departures then
   land on other axes (type, graphic system, colour behaviour), never on that element.
   Standing: `recorded` — neither the audit nor a script reads the brief's reason back.
-  Where they diverge, that is a genuine decision to make: preview it as § 4 says.
+  Where they diverge, that is a decision for the user: put the directions to them as § 4 says.
 - Separate the two payloads: colour/type/spacing/radius/motion-feel adjectives go to the
   theme brief; layout/component/state/motion patterns go to the build task.
 - Keep them describing ONE product — reconcile any contradiction before writing.
-- Note every direction that is still genuinely open; those are preview forks, not brief
+- Note every direction that is still genuinely open; those are questions to the user, not brief
   lines.
 - **Anti-pattern — reproducing any single source's composition.** If the briefed layout
   could be captioned "it is that one product, with our colours", the mining produced a
@@ -182,7 +182,7 @@ Record as adjectives and references — NOT hex or px. Values are generated down
 ## 4. Hand off
 
 - Fill `brief-templates.md` — the theme brief and the build task.
-- Preview only undecided forks, on the real-component rung of `ccm-work:visual-decisions`, or as
-  inline ASCII options when ccm-work is not installed.
+- Ask the undecided forks: previewed on the real-component rung of `ccm-work:visual-decisions`, or as
+  inline ASCII options when ccm-work is not installed. Unanswered, they stay open.
 - Let `/ccm-design:theme` generate the palette and `/ccm-design:build` apply `design-tokens`;
   this method never emits token values itself.

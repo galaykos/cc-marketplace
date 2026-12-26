@@ -2,26 +2,29 @@
 
 ## The brief
 
-Fill what the user gave; decide the rest and log each choice with its reason in `brief.txt`.
+Fill in what the user gave. Ask for every other field before any work starts, one question a field
+and up to four questions a call, and write the answers to `brief.txt`. The first option in a row is
+the one to recommend. Under a typed `--run-to-end` take it and log the reason in `brief.txt`.
 
-| Field | Blank means |
+| Field | Blank: ask, with these options |
 |---|---|
-| Type: product demo / launch / explainer | read it from the ask |
-| Product URL or topic | ask — there is no film without one |
-| Who is watching, and what they do in the last second | infer from the product; the last second shows that action |
-| Length and format (`20 s 16:9`, `30 s 16:9 + 9:16`) | 20 s, 16:9 |
-| Frame rate | 60 for a UI demo, 30 otherwise |
-| Brand: logo, colours, fonts | taken from the product site |
-| Facts source: URL or file | the product site; every on-screen line comes from it |
-| Reference video: a local MP4 | no breakdown |
-| Music: a local audio file | synthesized in code (`film.py music`) — say so; some viewers reject synthesized scores, so a supplied track is the user's call |
-| Sound: music + sfx / voice + music + sfx / silent | music + sfx. Voice needs a TTS tool with its key in an environment variable; without one, stop and say so |
-| Renderer: HyperFrames / Remotion | HyperFrames (Node 22.19+; `npx hyperframes init` in the workspace) |
-| Run mode: stop at every ⏸ / run to the end | stop at every ⏸ |
+| Type | product demo (shows it working) / launch (sells one message) / explainer (teaches one idea); recommend the one closest to the ask |
+| Product URL or topic | no options: there is no film without one |
+| Who is watching, and what they do in the last second | two or three pairs read from the product; the last second shows the action chosen |
+| Length and format | 20 s 16:9 (one layout, quickest to make) / 30 s 16:9 (room for a second point, half as long again to render) / 16:9 + 9:16 (fills a phone too, costs a second layout pass) |
+| Frame rate | UI demo: 60 (smooth cursor and scrolling, twice the frames to render), then 30. Anything else: 30 (half the render time, fast moves look less smooth), then 60 |
+| Brand: logo, colours, fonts | the product site's (matches what the viewer finds there) / a file or folder the user names (right when the site is out of date) |
+| Facts source: URL or file | the product site (public, linkable) / a file the user names (holds figures the site does not publish); every on-screen line comes from it |
+| Reference video: a local MP4 | none (no breakdown) / a file the user names (its cuts and pacing guide the storyboard, one more pass) |
+| Music: a local audio file | synthesized in code (`film.py music`: free and on the beat, but some viewers reject synthesized scores) / a track the user supplies (a real score; its licence is theirs to hold, and the cuts follow its beats) |
+| Sound | music + sfx (needs no key) / voice + music + sfx (can carry an argument; needs a TTS tool with its key in an environment variable, and may spend credits; without one, stop and say so) / silent (nothing to mix; the picture carries everything) |
+| Renderer | HyperFrames (Apache-2.0; Node 22.19+; `npx hyperframes init` in the workspace) / Remotion (React components; a paid company licence for a for-profit organisation over 3 employees) / hand-rolled HTML (nothing to install, every helper written by hand) |
+| Run mode | not asked: stop at every ⏸ unless `--run-to-end` was typed |
 
 A third-party TTS, music or SFX service is integration code: verify its current API docs before
-calling it (the ccm-code plugin's `api-docs-first` rule), and name a credit-spending call
-before making it.
+calling it (the ccm-code plugin's `api-docs-first` rule). Ask before every call that spends
+credits, `--run-to-end` or not: name the service, what is sent and the cost as far as the service
+states it. One question may cover a batch it lists (eight voice lines, say), nothing after it.
 
 ## `facts.json`
 

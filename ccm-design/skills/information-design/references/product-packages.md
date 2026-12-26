@@ -11,6 +11,11 @@ The sibling of `../../motion-tiers/references/tier-budgets.md`, for the other ha
 of the work. `motion-tiers` decides how a surface MOVES; this decides what a
 data-dense surface is BUILT from.
 
+**The tables hold options, not picks.** A package the project already has comes first. For
+anything it lacks, show the user the candidates that fit, with weight, licence and the accessibility
+each brings, beside building it by hand; mark one (Recommended) with why; install only what they
+choose. No answer: that part waits. A subagent returns the question.
+
 **Why this exists.** Without a package route, a build hand-rolls its grid, its drag
 interaction, its palette — and a hand-rolled grid puts every cell in the tab order, so a
 keyboard user traverses dozens of stops to leave it. A mature grid or an
@@ -39,7 +44,7 @@ with no constraints is the catalog the kill-trigger forbids.
 
 | Capability | Reach for it when | Candidates | Free accessibility | Skip it when |
 | --- | --- | --- | --- | --- |
-| **Data grid** | rows are sorted, filtered, pinned, resized, or selected in bulk | TanStack Table (headless — you own markup), AG Grid (batteries, heavier, licence tiers); usage wiring — column defs, controlled state, server-side pagination — comes from the chosen library's own docs for the installed major: this row decides the package, their docs teach the wiring | headless gives you none — pair with primitives; batteries give grid semantics | a static list under ~50 rows with no interaction |
+| **Data grid** | rows are sorted, filtered, pinned, resized, or selected in bulk | TanStack Table (headless — you own markup), AG Grid (batteries, heavier, licence tiers); usage wiring — column defs, controlled state, server-side pagination — comes from the chosen library's own docs for the installed major: this row names the options, their docs teach the wiring | headless gives you none — pair with primitives; batteries give grid semantics | a static list under ~50 rows with no interaction |
 | **Virtualization** | the row count makes the DOM the bottleneck; measure before assuming | TanStack Virtual; wire the virtualizer into the grid per the TanStack docs for the installed major | none — you still own semantics, and virtualized rows break find-in-page and `aria-rowcount` if unmanaged | the list fits; virtualization costs correctness |
 | **Accessible primitives** | ANY custom widget: menu, dialog, combobox, tabs, disclosure, tooltip | Base UI (shadcn's default), Radix, React Aria | the whole point — focus trap and return, roving focus, type-ahead, dismissal, ARIA wiring | a native element does the job; `<button>`/`<details>`/`<dialog>` first |
 | **Drag & drop** | reorder, kanban, scheduling boards | dnd-kit (`@dnd-kit/core` is now the legacy line; `@dnd-kit/react` is 0.x), Pragmatic DnD | keyboard sensors and screen-reader announcements, the part hand-rolled drag always misses. BUT dnd-kit's default announcements read the raw `id` ("Picked up draggable item 42"): pass label-based `announcements` that name the item and its position | a click/tap route is genuinely enough; you owe one anyway (WCAG 2.5.7) |

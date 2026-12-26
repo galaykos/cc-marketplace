@@ -4,6 +4,11 @@ description: Use when a design must be rendered with the project's OWN component
 argument-hint: "[brief | board.html#board=N | <handoff-bundle-dir>]"
 ---
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options,
+each with what it gains and costs, one marked "(Recommended)" with why. No answer: the choice stays
+open and nothing is built on it. Only a hands-off mode typed in this request, or passed on by the
+command that called this one, decides without them.
+
 ## Entry: /ccm-design:in-codebase
 
 Run this section only when a new render starts — the user typed `/ccm-design:in-codebase`
@@ -14,9 +19,10 @@ Render the input — `$ARGUMENTS` when typed, else the user's request in this co
 in this codebase. The rules and the procedure below govern components, consent, drift and
 cleanup; this section is only the order. Every script call except the handoff-drift bundle table
 goes through `bash "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/dk.sh"`; run `dk.sh check` first and repeat its
-line. Headless (`-p`, no TTY): ask nothing — take "Show me the plan only" (no write into the
+line. Headless (`-p`, no TTY): ask nothing — print the plan only (no write into the
 tree; read a pick with `dk.sh decision --latest`, no `--consume`, so it stays for the render), list
-`no token` rows as open gaps, and stop on `stack=unknown` or `stack=vite`, or with no pick, saying what is needed.
+`near` and `no token` rows as open questions, and stop on `stack=unknown` or `stack=vite`, two stacks
+or no pick, saying what is needed.
 
 Resolve the argument first:
 
@@ -34,12 +40,13 @@ Resolve the argument first:
   for structure and copy (`dk.sh decision --board <file>` reads its recorded edits too;
   its exit 3 after the design flow means those edits were read back earlier in this
   session — use them).
-- Loaded by the model on a request, or anything else typed → a brief.
+- Loaded by the model on a request, or anything else typed → a brief. Ask before step 4 for what it
+  leaves open: which page, what it must show, and its layout when no board or existing page settles it.
 
 Then follow the Procedure below, steps 1–6, in order.
 
 Reply with: the stack detected, the components and variants used, the drift table
-(bundle mode) with each `no token` row's resolution, gap rows, the cleanup verdict.
+(bundle mode) with the user's answer for each `near` and `no token` row, gap rows, the cleanup verdict.
 
 ## What this decides
 
@@ -89,9 +96,9 @@ Two entry shapes, one procedure:
    marked files are a **gate** (`codebase-cleanup.sh --verify`); edits to real
    files are **agent-graded** — `git status` must show nothing after cleanup.
 6. **Drift is a table, not a feeling.** For a bundle, run the drift script before
-   rendering and act on every row: `match` uses that token; `near` uses the nearest
-   token and says so; `no token` is a question — adopt it as a new token via
-   `/ccm-design:system` or map it to the nearest — never a literal in the tree.
+   rendering and act on every row: `match` uses that token; `near` and `no token` are
+   questions — use the nearest token, adopt the value as a new token via
+   `/ccm-design:system`, or leave a gap — never a literal in the tree.
    Standing: **gate** for the table's content (`handoff.test.sh` drives the script);
    that it runs before rendering is **recorded**, since nothing checks the order; the
    mapping decision is the user's.
@@ -111,19 +118,21 @@ Two entry shapes, one procedure:
    `stack=`, `dev_url=`, `components=`, `lang=`. `stack=unknown`, or `stack=vite` (Vite with
    neither React nor Vue; `--create` exits 3 on it) → ask which of
    `vite-react | vite-vue | next | nuxt | laravel | laravel-inertia-react |
-   laravel-inertia-vue` and pass `--stack`. Two stacks in one repo resolve to Laravel;
-   override when the design belongs to the SPA. An Inertia page names its own bare
-   layout so the app's default one stays out; keep that line. Laravel's `dev_url` is
-   `.env`'s `APP_URL`; when that is not where the app is served, say so and use the real URL.
+   laravel-inertia-vue` and pass `--stack`. `--detect` reports only Laravel for a repo
+   that also holds a separate SPA: ask which app gets the scratch page. An Inertia page names
+   its own bare layout so the app's default one stays out; keep that line. Laravel's `dev_url`
+   is `.env`'s `APP_URL`; when that is not where the app is served, say so and use the real URL.
 2. Handoff bundle only: `python3 "${CLAUDE_PLUGIN_ROOT}/parts/design-kit/scripts/handoff-drift.py" <dir>`
    and put the table in front of the user. A header of `(0 colours, 0 fonts declared)` means
    nothing was measured: say so, offer `/ccm-design:system` first, and ask nothing per row.
-   Otherwise settle every `no token` row in one AskUserQuestion round: a question per row (adopt / map to nearest / leave as a gap)
-   while they fit in one call, else one question for all of them (map each to its nearest
-   / adopt them all / leave them as gaps / go row by row). `references/handoff-bundle.md`
-   says what to read in the bundle and what to ignore.
+   Otherwise ask one question per `near` and `no token` row, four to a call, the most used values
+   first: use the nearest token (nothing new to keep, the colour or font changes; name both
+   values) / adopt it as a new token (exact, one more token to maintain) / leave it as a gap
+   (decided later, marked on the page). `references/handoff-bundle.md` says what to read in the
+   bundle and what to ignore.
 3. Consent, once per session (AskUserQuestion), saying first what it buys: a few throwaway
-   files written into the project tree under `__design-kit__/` paths and removed once the pick
+   files written into the project tree under `__design-kit__/` paths, plus one marked line in
+   `routes/web.php` (Laravel) and in a Tailwind v4 entry stylesheet, all removed once the pick
    is final, so the design renders on the project's own dev server with its own components.
    "Write the scratch entry (Recommended)" / "Show me the plan only". No write
    before the first option is chosen.
@@ -148,7 +157,8 @@ Two entry shapes, one procedure:
    re-run after each, the dev server reloads. Take a screenshot when the environment offers one; say when
    it does not. To show what the change did to a screen, `dk.sh snapshot --routes
    <r> --device both` before and after it, then `dk.sh review --base <the first
-   shot dir>` — before/after/heatmap on the preview URL plus a changed-pixel table.
+   shot dir>` — before/after/heatmap on the preview URL plus a changed-pixel table
+   (`no diff engine`: Pillow is missing; ask before installing it).
    It renders the pair and counts pixels; it asserts nothing (README, "Snapshots
    and review"). A screen behind a login needs `--storage-state <file>`, a session
    saved from the walk user's sign-in and never the user's own account. It refuses a
@@ -172,16 +182,18 @@ per page. It crawls the same-origin links (30 pages; `--pages /a,/b` names them 
 each page through at 1440, 768 and 390 px, and fails on HTTP >= 400, a console error, a same-origin
 4xx/5xx, not exactly one h1, sideways scroll (the widest elements named), a broken link or #anchor,
 and axe WCAG 2.1 AA serious or critical. Firefox and WebKit join when the project's Playwright has
-them. Fix each `FAIL` line, then Read the sheet of each failing or changed page: one PNG, its widths
-side by side. Exit 2 means not fully measured (no browser, the server down, a redirect to another
-host, a run stopped partway): read the notes and say what was not measured, never clean.
+them. Fix a `FAIL` on the scratch page. A `FAIL` on any other page is product code: list those, one
+line each with the fix you would make, and ask which to fix, unless fixing them was the request. Read
+the sheet of each failing or changed page: one PNG, its widths side by side. Exit 2 means not fully
+measured (no browser, the server down, a redirect to another host, a run stopped partway): read the
+notes and say what was not measured, never clean; ask before installing a browser for it.
 Standing: what it finds is a **gate** where a browser runs `check.test.sh`; running it before
 calling pages done is **agent-graded**.
 
 ## What this cannot do
 
 - Render a stack it does not detect (Angular, SvelteKit, Rails views) — say so and
-  fall back to `/ccm-design:design` boards, which need no project.
+  offer `/ccm-design:design` boards, which need no project.
 - Prove the scratch page rendered — the browser does; the scripts only prove the
   files exist and later do not.
 - Read a bundle format Anthropic has not documented — detection is lenient on

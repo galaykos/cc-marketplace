@@ -197,14 +197,14 @@ cc_plugin_state() {
       for (k in dupc) {
         if (n >= maxf) break
         if (dupc[k] >= dupmin) {
-          printf "  L%s — %d near-identical blocks differing only in a literal: parameterize them, or keep the ones that pin a real boundary.\n", dupline[k], dupc[k]
+          printf "  L%s — %d near-identical blocks differing only in a literal: parameterize them, or ask the user which to drop, keeping the ones that pin a real boundary.\n", dupline[k], dupc[k]
           n++
         }
       }
       for (i = 1; i <= nb && n < maxf; i++) {
         if (!b_noassert[i]) continue
         if (dupc[b_key[i]] >= dupmin) continue        # already reported as a group
-        printf "  L%s — no assertion: the block runs code and proves nothing. Assert the behaviour, or delete it.\n", b_start[i]
+        printf "  L%s — no assertion: the block runs code and proves nothing. Assert the behaviour; an older test is deleted only when the user says so.\n", b_start[i]
         n++
       }
       for (i = 1; i <= nb && n < maxf; i++) {

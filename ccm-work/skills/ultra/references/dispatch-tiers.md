@@ -132,10 +132,10 @@ no lint can read: that a card is self-contained for a fresh session.
   `<card element> — <missing or contradicted fact> — <question>`. No question: answer `ready`."
 - Check each question against the card and the code first. One the card already
   answers, or that misreads the code, changes nothing: list it with the reason. One that holds is
-  a card defect: answer it from the spec and write the answer into the card
+  a card defect: answer it from the spec or the code and write the answer into the card
   (a `<file>`, `<current>`, `<interface>`, `<convention>` or `<criterion>`), then re-run the
-  four card lints on that card. A question the spec cannot answer goes back to grill as an
-  UNKNOWN row; under Goal it becomes ASSUMED and a goal-ledger line.
+  four card lints on that card. A question neither answers is the user's: it goes back to grill as an
+  UNKNOWN row and is asked; under Goal it becomes ASSUMED, Source `hands-off`, and a goal-ledger line.
 - One pass. Re-dispatch only a card whose fix changed its `<must>` or `<proof>`.
 - No dispatch mechanism: read each card cold in the main thread, reported as an inline
   heuristic pass.

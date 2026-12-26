@@ -46,14 +46,14 @@ branch) delete it and inline the single concrete case. Then ask: does anything b
 real requirement stop being met, does the code get *harder* to read?
 
 - If deleting it changes nothing observable and the code reads the same or better inlined —
-  it was speculative. Leave it deleted.
+  it is speculative. Propose removing it.
 - If deleting it breaks a real, currently-existing caller or requirement — it wasn't
   speculative, keep it.
 - If you're not sure which, that uncertainty is itself the answer: it means nothing in the
-  current codebase actually depends on the generality, so it goes.
+  current codebase actually depends on the generality, so propose removing it.
 
 Push the test past the first cut: if removing one layer of indirection reveals a second layer
-that also has no real caller, keep peeling. Stop only when removing more would break something
+that also has no real caller, add it to the proposal. Stop only when removing more would break something
 that exists today.
 
 ## Pushing back on requirements bloat
@@ -120,7 +120,7 @@ Any unchecked box is a candidate for the delete-until-it-hurts test above.
 Run this check when designing a new function/module, and again in review whenever a diff adds a
 parameter, interface, config key, or "generic" mechanism that isn't immediately exercised by an
 existing caller. It pairs with low-cognitive-load for what to do once you've confirmed
-something is speculative (delete it) versus genuinely reused (extract it).
+something is speculative (propose removing it) versus genuinely reused (propose extracting it).
 
 ## The user asked for a YAGNI audit
 
@@ -144,6 +144,7 @@ Audit the file, module or design the user named, or the current uncommitted diff
 5. Do not flag genuine handling of current, real requirements (error handling, validation,
    tests) — only flag flexibility with no current caller or need.
 
-6. When violations were found, ask via AskUserQuestion: "Apply these
-   deletions/simplifications now (Recommended)" / "Skip — report only".
-   Apply only the listed proposals on acceptance. Headless: report only.
+6. When violations were found, ask via AskUserQuestion which proposals to apply: multi-select,
+   one option per proposal with what it removes and what it risks, four to a question, the ones
+   you would apply marked (Recommended). Apply only the picked ones. No answer or nobody there:
+   report only.

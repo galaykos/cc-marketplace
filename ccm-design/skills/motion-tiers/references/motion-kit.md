@@ -81,8 +81,11 @@ load is **gate** only where Playwright launches (CI installs none); the rest of 
 
 ## Install
 
-The steps `/ccm-design:motion-kit add` runs, and the ones a build follows when it installs a
-primitive itself:
+The steps `/ccm-design:motion-kit add` runs, and the ones a build follows once the user picked the
+kit for a surface. Typing that command is the yes for the new files, and so is picking the kit in a
+craft run's plan question. After either, step 3 asks only about the folder, unless it already holds
+the kit, and about each conflict. In a build where nobody has picked yet, show the `--dry-run` plan
+(step 3) and ask: the kit's files (tested, no dependency, yours to maintain), a library, or plain CSS.
 
 1. **Stack.** A React dependency in `package.json` (Next, Inertia-React, Vite) takes the React
    adapter; Vue or Nuxt the Vue one; Svelte, Blade and plain pages take the core alone. A
@@ -98,16 +101,17 @@ primitive itself:
    prints the plan: each primitive, every core module it imports, its
    adapter files, and `core/index.js`, `core/index.d.ts` and the adapter's `index.ts` trimmed to what
    the project has. Drop `--dry-run` to write. Exit 3 means a kit file the project changed and
-   nothing was written: show the conflict, then re-run with `--skip-conflicts` to keep the
-   project's copy and write the rest, or with `--force` to replace it when the user agrees.
+   nothing was written: show the conflict and ask, then re-run with `--skip-conflicts` to keep the
+   project's copy and write the rest, or with `--force` to replace it.
 4. **JavaScript project.** Rewrite each adapter file as `.js` (`.jsx` for `.tsx`) with the
    types removed (`import type` lines, `interface` and `type` declarations, annotations,
    generic arguments, `as` casts), then delete the TypeScript file; the barrel too. The core is
    already JavaScript. A later `add` sees the `.js` copy and leaves it alone.
 5. **Tokens.** `node <that>/motion-tokens.mjs <project> --json`: when
-   `projectTokens` names no `--motion-*`, `--duration-*` or `--ease-*` value, write its `css` block
-   into the stylesheet that holds the `:root` tokens; it aliases the project's own tokens where it
-   found them. A JS replacement it prints needs the readers alone: `add tokens`.
+   `projectTokens` names no `--motion-*`, `--duration-*` or `--ease-*` value, show its `css` block and
+   ask: add it to the stylesheet that holds the `:root` tokens (one place to tune all motion), or
+   leave the file alone (the kit's own defaults apply). It aliases the project's own tokens where
+   it found them. A JS replacement it prints needs the readers alone: `add tokens`.
 6. **Usage.** One snippet per primitive, importing through the project's alias (`@/lib/motion/…`
    when `tsconfig.json` maps `@/*`), from the catalog's options.
 

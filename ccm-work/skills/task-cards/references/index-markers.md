@@ -15,9 +15,9 @@ header, carries a line `Verify: range`, write exactly `Verify: range` above the 
 spec header (`commands/task.md` step 5), so a later cards session without the brief still
 sees it. task-runner then verifies per run, not per card (its task-execution skill,
 `references/range-verification.md`), and ccm-guard's clause 4 reads the same line. Never add it on
-your own judgment: whether per-card review is bought is the caller's call.
-`/ccm-work:run` also writes it, without asking, on every serial run (not `--tracks`) started
-without `--per-card` or `--crew` (its `commands/run.md` step 1).
+your own judgment: whether per-card review is bought is the user's call.
+`/ccm-work:run` also writes it, at the start of a run, when the user picks one review of the whole
+range over a review per card (its `commands/run.md` step 1).
 Overseer re-checks the index for it after task-cards (**agent-graded**); ccm-guard reads it (**gate**).
 
 ## `Ultra:` and `Goal:`
@@ -39,12 +39,15 @@ Under `ULTRA-GOAL ACTIVE (boost=off)` (goal-lean): the same ledger check first, 
 exactly `Goal: true (boost=off)` and NO `Ultra:` line — there is no tier to carry, and an `Ultra:`
 line would buy the code red-team the caller declined.
 
+A `Goal:` marker records how the cards were made. It does not switch a later run hands-off: a request
+that opens this index without typing a hands-off token is asked once (`ultra/SKILL.md` § Triggers).
+
 ## `Milestone:` and `Tracks:` — copied from an overseer brief
 
-An overseer brief carries `Milestone: <id>`, and `Tracks: true` when the overseer wants the
+An overseer brief carries `Milestone: <id>`, and `Tracks: true` when the user chose to have the
 milestones run as concurrent tracks. Copy each verbatim into the header, as with `Verify: range`.
 `Milestone:` is how overseer finds this index for its milestone; `Tracks: true` makes the
-handoff run `/ccm-work:run --tracks` (`commands/task.md` step 9). Never add either on your
+handoff offer `/ccm-work:run --tracks` (`commands/task.md` step 9). Never add either on your
 own judgment. Standing: the copy is **agent-graded**; the form is **gate on write** (`index-lint.sh`).
 
 ## The upgraded statement is NOT here

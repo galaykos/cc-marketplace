@@ -7,12 +7,14 @@ Review the target in $ARGUMENTS against the `comment-discipline` skill — audit
 
 1. Determine scope from $ARGUMENTS — a file, directory, diff/branch reference, or
    design document. If empty, default to recent changes (`git diff` against the merge
-   base, falling back to the latest commits).
+   base); when nothing differs, ask which commits to read, recommending the last one
+   (no answer: say so and stop).
 
 2. Run a triage pass before the deep read. The short lane is a conjunction: a change that
    is single-file AND purely mechanical (a rename, a move, a format, a constant swap) AND
-   under the thresholds below earns a one-line verdict — state it and stop. A path target
-   is not a change, so it takes the deep pass; so does any doubt on any clause. Treat the
+   under the thresholds below may stop at a one-line verdict that says the deep pass did not
+   run. Ask: stop there (Recommended: a mechanical change rarely adds a comment) or run the
+   deep pass; no answer is the deep pass. A path target is not a change, so it takes the deep pass; so does any doubt on any clause. Treat the
    change as risky and take the deep pass when it touches auth, data, migrations, or
    concurrency, OR spans more than 5 files, OR exceeds 300 changed lines (a NEW file counts
    its full length as changed).
@@ -44,11 +46,17 @@ Review the target in $ARGUMENTS against the `comment-discipline` skill — audit
    Same-model second thoughts with no outside signal flip true findings too (Huang et al.,
    ICLR 2024).
 
-6. When findings exist, offer the next step as a selectable choice (AskUserQuestion):
-   Apply all / Apply critical+high only / Report only. On an apply
-   pick, dispatch the finding list down the static chain ccm-work:task-executor if installed → inline — never leave
-   the user to retype findings as instructions. In a headless or non-interactive run,
-   report only and print the apply command instead of dispatching.
+6. When findings exist, the first line that fits settles what gets fixed:
+   - **The user said no fixes**: report and ask nothing.
+   - **The user already asked for the fixes**: that is the answer, no question.
+   - **Headless or non-interactive**: report only, and print the apply command.
+   - **Otherwise the user picks**: AskUserQuestion, multiSelect, one finding per option
+     with what leaving it costs, worst first (findings of one kind in one file may share an option), up to 4 questions of 4 a call and further calls for
+     the rest, one slot a call being "Stop, change nothing more". Mark (Recommended) with why
+     on the ones you would fix. What is not picked stays open in the report.
+
+   Dispatch the picked findings down the static chain ccm-work:task-executor if installed →
+   inline — never leave the user to retype findings as instructions.
 
 When ccm-work is installed, you may close by recommending an ultra-assess re-run (the
 word "ultra-assess" in a prompt arms it) when the change was large or high-risk —

@@ -6,17 +6,18 @@ pack (kill-trigger).
 
 ## Choose the set as a system (consistency axes)
 
-Judge and pick an icon system on:
+Compare icon systems on these axes, then ask the user which one ships, two or three with licence and
+look:
 
 - **Stroke width** — one weight across the set, related to your type/UI weight.
 - **Grid + optical size** — a shared px grid (16 / 20 / 24); icons optically balanced at ship size.
 - **Corner + terminal style** — rounded vs sharp, consistent joins.
 - **Metaphor + coverage** — one visual language, with enough coverage that you never mix two sets.
-- **Fill vs stroke** — pick one as the default; a mixed set reads as borrowed.
+- **Fill vs stroke** — one is the rule for the set; a mixed set reads as borrowed.
 
 A single off-the-shelf set used untouched is a sameness-fingerprint default
-(`../../creative-direction/references/sameness-fingerprint.md`) — customise
-weight/grid, or commission the brand-defining marks, so the iconography is a choice, not a default.
+(`../../creative-direction/references/sameness-fingerprint.md`) — so offer it customised in
+weight/grid, or with the brand-defining marks commissioned, and say what each costs.
 
 ## Deliver: icon-font vs inline-SVG vs SVG-sprite
 

@@ -42,7 +42,10 @@ Two working strategies; contention level picks between them.
 - Optimistic: version column or ETag. Read the version, write with
   `WHERE version = :read_version`; zero rows affected means someone
   else won — reload and retry (bounded retries, then surface the
-  conflict). Cheap when conflicts are rare; retry storms when hot.
+  conflict). Cheap when conflicts are rare; retry storms when hot. On a
+  record people edit by hand, a blind retry overwrites the other
+  person's change: ask the user what the second person gets (a refusal
+  showing the newer version, both versions to merge, or last save wins).
 - Pessimistic: `SELECT ... FOR UPDATE` inside a transaction. Blocks
   other writers up front. Right when conflicts are frequent or the
   retry is expensive; wrong as a default — held locks serialize

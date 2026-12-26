@@ -15,7 +15,7 @@ https://v10.primereact.org.
 - v11 needs `react >=19`; v10 accepted 17–19. On React 18, say that v11 is not an option.
 - `@primeuix/themes` has its own major. v11 pairs with `@primeuix/themes@3`, which shares `@primeuix/styled@1`
   with `@primereact/core@11`. Themes 1.x and 2.x belong to the PrimeVue-4-era line on `@primeuix/styled@0.x`, so a
-  `^1` or `^2` pin beside `primereact@11` resolves a second styling runtime. Flag it and bump the pin to `^3`.
+  `^1` or `^2` pin beside `primereact@11` resolves a second styling runtime. Flag it, with `^3` as the fix.
 - Take a part's props from its page, never from memory: `https://primereact.dev/docs/styled/components/<name>.md`.
   The index is https://primereact.dev/llms.txt.
 
@@ -30,8 +30,9 @@ https://v10.primereact.org.
 - **Every tier needs a key**, passed as `<PrimeReactProvider license="…">`. Verification happens offline.
   A missing, invalid or expired key "may cause the software to display a license notice".
 - In code, read the key from an env var (`import.meta.env.VITE_PRIMEUI_LICENSE`). In the final message, tell
-  the user that a PrimeUI key is required (primeui.dev). Choosing v11 is a licence decision, so raise it
-  before `npm install`, not after.
+  the user that a PrimeUI key is required (primeui.dev). Choosing v11 is a licence decision, so ask
+  before `npm install`, not after: v11 (the current line; a key, and a paid tier above the thresholds) or
+  `primereact@v10-stable` (MIT; the older API).
 - Publishing a component library or dev tool built on v11, for third parties to develop with, needs a
   separate OEM licence.
 
@@ -138,13 +139,13 @@ v11 also has a component named `Sidebar`, but it is an app navigation shell. v10
 - **Hooks:** `InputMask` → `useMask`, `KeyFilter` → `useKeyFilter`, `OrderList` → `useOrderList`,
   `PickList` → `usePickList`.
 - **Paid PrimeUI Pro:** `Chart` (`@primeuipro/chart`), `Editor` (`@primeuipro/texteditor`) and the new
-  Scheduler. On the free tier, a project that needs one of these needs another library or a Pro budget. Say
+  Scheduler. On the free tier, a project that needs one of these needs another library or a Pro budget. Ask
   which before writing code.
 - **Removed:** twelve components. The reference names what to compose in place of each, or that nothing does.
 - **VirtualScroller is not implemented.** `virtualScrollerOptions` on DataTable, Listbox, Select and Tree has
   no equivalent until the `useVirtualizer` hook ships. For a large table, paginate (`paginator` + `rows`) or
   load server-side (`lazy` + `totalRecords` + `onPageChange`). If one view must scroll through thousands of
-  rows continuously, that is a reason to stay on v10. Say so before migrating.
+  rows continuously, that is a reason to stay on v10: put it to the user before migrating.
 
 ## 8. Tailwind mode (owned code)
 
@@ -168,13 +169,14 @@ v11 also has a component named `Sidebar`, but it is an app navigation shell. v10
   install `primereact@v10-stable`. Adding `@primereact/ui` or `@primeuix/themes@3` is the same migration by
   another route (`@primeuix/themes` bare also resolves 3.x). This plugin's `parts/ui-libraries/hooks/package-command-guard.sh` notes
   such an install to you and the user while the lockfile resolves primereact 10.x, copies `package.json` (every
-  workspace's, in a workspace root) and the lockfile to its state dir first, and lets it run. On that note, unless the user asked to migrate, run the
-  `cp -R` it names, then the reinstall it names: that is the exact undo. A note with no copy in it: undo with the
+  workspace's, in a workspace root) and the lockfile to its state dir first, and lets it run. It is a net for an
+  install nobody asked about, not the question itself. On that note, unless the user already chose v11, ask them:
+  keep v11, or go back. Going back is the `cp -R` it names, then the reinstall it names: that is the exact undo. A note with no copy in it: undo with the
   same package manager, `primereact@^10` again, or a remove of a package the project did not list before
   (`git diff package.json` shows which); restoring `package.json` and the lockfile with git is the undo only when
   neither held another change, and needs a reinstall after it. Hand edits to `package.json`, `npm update` and
   Renovate pass it unseen.
-- A migration is its own task. Settle the licence first, then migrate screen by screen with the reference open.
+- A migration is its own task. Settle the licence with the user first, then migrate screen by screen with the reference open.
 
 ## Defer rule
 

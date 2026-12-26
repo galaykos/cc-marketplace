@@ -9,6 +9,10 @@ first. If a branch was named and is not checked out, switch to it (or its
 worktree) before doing anything else. `--to pr|merge|keep` in $ARGUMENTS is not a
 branch name: it answers the destination question ahead of time (below).
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options,
+each with what it gains and costs, one marked (Recommended) with why. No answer or nobody there: list
+the open questions and stop. A hands-off mode never picks a destination here.
+
 Write this session's arc phase sentinel first, with ccm-work's writer and never by hand —
 `bash "${CLAUDE_PLUGIN_ROOT}/parts/git-workflow/scripts/phase.sh" write ship --owner ccm-work:finish --session "${CLAUDE_SESSION_ID}"`.
 `phase.sh` runs `parts/taskmaster/scripts/phase-sentinel.sh`. The sentinel is what makes
@@ -40,8 +44,10 @@ head) runs the suite.
 
 On green, before offering any destination, run the review passes that exist in
 this installation — each only if its plugin is installed, none of them fatal on
-absence. A pass not run is a `Skipped: <pass> — <reason>` line in the report, never
-silence:
+absence. A pass whose plugin is missing is a `Skipped: <pass> — <reason>` line in the report.
+Leaving out one that is installed is the user's call: ask, and write their answer on that line.
+Start drift-review and the scan with "Run from /ccm-work:finish: return the findings and ask nothing.",
+since the one question about all findings comes below, after the three:
 
 - `/ccm-code:review` on the branch diff — correctness, smells, convention drift.
   Per-card reviews from a task-runner run do not substitute for it: each saw one card's
@@ -52,25 +58,31 @@ silence:
 - `/ccm-guard:scan` on the diff — a credential reaching a PR is the one
   finding that cannot be fixed by a later commit.
 
-These three passes and the post-merge suite always run: a receipt stands in only for
+These three passes, bar one the user left out, and the post-merge suite always run: a receipt stands in only for
 the suite before them.
 
 A green suite is evidence the code RUNS, not that it should merge; without this
 step those three are named nowhere in the path between finishing work and
-shipping it. Check each finding against the code before acting on it. A `critical`
-one that holds drops "merge locally" and "push and open a PR" from the offered set
+shipping it. Check each finding against the code, then show the list: every finding, whether
+it holds, and the line that contradicts it when it does not. Change nothing yet. What a pass returned as
+not reviewed for want of an answer (drift-review with no criteria) is asked first, and that pass runs again. Ask, numbered
+when there are more than four: which to fix now (more work, and the suite runs again) and which to
+drop; one picked in neither stays open and is named in the report. Fix only what was picked; after a
+fix, run the suite again (the receipt check first) and show the new diff.
+A `critical` one that holds drops "merge locally" and "push and open a PR" from the offered set
 until it is resolved, or the user explicitly waives it on the record — record the
-waiver text in the report, not just the choice. One the code contradicts is closed as
-rejected, with the contradicting line in the report. A secret-scan hit is never closed
-that way: show it to the user.
+waiver text in the report, not just the choice. A secret-scan hit is never dropped as wrong
+by you: the user says what it is.
 
 Then gather the state evidence the skill specifies (diffstat against the base,
 ahead/behind counts, commit list, suite output tail), present it together with
 the review results, and use AskUserQuestion. The four destinations, each offered
-with what it does rather than its label alone: **merge locally** — merge into the
-base branch here, no review; **push and open a PR** — push the branch and open a
-pull request for review; **keep the branch open** — leave it as it is and come
-back to it; **discard the work** — delete the branch and lose the commits. Which
+with what it does and costs rather than its label alone: **merge locally** — merge into the
+base branch here, then delete this branch and its worktree; done at once, no review;
+**push and open a PR** — push the branch and open a pull request, so it can be reviewed first;
+it lands later, and the branch stays until then; **keep the branch open** — leave it as it is and
+come back to it; nothing ships and it drifts from the base; **discard the work** — delete the
+branch and its worktree and lose the commits. Which
 of the four apply — and the default-branch-is-PR-only rule that removes "merge
 locally" when the base is the default branch — comes from the skill's destination
 protocol: apply it from there, do not re-derive it here. Execute the chosen protocol from the skill end
@@ -84,9 +96,8 @@ as without it, then the named destination's protocol runs — `pr` push and open
 two halts (HEAD is the default branch, PR impossible) included. A red suite still
 stops before any destination. An unresolved or rejected `critical` finding, or a **confirmed**
 secret-scan hit, stops the `--to` path: show it and ask as above, where the waiver
-rule applies. A review or drift-review fix applied after the gate suite changed the
-tree: on the `--to` path, run the suite again (the receipt check first) before the
-destination. A `--to` the destination protocol does not offer here (`merge` when the
+rule applies. The findings question is asked on this path too, and a fix voids `--to`: the diff is
+no longer the one the user picked a destination for, so show it and ask the destination. A `--to` the destination protocol does not offer here (`merge` when the
 base is the default branch), or any other value, `discard` included, is not applied:
 say so and ask as above. Discard is never reached through `--to`. Standing:
 recorded — no script reads the flag.

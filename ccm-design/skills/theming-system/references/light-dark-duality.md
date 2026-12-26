@@ -1,15 +1,16 @@
 # Light/dark duality — both modes designed, stepped from the ramps
 
-This reference owns ONE requirement, scoped below: a theme ships TWO modes and BOTH are
+This reference owns ONE requirement, scoped below: every mode a theme ships is
 DESIGNED, each stepped from the same token ramps the system is built on — neither mode is an
-automatic flip of the other. It emits no colour value; it states a rule, a WHEN, and a seam.
+automatic flip of the other. Whether it ships two modes or one is the user's pick. It emits no
+colour value; it states a rule, a WHEN, and a seam.
 
 The generation MECHANICS of dark mode — accent lightening, the elevation shadow↔border
 flip, `card` sitting a step above `background` — are already owned by
 the `shadcn-theming` skill, "Dark mode is a second design, not an
 inversion". This file CITES them; it does
-NOT restate them. Its job is to REQUIRE that both modes are derived, to say WHEN, and to say
-HOW that requirement enters the token-system direction.
+NOT restate them. Its job is to REQUIRE that each mode the user picked is derived, to say WHEN,
+and to say HOW that requirement enters the token-system direction.
 
 ## The duality requirement
 
@@ -26,10 +27,14 @@ HOW that requirement enters the token-system direction.
 
 ## Where the requirement applies
 
-- **App surfaces owe both modes** — shells, dashboards, settings, anything a user works in.
-- **A marketing front door may declare ONE polarity.** It is decided with the concept's colour
+Ask how many modes ship, unless the project or the request already says: both (readers follow their own
+setting; every screen is designed and checked twice), light only, or dark only (half the work, one look).
+
+- **App surfaces: recommend both modes** — shells, dashboards, settings, anything a user works in. An app
+  that ships one mode today does not get a second as a side effect of a theme.
+- **A marketing front door may take ONE polarity.** Ask with the concept's colour
   behaviour (Axis 2 of `references/concept-deck.md` in `ccm-design:creative-direction`),
-  and the direction records "light only" or "dark only" with its reason. A declared single polarity is a
+  and record "light only" or "dark only" with the user's reason. A single polarity the user picked is a
   decision; a dark mode that is merely missing is not.
 - **A product mock embedded in marketing keeps a fixed polarity by design.** It is staged in
   one mode, built from the app's own tokens for that mode, and does not flip with the page.

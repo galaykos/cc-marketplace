@@ -25,7 +25,7 @@ dead code behind when your own change kills the last caller.
    lean on it.
 3. **Check the replacement, if any.** A well-written deprecation names its
    successor ("use `bar` instead"). Reaching for the deprecated symbol anyway is
-   a choice you should be able to justify, not a default.
+   the user's choice, not a default (see "Prefer the documented replacement").
 
 During a review pass, the same three questions apply to the symbols the diff
 newly references — a hunk that reaches for a marked symbol is a finding, with the
@@ -78,15 +78,15 @@ documented replacement when one is given.
 why) · deprecated? marker location, replacement, reference sites · orphan? or, for an
 exported symbol, the ref count plus the explicit note that it is excluded from the
 verdict · a recommendation (remove, migrate to the replacement, or "looks live, safe
-to reuse"). No file writes, no edits — the user or a follow-up decides.
+to reuse"). No file writes, no edits — the user decides.
 
 ## Prefer the documented replacement
 
-When a symbol is deprecated and names its successor, use the successor. If you have a
-real reason to touch the deprecated one anyway — a bug fix in code that must keep
-working until removal, or a call the replacement does not yet cover — **say so out
-loud in the change**, so the next reader knows it was deliberate and not an oversight.
-Silent reuse of a deprecated symbol reads as an accident.
+When a symbol is deprecated and names its successor, use the successor. When the
+replacement does not cover the call yet, **ask before you reuse the deprecated one**: the
+successor and what is missing from it, or the deprecated symbol and one more caller to
+move before its removal. Name the user's choice in the change, so the next reader knows it
+was deliberate. A bug fix inside deprecated code that must keep working needs no question.
 
 Do not dodge the problem by renaming around a grep. The successor symbol, not the
 string match, is the point.
@@ -96,14 +96,13 @@ string match, is the point.
 When your change **removes the last caller** of a symbol, you have just created dead
 code — do not walk away from it:
 
-- **Remove it** in the same change when it is clearly yours to remove: a private
-  helper, a local of the module you are editing. Version control remembers it; a dead
-  symbol left in the tree only misleads the next reader.
-- **Flag it** when removal is out of scope, or the symbol may sit on a public surface
-  whose callers you cannot see. Note the now-orphaned symbol so a follow-up settles
-  it, rather than letting it rot silently.
+- **Remove it** when this same change added it, or the request covers the removal.
+- **Ask** in every other case: name the orphaned symbol and offer to remove it now
+  (version control remembers it, and a dead symbol misleads the next reader) or to keep
+  it (it may have callers you cannot see, which is likely on a public surface). No answer:
+  leave it in place and list it as open.
 
-The one thing not to do is nothing: an orphan you created and ignored is the same
+The one thing not to do is nothing: an orphan you created and never mentioned is the same
 corpse the next agent will be tempted to reuse.
 
 ## Composition seams

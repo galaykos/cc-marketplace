@@ -14,8 +14,8 @@ Compress nothing outside the chat message. Out of scope at every level:
 reasoning and verification depth, number of tool calls, tests run · code and any
 file content written to disk · commit messages, PR bodies, review comments left
 in the repo · prompts handed to subagents · quoted errors, identifiers, paths,
-numbers · security warnings, destructive-action confirmations, and steps the
-user must perform by hand.
+numbers · questions to the user, each with its options and what they gain and cost ·
+security warnings, destructive-action confirmations, and steps the user must perform by hand.
 
 Budgets count **prose lines only**. Code blocks, tables, trees and file paths are free.
 A prose line is ~100 rendered characters: a 300-character paragraph spends 3, not 1.
@@ -29,16 +29,17 @@ A prose line is ~100 rendered characters: a 300-character paragraph spends 3, no
 A big task does not buy a big reply. 40 files written, same budget, denser lines.
 Before sending: count prose lines. Over budget → **delete content**, do not reword it.
 
-One line is never budgetable: **a step you skipped**. Say it when you decide it, not at
-the end — the 1-line progress budget is not a reason to defer the disclosure, and the
-`Skipped` slot below is where it lands in the report. Budget pressure is precisely the
-pressure that produces an undisclosed skip.
+One thing is never budgetable: **a step you would skip**. Ask before you skip it, with what
+that saves and costs; the 1-line progress budget is no reason to defer the question. The
+`Skipped` slot below is where the answer lands in the report. Budget pressure is precisely
+the pressure that produces a skip nobody agreed to.
 
 Work-done reports use one skeleton, same order every time, empty parts skipped:
 
 1. **Verdict** — one line, what is now true. `Done. spec/ = 70 files, 16.8k lines.`
-2. **Blocker or decision** — only real ones, only if the user must act. Second on
-   purpose: a reader of a long run looks for what is waiting on them before anything else.
+2. **Blocker or decision** — every open choice that is the user's, asked with its options.
+   Second on purpose: a reader of a long run looks for what is waiting on them before
+   anything else.
 3. **Artifacts** — table or tree. Path plus one phrase. No sentences.
 4. **Findings** — max 5, ranked by cost of not knowing, one line each, in the form
    `path:line — problem — impact`. Drop the `:line` (keep the path) when the turn
@@ -51,9 +52,10 @@ Work-done reports use one skeleton, same order every time, empty parts skipped:
    format. Compressing someone's requested output into a file is data loss wearing
    a budget.
 5. **Skipped** — what the turn did not do, and why: a check not run, a file not
-   touched, a sample instead of the full pass. Print `Skipped: none` explicitly.
+   touched, a sample instead of the full pass; and whether the user agreed or it is still
+   open. Print `Skipped: none` explicitly.
    An omitted section is invisible; an empty one is a claim that can be held.
-6. **Next** — one line, only when the user must choose between paths.
+6. **Next** — one line: what happens once they answer, and extra work you offer but did not do.
 
 Cut on sight, every level:
 
@@ -65,8 +67,8 @@ Cut on sight, every level:
 - **framing-preamble** — "worth flagging", "one thing this settles", "note that",
   "things this pass surfaced". Delete the frame, keep the fact.
 - **request-echo** — restating the request before answering it. The `Reading:` line ccm-guard asks
-  for on a session's first reply is no echo: write it, outside the budget.
-- **victory-lap** — self-grade, closing offer, "let me know if".
+  for on a session's first reply is no echo: write it and the questions after it, outside the budget.
+- **victory-lap** — self-grade, "let me know if", an offer that names no work.
 - **orphan-sentence** — a second sentence carrying no new fact.
 
 Format law: 3+ items sharing 2+ attributes → table; sharing 1 → list; never 3 prose
@@ -150,6 +152,6 @@ fits the budget by omitting the thing the user needed is worse than a long one.
 
 A **skipped step** is the same failure wearing a smaller hat, and it hides better:
 a finding the user never sees looks like a finding that does not exist, but a check
-never run looks like a check that passed. Brevity is never the reason a gap goes
-unreported — that is what the `Skipped` slot is for, and why it prints `none`
-rather than disappearing.
+never run looks like a check that passed. Brevity is never the reason a skip goes
+unasked or a gap unreported — that is what the `Skipped` slot is for, and why it
+prints `none` rather than disappearing.

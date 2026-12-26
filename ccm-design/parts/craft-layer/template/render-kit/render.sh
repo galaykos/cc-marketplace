@@ -31,7 +31,7 @@ shift 2
 
 if command -v ffmpeg >/dev/null 2>&1 && ffmpeg -hide_banner -encoders 2>/dev/null | grep ' libwebp ' >/dev/null; then encoder=ffmpeg
 elif command -v cwebp >/dev/null 2>&1; then encoder=cwebp
-else die "no WebP encoder: install ffmpeg built with libwebp, or cwebp"
+else die "no WebP encoder: ffmpeg built with libwebp, or cwebp, is needed; ask the user before installing one"
 fi
 found=$(bash "$here/find-blender.sh") || exit 1
 blender=${found%%$'\t'*} version=${found##*$'\t'}

@@ -4,7 +4,15 @@ when_to_use: Use when asked to review code or changes ("review my diff before I 
 argument-hint: "[path | PR number | branch | --debt]"
 ---
 
-Review the code change in $ARGUMENTS. Resolve scope in this order:
+Review the code change in $ARGUMENTS.
+
+**Ask first.** Which commits to review, whether a shorter pass is enough and which findings get
+fixed are the user's choices: ask with AskUserQuestion, 2-4 options, each with what it gains and
+costs, one marked (Recommended) with why. No answer or nobody there: skip no check, fix nothing,
+and list the open questions with the report. Only a hands-off mode typed in this request decides
+without them.
+
+Resolve scope in this order:
 
 1. If $ARGUMENTS names a path, PR number, branch, or commit range (`<sha>..HEAD`) — review that.
    A bare commit (`<sha>`, as the review-debt nudge names at a ship prompt) means everything
@@ -15,8 +23,9 @@ Review the code change in $ARGUMENTS. Resolve scope in this order:
 3. Else review the working tree against the default branch, untracked files included
    (`git diff $(git merge-base HEAD origin/HEAD 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD origin/master 2>/dev/null || git merge-base HEAD main 2>/dev/null || git merge-base HEAD master 2>/dev/null || echo HEAD~1)`;
    `origin/HEAD` is unset in some clones and can name a branch renamed since). With only
-   `HEAD~1` left, or no `origin` and nothing differing, review `HEAD~1` and say that just the
-   last commit was read.
+   `HEAD~1` left, or no `origin` and nothing differing, ask which commits to review: the last
+   one (Recommended, the newest work) or a range they name. No answer: stop there, with both
+   forms of the command printed.
 4. Nothing to review — say so and stop.
 
 **Debt lane** (`/ccm-code:review --debt`, or on request): instead of the diff
@@ -31,9 +40,10 @@ holding `// shortcut:`, and never reads file types outside the scan's extension 
 (`.sh`, `.sql`, `.css` among them). Three things to say and none is the count: which
 categories GREW, which markers are oldest, and which `shortcut:` markers carry no
 trigger. "340 TODOs" is a number nobody acts on; "11 older than two years, 3 of them
-in payments" is a decision. If no baseline exists, say that `--update-baseline`
-starts the ratchet and that the first run only establishes a line to hold — do not
-present the initial numbers as findings.
+in payments" is a decision. If no baseline exists, say that the first run only establishes
+a line to hold, and ask whether to write one with `--update-baseline` (it
+adds `.claude/debt-baseline.json`; without it later growth stays unseen) — do not present the
+initial numbers as findings.
 
 Standing of the ratchet: `recorded` — any session can run `--update-baseline`, and no hook asks
 first, so the session that crossed the line can reset it. Never run `--update-baseline` to make a red debt
@@ -42,8 +52,10 @@ report green; growth is accepted by the user, not by the reviewer that caused it
 Triage before the deep read: the short lane is a conjunction, and every clause must
 hold. A change that is single-file AND purely mechanical (a rename, a move within one
 directory, a format, a constant swap; a move across directories, packages or namespaces is the
-structural row's below) AND under the thresholds below earns a one-line verdict — state it and
-stop; any doubt on any clause is the full pass. Take the full pass below when the change
+structural row's below) AND under the thresholds below may stop at a one-line verdict that says
+the full pass did not run. Ask: stop there (Recommended: a mechanical change leaves a second
+read little to find) or run the full pass. Any doubt on any clause is the full pass, and so is no answer. Take
+the full pass below when the change
 touches correctness-sensitive code (auth, data, migrations, concurrency, money, PII, or an
 irreversible operation such as a delete or a mass send), OR spans more than 5 files, OR
 exceeds 300 changed lines (a NEW file counts its full length as changed).
@@ -161,8 +173,9 @@ comment passes (items 3, 4 and 4a) and the history pass (item 5) yourself — th
 built-in reads neither blame nor this plugin's comment rule — then the stack fan-in and
 the merge. A smell or convention finding it still raises is reported once, with yours. The built-in applies neither the
 `code-smells` catalog nor the concern-axis owner rules further down, so the merge
-filters its findings through both before anything is reported, and pre-existing
-smells it raises outside the diff collapse to the one summary note. Its convention
+filters its findings through both before anything is reported (what falls out gets a `Dropped:`
+line, see the refute pass), and pre-existing smells it raises outside the diff collapse to the
+one summary note. Its convention
 findings are judged against CLAUDE.md, REVIEW.md (below), the linters and the repo's contributing or
 coding-standards doc when present — that doc for naming, structure and idiom only
 (item 4) — and one drawn from a stated rule names its file and the rule. Everything
@@ -175,8 +188,9 @@ built-in's findings do (the host may run it in the background): do this command'
 part meanwhile (items 1 and 3 to 5, the fan-in), then wait for them. A built-in that fails,
 is stopped or returns nothing, or a run that would end before it returns (headless),
 counts as the skill absent. If its findings arrive once item 2 has started anyway,
-whichever set of findings is complete first is the generic pass: drop the other set, run
-neither again, and name the one used on `Checked:`. Output contract unchanged either way; the `Checked:` line's
+whichever set of findings is complete first is the generic pass: leave the other set out, run
+neither again, and say on `Checked:` which one was used and how many findings the other held.
+Output contract unchanged either way; the `Checked:` line's
 first token names which branch ran. Standing: recorded — no script reads it.
 
 1. Read every changed hunk plus enough surrounding code to judge behavior —
@@ -216,8 +230,9 @@ first token names which branch ran. Standing: recorded — no script reads it.
 names a branch that is gone, `origin/main` or `origin/master`, else the local default branch). Never the copy on the branch under review, which the change could
 rewrite; the host's Code Review reads the merged copy the same way. When it exists it binds the
 merged findings of every pass (the built-in's, the fan-in's, the comment, history and structural
-passes): run a check it asks for, drop a finding kind it rules out, and keep the report within a
-cap it sets on nits. Append its text to the patch file under a `# REVIEW.md (base)` line, so a
+passes): run a check it asks for, leave out a finding kind it rules out, keep the report
+within a cap it sets on nits, and say in one line how many findings either left out. Append
+its text to the patch file under a `# REVIEW.md (base)` line, so a
 dispatched reviewer and every refuter, which cannot run git, judge by the same copy. Standing:
 agent-graded.
 
@@ -284,8 +299,8 @@ Output rules:
 `high` finding outside the structural pass's, all in one message, each in its own fresh context, with a prompt that opens with
 the phrase that puts the agent in its refute mode, then the finding, the patch file above and the
 checklist below: "Refute check: <finding line>. Try to prove this finding wrong against the working
-file. Reply with one line, CONFIRMED — <evidence> or REFUTED — <reason>." A REFUTED finding is
-dropped, or downgraded with a one-line note when only its severity fails; a CONFIRMED one opens
+file. Reply with one line, CONFIRMED — <evidence> or REFUTED — <reason>." A REFUTED finding gets a
+`Dropped:` line, or is downgraded with a one-line note when only its severity fails; a CONFIRMED one opens
 its problem clause with `[CONFIRMED]`. That label means a second reader in a fresh context, with
 Read, Grep and Glob only, named the line and the failing input and could not refute it; it ran
 nothing, so it filters one reader's error and is not a reproduction. Anything not re-checked, or
@@ -293,7 +308,9 @@ downgraded — `medium` and `low`, every finding when the agent or the Agent too
 (headless) — gets the checklist here and opens with `[PLAUSIBLE]`. A refuter whose reply opens
 with neither word, or that returns nothing, leaves its finding to that same checklist and
 `[PLAUSIBLE]`; it never makes the review `incomplete`. Standing: agent-graded. The checklist is
-the false-positive taxonomy; a finding matching any row is dropped, not downgraded:
+the false-positive taxonomy. A finding matching any row is dropped, not downgraded, and never in
+silence: it moves to a line of its own under the list, `Dropped: path:line — problem — the row or
+the refuter's reason`, so the user can bring it back:
 
 - pre-existing: the problem is on a line the diff did not touch, or existed before it
 - silenced: the code carries a lint-ignore / suppression comment for exactly this
@@ -312,7 +329,7 @@ the false-positive taxonomy; a finding matching any row is dropped, not downgrad
 `bash "${CLAUDE_PLUGIN_ROOT}/parts/code-review/scripts/quote-check.sh"`; when the PR or branch under review is
 not checked out, add `--ref <target>` (the branch, or `FETCH_HEAD` after
 `git fetch origin pull/<n>/head`). Each `mismatch`: Read the cited line and fix the quote or
-the citation, or drop the finding when the code does not hold what it claims. Each
+the citation, or give the finding a `Dropped:` line when the code does not hold what it claims. Each
 `missing-quote`: Read the cited line and add the quote — a stack or dispatched reviewer's
 four-field finding is never dropped for format. Each `unparsed` line (exit 2): rewrite it in
 the finding shape. Re-run until it exits 0; `undecidable`, `unquoted` and `removed` lines
@@ -331,13 +348,29 @@ run, a dispatched reviewer other than a refuter returned nothing, or the quote c
 not run (its last run exited other than 0 or 1, or there was no shell). `incomplete` may
 carry the findings so far but never sits beside merge-ready.
 
-After the verdict, if findings exist, offer the next step, unless the user ruled fixes out
-(report only, change nothing: their request, a brief it points to, or the review that handed
-its scope here). Then the report is the end, with no question. The offer is a selectable choice
-(AskUserQuestion): "Fix all findings" / "Apply critical+high only" / "Report only". On an
-apply pick, dispatch the finding list down the static chain
+After the verdict, if findings exist, the first line that fits settles what gets fixed:
+
+- **Fixes are ruled out** (report only, change nothing: their request, a brief it points to, or
+  the review that handed its scope here): the report is the end, with no question.
+- **Another command ran this review** (`/ccm-work:run`, `/ccm-work:finish`, an `RV-RANGE:` token):
+  give it the findings and ask nothing; that command settles them.
+- **The user already asked for the fixes**: that is the answer. Ask only about a fix with more
+  than one way.
+- **A hands-off mode was typed in this request**: fix the findings that hold, log each choice, and
+  list what you left.
+- **Headless**: the verdict and the open questions.
+- **Otherwise the user picks**: AskUserQuestion, multiSelect, one finding per option, worst first,
+  up to 4 questions of 4 a call and further calls for the rest, one slot a call being "Stop, fix
+  nothing more". Each option says what the fix changes and what leaving it costs, with
+  (Recommended) and why on the ones you would fix. A fix with more than one way, or one that
+  changes what people see, gets its own question with the ways as options. What is not picked
+  stays open in the report.
+
+Dispatch the picked findings down the static chain
 `ccm-work:task-executor if installed → this plugin's workers → inline` — never leave the user
-to retype findings, and never apply a list of this size inline when a worker is available. For
+to retype findings, and never apply a list of this size inline when a worker is available. A
+`QUESTIONS` list in a worker's return goes to the user with its options; never answer it
+yourself. For
 this plugin's workers, group the findings by file, one dispatch per group: `backend-engineer` for
 `.php`, `database-engineer` for SQL and migrations, `devops-engineer` for CI and container files,
 `security-engineer` for a security finding, `web-developer` for other web code.
@@ -345,4 +378,4 @@ When the fixes return, close each applied finding in a table, one row per findin
 `| path:line | fixed | <changed path:line> |` or `| path:line | contested | <one-line reason> |`.
 Pipe the applied finding lines and the table to
 `bash "${CLAUDE_PLUGIN_ROOT}/parts/code-review/scripts/quote-check.sh" --close`; while it exits 1 a finding is
-open: fix it or contest it. Headless: verdict only.
+open: fix it, or contest it with the line that shows why. The user settles a contested one.

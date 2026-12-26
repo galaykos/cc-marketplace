@@ -121,14 +121,15 @@ use it — some tools truncate details until `-v` is passed.
 
 | Bucket | Meaning | What the reader owes it |
 |---|---|---|
-| **new defect** | The tool flags it and no baseline forgives it | Fix, or suppress that one line with a reason |
+| **new defect** | The tool flags it and no baseline forgives it | Fix; suppressing it instead is the user's call |
 | **baselined debt** | Already suppressed | Nothing now — name the count, not the lines |
 | **config gap** | The tool CANNOT see this class because a rule is off | The highest-value finding; see below |
 
 **Never regenerate or extend a baseline to make findings disappear.** A baseline records
 debt the project already decided to carry; a new finding in code under review is not debt
-yet. Fix it, or suppress that one line with its reason. Writing entries is the user's
-decision, so ask instead of running: phpstan `--generate-baseline` or `-b`
+yet: fix it. Suppressing that one line with its reason, or writing a baseline entry, is the
+user's decision, so ask first, with what the rule guards against and what the fix costs. These
+write entries: phpstan `--generate-baseline` or `-b`
 (`phpstan-baseline.neon`, or `.php`), psalm `--set-baseline` (`psalm-baseline.xml`), eslint
 `--suppress-all` or `--suppress-rule` (`eslint-suppressions.json`), or a hand edit of any of
 them, or deptrac `--formatter=baseline`, dependency-cruiser `--baseline` (or the deprecated

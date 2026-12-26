@@ -81,12 +81,12 @@ commands, which a lens cannot.
    https://arxiv.org/abs/2506.07962). Weigh by grounding, not count. A lens that cites a
    repo fact the others missed outweighs a 3–1 majority. Report alignment as a count of
    grounded takes, never as consensus. Standing: agent-graded.
-2. Synthesize ONE pick — what was taken from whom, what was given up. Same output
+2. Synthesize ONE recommendation — what was taken from whom, what was given up. Same output
    shape as the inline slate, so downstream handling is identical, and the same
    step-4 bar: it elevates UX, DX and AX without breaking anything. The
-   pick honors the scope lock of `plan-before-code`: debt arguments never widen the
+   recommendation honors the scope lock of `plan-before-code`: debt arguments never widen the
    change.
-3. Then the body's proceed rule and kill-trigger apply unchanged. A **structural
+3. Then the body's step 4 (the user picks) and kill-trigger apply unchanged. A **structural
    split** — plans differing in file-level shape, different modules created,
    different migration topology — is surfaced as competing options rather than
    resolved by the synthesizer.

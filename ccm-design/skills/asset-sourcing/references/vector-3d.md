@@ -7,8 +7,8 @@ bundle budget lives in `../../motion-tiers/references/tier-budgets.md`, the load
 
 ## SVG / vector
 
-- **Build-in-code first** — a shape, an icon, a simple illustration is often cheaper hand-authored
-  as inline SVG (themeable, zero request) than sourced. Reach for a sourcing decision only when the
+- **Recommend build-in-code first** — a shape, an icon, a simple illustration is often cheaper
+  hand-authored as inline SVG (themeable, zero request) than sourced. Offer a sourced one when the
   fidelity is beyond hand-authoring.
 - **Optimise** — run vector output through an optimiser (e.g. SVGO) to strip editor cruft; inline
   small/critical vectors, file-reference large or repeated ones.
@@ -21,8 +21,8 @@ bundle budget lives in `../../motion-tiers/references/tier-budgets.md`, the load
   textures; ship USDZ alongside for iOS AR quick-look when AR is in scope. These are open FORMATS,
   not vendors.
 - **Where from (categorical)** — build-in-code (procedural / parametric), an open-source-lib model,
-  an asset-marketplace model, or a commission — decide per the six-axis framework in
-  `sourcing-decision.md`; the call is licence- and fidelity-driven.
+  an asset-marketplace model, or a commission — ask the user, with the six-axis framework in
+  `sourcing-decision.md` behind the options; licence and fidelity usually separate them.
 - **Budget + correctness** — the bundle budget, draw calls and disposal are **owned by Tier 3 /
   threejs**: cite them, never restate a number here. No polygon or texture cap is written
   anywhere: measure and record.

@@ -4,8 +4,8 @@ Read expands no variables: `${CLAUDE_PLUGIN_ROOT}` on this page means this plugi
 the `skills/` directory this file is in. Write its absolute path into a command before running it.
 
 This reference owns the core decision the router points every asset kind at: given a
-need, WHERE does the asset come from, and under what terms. It decides on six axes and
-resolves to one of five categorical source classes. It names no vendors, no
+need, WHERE does the asset come from, and under what terms. It scores six axes and ends in a question
+to the user: two to four of the five categorical source classes, one recommended. It names no vendors, no
 marketplaces, and no packs — only categories and the criteria that pick between them.
 
 The router (`../SKILL.md`) has already classified the KIND (icon, vector, 3D,
@@ -17,7 +17,8 @@ axes and five classes apply whatever the asset is.
 
 Score every candidate source against all six. No single axis decides alone; a source
 wins when it is acceptable on every axis and best on the ones that matter for the
-surface. Record the scoring so the craft audit can check the choice.
+surface. Show the scores that separate the options in the question to the user, and record the
+scoring with their pick so the craft audit can check it.
 
 1. **Budget** — the human/time and money cost to obtain the asset at the required
    quality. Building in code is cheap for simple shapes and expensive for rich
@@ -64,14 +65,21 @@ makes it build-in-code at rendered fidelity (`render-kit.md`). The honest failur
 admitting it: the axes get re-run until they yield something build-in-code can satisfy, and
 the result is recorded as a decision when it was a capitulation.
 
-So when the axes point at commission:
+So when the axes point at commission, tell the user and ask what ships meanwhile:
+
+- **commission it** — the artwork the page needs; money and lead time, and the build waits or leaves
+  the slot open;
+- **a first-party stand-in** — the page is complete today; it looks simpler than the real thing;
+- **leave the slot out** — nothing to replace later; the page loses that moment.
+
+Then:
 
 - **Record commission as the answer**, in the asset plan and the provenance manifest,
-  even when the build then ships a placeholder or a first-party substitute. The gap is
+  even when the user picked a stand-in for now. The gap is
   the useful information — it tells whoever picks this up what the page is missing.
 - **Name the substitute as a substitute.** A first-party mark standing in for
-  commissioned artwork is a stand-in, not a choice, and the divergence record should not
-  claim it as one.
+  commissioned artwork is a stand-in, and the divergence record should not
+  claim it as a design choice.
 - **A build whose every asset resolves to first-party has probably hit this ceiling
   rather than reasoned its way to a position.** Check whether the brief truly needed no
   imagery, or whether nothing here could have produced any. Both are legitimate; only one
@@ -81,8 +89,8 @@ So when the axes point at commission:
 asset plan resolving to first-party-and-nothing-shipped satisfies the licence gate — the
 manifest is complete and honest — and fails the asset-posture floor in
 `../../creative-direction/references/ambition-tiers.md`, because a brief asking for reach
-asked for the one thing emptiness cannot deliver. The floor is waivable in the divergence
-record with the reason; it is not waivable by silence.
+asked for the one thing emptiness cannot deliver. Only the user can waive the floor; the divergence
+record carries the reason and their words.
 
 The escape from that floor is **build-in-code**, not commission. Class 1 covers generative
 and procedural imagery — canvas, shaders, programmatic SVG systems, sprite systems, and a
@@ -102,7 +110,7 @@ marketplace, stock site, or named pack is never the answer — the class is.
 
 The asset is authored as code/markup in the repo — an SVG hand-written or generated,
 a shape drawn with CSS/Canvas/WebGL, a 3D primitive composed in the scene graph.
-- **Pick when** uniqueness is high, the shape is simple-to-moderate, exact control and
+- **Offer when** uniqueness is high, the shape is simple-to-moderate, exact control and
   themeability matter, and there must be zero third-party licence surface. Icons,
   logos, diagrams, simple decorative vector, and geometric 3D favour this class.
 - **Licence** — first-party by definition; the provenance manifest records it as
@@ -114,7 +122,7 @@ a shape drawn with CSS/Canvas/WebGL, a 3D primitive composed in the scene graph.
 
 The asset (or the runtime that plays it) comes from an openly-licensed library or an
 open, redistributable asset collection — used categorically, never named here.
-- **Pick when** uniqueness is low, a well-formatted open asset exists at the required
+- **Offer when** uniqueness is low, a well-formatted open asset exists at the required
   fidelity, and its licence is permissive/declarable. Utility icon sets, common vector
   shapes, and open runtimes for vector motion (Lottie/Rive) fit here.
 - **Licence** — `permissive` / `public-domain/CC0` / `CC-BY`; attribution obligations
@@ -126,9 +134,10 @@ open, redistributable asset collection — used categorically, never named here.
 
 A licensed asset is obtained through a commercial asset marketplace as a CATEGORY —
 this file names no specific marketplace and ships nothing from one.
-- **Pick when** an open-source asset does not exist at the fidelity required, the need
-  is not unique enough to justify commissioning, and the budget allows a paid,
+- **Offer when** an open-source asset does not exist at the fidelity required, the need
+  is not unique enough to justify commissioning, and the user is ready to pay for a
   clearly-licensed asset. Mid-fidelity illustration, imagery, and 3D models fit here.
+  Name the price; the user buys it, never the run.
 - **Licence** — typically `commercial`; the licence terms and any per-seat/redistribution
   limits are recorded per `licence-discipline.md`, and the licence must be shippable.
 - **Cost/risk** — money + the sameness risk of a widely-sold asset (uniqueness axis);
@@ -138,7 +147,7 @@ this file names no specific marketplace and ships nothing from one.
 
 A bespoke asset is commissioned from a human creator (illustrator, 3D artist,
 type designer, motion designer).
-- **Pick when** uniqueness AND fidelity are both high and no build-in-code path reaches
+- **Offer when** uniqueness AND fidelity are both high and no build-in-code path reaches
   the bar — signature illustration, a brand-defining 3D object, a custom typeface.
 - **Licence** — `commissioned`; the deliverable's rights/usage terms are recorded and
   must permit the intended shipping.
@@ -148,14 +157,16 @@ type designer, motion designer).
 ### 5. AI-assisted
 
 The asset is generated or substantially derived with an AI tool.
-- **Pick when** it accelerates a first-party asset AND the tool's terms permit the use;
-  treat output as provenance-uncertain until verified.
+- **Offer when** it accelerates a first-party asset AND the tool's terms permit the use;
+  name the tool, its price and its terms, and treat output as provenance-uncertain until verified.
 - **Licence** — `AI-assisted`: provenance-uncertain / ToS-bound. Record the tool and its
   terms per `licence-discipline.md`; never assume the output is unencumbered.
 - **Cost/risk** — provenance and rights uncertainty, plus a real sameness/quality risk;
   the fidelity and uniqueness axes still apply.
 
 ## Selection criteria (summary)
+
+Each line names the class to recommend; the user picks.
 
 - Product or object art at render fidelity, `find-blender.sh` prints a Blender →
   **build-in-code** through the render kit (`render-kit.md`).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# plugin_updates.py — `update`: run `claude plugin update` for each install behind its marketplace clone, one at a time, in the current folder and at user scope (`--all`: every folder; `--prune`: uninstall the ones whose marketplace removed the plugin); `hook`: at session start, start that run detached when due, report the last one.
+# plugin_updates.py — `update`: run `claude plugin update` for each install behind its marketplace clone, one at a time, in the current folder and at user scope (`--all`: every folder; `--prune`: uninstall the ones whose marketplace removed the plugin); `hook`: at session start, report the last background run and count what is outdated; with CC_PLUGIN_UPDATER_AUTO on, start that run detached when due instead of counting.
 # Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, updates of linked git worktree installs (skipped; `--prune` does uninstall there), and updates or uninstalls of an install recorded for a folder with no .git of its own inside another repository (skipped: the CLI acts on that repository from there). An id ending `@builtin` is skipped as a CLI built-in, never updated or pruned, so a marketplace named builtin, were the CLI to accept one, would be too.
 # Why, limits, history: rationale/derivations/plugin-plugin-updater.md § plugins/plugin-updater/scripts/plugin_updates.py
 import argparse
@@ -36,6 +36,11 @@ def option(name, default):
         v = os.environ.get("CLAUDE_PLUGIN_OPTION_" + name, "")
         v = {"true": "on", "false": "off"}.get(v.lower(), v)
     return v or default
+
+
+def background_updates():
+    """Opt-in: installed plugins, hooks included, change without a question only after the user turned this on."""
+    return option("CC_PLUGIN_UPDATER_AUTO", "off").strip().lower() in ("on", "true", "yes", "1")
 
 
 def interval_hours():
@@ -380,7 +385,7 @@ def spawn(data, lock, folder):
 
 
 def hook():
-    """SessionStart: report an unreported background run, then start a detached run when due; returns at once."""
+    """SessionStart: report an unreported background run, then count outdated installs, or with background updates on start a detached run when due; returns at once."""
     try:
         try:
             payload = json.load(sys.stdin)
@@ -407,7 +412,7 @@ def hook():
                     line = report_line(st)
                     if line:
                         msgs.append(line)
-        if option("CC_PLUGIN_UPDATER_AUTO", "on") != "off":
+        if background_updates():
             if due(st, folder):
                 lock = lock or acquire_lock(data)[0]
                 if lock:

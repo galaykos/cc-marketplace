@@ -67,7 +67,7 @@ existing theme (see `ccm-design:shadcn-theming`) should style them for free:
 ReUI ships composed blocks (dashboards, settings panels, forms). The free tier
 covers the free components and the examples built on them; blocks, icons and
 templates are paid (`references/reui.md`, items 3–4) — verify access before planning
-a feature around a specific block. Discipline:
+a feature around a specific block, and ask before anything that needs a paid tier. Discipline:
 
 - A block is scaffolding: strip the parts the feature does not need at
   install time; dead sections of a pasted block are the fastest-growing dead
@@ -90,7 +90,9 @@ happy to duplicate.
 ## Don't run two primitive sets
 
 One source of truth per primitive: if the project already has a shadcn
-`button.tsx`, do not install a ReUI button beside it — pick one and migrate.
+`button.tsx`, do not install a ReUI button beside it. When both are already there, ask
+the user which one stays, with the files each choice would change, and migrate only on
+their answer.
 Two Button implementations with different variants is how design systems rot.
 ReUI earns its place for components the base set lacks (data-heavy widgets,
 composed patterns), not for re-solving solved primitives.

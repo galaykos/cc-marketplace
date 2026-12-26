@@ -92,7 +92,8 @@ not an essay.
 ## Red flags to raise
 
 - **Multiple JS lockfiles** (`package-lock.json` + `bun.lock`): two installers
-  have run; builds are nondeterministic until one is deleted.
+  have run; builds are nondeterministic until one goes. Which one stays is the user's
+  call: ask, naming what CI installs with; never delete one on your own.
 - **No lockfile committed** for a manifest that has dependencies.
 - **Constraint/lock drift**: lock far behind constraint ceiling (stale installs)
   or manifest changed without `composer update`/`npm install` run.

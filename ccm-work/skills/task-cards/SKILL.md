@@ -43,6 +43,7 @@ decided about each sentence, attributes carry the evidence. Standing of every ru
 <must-not>
 <file path="src/billing/discounts.ts" reason="card 05 owns it; the tempting fix is not this card's"/>
 <rule reason="card 04 imports this signature">rename or add parameters</rule>
+<rule reason="the user decides what this card leaves open">settle a gap, a contradiction or a choice the user would notice: leave that part undone and return it under QUESTIONS, with the options and what each costs</rule>
 </must-not>
 
 <proof>
@@ -60,13 +61,14 @@ before implementing. Stamp a marketplace skill as `plugin:skill`: a bare name lo
 same-named project skill (Laravel Boost ships its own `laravel-best-practices`), so workers
 read that copy instead; `skills-stamp-lint.sh` warns (never blocks) when a project skill
 shadows a bare stamp. `<agent>`: one tag from `references/agent-tags.md`, `generic` when
-files span >1 domain. `<contract>` only when the spec has that binding section.
+files span >1 domain. `<contract>` only when the spec has that binding section. Every card carries
+the QUESTIONS rule as written: a card pasted into a fresh session has no other place to say it.
 
 ## Detail level
 
 The spec's `Detail:` sets what `<change>` prescribes; absent → `exact`: edits, names, values.
 `guided` → `<change>` opens `Direction (implementation is yours within must-not):` with the aim
-and settled decisions, no edit list. Files, `<interface>`, `<contract>` and criteria stay exact
+and settled decisions, no edit list; it frees the code's structure, never a choice the user would notice. Files, `<interface>`, `<contract>` and criteria stay exact
 at both levels, and each known-bug criterion lands on the card building that kind.
 
 ## Sizing rules
@@ -97,6 +99,8 @@ at both levels, and each known-bug criterion lands on the card building that kin
   carries `<contract section="…"/>` and conforms; deviation needs re-approval.
 - Cards implement the spec's chosen approach and respect its kill-trigger; a card that
   silently picks another shape reopens a settled decision.
+- A question the spec does not answer while you cut a card goes to the user first (grill
+  § Question mechanics) and into the spec, then into the card; never as your pick.
 - Repo conventions go in `<convention>` — the fresh session has not read the scout report.
 - Every `<must-not>` entry carries a `reason`. "Out of scope" with no why is the line an
   eager implementer argues past.
@@ -145,11 +149,13 @@ milestones — each one independently shippable and verifiable:
 - A milestone ends at a state worth having even if work stops there: "landing
   page live without signup", "export works for admins only".
 - The index gains a milestone grouping; on a serial run each milestone closes with
-  its own review, plus a full-suite verify on a `--per-card` run (under `Verify: range`,
-  ccm-work's default, the suite runs once, at the run's close) — milestone boundaries are
+  its own review, plus a full-suite verify on a `--per-card` run (under `Verify: range`
+  the suite runs once, at the run's close) — milestone boundaries are
   where integration bugs surface.
 - Order milestones by risk and value, not by architectural layer: "walking
-  skeleton first" beats "all migrations, then all endpoints, then all UI".
+  skeleton first" beats "all migrations, then all endpoints, then all UI". What gets
+  delivered first is the user's choice: propose the list and order with why, and ask
+  before writing the cards, unless the spec already settled it.
 - Parallel groups stay within a milestone; different-milestone cards never interleave (serial mode).
 - Each milestone's index entry is a `### Milestone <id> — <title>` heading with a normalized `Files:` set (`references/milestone-file-sets.md`, for `--tracks`) and a `Cards:` line naming its cards.
 
@@ -186,7 +192,7 @@ contract is the ccm-work plugin's delegation-contracts skill.
 Once `00-INDEX.md` is written, before the task-runner handoff, in order:
 
 1. **Verify coverage.** Invoke coverage-check: it cross-checks success criteria ↔ cards
-   both ways, blocks on any gap/orphan/drift, and writes `## Coverage` into `00-INDEX.md`.
+   both ways, asks the user about each finding, and writes `## Coverage` into `00-INDEX.md`.
 2. **Lint each card.** Every lint below lives in `${CLAUDE_PLUGIN_ROOT}/parts/taskmaster/scripts/` — a bare name
    resolves nowhere in the user's project. Per card run `card-shape-lint.sh`,
    `verify-teeth-lint.sh`, `skills-stamp-lint.sh` and `card-paths-lint.sh`, each `--card <file>`; what each
@@ -194,7 +200,7 @@ Once `00-INDEX.md` is written, before the task-runner handoff, in order:
    A `verify-teeth: <reason>` block → Read `../verify-teeth/SKILL.md` for that reason's fix; it is in no skill listing.
    Plus `card-set-lint.sh --dir <cards dir>` once (cross-card order), and `index-lint.sh --index <cards dir>/00-INDEX.md`
    once (the index grammar).
-   Plus `spec-ledger-lint.sh --spec <spec>` once — an unconverged spec (open UNKNOWN, missing/empty ledger) never becomes cards; route holes back to grill.
+   Plus `spec-ledger-lint.sh --spec <spec>` once — an unconverged spec (open UNKNOWN, missing/empty ledger, an ASSUMED row nobody handed over) never becomes cards; route holes back to grill.
 3. **Boosted run only: card-verify**, the builder check — `../ultra/references/dispatch-tiers.md` § Card-verify.
 4. **Suggest a project skill.** The project or user has a `project-skill-suggester` skill (no plugin ships one) → it scans the card set (three+ cards on the same uncaptured repo knowledge → offer a skill); absent → skip silently.
 5. **Log the pipeline.** End the index with `## Pipeline`: one line per phase, run or skipped

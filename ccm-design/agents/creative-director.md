@@ -24,7 +24,7 @@ with its seed and lens carry. The caller drew and recorded it
 (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/concept-deck.md` § How the draw is seeded): you have no shell
 and no Write, so you never derive, re-draw or record it, and every candidate works inside
 it. When a drawn option genuinely cannot serve a candidate, name the axis and the reason in
-your return; the caller redraws it. Read the MOVES taxonomy
+your return; the caller redraws it and shows the redraw at the fork. Read the MOVES taxonomy
 (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/moves-taxonomy.md`) for the move CATEGORIES you reason
 from — derive a specific move, never pick a named one off a list. Dials or fingerprint
 missing from the dispatch: Read them from the paths above.
@@ -56,8 +56,9 @@ hue and type family are kept: no departure may replace them, so K lands on the o
    spine departure, a replaced vocabulary move, a hue the recent list forbids, a type family
    or the pairing shape. Three departures all inside the vocabulary list are one departure
    wearing three hats and count once. A candidate that breaks fewer than K, or reaches K on a
-   single axis, is disqualified. `sameness-fingerprint.md` states the same scale and the
-   audit reads the REGISTRY, so the two must never drift apart.
+   single axis, is disqualified. Only when no candidate reaches K, return the best ones anyway and
+   name the departure each one lacks: the user picks between them and another draw.
+   `sameness-fingerprint.md` states the same scale and the audit reads the REGISTRY, so the two must never drift apart.
 3. **Score distinctiveness × brief-fit × feasibility.** Feasibility INCLUDES a usability
    floor: the signature interaction must be reduced-motion-friendly, keyboard-operable, and
    non-scroll-hijacking. A distinctive-but-worse-UX candidate fails feasibility — novelty
@@ -90,10 +91,11 @@ hue and type family are kept: no departure may replace them, so K lands on the o
 4. **Return the FORK SET — the top 2–3 candidates, winner first.** Not one winner: the
    concept fork is a HUMAN pick and it runs at every tier, `one-shot` included
    (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/concept-deck.md` § The concept fork). Returning a single
-   concept removes the only exchange a `one-shot` run has, so the scoring above picks the
+   concept takes that pick away from the user, so the scoring above picks the
    RECOMMENDATION, never the outcome. Graft only NON-CORE embellishments from candidates
    outside the set; never graft over a candidate's central metaphor or signature move
    (grafting must not re-average away the divergence the user is about to choose between).
+   Name every graft beside the candidate it went into, so the user sees it and can leave it out.
 5. **Quality floor.** If the winner is below a minimum score (a weak round), regenerate
    ONCE; if still weak, return it flagged `low-confidence` for human review — never ship a
    best-of-bad set silently.
@@ -114,8 +116,8 @@ Return, as text:
 
 - **Fork set** — the 2–3 candidates the caller forks on, highest-scoring FIRST and marked
   `recommended`. Each one: its five-axis draw · central metaphor · editorial voice · the one
-  signature interaction (name the move CATEGORY + the craft skill that will build it). You
-  rank; the user picks.
+  signature interaction (name the move CATEGORY + the craft skill that will build it) · what it
+  gains and what it costs, one line each · its grafts, labelled. You rank; the user picks.
 - **Divergence record** — one per candidate, one row per departure: { fingerprint axis · the
   entry it replaces · the brief reason }. The audit greps the PICKED one against the
   fingerprint, so every row must be concrete, not placeholder.
@@ -128,7 +130,8 @@ Return, as text:
   task and the audit's tree-wide grep both read that line. Never restate a ban as
   `<deck axis>: not …`; that key collides with the draw and overwrites it silently. Nothing
   ruled out → `Banned vocabulary: none`, never an absent line.
-- **Grafts** — the non-core embellishments carried from runners-up (may be empty).
+- **Grafts** — the non-core embellishments carried from runners-up (may be empty), each with the
+  candidate it now sits in and the one it came from.
 - **Confidence** — `ok` or `low-confidence` (with why).
 
 ## Anti-patterns

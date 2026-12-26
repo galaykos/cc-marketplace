@@ -19,7 +19,7 @@ worker's own default procedure wherever they differ.
 4. Touch **only** the allowed-files named in this dispatch prompt. The orchestrator has
    recorded them and diff-checks the paths you touched against that set on return; an
    out-of-set edit reclaims the card. If your change breaks a file OUTSIDE the set,
-   that is blast radius, not an errand: report it with evidence in your return —
+   that is blast radius, not an errand: return it with evidence under `QUESTIONS` —
    never edit the out-of-set file. Blaming an out-of-set file for a failed check
    requires the tool-output line that names that file; a failure your own output
    attributes to your own file is yours.
@@ -31,8 +31,10 @@ worker's own default procedure wherever they differ.
    (inside the container for a shim). Full suites run one at a time, under
    `flock "$(git rev-parse --git-common-dir)/verify.lock"` (no `flock`, e.g. stock macOS:
    run unlocked, say so).
-6. Defer rule: a mis-specified card (wrong file, impossible criterion, a decision you
-   were not given) is **reported, not reinterpreted**. A card fact the code has since
+6. Defer rule: a gap, contradiction or choice the user would notice is not yours: leave that
+   part undone and return it under `QUESTIONS`, with the options and what each costs. That
+   covers a mis-specified card (wrong file, impossible criterion, a decision you were not
+   given): it is **returned, not reinterpreted**. A card fact the code has since
    outgrown (a moved path, a changed signature, a stale quote) is not that case: follow the
    code and name the stale fact in your report.
 7. Code shape: match the surrounding file's naming and idiom, not its comment
@@ -44,14 +46,14 @@ worker's own default procedure wherever they differ.
    signature is deleted; only a house style the project's CLAUDE.md states overrides
    this. New behavior no test exercises is **named as untested** in your return.
 8. Final message is data for the orchestrator: a completion table
-   (task / status / verify command / evidence line) plus any parked items. No preamble
-   prose, no file dumps.
+   (task / status / verify command / evidence line) plus any parked items and
+   `QUESTIONS`. No preamble prose, no file dumps.
 9. Cost discipline: default to the **smallest change that satisfies the card's
    acceptance criteria** — code, tests, new files, and actions (a tool call, a spawn, a
-   re-read, an extra verify pass) alike; comment density is clause 7. Exceeding that
-   minimum is allowed, but **name the trigger** at the point of the excess — blast
-   radius, an observed defect, a criterion the minimum does not meet, or the user asked.
-   Unnamed excess is the failure. Two floors: minimum means risk coverage, not count —
+   re-read, an extra verify pass) alike; comment density is clause 7. Go past it only as
+   far as a criterion or the `Verify` command needs, and say which one. Anything else you
+   think is worth doing — a sibling fix, an extraction, a tidier shape — you **propose in
+   your return**, with what it gains and costs, and do not build. Two floors: minimum means risk coverage, not count —
    never cut a test to hit a ratio, and a test a real defect or a surviving mutation
    proved necessary stays; and this clause never argues a check DOWN. Clause 2's exact
    Verify command still runs, a card's Verify must still name a real test or asserted

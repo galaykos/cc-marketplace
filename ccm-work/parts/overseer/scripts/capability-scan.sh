@@ -14,12 +14,12 @@ root=$(cd "$root" 2>/dev/null && pwd -P) || root="$PWD"
 # phase|preferred marketplace plugins|fallback
 MAP='understand|ccm-code,ccm-work|read manifests, lockfiles, routes, pages, models, tests, CI workflows directly
 shape|ccm-work,ccm-design|write the spec inline: goal, criteria, non-goals, ASCII wireframe
-decide|ccm-work|one paragraph per option + pick + kill-trigger in decisions.md
+decide|ccm-work|one paragraph per option with what it gains and costs, then ask; the pick and its kill-trigger go to decisions.md
 plan|ccm-work|write cards inline: file set, verify command, done-criterion each
 build|ccm-work,ccm-code,ccm-design|dispatch scope-locked general-purpose workers with the discipline preamble
 verify|ccm-work|run the suite yourself; browser via the official playwright plugin, Chrome MCP, or npx playwright
 review|ccm-code,ccm-design|one read-only reviewer subagent per diff
-ship|ccm-work|offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); headless keeps the branch
+ship|ccm-work|offer three spelled-out destinations via AskUserQuestion — merge locally (into the base branch, no review), push and open a PR (for review), keep the branch open (leave it, come back); no answer keeps the branch
 guard|ccm-guard|none — say in the charter that no secret or claim guard is active'
 
 installed=""

@@ -28,8 +28,9 @@ suite when skipped**):
 
 Record the worktree path in the milestone's brief and in `decisions.md`; a resume must
 know where the tree is. When the milestone is accepted and committed:
-`git worktree remove <path>` — plain, so a dirty tree refuses and says what it holds;
-`--force` only when the discard is a recorded decision. The branch survives the removal.
+`git worktree remove <path>` — plain, so a dirty tree refuses and says what it holds.
+`--force` deletes that work: show the user the list and use it only on their yes; hands-off, leave
+the tree and record its path. The branch survives the removal.
 
 Workers dispatched into a worktree get its absolute path everywhere and the sentence
 "do not touch the main checkout at <path>"; workers in the main tree get "a sibling worker

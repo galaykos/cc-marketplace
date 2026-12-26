@@ -17,12 +17,13 @@ in `gotchas.md`. Point to both; do not restate them.
 scroll-orchestration is a scroll engine — not a `motion-tiers` rendering tier. The
 simulation produces positions/angles each frame; a tier renders them (Tier 1 DOM
 transforms, or a canvas). Pick a tier for the element; use this to DRIVE it when the
-motion is genuinely physical. Physics has no native browser API, so a library (matter.js)
-is a justified dependency — the one place the native-first rule does not apply.
+motion is genuinely physical. Physics has no native browser API, so real physics always means a
+library (matter.js): name its weight when you ask.
 
 ## Decide: does the motion need real physics?
 
-Answer before adding anything; take the first that fits:
+Answer before adding anything; the first that fits is the one to recommend, and the user picks
+(`../SKILL.md`, **Ask first**):
 
 1. A spring or ease conveys it — a button settle, a drawer, a hover lift → **not
    physics.** Use Framer/anime (motion-best-practices); a physics engine is overkill.

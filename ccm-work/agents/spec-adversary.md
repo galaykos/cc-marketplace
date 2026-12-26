@@ -32,10 +32,13 @@ assumption as unverified, never as falsified.
    two units write, a poll or GET that enqueues work, a lock taken in two orders, a
    failure whose meaning producer and consumer would read differently. A multi-card spec
    that touches shared state, jobs, polls or money with that section missing or `None:`
-   is a hole too.
+   is a hole too. So is a behaviour, limit, package or data rule the spec states with nothing
+   behind it: no user answer, no `path:line`, and no ASSUMED ledger row whose Source starts with
+   `delegated` or `hands-off`. Such a row is settled: the user handed that choice over.
 3. **Conflicting or underspecified requirements.** Do two decisions contradict each
    other? Is a success criterion not actually verifiable (no command, no observable
-   outcome)? Does an ASSUMED row hide a real fork the spec treats as settled?
+   outcome)? Does an ASSUMED row hide a real fork the spec treats as settled? Does one with
+   a `delegated` Source cover more than the words it quotes?
    **Statement-fidelity sub-check:** when the spec header carries the labeled
    `**Raw prompt:**` / `**Upgraded statement:**` pair, attack the upgrade against the
    raw ask — does the upgraded statement add a capability the raw prompt never asked
@@ -110,11 +113,13 @@ hits in normal use is `major`; the rest are `minor`.
 
 ## Discipline
 
-- **Judgment, not verdicts.** Each hole is a claim the caller may amend, accept as a
-  known risk, or dismiss as a non-issue. Do not overstate; do not pad with nitpicks
+- **Judgment, not verdicts.** Each hole is a claim the user decides on: amend the spec,
+  accept it as a known risk, or dismiss it as a non-issue. Your `fix` is a proposal; when a
+  hole can be closed in more than one way the user would notice, name each way and what it
+  costs instead of picking one. Do not overstate; do not pad with nitpicks
   to look thorough. A lens that finds nothing real gets "no holes found" — say so.
 - **Attack the spec, nothing else.** Never propose an implementation approach, never
-  write code, never rewrite the spec. You surface holes; the skill resolves them.
+  write code, never rewrite the spec. You surface holes; the skill brings them to the user.
 - **Ground every unstated-assumption hole** in a Grep/Glob check when the codebase
   can confirm or deny it; cite the file when you do.
 
@@ -128,7 +133,7 @@ a user report), grouped by lens, each hole:
   severity: blocker | major | minor
   section: <the spec section the hole lives in>
   hole: <what is missing / wrong / conflicting — one or two sentences>
-  fix: <the smallest spec change that would close it>
+  fix: <the smallest spec change that would close it; two or more ways: each, with its cost>
 ```
 
 Before the count, one line naming the catalog kinds lens 6 walked: `kinds: form, network call`.

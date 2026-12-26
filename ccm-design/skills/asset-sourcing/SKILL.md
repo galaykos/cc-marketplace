@@ -29,9 +29,23 @@ jobs belong to neighbours:
 The net-new value here is the source decision, the categorical taxonomy, and the
 licence/provenance gate — nothing this skill routes to owns those.
 
-## Classify the asset, take the first that fits
+## Ask before anything is built, bought or installed
 
-Answer in order; the first kind that matches routes the decision:
+Where an asset or a section comes from is the user's pick. It decides what the page looks like, what
+it costs, and whose licence it ships under. Ask with AskUserQuestion, one question per asset or block,
+2–4 options, each with what it gains and costs (money, licence duty, weight, time), one marked
+(Recommended) with why. Put up to four in a call, the hero first. Installing a package or registry
+block, buying, commissioning, generating with an AI tool, rendering, and shipping a stand-in each need
+that answer; so does leaving an asset out. No answer or nobody there: leave the asset undone, list the
+open questions and stop. Only a hands-off mode typed in this request, or passed on by the command that
+called this one, decides without them, and it never spends money. A subagent returns the question with its options instead of picking.
+
+Not asked: a component library the target already ships, a format or budget rule below, an asset the
+user already named.
+
+## Classify the asset
+
+Answer in order; the first kind that matches says which reference frames the options:
 
 1. An **icon** or a whole icon system (nav glyphs, action affordances, a set)? →
    `references/iconography.md`.
@@ -40,8 +54,8 @@ Answer in order; the first kind that matches routes the decision:
 3. A real **3D** model, product viewer, or AR object (glTF / GLB / USDZ)? →
    `references/vector-3d.md` (3D half) — budget + correctness hard-cited to threejs.
 4. **Illustration or photographic imagery** — a hero, spot art, a content photo? →
-   `references/illustration-imagery.md`; product or object art on a marketing surface takes
-   "Render it" below first.
+   `references/illustration-imagery.md`; for product or object art on a marketing surface, "Render
+   it" below is one of the options.
 5. **Animated overlay content** — a Lottie / animated-SVG / short video living inside
    a modal? → `references/animated-modals.md` (owns SOURCING the content; cites modal
    mechanics by path).
@@ -73,18 +87,26 @@ Every kind then passes the two cross-cutting gates before it ships.
 
 ## The source decision (six axes)
 
-WHICH of the five source classes fits is decided in `references/sourcing-decision.md`
-on six axes — budget · licence · format · perf/bundle · fidelity · **uniqueness** —
+WHICH of the five source classes to offer and recommend is worked out in
+`references/sourcing-decision.md` on six axes — budget · licence · format · perf/bundle · fidelity · **uniqueness** —
 across build-in-code · open-source-lib · asset-marketplace · commission · AI-assisted.
 The uniqueness axis feeds the EXISTING anti-sameness gate: a default stock hero or a
 default icon set is a fingerprint default, not a neutral choice.
 
 ## Render it — product-shot art for a marketing surface
 
-Hero, feature or tile art on a marketing page takes this lane before hand-drawn SVG whenever
+Offer this lane for hero, feature or tile art on a marketing page whenever
 `bash "${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/render-kit/find-blender.sh"` prints a Blender. It is build-in-code
 (class 1) at rendered fidelity: procedural geometry, PBR materials and studio light in a scene
-script, Cycles to transparent PNG, WebP out. Isometric SVG drawn by hand reads flat beside it.
+script, Cycles to transparent PNG, WebP out. The options to put beside each other:
+
+- **render it** — first-party 3D art that can move; adds a scene script and image files to the repo
+  and several minutes of work (measured figures: `references/render-kit.md`);
+- **SVG or CSS art** — light and quick, in the page's own code; reads flatter beside a render;
+- **the user's own photo or artwork** — the real product; they have to supply it;
+- **no hero art** — type and layout carry the page; right when the concept argues for it.
+
+Once the user picks the render:
 
 - **Model from the brand.** The accent hex and logo SVG are scene arguments; start from
   `${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/render-kit/examples/hero-dock.py`. The kit ships code, never art.
@@ -94,8 +116,9 @@ script, Cycles to transparent PNG, WebP out. Isometric SVG drawn by hand reads f
   materials, render full size, Read again: clean bevels, distinct materials, one soft shadow inside
   the frame, nothing clipped, the accent true to its hex.
 - **Budget and provenance.** `render.sh` flags a WebP over the eager figure and records each one
-  `origin: first-party` with the scene script as its source: commit the scene and `kit.py`.
-- **No Blender:** say so in one line and take another lane; never download or install one unasked.
+  `origin: first-party` with the scene script as its source: keep the scene and `kit.py` in the project.
+- **No Blender:** leave the option out and tell the user why, so they can install one if they want the
+  render. Never download or install it unasked.
 
 API, layering, art-direction checks and the page side: `references/render-kit.md`. **Standing:**
 find-blender's order and the WebP layers with their manifest records are `gate`
@@ -107,7 +130,8 @@ look is `agent-graded`.
 A SECTION is not an asset, and it has its own sourcing decision:
 `references/component-sourcing.md`, six axes across first-party · registry block adapted ·
 registry block as-is · installed library. It always runs — an installed library resolves it
-immediately rather than suppressing it — and the signature interaction is always
+immediately rather than suppressing it, and anything else is a question to the user — and the
+signature interaction is always
 first-party, because a block published for general reuse cannot carry the one move that is
 this brief's alone. A sourced block declares itself with a greppable `component-source:`
 marker keyed to a manifest record; an UNMARKED one is invisible to the gate, which that
@@ -179,3 +203,5 @@ and a run that never dispatches the audit ships it unchecked. Both apply on top 
   machine-findable licence + source record; the licence gate fails it.
 - **A default posing as a choice** — a stock hero or a stock icon set shipped as the
   "neutral" default; the uniqueness axis flags it as a sameness fingerprint.
+- **Told afterwards** — a render, a paid asset, a new package or a stand-in the user learns about from
+  the finished page.

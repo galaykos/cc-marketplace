@@ -7,13 +7,13 @@ the source — never a specific stock library or photo (kill-trigger).
 
 - **One visual language** — a build's illustrations / photos share treatment (palette, grain, crop,
   lighting, subject framing). Mixed styles read as a stock bin.
-- **Custom vs stock** — the brand-defining imagery (hero, key moments) should be commissioned or
-  art-directed, not the first stock result. Stock is fine for secondary slots when treated to match
-  the language.
+- **Custom vs stock** — for the brand-defining imagery (hero, key moments) recommend commissioned or
+  art-directed work over the first stock result. Stock is fine for secondary slots when treated to
+  match the language. The user picks each one (`sourcing-decision.md`).
 - **Uniqueness (fingerprint)** — a **generic stock-photo hero** is a sameness-fingerprint default
   (`../../creative-direction/references/sameness-fingerprint.md`); breaking it
   is what the anti-sameness gate rewards. Never fabricate a photo of a real place / person / event
-  to fill the slot — commission, illustrate, or use an honestly-sourced image.
+  to fill the slot — ask for the real photo, or offer to commission, illustrate or source one honestly.
 
 ## Format + responsive
 

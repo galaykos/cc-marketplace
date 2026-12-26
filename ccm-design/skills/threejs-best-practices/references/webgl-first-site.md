@@ -6,9 +6,11 @@ Read on demand from the threejs-best-practices SKILL,
 `../../motion-tiers/references/webgl-3d.md` and
 `../../motion-tiers/references/page-transitions.md`. The default stays what webgl-3d.md
 says: a 3D island on a DOM page, poster first. This file is the other architecture — one
-canvas behind the whole site, DOM on top, the scene carrying on across routes. Take it
-only when the concept needs it, record why (the escalation mark in
-`../../creative-direction/references/ambition-tiers.md`), and keep
+canvas behind the whole site, DOM on top, the scene carrying on across routes. It shapes
+every route and is hard to undo, so ask the user before starting: the whole-site canvas
+(one continuous world; most weight, most work), 3D islands (cheaper, each page stands
+alone), or no 3D. Offer it only when the concept needs it, record the pick with the escalation mark in
+`../../creative-direction/references/ambition-tiers.md`, and keep
 every text, poster and reduced-motion rule.
 
 ## 1. One canvas that survives navigation

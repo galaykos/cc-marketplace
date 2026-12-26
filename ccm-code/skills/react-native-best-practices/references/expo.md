@@ -25,9 +25,9 @@ The real remedies, in order:
 2. Interop layers have been on by default since RN 0.74 and run many old-architecture
    libraries unchanged — but "the interop is not perfect and some libraries will need
    to be updated", so confirm rather than assume.
-3. Replace the library; React Native Directory carries the per-library compatibility
-   list. If it is unmaintained and incompatible, that is the finding — say so rather
-   than proposing a flag that no longer exists.
+3. If it is unmaintained and incompatible, that is the finding. Name the replacements
+   (React Native Directory carries the per-library compatibility list) with what each
+   costs, and let the user choose one or stay; never propose a flag that no longer exists.
 
 To isolate the culprit the docs prescribe removing suspect libraries on a throwaway
 branch until the app runs. Check the installed SDK first: **SDK 54 is the last release
@@ -42,7 +42,8 @@ version outside the SDK's tested set and the failure surfaces at build time, or
 later, as a native crash with no obvious link to the install.
 
 - `npx expo install --check` — "check which installed packages need to be updated".
-- `npx expo install --fix` — "automatically update any invalid package versions".
+- `npx expo install --fix` — "automatically update any invalid package versions". It
+  rewrites versions in `package.json`: show the user the `--check` list and ask first.
 - Run `--check` before diagnosing any build failure in an Expo project; a
   mismatched dependency explains a surprising share of them and costs one command
   to rule out.
@@ -111,7 +112,8 @@ From SDK 56 `expo-router` no longer depends on `react-navigation`, so "most code
 imported directly from `@react-navigation/*` packages will no longer work out of the
 box alongside `expo-router`". A file mixing the two is an SDK 55 shape, not an import
 bug to chase symbol by symbol; the migration is a codemod,
-`npx expo-codemod sdk-56-expo-router-react-navigation-replace <src-dir>`. React
+`npx expo-codemod sdk-56-expo-router-react-navigation-replace <src-dir>`. It rewrites the
+whole folder, so offer it and run it only after the user agrees. React
 Navigation on its own remains supported in Expo projects — only the mixture broke. SDK 58
 then removed a large part of the fork, so an import from `expo-router/react-navigation` can
 be gone too: check the router's migration guide for the installed SDK.

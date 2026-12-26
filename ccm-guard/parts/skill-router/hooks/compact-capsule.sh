@@ -212,8 +212,8 @@ EOF
     done
     return 1
   }
-  ledgers 'ledger-*.md' && add "open taskmaster ambiguity ledger(s): $names — $tmd/ (grill offers Resume / Start fresh; do not re-ask what a ledger already settled)"
-  ledgers 'goal-ledger-*.md' && add "goal ledger(s) from a hands-off run: $names — $tmd/ (every auto-take is audited there)"
+  ledgers 'ledger-*.md' && add "open taskmaster ambiguity ledger(s): $names — $tmd/ (grill offers Resume / Start fresh; for the task a ledger is about, do not re-ask what the user answered in it: its UNKNOWN rows are still open, and it settles nothing for another task)"
+  ledgers 'goal-ledger-*.md' && add "goal ledger(s) from a hands-off run: $names — $tmd/ (every choice that run made itself is listed there; it does not make a later request hands-off)"
 
   # A sentinel on disk but none under this session's key: the id changed across the compaction, or the file is another session's.
   if [ -n "$sid" ] && [ -n "$(find "$root/.cc-artifacts/cc-phase" "$root/.claude/cc-phase" -maxdepth 1 -name '*.json' 2>/dev/null | head -n 1)" ]; then

@@ -19,16 +19,25 @@ and the two mandatory fallbacks: every tier ships a `prefers-reduced-motion` pat
 reduced-bundle fallback. Record the chosen tier and its measured
 bundle-KB per surface so the craft audit can check the choice against its budget.
 
+**Ask first.** What moves, and with what, is the user's pick when it adds a package, a third-party
+host, files in the repo or weight, or changes how the page feels: ask with AskUserQuestion, 2–4
+options, each with what it gains and costs (KB, licence or plan, watermark), one marked (Recommended)
+with why. A craft run asks for all surfaces with its motion plan. No answer or nobody there: leave that
+motion out, list the question and stop. Only a hands-off mode typed in this request, or passed on by
+the command that called this one, decides without them. A subagent returns the question. Not asked: a library the project already uses, for the job it
+already does, and the fallbacks and budgets below.
+
 ## Pick a tier
 
-Answer in order; take the first that fits the surface:
+Answer in order; the first that fits the surface is the one to recommend:
 
 1. Looping frame-by-frame character / mascot / pixel motion? → **Sprites** (tier 4).
 2. Real 3D, a WebGL background, or a product viewer? → **3D / WebGL** (tier 3) —
-   budget-gated, lazy-loaded, static fallback (see `references/webgl-3d.md`). An ambient
-   background or hero with no data and no app state takes a shader preset or hosted embed
-   (Paper Shaders, Unicorn Studio, Spline) BEFORE hand-built three.js — same tier-3 contract
-   plus a third-party host: `references/hosted-runtimes.md`.
+   budget-gated, lazy-loaded, static fallback (see `references/webgl-3d.md`). For an ambient
+   background or hero with no data and no app state, offer a shader preset (light, no host), a
+   hosted embed (Unicorn Studio, Spline: a designer's scene, but a third-party host, plan terms
+   and maybe a watermark) and hand-built three.js (full control, most weight and work) — same
+   tier-3 contract: `references/hosted-runtimes.md`.
 3. Have (or want) a designer-authored `.lottie` / `.riv` asset, or an interactive
    state-machine vector? → **Vector** (tier 5) — a shipped Lottie/Rive beats
    hand-coding the same motion (see `references/vector.md`).
@@ -39,8 +48,8 @@ Answer in order; take the first that fits the surface:
 6. Two-state fade/slide with no orchestration? → no tier — CSS transitions
    (`motion-best-practices`), the cheapest path.
 
-Cheapest-that-fits is right for ordinary surfaces, wrong for the ONE carrying the concept's
-SIGNATURE interaction — that surface is picked by what the MOVE needs, not by what is cheapest.
+Cheapest-that-fits is the recommendation for ordinary surfaces, and wrong for the ONE carrying the
+concept's SIGNATURE interaction — recommend there what the MOVE needs, not what is cheapest.
 One writer per property per element: never point two tiers at the same `transform`.
 Full table: `references/tier-budgets.md` — SOURCE OF TRUTH for every KB figure below and
 the `Last verified:` date; fix drift there, then mirror here. Standing: KB figures
@@ -136,7 +145,7 @@ budget on top of it; read the file before building one:
 | Real 2D physics: bodies that fall, collide or are thrown (matter.js, rapier) | `references/physics-motion.md` (+ `references/physics-patterns.md`) |
 | Smooth scroll, scrub, pin, parallax, ScrollTrigger / Lenis choreography, a scroll act | the `scroll-orchestration` skill, `../scroll-orchestration/SKILL.md` |
 | Postprocessing (bloom, DOF), a custom TSL / GLSL shader, scroll or pointer uniforms on a tier-3 scene | `references/webgl-effects.md` (+ `references/effect-pipeline.md`) |
-| Reveal, stagger, counter, marquee, magnetic, tilt, split text, view transition, spring or scroll progress, built without a library | `references/motion-kit.md` — the kit's primitive, installed per its § Install, before hand-rolled code (`/ccm-design:motion-kit` is the user's to type) |
+| Reveal, stagger, counter, marquee, magnetic, tilt, split text, view transition, spring or scroll progress, built without a library | `references/motion-kit.md` — offer the kit's primitive before hand-rolled code; it copies files into the repo, so show the plan and ask, then follow its § Install (a user who typed `/ccm-design:motion-kit add`, or picked the kit in a craft run's plan, has said yes) |
 
 Each routed file keeps its own mandatory sections (reduced motion, budget, accessibility);
 the craft reviewer grades a shipped surface against them. Standing: agent-graded.
@@ -173,6 +182,7 @@ picking a per-surface tier.
 
 ## Anti-patterns
 
+- **Library as a surprise** — a package, a vendor host or kit files the user finds in the diff.
 - **No budget** — shipping a tier without a named bundle-KB + runtime ceiling; the
   budget is what makes the choice reviewable and is what the audit checks.
 - **Three.js in the initial bundle** — 150KB+ of WebGL blocking first paint with no

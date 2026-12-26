@@ -5,7 +5,8 @@ argument-hint: [--runs N] [--shuffle "<runner flag>"] [--seed N] [--baseline FIL
 
 Hunt flaky tests in this project. Resolve the test command first from what the
 repo actually uses — `package.json` scripts, `composer.json` scripts, a Makefile
-target, `pytest`, `go test ./...` — and say which one you chose and why.
+target, `pytest`, `go test ./...`. When several fit (unit and browser suites, say),
+ask which, with what each covers and how long it runs; headless, run the one CI runs and name it.
 
 Then run `bash "${CLAUDE_PLUGIN_ROOT}/parts/testing/scripts/flake-hunt.sh" --cmd "<that command>"`
 with $ARGUMENTS appended. Always pass `--shuffle` with the runner's own
@@ -44,13 +45,16 @@ failure this command exists to end:
   network, delete the sleep.
 - **broken** — failed every run. Not flaky. Read the failure.
 
-Then apply, on a pick: dispatch the fix list down
+Then ask, per flake (AskUserQuestion, four to a call), and change nothing before the answer:
+"Fix it (Recommended)" — the lane above, with the files it touches / "Quarantine it" — the suite is
+quiet at once and that behavior is untested until the date the user names / "Leave it" — it keeps
+failing now and then. Headless: report only. Dispatch the picked fixes down
 `ccm-work:test-engineer → ccm-work:task-executor → inline`.
 
 Two things must appear in the report even when nothing is found, because their
 absence is what turns a clean run into a false assurance: the N used (a 1-in-50
 flake almost never shows at N=5), and whether `--shuffle` was actually passed.
 When an order-dependent flake is found, the report also carries its seed.
-Never report quarantine as the fix. A flake nobody can fix now may be quarantined the
-day it appears, with an owner and a date in the skip's reason; by that date it is fixed
-or deleted. With neither, quarantine is deletion wearing a nicer word.
+Never report quarantine as the fix. A flake the user chose to quarantine carries the owner
+and date they named in the skip's reason; when that date comes, ask whether to fix or delete it. With neither, quarantine is
+deletion wearing a nicer word.

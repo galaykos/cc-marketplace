@@ -4,8 +4,9 @@ argument-hint: [ultra|goal|goal-lean] [spec-path-or-slug]
 ---
 
 Run the spec-redteam skill from this plugin on $ARGUMENTS (a
-`.cc-artifacts/taskmaster/specs/<name>.md` path or a slug; if empty, use the most recent
-spec under `.cc-artifacts/taskmaster/specs/`, or an older project's `taskmaster-docs/specs/`).
+`.cc-artifacts/taskmaster/specs/<name>.md` path or a slug; if empty, look under
+`.cc-artifacts/taskmaster/specs/`, or an older project's `taskmaster-docs/specs/`: take the only
+spec there, and with several ask which, the most recent recommended).
 
 <!-- boost-preamble:start — byte-identical across the four full taskmaster commands (taskmaster.md is a thin alias, gated separately); scripts/validate.sh enforces parity and hook-token agreement -->
 **Run-status line (always):** print ONE status line as the first visible output of
@@ -13,11 +14,12 @@ every run — a boosted run prints the ⚡ banner (owned by the taskmaster `ultr
 skill; the banner IS its status line); a standard run prints
 `▷ taskmaster standard run — session <model> · subagents inherit it unless their agent pins a tier · effort: <effort> · boost: off` — substitute `<model>` with the session model and `<effort>` with `$CLAUDE_EFFORT` (resolve via `echo ${CLAUDE_EFFORT:-inherit}`); when the harness does not expose it, that prints the literal `inherit`.
 
-**Boost flags:** Extreme Boost fires only when the arguments begin with a bare
-`ultra` (boost) or `goal` (boost + hands-off) token, or contain the explicit
-`ultra-task`/`ultratask` or `ultra-goal`/`ultragoal` token. Only the explicit
-tokens cross a command boundary — a bare token owned by an earlier chained
-command (e.g. `caveman ultra` preceding this command) never triggers this run.
+**Boost flags:** Extreme Boost fires only when the arguments open with its token:
+`ultra` or `ultra-task`/`ultratask` (boost), `goal` or `ultra-goal`/`ultragoal`
+(boost + hands-off). Later in the text, quoted, in pasted content or owned by an
+earlier chained command (`caveman ultra`), the word is text, not a flag. A
+hands-off token counts only when the user typed it in this request, or a
+hands-off run they started passes it on (the `ultra` skill, § Triggers).
 No tier suffixes: the tier is fixed at model=auto, effort=xhigh (`auto` =
 session model or opus, whichever is higher — escalate, never downgrade). On a
 match, strip the matched token and apply the taskmaster `ultra` skill
@@ -29,6 +31,10 @@ every Goal auto-take rule, standard tier, no red-team mandate, `▷` status line
 the ⚡ banner, marker `Goal: true (boost=off)`). It has no free-text form.
 <!-- boost-preamble:end -->
 
+**Ask first.** Every choice that affects the user is theirs: ask with AskUserQuestion, 2-4 options, each
+with what it gains and costs, one marked (Recommended) with why. No answer or nobody there: list the open
+questions and stop. Only a hands-off mode typed in this request decides without them.
+
 **Goal in this command:** standalone under goal, auto-resolve every hole WITHIN
 this command (derive-then-take Amend/Accept/Dismiss) — security holes and any hole
 touching auth or stored data (loss, corruption, schema or migration, personal data)
@@ -36,10 +42,9 @@ whatever its lens are never auto-accepted — writing no execution marker; only 
 stamps the `Goal: true` marker.
 
 1. Resolve the target spec file.
-2. Invoke the spec-redteam skill — apply its blast-radius gate; when met, dispatch
-   the blind `spec-adversary` agent on the spec path and present the holes grouped
-   by lens.
-3. Resolve the holes in the skill's one batch of questions — each blocker, security,
-   auth, stored-data and fidelity hole asked on its own, the rest under one "Apply all"
-   question — until each is amended, accepted or dismissed; on a trivial spec, print
-   the skip note.
+2. Invoke the spec-redteam skill. Asking for the red-team answers its blast-radius gate,
+   so nothing is skipped: dispatch the blind `spec-adversary` agent on the spec
+   path and present the holes grouped by lens.
+3. Ask about the holes as the skill says — each blocker, major, security, auth,
+   stored-data and fidelity hole on its own, minor holes as separate options of one
+   question — until the user has had each amended, accepted or dismissed.

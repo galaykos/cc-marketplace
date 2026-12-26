@@ -85,7 +85,7 @@ printf '%s\n' "${rows[@]}"
 
 if [ "$mode" = check ]; then
   if [ ${#need[@]} -gt 0 ]; then
-    printf 'scratch-ignore: %d plugin scratch path(s) on disk and unignored: %s — run with --apply\n' "${#need[@]}" "${need[*]}"
+    printf 'scratch-ignore: %d plugin scratch path(s) on disk and unignored: %s — ask the user, then run with --apply to add them to .gitignore\n' "${#need[@]}" "${need[*]}"
     exit 1
   fi
   echo "scratch-ignore: clean"; exit 0

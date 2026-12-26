@@ -8,7 +8,7 @@ expands no variables, so `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SESSION_ID}` here
 
 A card parked `needs-user`, with the user there: ask every such question (`AskUserQuestion`, four to a call), add each
 answer to its card as one dated line, set the card and those `blocked` by it `--to pending` and run them. Then start this
-page. A question the user leaves open stays parked. Headless or hands-off: skip this and name the questions in the report.
+page. A question the user leaves open stays parked. Headless, or parked by a hands-off run: name the questions in the report.
 `close-run.sh --check` below lists the ones still open.
 
 ## Before the review: the dry run
@@ -25,17 +25,19 @@ arguments and a lens for knowledge duplicated across cards. The review observer 
 that marker, and ccm-guard's clause 4 requires the record at the closing HEAD. Required:
 per-card passes never substitute, because they cannot see what changed across cards.
 With milestones, each already had its milestone review, so this pass looks for what spans
-them. ONE pass: fix the critical/high findings that hold against the code (the report names each rejected one, with why) and its `[duplication]`/`[convention]` mediums
-through the bounded fix loop and re-run their verify commands. A commit after the review moves
+them. ONE pass: a critical/high finding that holds against the code and that a card's own criteria and files cover is
+unfinished card work, as are its `[duplication]`/`[convention]` mediums: fix them through the bounded fix loop and re-run
+their verify commands. Every other finding waits for § The findings you did not fix. A commit after the review moves
 HEAD, so mark a pass over `<reviewed head>..HEAD`, the fix commits only, with the new HEAD; it
 checks the fixes, it does not hunt again. **A new critical/high in that mark stops the loop:**
-list the open findings with the pass that introduced each and ask the user (hands-off or headless: name
-each in the report on its own `Open finding:` line and close the run as halted). Fixes that keep re-breaking mean the
-diagnosis is wrong, not the fix. Standing: agent-graded, because no script reads finding severity across passes. A skip is
-recorded, noted to the user and never asked, with
-`parts/task-runner/scripts/review-skip.sh --card range-<HEAD12> --reason "<why>"`, and the report names it on its
-own line, `Skipped: range-<HEAD12> — <why>` (no ccm-code installed:
-`--exempt no-reviewer-installed`, which owes no line).
+list the open findings with the pass that introduced each and ask the user, per finding: fix it, leave it open, or
+revert the fix that caused it (hands-off or headless: name each in the report on its own `Open finding:` line and close
+the run as halted). Fixes that keep re-breaking mean the
+diagnosis is wrong, not the fix. Standing: agent-graded, because no script reads finding severity across passes.
+Skipping this review is the user's call: ask, with what it saves and what stays unreviewed. On their yes record it with
+`parts/task-runner/scripts/review-skip.sh --card range-<HEAD12> --reason "<their answer>"`, and the report names it on its
+own line, `Skipped: range-<HEAD12> — <why>`. No answer: run the review. With no ccm-code installed it cannot run:
+`--exempt no-reviewer-installed`, and the report says that no review of the whole range ran.
 
 ## The red-team round
 
@@ -44,6 +46,15 @@ skill over `<start_sha>..HEAD` with its test-teeth lens, the prompt opening `RT-
 the full panel here instead (`boost-execution.md`). It comes before the gates because its fixes are commits, which make the
 suite receipt and the behavioral-gate verdict stale; mark those commits with the new HEAD as above. A diff of docs and data
 files alone needs no round.
+
+## The findings you did not fix
+
+Before the gates, since a fix is a commit, show every finding of the run that is still open: the ones you hold to be wrong,
+with the line that contradicts them, the ones outside the cards' files or criteria, and the mediums and lows. One line
+each, numbered. Then ask two multi-select questions over the list (past four findings the user types the numbers): which
+to fix now, and which to drop; one picked in neither stays on the backlog, and the question says so. Fixing costs a loop
+and a fresh mark pass; leaving one costs what the finding says. A picked one goes through the bounded loop. No answer: none is dropped, and each stands in the report on its own
+`Open finding:` line. Hands-off: fix nothing more, put them on the backlog and log it.
 
 ## Both completion gates
 
@@ -84,14 +95,22 @@ Then run BOTH completion gates, never one alone:
   it ran. A green suite alone does not close the run.
 - **No runner in the project** — `no-behavioral-coverage` because a changed language
   has no test runner here at all (React files in a repo with no JS runner) is the one
-  red verdict with a recorded exit: run
+  red verdict with a recorded exit, and taking it is the user's call. Ask: "Add a test runner and
+  tests for these files": proves the code runs, a new dev package and more work; "Close without":
+  done now, and nothing has executed those files. On "Close without" run
   `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/reduction-record.sh" --kind coverage --id bg-<first 12 chars of HEAD> --reason "<which files, why no runner>"`
   for the HEAD the gate ran on, then close the run below as for a green gate.
   ccm-guard's Stop gate accepts that verdict only with that record for that HEAD. Code
   whose runner exists but has no tests is not this case: write the tests.
-- **No suite that can pass** — the project has none, it was red before this run, or it rewrites files git sees: record
-  that for this HEAD the same way, `--kind suite --id suite-<first 12 chars of HEAD> --reason "<which, and why>"`.
+- **No suite that can pass** — the project has none, it was red before this run, it rewrites files git sees, or it holds an
+  authored test the user chose to keep failing (`crew.md` § Fix loop). That last choice is already the answer; for the others ask the
+  same way (make the suite pass first, more work outside the cards / close without a green suite, so nothing shows what the
+  run broke), and on "close without" record it for this HEAD,
+  `--kind suite --id suite-<first 12 chars of HEAD> --reason "<which, and why>"`.
+  The behavioral-gate has no such exit: a red test there is `failing-suite`. Leave the tests that cannot pass, and only
+  those, out of the command it runs, with `--runner-for <lang>`, and name each one in the report.
   A suite this run broke is not this case: fix it.
+- **No answer to either:** record nothing. The run stays open, and the reply carries the question.
 
 ## The close
 
@@ -146,23 +165,29 @@ report is printed. A run may not report complete while any card is neither done,
 
 ## Handoff
 
-On a green completion report, ask one AskUserQuestion, "The run passed. What should happen to the
+An index with a `Milestone:` line belongs to an overseer program: ask nothing about the branch here. The overseer accepts
+the milestone first and asks at its Finish step, so go on with its Accept step. Only the retry offer below still applies.
+
+On any other green completion report, ask one AskUserQuestion, "The run passed. What should happen to the
 branch?", offering finish's destinations directly, each with what it does:
-"Open a PR (Recommended)" — push the branch and open a pull request for review;
-"Merge locally" — merge into the base branch here, no review; "Keep the branch" —
-leave it open with a note on what is missing; "Stop here" — nothing more now,
+"Open a PR (Recommended)" — push the branch and open a pull request, so somebody can review
+it before it lands; it waits for that review and for CI;
+"Merge locally" — merge into the base branch here, then delete this branch and its worktree;
+done at once, no review; "Keep the branch" — leave it open with a note on what is missing;
+nothing is lost and nothing ships; "Stop here" — nothing more now,
 finish it later with `/ccm-work:finish`. Offer "Merge locally" only where
 finish's destination protocol allows it: the base is not the default branch
 (ccm-work's `branch-completion` skill, "The default branch is PR-only"); when
-unsure, leave it out. On a destination, invoke
+you cannot tell, leave it out and say why. On a destination, invoke
 `/ccm-work:finish --to <pr|merge|keep>` (Skill tool): it skips only its own
 destination question, still runs every check, stops on a red suite, a critical
 finding or a confirmed secret, and asks again when the pick is not allowed there.
 Discard is never offered here; it stays behind `/ccm-work:finish`
 without `--to`. Standing: agent-graded. If tasks were parked, offer instead:
-"Retry parked tasks now" (then this page again from the top, its close-run.sh call included) / "Stop here" — one offer, not both. Headless: print the
+"Retry parked tasks now" (a fresh attempt at each; then this page again from the top, its close-run.sh call included) / "Stop here"
+(the parked list stays as it is) — one offer, not both. A card parked `needs-user` is retried only with its answer. Headless: print the
 exact next command.
 
-Under a `Goal:` marker this branch-finish question is exempt from take-Recommended: it always resolves to "Stop here",
+In a hands-off run this branch-finish question is exempt from take-Recommended: it always resolves to "Stop here",
 whichever option is labeled Recommended (never auto-run a branch merge or PR). The "Retry parked tasks now" offer follows
 `boost-execution.md`'s one auto-retry on forward progress.

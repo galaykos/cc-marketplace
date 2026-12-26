@@ -9,8 +9,10 @@ described there, or the current uncommitted work if no argument is given). Steps
 
 1. Invoke the work-verification skill and follow its evidence-before-assertion discipline.
 2. Identify or restate the success criteria for the work (tests, lint, type-check, manual
-   checks) — if none were defined up front, state that and derive reasonable ones from the
-   project's conventions (e.g., its test and lint scripts).
+   checks). When none were defined up front, ask what "done" has to show (AskUserQuestion),
+   with two to four bars read from the change and the project's scripts, each with what it proves
+   and what it leaves unproven. No answer or headless: run the project's own test and lint
+   scripts, report their results, and say that no criteria were agreed, so nothing is called done.
 3. Run the project's actual test and lint commands (and any other relevant checks, such as a
    build or type-check step). Do not assume — run them.
 4. A criterion only the running app can show (a screen, an endpoint's response, what a CLI
@@ -27,5 +29,6 @@ described there, or the current uncommitted work if no argument is given). Steps
    host's own end-to-end pass. The Skill tool refuses the built-in one, so never report it as run.
 6. If something fails, report it plainly and stop short of claiming the work is done.
 7. If any criterion failed, ask via AskUserQuestion: "Fix the failing checks
-   now (Recommended)" / "Stop here — report only". On fix, address the
+   now (Recommended)" — say which files that touches / "Stop here — report only": nothing changes
+   and the work stays unfinished. On fix, address the
    failures, then re-run the failed checks and any check the fix could affect. Headless: report only.

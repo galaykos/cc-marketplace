@@ -23,8 +23,8 @@ card's acceptance criteria would, if met, make that criterion true.
 One half is mechanical when the spec numbers its criteria (`C1.`) and cards cite them
 (`<criterion ref="C1"/>`): `card-set-lint.sh` FAILs a cited id the spec does not number and WARNs
 on a numbered criterion no card cites (`criterion-gap`). Meaning stays yours: a cite is the
-author's claim, so a cited criterion can be a GAP and an uncited one covered. The cite you overrule
-comes off the card (a card edit, no question): `coverage-close.sh` would count it as delivering.
+author's claim, so a cited criterion can be a GAP and an uncited one covered. A cite you overrule is a
+**WRONG CITE**, a finding like the others: left on the card, `coverage-close.sh` counts it as delivering.
 
 A second correspondence, when the spec has a `## Visual contract` section: each
 binding visual/creative entry against the card(s) that build that surface. A
@@ -87,12 +87,17 @@ nothing checks which files were read.
 ## The resolution gate
 
 Standing: **agent-graded — no script enforces this**; the hold is judged in-thread.
-Do not proceed to the handoff while any finding is unresolved. Present the
-matrix with its `Recommended:` line, each pick one of these options:
+Do not proceed to the handoff while any finding is unresolved.
 
-- **PLACEMENT** → no question: move it into that card's `<criterion>`, extend its
-  `<verify>` to detect it (a limit: lowered in the test, task-cards § Acceptance criteria rules), list each edit in one line, and continue. It becomes a GAP to
-  ask about only when no command the card can run would detect it.
+**Ask first.** What happens to each finding is the user's choice: you recommend, they pick, and no card or
+spec line changes before that. Only a hands-off mode typed in this request decides without them.
+
+Present the matrix with its `Recommended:` line, each pick one of these options:
+
+- **PLACEMENT or WRONG CITE** → *Correct the card*: move the behaviour into its `<criterion>` and extend its
+  `<verify>` to detect it (a limit: lowered in the test, task-cards § Acceptance criteria rules), or take the
+  cite off / *Leave it*: recorded in `## Coverage` as unproven. When no command the card can run would detect
+  the behaviour, it is a GAP.
 - **GAP** → *Add a card* (hand the authoring to the task-cards skill — never
   write the card here) / *Fold into an existing card* (name it) / *Reclassify the
   criterion as a non-goal* (move it to the spec's non-goals) / *Accept as a known
@@ -103,37 +108,33 @@ matrix with its `Recommended:` line, each pick one of these options:
   at the surface / *Defer the surface* (move it to non-goals, re-approval) /
   *Accept as covered elsewhere* (record it in `## Coverage`).
 
-If any finding needs a choice, ask ONE AskUserQuestion batch (at most four questions,
-overflow into a second batch):
+Ask with AskUserQuestion, four questions a batch, until each finding has an answer:
 
-- **Own question** for each finding whose recommendation is not a card edit — it
-  accepts, reclassifies, defers or adds a criterion: its options, the recommended
-  first, marked (Recommended).
-- **One shared question** for card edits (add, fold, point, tie or drop a card). In
-  `/ccm-work:task` with no run yet authorized it also
-  carries the run, asked even with no card edits: "Apply the recommended resolutions
-  and start execution now?" → "Apply and run now (Recommended)" / "Apply, stop here" /
-  "Walk through each"; the run starts after the card lints. Otherwise: "Apply the
-  recommended resolutions?" → "Apply all (Recommended)" / "Walk through each".
-  Walking through asks each as above; the handoff then asks to run.
-- **No user to ask** (headless): take each recommendation, as Goal mode does, and name
-  each on one `Taken without the user:` line below the matrix, for a later veto.
+- **Own question** for each GAP, ORPHAN, DRIFT and staged-decision finding: its options, each with what it
+  gains and costs, the recommended first, marked (Recommended) with why. An added card names its files and size.
+- **Card corrections** (PLACEMENT, WRONG CITE) share `multiSelect` questions, one option per correction; the
+  question says that an unpicked one is left as it is. A lone correction gets its own question.
+- **Starting the run is a separate question**, asked after the card lints by `/ccm-work:task`'s handoff.
+- **Nobody answers** (headless, a closed dialog): write the matrix with `Open:` in place of
+  `Recommended:`, put the questions with their options in the reply, and hold the handoff.
+- **Goal mode**: take each recommendation and name each on one `Taken without the user:` line below the
+  matrix, beside its goal-ledger entry.
 
-Loop until every finding is resolved or explicitly accepted: re-check only the edited cards, at
-most twice (a re-check finding gets the run-free ask; zero findings ends it sooner). One still open
-after the second goes to the user; with none, hold the handoff and report it. Then write the final
+Loop until every finding is resolved or explicitly accepted by the user: re-check only the edited cards, at
+most twice (zero findings ends it sooner). One still open after the second goes to the user as its own
+question; unanswered, it holds the handoff. Then write the final
 `## Coverage` section — including accepted gaps and their reasons — and continue.
 
 ## Clean pass
 
-When both directions map with no gap, orphan, or drift, say so in one line, write
-the clean `## Coverage` matrix into `00-INDEX.md`, and let the handoff proceed.
+When both directions map with no finding, say so in one line, write
+the clean `## Coverage` matrix into `00-INDEX.md`, and go on to the handoff, which asks before running.
 
 ## Anti-patterns
 
 - **Authoring cards here.** "Add a card" hands off to task-cards; splitting is its judgment.
 - **String-matching criteria.** A criterion and the line that satisfies it rarely share words.
-- **Proceeding on an unresolved gap.**
+- **Proceeding on an unresolved gap,** or resolving one without the user.
 - **Flagging a non-goal as a gap.** `## Non-goals` are not criteria.
-- **Re-litigating an accepted gap.** Recorded with a reason, it is settled for the run.
+- **Re-litigating a gap the user accepted.** Recorded with a reason, it is settled for the run.
 - **Matching from memory.** The cards as you wrote them, or a summary of them, instead of the files.

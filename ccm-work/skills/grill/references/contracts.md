@@ -7,8 +7,13 @@ writers of one snapshot, a poll that enqueued a job on every tick), and a siblin
 held the helper a card rewrote. Cards copy their rows from these sections; they do not invent them.
 
 Written by the plan check in `commands/task.md` step 6 (the `plan-before-code`
-skill). The planner derives them from grill Step 0's facts (the main thread's, or the scout report)
-and the decisions. They are not new questions for the user.
+skill), from grill Step 0's facts (the main thread's, or the scout report) and the user's decisions.
+Every cell traces to one of those, a `path:line` or an answer. A cell that traces to neither (who may
+write the state, how a state ends, what a failure means to the caller, where the next variant plugs in)
+is a choice about how the product behaves: ask the user before filling it, one question per cell, with
+options and what each gains and costs. Names and file places the repo's conventions settle are not
+questions. Then show both sections, say what each row rests on, and get a yes
+before cards are cut. No answer: the cell stays open and no cards are cut.
 
 ## `## Shared state & invariants`
 
@@ -27,8 +32,8 @@ job, a poll, a retry, a lock or money. Otherwise the section is one line: `None:
 Rules for a row:
 
 - `ID` is `I<n>`, unique in the spec. Cards cite it as `<invariant id="I2">`.
-- `Writer(s)` names the one unit allowed to change the state. Two writers is a finding to
-  settle now, not a row.
+- `Writer(s)` names the one unit allowed to change the state. Two writers is a question for
+  the user now, not a row.
 - `Invariant` is one sentence a reviewer can check against a diff: lock order, idempotency key,
   money conservation, "never side-effecting", every state has an exit. A card copies this cell
   **verbatim** into `<invariant id="…">`; `card-set-lint.sh` fails a card whose text differs, once
@@ -48,7 +53,8 @@ Every multi-card spec. One row per unit the spec creates or extends.
 | `app/Imports/Detectors/` | framework detection for one repo | a new detector class registered in `DetectorRegistry` | `app/Support/RepoReader.php:RepoReader::files` |
 ```
 
-- `Extension point` is where the next variant plugs in without editing the others. A spec that
+- `Extension point` is where the next variant plugs in without editing the others; building one costs
+  extra now, so a variant nobody asked for is a question too. A spec that
   detects one framework by a hard-coded check has no extension point, and the second framework
   becomes a rework card.
 - `Reuse` lists existing code the cards must extend instead of rewriting, taken from Step 0's
@@ -64,3 +70,4 @@ Every multi-card spec. One row per unit the spec creates or extends.
 | A spec invariant no card cites | **WARN**: `card-set-lint.sh` `invariant-orphan` |
 | A `<reuse>` path exists; its symbol is in the file | **gate** / **WARN**: `card-paths-lint.sh` `reuse-missing` / `reuse-symbol` |
 | The section is needed, complete and true; the module map's extension points are real | **agent-graded**: spec-redteam lens 2 and 4; no script can tell a missing row |
+| Each cell traces to a `path:line` or the user's answer, and the user approved both sections | **agent-graded**: no script reads who decided |

@@ -319,7 +319,7 @@ def build(outline_path, out_path, theme_path, max_lines, allow_long):
         if allow_long:
             print("WARN " + msg, file=sys.stderr)
         else:
-            print(msg + " — split them, or pass --allow-long", file=sys.stderr)
+            print(msg + " — split them (in an outline the user wrote, ask how first); --allow-long only when the user asked for dense slides", file=sys.stderr)
             return 2
     shell = open(SHELL, encoding="utf-8").read()
     page = (shell.replace("{{TITLE_JSON}}", json.dumps(title))

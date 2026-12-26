@@ -117,6 +117,10 @@ branching to `utils.set(target, finalState)` when it matches.
 
 ## Choosing a library
 
+Use what the project already ships for the job it does. Adding a library is the user's pick: ask with
+2–4 options, each with what it gains and its KB, the one below that fits marked (Recommended) with
+why. No answer: leave that motion out and list the question. A subagent returns it.
+
 - CSS first: transitions, `@keyframes`, and scroll-driven animations cover most UI motion with zero JS.
 - Motion — declarative React/Vue component animation: gestures, layout and exit transitions.
 - GSAP — complex imperative timelines, ScrollTrigger scenes, SplitText typography.

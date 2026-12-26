@@ -1,6 +1,6 @@
 #!/bin/bash
 # generated from templates/boost-hook.sh.tmpl by scripts/generate.sh — edit the template or .chassis.json, not this file
-# Fail open: injects the boost directive when the prompt's first 200 characters invoke its token outside code spans, not negated. Misses a token past them and a quoted mention, which still fires.
+# Fail open: injects the boost directive when the prompt opens with its token as an order ("ultra-… build X"); a token further in, in a question or as the subject only draws a note. Misses an order that puts the token last.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/boost-hook.sh.tmpl
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -37,6 +37,13 @@ cc_boost_root() {
     print o $0 }'
 }
 # One token: ultra-craft (also ultracraft). Slash prompts exit early: /ccm-design:craft parses the token out of its own args, so the hook would double-fire the directive.
+# typed <head> <token ERE>: status 0 when the prompt opens with the token as an order; not in a question, and not as the thing being talked about.
+typed() {
+  local first; first=$(printf '%s' "$1" | sed -E 's/([.!?]).*/\1/')
+  case "$first" in *'?') return 1 ;; esac
+  printf '%s' "$first" | grep -qiE "^[[:space:]]*((please|run|do|use|start|with|in)[[:space:]]+)*($2)([[:space:]:,.!]|$)" \
+    && ! printf '%s' "$first" | grep -qiE "($2)[[:space:]]+(is|was|does|did|has|should|must|can|active|mode|section|skill|hook|flag|token|directive|vs|or)([^a-z]|$)"
+}
 {
   input=$(cat)
   prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null) || exit 0
@@ -52,10 +59,12 @@ cc_boost_root() {
   # A pasted banner is a transcript; tokens are listed because ultra-?[a-z]+ matched ultrathink, so a new boost token joins this list.
   printf '%s' "$head" | grep -qiE "ultra-?(task|goal|assess(ment)?|craft) +active" && exit 0
   # Quoted heredoc: the manifest text is literal; with expandRoot, cc_boost_root then writes the plugin root in.
-  if printf '%s' "$head" | grep -qiE '\bultra-?craft\b'; then
+  if typed "$head" 'ultra-?craft'; then
     cat <<'CC_BOOST_DIRECTIVE'
 ULTRA-CRAFT ACTIVE (model=auto, effort=xhigh) — Extreme Boost for this craft run. Apply the ccm-design 'ultra-craft' skill (${CLAUDE_PLUGIN_ROOT}/../../skills/ultra-craft/SKILL.md): pin the offer contract's Ambition row to `maximal` and its Mode row to `guided`, stamp `Boost: ultra-craft` into the persisted contract, and honor the six bindings. Research is LIVE — fetch every source, six minimum across three lanes, each with URL, fetch date and a why-line per ${CLAUDE_PLUGIN_ROOT}/../../skills/ultra-craft/references/research-mandate.md; recall is a lead labeled unverified, never a backing. Search all three NAMED galleries with a category-scoped query and record each query: land-book.com (shipped page structure), awwwards.com (reach and signature candidates), dribbble.com (visual direction ONLY — a shot is a concept, never evidence a pattern ships). The search floor and the source floor are separate counts; a blocked fetch is recorded as searched-and-blocked, never covered with recall. Persist and ECHO craft/reference-board.md before any token is generated, and let the user confirm or redirect there. Reasoning subagents (creative-director, craft-reviewer) dispatch model:auto — session model or opus, whichever is higher, escalate never downgrade; effort:xhigh on either dispatch path (the Agent tool only if it lists effort); builders and token generation stay NATIVE. After the audit, red-team the shipped tree against the contract and divergence record, N=3 as a ceiling sized to blast radius; no dispatch mechanism (neither the Workflow tool nor the Agent tool) means ONE inline pass labeled 'inline heuristic pass — single model, uncorroborated'. The panel owes three rules from ${CLAUDE_PLUGIN_ROOT}/../../skills/ultra-craft/references/red-team-contract.md: SWEEP an interactive signature's reachable state space rather than reasoning about representative values and report states-swept/states-violating with a reproducing input; attack the post-audit FIX LIST as its own claim set, because a fix report is a confident self-assessment by the author of the defects; and RENDER the surface and open the image before calling it verified, retrying with an absolute path in an allowed root before concluding capture is unavailable. Every ceiling holds unchanged — reduced-motion, per-tier and cumulative motion budgets, accent contrast, licence and provenance, accessibility. Print the ⚡ banner first with the cost line; where the brief also asks for fast or cheap, ASK which order wins.
 CC_BOOST_DIRECTIVE
+  elif printf '%s' "$head" | grep -qiE '(^|[^a-z])(ultra-?craft)([^a-z-]|$)'; then
+    printf '%s\n' 'ccm-design: the prompt mentions a boost word but does not open with it as an order, so nothing is boosted and no choice is handed over. If the user may have meant to start one, ask.'
   fi
 } 2>/dev/null | cc_boost_root
 exit 0

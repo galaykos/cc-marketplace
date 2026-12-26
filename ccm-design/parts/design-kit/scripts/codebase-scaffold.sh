@@ -21,8 +21,8 @@
 #                     (quote, `;`, `#`, `$`, space) is refused, and no value reaches a shell.
 #                     When the app's entry stylesheet imports Tailwind v4, one marked
 #                     `@source` line naming the scratch dir is appended to it: dk.sh
-#                     gitignores __design-kit__/, and v4's automatic detection skips
-#                     gitignored paths, so the page rendered half-styled in a real session.
+#                     has git ignore __design-kit__/, and v4's automatic detection skips
+#                     ignored paths, so the page rendered half-styled in a real session.
 #                     Every appended line keeps the file's own final-newline state, so
 #                     cleanup restores it byte for byte.
 #

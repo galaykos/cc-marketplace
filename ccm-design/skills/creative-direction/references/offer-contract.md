@@ -11,25 +11,26 @@ order.
 
 ## Part 1 — Deliverable scope (pin before writing a file)
 
-Resolve every row below, echo them to the user, then build:
+Resolve every row below and show them. The user settles each row they did not state themselves
+(Part 1a), and nothing is built before that:
 
 | Field | Must resolve to |
 | --- | --- |
 | Raw brief | the user's request in their OWN words, verbatim — the line an upgrade sharpens and never replaces |
-| Upgraded brief | the sharpened objective, the constraints the brief IMPLIES but never states, and what it left UNDECIDED — see Part 1a |
+| Upgraded brief | the sharpened objective, the constraints the brief IMPLIES but never states, and what it left UNDECIDED, each a question to the user — see Part 1a |
 | Product | ONE product, under its REAL name |
 | Audience | who is buying, in a phrase |
-| Archetype | the work-type archetype classified from `archetypes.md` — it keys the content-depth anchors the audit counts against, so it must persist with the rest |
-| Slots not owed | every offer-spine slot this archetype or brief does not owe, per the Part 3 table, each with its one-line why — the row that makes a scoped spine a DECISION the audit can read rather than an omission it must guess at |
+| Archetype | the work-type archetype from `archetypes.md`, confirmed by the user — it keys the content-depth anchors the audit counts against, so it must persist with the rest |
+| Slots not owed | every offer-spine slot the user agreed to leave out, proposed from the Part 3 table, each with its one-line why — the row that makes a scoped spine a DECISION the audit can read rather than an omission it must guess at |
 | Primary action | the ONE thing a visitor should do (book a demo, start a trial, contact) |
 | Routes | the exact page/route list that ships |
 | Route horizon | routes the site is KNOWN to be getting later, named and not built — see Part 7 |
 | Length | `standard` or `long-scroll` — see Part 5 |
-| Mode | `one-shot` or `guided` — see Part 6 |
+| Mode | `one-shot` or `guided`, plus `· hands-off` on a hands-off run — see Part 6 |
 | Ambition | `restrained`, `standard`, or `maximal` — see Part 7 and `ambition-tiers.md` |
 | Boost | `ultra-craft` or `none` — see Part 7; a boost that was only spoken cannot be checked |
 | Redesign | `keep-brand`, `new-look`, or `greenfield` — see below and `redesign-preservation.md` |
-| Not shipping | what was considered and cut |
+| Not shipping | what was considered and the user agreed to cut |
 
 **One product per build.** When the brief admits several products, positionings, or
 directions, ASK which one. Presenting options and then building all of them is a finding,
@@ -40,12 +41,11 @@ and each page's proof, pricing, and CTA get half the room they need.
 artifact; it ships as a site route only when the user asked for one. Mounted in the product
 nav it reads as an unfinished demo.
 
-**An existing site is a redesign.** A target already shipping routes, pages or content pins the
-`Redesign` row by `redesign-preservation.md`'s default — `keep-brand` unless the brief asks for a
-new look, `new-look` for an earlier craft run's own output — and that file owns the modes and
-what a redesign never changes without asking. Generator output is not a site: a starter page or
-kit, demo routes, auth scaffolding (Breeze or Jetstream's `/login` and `/register`,
-create-next-app's layout). A `keep-brand` contract also carries a `Brand echo:` line naming the
+**An existing site is a redesign.** When the target, or a live site the brief names, already ships
+routes, pages or content, the user picks the `Redesign` mode; `redesign-preservation.md` owns the
+options, which one to recommend, and what a redesign never changes without asking. Generator output
+is not a site: a starter page or kit, demo routes, auth scaffolding (Breeze or Jetstream's `/login`
+and `/register`, create-next-app's layout). A `keep-brand` contract also carries a `Brand echo:` line naming the
 kept accent value(s), as a 6-digit hex, `hsl()` or `oklch()`, and font family name(s) as the
 site ships them — `Brand echo: #5b2a86 · <heading family> · <body family>` — because that line
 is how `divergence.mjs` tells a kept brand from a reached-for default. It never names a value
@@ -72,16 +72,20 @@ Four rules bind it:
 - **Sharpen, never replace.** The upgrade says the user's job precisely; it does not widen
   the scope, swap the product, or add a route nobody asked for. Where the sharpened reading
   and the raw line disagree, the raw line wins.
-- **Marked means inferred.** A row the user stated is written plain — `Audience` above. A row
-  the run DERIVED carries `(inferred ← <the phrase or signal>)`, so the basis travels with the
-  value. Mode, ambition, boost, archetype, palette mood, type strategy, stack, motion tier and
-  content depth are the rows this most often applies to.
-- **A readout, not a question.** The pair is shown, not asked about; it costs a `one-shot` run
-  no exchange. The user corrects it if it is wrong, at the moment correcting it is cheap.
-- **Persisted, not just spoken.** Both the pair and every mark are written into
-  `craft/offer-contract.md` with the rest of the rows. A mark that lives only in the echo
-  evaporates with the transcript, and a mis-inferred row then propagates through the whole
-  build unchallenged.
+- **Marked means not settled.** A row the user stated is written plain — `Audience` above. A row
+  the run DERIVED carries `(inferred ← <the phrase or signal>)`, so the user sees what the guess
+  rests on. Mode, ambition, archetype, primary action, routes, length and what will not ship are
+  the rows this most often applies to. A stack the repo already shows is a fact, not a guess.
+- **A question, not a readout.** Every marked row and every `Implies` or `Undecided` item goes to
+  the user before anything is built: one question each, up to four in a call, as many calls as it
+  takes, with 2–4 options saying what they gain and cost, the inferred value marked (Recommended)
+  with its reason. The answer replaces the mark. Ask the rows that shape the whole run first; ask
+  palette, type, assets, packages and motion at the step that has real options to show for them.
+  No answer: stop and list what is open. Only a hands-off run (Part 6) builds on a marked row, and
+  it leaves the mark in place.
+- **Persisted, not just spoken.** The pair, the answers and any mark still standing are written
+  into `craft/offer-contract.md` with the rest of the rows, so the build and the audit read what
+  the user settled instead of a transcript that is gone.
 
 ## Part 2 — Product identity survives the concept
 
@@ -169,7 +173,7 @@ category has not said what this one does. The metaphor belongs in the eyebrow, t
 the visual system, and the signature interaction — everywhere except the one sentence that has to
 survive a reader who arrived knowing nothing.
 
-**WHICH slots a page owes is archetype-keyed. This table is the authority.** The spine was
+**WHICH slots a page owes is archetype-keyed. This table is what to propose.** The spine was
 written for a product with a price and a buyer, and then applied to every front door: a
 studio portfolio and a publication fell through to the unqualified rule above and owed a
 pricing block and an objections list, which is how they end up wearing SaaS furniture they
@@ -182,26 +186,27 @@ have no use for. A slot not owed is not a dropped slot.
 | marketing/campaign | all eight, several may fold into one narrative | — |
 | creative/portfolio | plain-what, who-it-is-for, primary CTA; the WORK is the proof | offer+price, objection, problem/status-quo as a stated block |
 | editorial/content | plain-what, who-it-is-for | offer+price, objection, proof, how-it-works, primary CTA as a sales verb |
-| general (fallback) | plain-what, who-it-is-for, primary CTA | judged per brief; record what was ruled out |
+| general (fallback) | plain-what, who-it-is-for, primary CTA | ask which of the others this page needs |
 
-Any slot in the `Does NOT owe` column may still be answered when the brief calls for it —
-this scopes what is COMPELLED, not what is permitted. Record the ruling on the contract's
-`Slots not owed` row so the audit reads a decision rather than an omission. Section COUNTS
-stay with `content-depth.md` — this file sets what must be answered, that one sets how much.
+Any slot in the `Does NOT owe` column may still be answered — this scopes what is COMPELLED, not
+what is permitted. Tell the user which slots the archetype leaves out and ask whether the page
+should carry any of them. Their answer goes on the contract's `Slots not owed` row, so the audit
+reads a decision rather than an omission. Section COUNTS stay with `content-depth.md` — this file
+sets what must be answered, that one sets how much.
 
 ## Part 4 — Proof is slotted, never deleted
 
 Refusing to fabricate a testimonial, a customer logo, or an outcome metric is correct.
 Deleting the proof slot to avoid the fabrication is a SECOND failure, and it is the one
-that costs the sale. `content-depth.md` already owns the remedy: ship the region with
-`{{metric:*}}` / `{{customer_name}}` slots rendered as labeled illustrative samples
-(plausible value + visible sample marker + source tag). Structure ships; the user fills the
-facts.
+that costs the sale. `content-depth.md` owns the remedy: ask the user for the real proof. When
+there is none yet, they choose between a region of `{{metric:*}}` slots rendered as labeled
+illustrative samples (plausible value + visible sample marker + source tag) and a page without a
+proof region for now.
 
 On product/SaaS, app/CRM and marketing/campaign, a page with no proof region at all — no
 testimonial, no logo, no outcome, no `{{metric:*}}` — is a finding, whether it was dropped
-by oversight or on principle. On creative/portfolio and editorial/content the WORK is the
-proof: a shipped project, a case study, a piece with a byline. Compelling a metric-tile row
+by oversight or on principle, unless `Slots not owed` records that the user chose it. On
+creative/portfolio and editorial/content the WORK is the proof: a shipped project, a case study, a piece with a byline. Compelling a metric-tile row
 and a role-attributed quote onto those two produces borrowed furniture — the generic trust
 band that reads as filler precisely because every page has one.
 
@@ -209,14 +214,14 @@ Two failure modes sit on the far side of that fix, both owned by `content-depth.
 **disclosure stack** (a chip AND a banner AND a confessional lede AND a headline addressed to the
 operator, so the region announces four times that it is unfinished) and the **empty placeholder
 grid** (a logo slot shipped as dashed tiles because no plausible sample value exists for it —
-cut that sub-block, keep the region). Getting proof back on the page is not enough; it has to
-read as proof.
+ask for real logos, or whether to leave that sub-block out). Getting proof back on the page is not
+enough; it has to read as proof.
 
 ## Part 5 — Page length is a declared decision
 
 Plenty of landing pages are SUPPOSED to be a long scroll — a considered purchase, a technical
 buyer, a category the reader does not know yet. Length is legitimate; unplanned length is not. So
-the deliverable scope declares one:
+the user picks one with the rest of the contract:
 
 | Length | Shape | Typical use |
 | --- | --- | --- |
@@ -246,42 +251,40 @@ long is wrong, but because nobody decided it.
 
 ## Part 6 — One-shot or guided
 
-**`one-shot` is the default** when the user names no mode. `guided` is entered by saying so —
-"guided", "section by section", "give me options", "ask me as you go" anywhere in the request,
-or by running `/ccm-design:sections`. There is no flag to memorize; the mode is pinned in the
-contract like every other row, and echoed back with it.
+Both modes ask before they build; they differ in how the questions arrive. `guided` is entered by
+saying so — "guided", "section by section", "give me options", "ask me as you go" anywhere in the
+request, or by running `/ccm-design:sections`. When the user names no mode, it is one of the
+contract questions, with this trade-off in the options:
 
-A `one-shot` run generates the whole page from the contract and the concept with
-exactly ONE exchange carved out: the CONCEPT FORK. Before any artifact is
-persisted, the run presents 2–3 concept candidates — each a deck draw, a central
-metaphor, an editorial voice and one signature move — and the user picks the one
-the build runs on. **That one exchange also carries the CONTENT-SOURCE question** —
-does copy for this page already exist? — and the voice question inside the same
-`AskUserQuestion` call, never a second call, because the exchange is already open
-and it is the cheapest question in the flow (`content-source.md` owns the rules and
-the `source: none-located` default). ONE exchange, three questions — four on a redesign,
-whose mode rides the same call (`redesign-preservation.md`); the cap does not
-move. Everything else about `one-shot` is unchanged: no section
-rounds, no per-treatment questions, no colour-by-colour approval; after the fork
-the page arrives finished. The fork binds at every tier, this one included,
-because the concept is the single decision a whole build inherits — and a
-headless or unanswered run auto-picks, so the mode stays genuinely unattended.
-That keeps `one-shot` right for a small page, a re-run, or a headless
-invocation — and it is still the mode in which a misread brief survives the
-entire build.
+| Mode | What it asks | Gains | Costs |
+| --- | --- | --- | --- |
+| `one-shot` | three batches: the contract rows (Part 1a), the CONCEPT FORK, then the asset, component and motion plan | fewer exchanges; the page arrives whole | section treatments follow the picked concept, so a misread one shows only in the finished page |
+| `guided` | the same batches, plus the treatment of every section before it is built | each section is the user's own pick | several more exchanges |
 
-A `guided` run decides the page section by section with the user before it is
+**The CONCEPT FORK runs in both.** Before any artifact is persisted, the run presents 2–3 concept
+candidates — each a deck draw, a central metaphor, an editorial voice and one signature move — and
+the user picks the one the build runs on, because the concept is the single decision a whole build
+inherits. The same call asks for the voice and for the CONTENT SOURCE: does copy for this page
+already exist (`content-source.md` owns the rules)?
+
+A `guided` run then decides the page section by section with the user before it is
 built: the spine slots become a batched decision agenda, each section is offered
 as two or three structurally different treatments, and the picks land in a ledger
 the build and the audit both read. Owned by the `section-decisions` skill and
 runnable standalone as `/ccm-design:sections`.
 
-Declare `guided` when the brief is broad or ambiguous, when the page is the whole
-deliverable rather than one screen among many, or when the user asked for options.
-Declare it in the same prompt as the rest of the contract — it is a scope
-decision, not a separate ceremony. The mode is also the honest answer to "I am not
-sure what I want yet": guided costs a handful of exchanges and removes the risk
-that forty minutes of building answers the wrong question.
+Recommend `guided` when the brief is broad or ambiguous, or when the page is the whole
+deliverable rather than one screen among many: it costs a handful of exchanges and removes the
+risk that forty minutes of building answers the wrong question. Recommend `one-shot` for a small
+page or a re-run.
+
+**Hands-off is typed, never inferred.** A user who wants no questions types `--hands-off` in the
+craft request. Only a hands-off mode typed in this request, or passed on by the command that called
+this one, makes a hands-off run: it takes the recommended option at each question, marks what it
+took (`(inferred ← …)` on the contract, `source: auto` in the ledger and on the fork), and lists
+those picks at the end. The `· hands-off` on a saved contract records how that run was made. It never
+switches a later command on: an audit, a section round or a rebuild asks again. A closed dialog, a
+question nobody answered, or a run with nobody there is not hands-off: list the open questions and stop.
 
 `guided` changes nothing else in this contract. Every rule in Parts 1–5 still
 holds; the user is choosing between options that already satisfy them.
@@ -291,8 +294,9 @@ holds; the user is choosing between options that already satisfy them.
 Three rows — **Ambition**, **Boost**, **Route horizon** — that exist because a build kept
 answering a question the contract could not hold.
 
-**Ambition** pins how far the page must REACH — `restrained`, `standard` (the default when
-the user says nothing either way), or `maximal` when the brief asks for reach in any words.
+**Ambition** pins how far the page must REACH — `restrained`, `standard` or `maximal`. A leading
+token settles it; otherwise the user picks, with `standard` recommended when the brief says nothing
+about reach and `maximal` when it asks for reach in any words.
 The tiers, the pinning vocabulary, the four reach floors `maximal` adds, and the ceilings
 that never move regardless are owned by `ambition-tiers.md`. Pin it here, echo it with the
 rest, and persist it: a quality bar carried only as prose in a scope line binds nothing, and
@@ -303,9 +307,9 @@ it has while ignoring what it was asked for.
 what the OUTPUT owes; the boost is how hard the PIPELINE worked to get there — live dated
 research, a reference board the user confirmed before tokens existed, guided section rounds,
 escalated concept and review tiers, a red-team of the shipped tree. `ccm-design:ultra-craft`
-owns the contract; a boosted run pins `Ambition: maximal` and `Mode: guided` rather than
-reading them, so the three rows move together and only this one records WHY. `none` is the
-default and the common answer.
+owns the contract; a boosted run pins `Ambition: maximal` and `Mode: guided` without asking,
+because typing the token was the answer, so the three rows move together and only this one records
+WHY. `none` is the value when the user did not type it.
 
 **Route horizon** is the honest form of "this is the front door, not a landing page".
 `Routes` stays what SHIPS this run — the audit checks the shipped list against it, and that
@@ -316,8 +320,8 @@ single-purpose landing page and a page designed as a front door with siblings co
 different structures — nav, footer, and how much a section tries to carry all differ. A
 horizon nobody recorded means the build optimises for the wrong one and gets rebuilt.
 
-An empty horizon is a valid answer and the common one. Naming a route in the horizon and
-then shipping it is a scope finding like any other; naming one and stubbing it into the nav
+Ask what is coming when the brief does not say; an empty horizon is a valid answer and the common
+one. Naming a route in the horizon and then shipping it is a scope finding like any other; naming one and stubbing it into the nav
 as a dead link is worse.
 
 ## Part 8 — The run stamp, so a second run cannot inherit the first's artifacts
@@ -403,20 +407,22 @@ slot coverage. `/ccm-design:craft-audit` reads THIS file (injected as a Read pat
   run. `divergence.mjs`'s `craft-stamp` assertion carries the scripted half; no stamp on any
   artifact → `not checked`, never a pass;
 - a deliverable-scope block exists and the shipped route list MATCHES it;
+- no row still carries an `(inferred ← …)` mark unless the `Mode` row says `hands-off`: a mark left
+  on any other run is a question nobody asked, one finding per row;
 - exactly ONE product identity across the shipped routes;
 - the real product name appears in `<title>` and the hero;
 - every offer-spine slot the archetype OWES is answered on each marketing page — grep for a
   plain-language what-line, an audience phrase, a step sequence, price or `{{price:*}}`, a
   proof region, an objection/limits block, and one repeated primary-CTA verb, MINUS whatever
-  the contract's `Slots not owed` row rules out with a reason. An unruled missing slot is a
+  the contract's `Slots not owed` row rules out on the user's word. An unruled missing slot is a
   finding; a ruled one is a recorded decision;
 - the plain-what line is checked AGAINST the divergence record's metaphor vocabulary, not by
   taste — an h1 built from the metaphor and naming no capability is a finding;
 - the three BUYER slots — plain-what, audience, problem — are checked against the REGISTER
   corpus, scoped by the build task's `Spine regions:` mapping. This one is SCRIPTED, not
-  agent-graded: `divergence.mjs`'s `spine-register` assertion, exit 1 on a hit, waivable in
-  `.cc-artifacts/craft-layer/waivers.json`. No `Spine regions:` line, or no mapped anchor in the tree →
-  `not checked`, never a pass. Method disclosure inside `how it works` and `objection` is
+  agent-graded: `divergence.mjs`'s `spine-register` assertion, exit 1 on a hit, waivable only with
+  the user's approval (`register-corpus.md` § Waivers). No `Spine regions:` line, or no mapped
+  anchor in the tree → `not checked`, never a pass. Method disclosure inside `how it works` and `objection` is
   legal and is not checked there (`register-corpus.md`);
 - a proof region EXISTS (slotted per Part 4) rather than being absent;
 - ledger conformance is NOT checked here — `section-decisions/references/section-ledger.md`
@@ -425,8 +431,9 @@ slot coverage. `/ccm-design:craft-audit` reads THIS file (injected as a Read pat
   `ambition-tiers.md` (three distinct motion CAPABILITIES — a tier or a sibling engine, each
   counted once, never three tiers — one authored graphic system, an asset
   posture that is not all-first-party-emptiness, and one surface whose `Motion:` entry carries
-  `(escalated ← <reason>)` off the cheapest tier that fit it), each waivable only by a reasoned
-  entry in the divergence record. No ambition row → `not checked`, never a pass and never a fail;
+  `(escalated ← <reason>)` off the cheapest tier that fit it), each waivable only by an entry in
+  the divergence record carrying the reason and the user's words. No ambition row → `not checked`,
+  never a pass and never a fail;
 - the declared BOOST left its evidence — at `ultra-craft`, a `craft/reference-board.md`
   carrying dated fetched sources, a section ledger (guided was binding, so its absence is a
   miss rather than a one-shot), and a red-team record naming what it attacked. No boost row
@@ -459,8 +466,9 @@ taste.
 - **Metaphor as brand** — the concept's nickname replaces the product's real name.
 - **Two products, one site** — options presented, then all of them built.
 - **Kit page as a route** — the design-system showcase mounted in the product nav.
-- **Proof deleted for honesty** — fabrication avoided by removing the region instead of
-  shipping a slot.
+- **Proof deleted for honesty** — fabrication avoided by removing the region without asking the
+  user for real proof or for their pick between samples and no region.
+- **Echo as consent** — an inferred row shown in a readout, then built on because nobody objected.
 - **Aphorism as headline** — a line that could head any product in the category standing where
   the plain-language what belongs.
 - **Back-loaded spine** — a long page that makes the reader scroll past the fold-count to find

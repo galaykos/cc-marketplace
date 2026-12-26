@@ -125,9 +125,10 @@ file. Inconsistent one-offs are how design systems rot.
 
 The CLI adds one component (and whatever primitive its configured base needs — Base UI,
 Radix or React Aria; see above) at a time. Don't bulk-copy the entire
-registry "just in case." To pull in upstream fixes later, look before you overwrite: run
-`npx shadcn view <item>`, then `add <item> --dry-run` or `--diff <path>`, and only then
-`--overwrite`. Never silently overwrite local customizations.
+registry "just in case." A component that brings a package the project lacks (a chart, calendar or
+carousel library) is the user's choice: name the package and ask before `add`. To pull in upstream fixes later, look before you overwrite: run
+`npx shadcn view <item>`, then `add <item> --dry-run` or `--diff <path>`. Run `--overwrite` only
+after the user has seen which local edits it drops and said yes.
 
 Third-party registries have their own hazards. That covers any `@namespace/item`, a
 `components.json` `registries` entry, or a registry URL. `references/registries.md` covers them:
@@ -138,7 +139,9 @@ rule. Read it before the first third-party `add`. Standing: recorded.
 ## Product screens start from the official recipes
 
 App shells and dashboards check https://ui.shadcn.com/blocks before hand-building. These are
-free copy-paste scaffolds; `dashboard-01` ships a sidebar, charts and a data table. Each recipe
+free copy-paste scaffolds; `dashboard-01` ships a sidebar, charts and a data table. Offer the one
+that fits beside building by hand, with the packages and parts it brings, and add it once the user
+picks it. Each recipe
 is a starting file you own, so the owned-code and CSS-variable rules above still apply. Both
 recipes below were checked against the live docs on the stamp date (recharts 3.10 and
 @tanstack/react-table 9.2 on npm). Standing: recorded. No gate reads the installed major, so

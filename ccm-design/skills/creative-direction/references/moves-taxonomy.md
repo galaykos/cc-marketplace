@@ -119,10 +119,10 @@ concept as direction — never copied assets or a literal design.
 - **Reuse, do not build a scraper.** The live pass runs through
   `ccm-work:ultra-deep-research` when the `ccm-work` plugin is installed. It is optional:
   ccm-design never requires it.
-- **Probe → degrade.** If `ccm-work` is not installed, or the pass is offline, rate-limited,
-  paywalled, or returns nothing → degrade to the cached taxonomy and log one line. The
-  build never blocks on the live pass. (Same probe→miss→degrade shape as the role-floor
-  registry resolution.)
+- **Probe → ask.** The user asked for live research, so a pass that cannot run (`ccm-work` not
+  installed, offline, rate-limited, paywalled, empty) is theirs to settle: go on with the cached
+  taxonomy above (no wait, no fresh patterns), try again, or name sites to look at instead. A
+  hands-off run uses the cached taxonomy and lists that at the end.
 - **Licence safety** is this pass's own rule: it distills MOVES (patterns), never copies assets,
   copy or a layout.
 
@@ -132,7 +132,7 @@ concept as direction — never copied assets or a literal design.
   idea-catalog and manufactures new sameness.
 - **Bespoke scraper** — building live research into ccm-design instead of reusing
   `ccm-work:ultra-deep-research`.
-- **Blocking on the live pass** — failing the build when the optional pass is unavailable
-  instead of degrading to the cache.
+- **Failing on the live pass** — treating an unavailable optional pass as a broken build instead of
+  offering the cached taxonomy.
 - **Copying a design** — lifting a specific site's layout as "the move"; distill the
   category, derive the move.

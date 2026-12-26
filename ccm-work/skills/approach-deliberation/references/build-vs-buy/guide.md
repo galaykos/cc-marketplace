@@ -32,16 +32,20 @@ never triggers this gate — nobody ships your domain rules as a package.
 
    Health = maintained recently, real adoption, open-issue hygiene. "Covers
    need" is honest percent against the actual requirement, not the brochure.
-4. Verdict — one of three:
-   - Take: use it directly. Default when a healthy candidate covers ≥80%.
-   - Wrap: use it behind a thin project-owned interface — when coverage is
+4. Show the table and ask with AskUserQuestion, each option with what it gains and
+   costs, one marked (Recommended) with why:
+   - Take: use it directly. Recommend it when a healthy candidate covers ≥80%.
+   - Wrap: use it behind a thin project-owned interface. Recommend it when coverage is
      partial, the dependency is a swap risk, or its API leaks awkwardly.
-   - Write: build it — only when the loop below says so.
-5. Significant verdict → state it inline with the candidate table as the
-   "options considered" record, with its revisit trigger (the fact that would
-   reopen it); persist only where the project already keeps decision docs.
+   - Write: build it. Recommend it only when the list below says so.
+   What is already in the tree (stdlib, the framework, an installed package) adds
+   nothing: use it without asking. A new package or service is added only on a yes; no
+   answer → print the table and stop there.
+5. Keep the table with the answer as the "options considered" record, with its
+   revisit trigger (the fact that would reopen it); persist only where the project
+   already keeps decision docs.
 
-## When WRITE legitimately wins
+## When WRITE is the one to recommend
 
 - Core domain: the capability IS the product's differentiation.
 - The need is a 20-line subset and the candidate is a 20k-line framework —
@@ -65,7 +69,8 @@ Some wheels are booby-trapped. Reinventing these is a finding, not a choice:
 - Money arithmetic in floats — use a money type or integer minor units.
 - Sanitization and escaping — the framework's encoder, always.
 
-For these, "buy" (stdlib/framework/vetted lib) is the only verdict; escalate
+For these, recommend only "buy" (stdlib/framework/vetted lib), and say what a hand-rolled
+version risks; which library is still the user's pick when it is new here. Escalate
 findings on existing hand-rolled versions to `/ccm-code:security-audit` when the ccm-code
 plugin is installed.
 
@@ -78,7 +83,7 @@ the risk it dies. Compare those, not "an afternoon" vs "a dependency".
 
 ## Wrap discipline
 
-When the verdict is wrap, the wrapper earns its existence only by being thin:
+When the user picks wrap, the wrapper earns its existence only by being thin:
 
 - One project-owned interface exposing the 3–5 operations the project
   actually needs, named in domain language.
@@ -99,9 +104,10 @@ Capability: "export report data as CSV" in a Laravel app.
 | SplFileObject::fputcsv (stdlib) | ships with PHP | n/a | ~85% — manual streaming, BOM handling | 0 deps, ~30 lines |
 | write it | n/a | n/a | 100% claimed | escaping + encodings + injection edge cases the community already paid for |
 
-Verdict: take league/csv — CSV escaping is on the never-hand-roll list
+Recommendation: take league/csv — CSV escaping is on the never-hand-roll list
 (standard-format parsing/writing), and the stdlib route re-implements the
-15% where the bugs live. Table stands as the "options considered" record.
+15% where the bugs live. Ask before `composer require`; the table stands as the
+"options considered" record.
 
 ## Anti-patterns
 
@@ -112,4 +118,5 @@ Verdict: take league/csv — CSV escaping is on the never-hand-roll list
 - Dependency maximalism: the inverse failure — a package for is-odd. The
   20-line-subset rule cuts both ways.
 - Silent hand-rolling: implementing a never-hand-roll item without flagging.
+- Silent adding: a package or service in the manifest that the user never said yes to.
 - Re-litigating a standing take/wrap ADR without its revisit trigger firing.

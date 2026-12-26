@@ -23,7 +23,8 @@ From the task list (taskmaster cards, a plan's steps, a todo list):
 ## The computation
 
 1. Topo-sort into levels: level 0 = no dependencies, level N = depends only
-   on earlier levels. Cycles are a task-list bug — halt and report.
+   on earlier levels. Cycles are a task-list bug — halt, report, and ask which
+   dependency to drop.
 2. Per level, group tasks with disjoint file sets. Shared-file tasks
    stay serial (better: extract the shared edit into its own task).
    Cards: `bash "${CLAUDE_PLUGIN_ROOT}/parts/task-runner/scripts/plan-overlap.sh" --dir <dir>` does 1-2.
@@ -52,7 +53,7 @@ Recommend DELEGATE when ALL hold:
   than on work — but a **same-worker disjoint S-cluster (≥3)** BATCHes into one
   agent when its level has a concurrent sibling (see Batching below). (Honest limitation and Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
-Otherwise recommend INLINE. Borderline (1.2–1.5×): present both, note the tie, default
+Otherwise recommend INLINE. Borderline (1.2–1.5×): present both, note the tie, recommend
 inline — predictability beats a thin win.
 
 INLINE is a claim, not a fallback. On a level holding ≥2 tasks with disjoint file sets,
@@ -62,8 +63,11 @@ sibling. No nameable reason → DELEGATE (or BATCH) per the rules above. "Simple
 is not one; nor is a blanket INLINE across a long run's every level — the shape this catches.
 
 The recommendation names each level's verdict AND a run-level `Dispatch:` mechanism
-(below); it is the Run-now default and, under a `Goal:` marker, auto-taken. Present the
-table, then offer the pick (delegate per plan / inline / adjust).
+(below). It stays a recommendation: present the table, then ask with AskUserQuestion (delegate per
+plan / one after the other / adjust), each with what it gains and costs. `/ccm-work:run` and
+`/ccm-work:dry-run` ask this themselves, so called from one of them, present the table only. No answer: nothing is
+delegated. Only a run the user typed as hands-off takes it without asking
+(`task-execution/references/boost-execution.md` § Who turns it on).
 
 ## Batching and dispatch mechanism
 
@@ -77,9 +81,8 @@ Two extra outputs, both detailed in `references/dispatch-selection.md`:
 - **`Dispatch:`** ∈ {`default`, `workflow-tracks`}: `workflow-tracks` when ≥2
   dependency-independent, file-disjoint, track-eligible milestones exist, else
   `default` (whose per-level verdicts decide subagent use within it). The default
-  path delegates per those verdicts; `workflow-tracks` auto-engages only at the Run-now
-  confirmation / under a `Goal:` marker, and only if track preconditions hold
-  (else downgrade to `default`, noted in the run report).
+  path delegates per those verdicts; either engages only on the user's pick (or in a hands-off
+  run), and `workflow-tracks` only if track preconditions hold.
 
 ## Output shape
 
@@ -112,8 +115,8 @@ The plan is priced once, then reality edits it:
   (task-execution rule); recompute the remaining levels with it serialized.
 - A parked task blocks nothing outside its chain → the rest of its level
   proceeds unchanged; its dependents shift to blocked, not attempted.
-- New tasks appended mid-run (scope-lock follow-ups) join the LAST level or
-  later — never injected into a level already executing.
+- New tasks the user agreed to mid-run (a scope-lock follow-up is only proposed) join the
+  LAST level or later — never injected into a level already executing.
 - Replan the numbers only when the graph changes; a slow-but-passing task
   is not a graph change.
 
@@ -128,7 +131,7 @@ Also check **milestone-level** concurrency from each milestone's normalized `Fil
 the 00-INDEX (task-cards' `references/milestone-file-sets.md`) — the unit is a whole
 milestone, per `track-orchestration`'s eligibility rule. It feeds the
 `Dispatch: workflow-tracks` bullet above, which never spawns a worktree fleet without the
-Run-now confirmation or a `Goal:` marker.
+user's pick or a hands-off run.
 
 ## Boundaries
 

@@ -1,6 +1,6 @@
 {
   "name": "ccm-work",
-  "version": "0.1.2181",
+  "version": "0.1.2183",
   "description": "Plan, run and finish work: clarify a task, write a spec and task cards, run them with checks, debug, test, research, and finish the branch. Also runs whole products milestone by milestone.",
   "author": {
     "name": "Ivan-WG",
@@ -16,7 +16,7 @@
     "cc_boost": {
       "type": "boolean",
       "title": "Boost hooks (CC_BOOST)",
-      "description": "Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off. The environment variable CC_BOOST overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin. Here it covers these parts: taskmaster, task-runner.",
+      "description": "Boost hooks that raise model and effort when a prompt opens with an ultra- word: on or off. The environment variable CC_BOOST overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin. Here it covers these parts: taskmaster, task-runner.",
       "default": true
     },
     "cc_brief_lint": {
@@ -34,8 +34,8 @@
     "cc_clarify_gate": {
       "type": "string",
       "title": "Clarify gate (CC_CLARIFY_GATE)",
-      "description": "Refuse the first code write after a work-shaped prompt, once per session: block or off. The environment variable CC_CLARIFY_GATE overrides this.",
-      "default": "off"
+      "description": "Refuse every project write until the user has answered a question about the request, or said there is nothing to ask: block or off. The environment variable CC_CLARIFY_GATE overrides this.",
+      "default": "block"
     },
     "cc_dispatch_lint": {
       "type": "boolean",

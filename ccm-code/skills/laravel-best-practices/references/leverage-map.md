@@ -38,7 +38,8 @@
 ## Laravel 12 (2025) — a maintenance major, and that is the content
 
 - **Security fixes only**: bug fixes ended 2026-08-13, security fixes end 2027-02-24
-  (endoflife.date, read 2026-12-25). Plan the move to 13; it is not a finding yet.
+  (endoflife.date, read 2026-12-25). Mention the move to 13 as an option;
+  it is not a finding yet, and the user decides when to upgrade.
 - Dependency updates plus new React/Vue/Svelte/Livewire starter kits; deliberately
   minimal breaking changes. Most apps upgrade with no code changes.
 - The trap is ATTRIBUTION: when memory is unsure which version shipped a feature, 12
@@ -55,8 +56,8 @@
   the file's existing style (one app, one idiom).
 - **First-party AI SDK**: unified text generation, tool-calling agents, embeddings,
   and vector-store integration in the framework. Before hand-wiring an HTTP client to
-  a model provider in a 13 app, check whether the SDK covers it (and defer model
-  facts to the built-in claude-api skill).
+  a model provider in a 13 app, check whether the SDK covers it, and offer both with their
+  trade-offs (defer model facts to the built-in claude-api skill).
 - **First-party JSON:API resources**: spec-compliant serialization, relationship
   inclusion, sparse fieldsets out of the box — on a 13 floor, prefer these over
   hand-rolled JSON:API layers; on lower floors do not imitate their shape by hand.

@@ -5,8 +5,8 @@ the `skills/` directory this file is in. Write its absolute path into a command 
 
 No per-card check sees a rendered page.
 **Standing: `recorded`** — nothing checks that a walk ran or what a shot shows; a skip
-recorded with `reduction-record.sh` must be named in the closing report (ccm-guard's gate, when
-installed). Full checklist and harness notes: ccm-work's `skills/overseer/references/acceptance.md`
+is the user's call, is recorded with `reduction-record.sh` on their yes, and must be named in the
+closing report (ccm-guard's gate, when installed). Full checklist and harness notes: ccm-work's `skills/overseer/references/acceptance.md`
 when installed; this page is the minimum without it.
 
 **When, who.** A UI group is a milestone (else the run) whose diff touches UI files. Walk
@@ -15,15 +15,19 @@ full-suite verify; `<group>` is the milestone id or run slug (`[A-Za-z0-9._-]`).
 orchestrator walks (workers hold no MCP tools); under `--tracks`, the merged branch.
 
 **Serve.** Build; serve the built assets (no `public/hot`) with the project's command on a
-free port (not 8123/8124); confirm the URL answers. A 500 is usually a pending migration:
-migrate, never fresh or reset, never touch `.env`. Ask before stopping a dev server you did
-not start.
+free port (not 8123/8124); confirm the URL answers. A 500 is usually a pending migration: show
+the pending migrations and which database they would change, and ask: migrate it (the walk goes on;
+the schema changes for everything that uses that database), migrate a separate copy (untouched
+original, more setup), or walk without the screens that need it. Never fresh or reset, never touch
+`.env`. Ask before stopping a dev server you did not start.
 
 **Access.** Sign in through what the spec's Walk access row settled (the first UI card builds
 it: an app-registered user with a generated password, a seeded walk user, or an env-guarded
-local-only login route) — **never the user's own credentials**. None: ask (`AskUserQuestion`);
-hands-off, headless or declined: walk what you can reach and record
-`reduction-record.sh --kind coverage --id walk-<group> --reason "…"`.
+local-only login route) — **never the user's own credentials**. None: ask (`AskUserQuestion`):
+which of those three to build, or walk only what needs no sign-in. When the user picks the
+last, or in a hands-off run, record
+`reduction-record.sh --kind coverage --id walk-<group> --reason "…"`. Nobody there: walk what you
+can reach, name the rest under "not observed", record nothing, and leave the question in the report.
 
 ## Walk each surface
 

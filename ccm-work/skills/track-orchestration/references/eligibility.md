@@ -12,8 +12,8 @@ concurrently) vs which run **serially** in the main tree. Read by
 Each milestone in `00-INDEX.md` carries a `Files:` line — the normalized union of its
 cards' declared `Files` (emitted by task-cards; see
 `ccm-work/skills/task-cards/references/milestone-file-sets.md`). If the index has no
-per-milestone `Files:` line, tracks mode cannot classify — fall back to serial with a
-warning.
+per-milestone `Files:` line, tracks mode cannot classify: ask, per SKILL.md § Preconditions,
+"When tracks cannot run".
 
 ## Normalization (before any comparison)
 

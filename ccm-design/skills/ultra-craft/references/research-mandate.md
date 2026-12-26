@@ -118,10 +118,12 @@ The order is the rule:
    third-party origin that read-only view is observation and is allowed
    (`../../design-research/references/mining-method.md` §2a). Only a `403`, a
    `5xx`, a challenge page, or a shell that stays empty in the browser is a refusal.
-2. **Only then substitute.** If the escalation also fails, or no browser path exists,
-   record the attempt AND the escalation outcome, then substitute another source in
-   that lane. Never silently drop it — an unexplained gap in a lane reads as a lane
-   nobody tried.
+2. **Only then replace it.** If the escalation also fails, or no browser path exists,
+   record the attempt AND the escalation outcome. **A source the user named** is theirs to
+   replace: ask them to paste the content or attach a file (the real words, a minute of their
+   time), name another page, or go on without it (say what the page then lacks). A source the
+   run found itself may be swapped for another in that lane, and the board shows the swap.
+   Never silently drop one — an unexplained gap in a lane reads as a lane nobody tried.
 
 Either way the row records what happened: the method that finally retrieved it, or the
 attempt and the escalation that also failed. A blocked source with no escalation noted
@@ -139,12 +141,12 @@ is indistinguishable from one nobody tried.
   nothing here makes installing one a precondition for a source, a lane, or a step. No
   browser reachable → record `browser unavailable` on the row and go straight to move 2.
   A run that installed a browser in order to satisfy this rule has read it backwards.
-  Worth checking first, though: the craft flow's step-7 gate suite installs Playwright +
-  chromium into the target project, so a browser is often already present one step after
-  the step that needed it.
+  Worth checking first, though: the craft flow's step-7 audit installs Playwright + Chromium
+  in the target project once the user agrees, so a project audited before may already have a
+  browser.
 
-`404` is not an escalation case — nothing was refused, the page is gone. Record and
-substitute. Paywalled and login-walled are not escalation cases either: the wall is the
+`404` is not an escalation case — nothing was refused, the page is gone. Record it and go to
+move 2. Paywalled and login-walled are not escalation cases either: the wall is the
 owner's decision, and this rule is about a refusal aimed at the CLIENT, not at the
 reader.
 
@@ -161,8 +163,11 @@ one, otherwise session scratch — never the shipped tree), carrying the run's `
 stamp on its first line like every other artifact there
 (`../../creative-direction/references/offer-contract.md` Part 8 —
 fixed names are findable and collidable in the same move). Echo it to the user
-BEFORE tokens are generated. This is the walkthrough: the user sees what the build
-is about to be, while changing it still costs nothing.
+BEFORE tokens are generated, and ask them to confirm or redirect it. This is the walkthrough: the
+user sees what the build is about to be, while changing it still costs nothing. Every line under
+`Open questions` is asked there too, with 2–4 options and their trade-offs. No answer: stop. A
+hands-off run confirms the board itself: it takes the recommended option on each open question,
+writes that on the board as its own pick, goes on, and lists those picks in the final report.
 
 ```markdown
 # Reference board — <product>

@@ -433,9 +433,10 @@ intake_batch() {
 # intake_hands_off <head>: status 0 when ultra.sh reads <head> as ultra-goal, a run that takes every answer itself.
 intake_hands_off() {
   local h
-  h=$(printf '%s' "$1" | cut -c1-200)
-  printf '%s' "$h" | grep -qiE '\bultra-?goal\b([^-]|$)' \
-    && ! printf '%s' "$h" | grep -qiE "(do not|don't|never|without|avoid|not) +[a-z ]{0,12}ultra|ultra-?goal +active"
+  h=$(printf '%s' "$1" | cut -c1-200 | sed -E 's/([.!?]).*/\1/')
+  case "$h" in *'?') return 1 ;; esac
+  printf '%s' "$h" | grep -qiE '^[[:space:]]*((please|run|do|use|start|with|in)[[:space:]]+)*ultra-?goal([[:space:]:,.!]|$)' \
+    && ! printf '%s' "$h" | grep -qiE 'ultra-?goal[[:space:]]+(is|was|does|did|has|should|must|can|active|mode|section|skill|hook|flag|token|directive|vs|or)([^a-z]|$)'
 }
 
 # intake_armed: status 0 when a prompt intake_scan kept asks to build or redesign a product surface, outside an ultra-goal run.
@@ -478,10 +479,10 @@ EOF
     cc_build_ask "$head" || exit 0
     mkdir "$dir/cc-intake-told-$key" 2>/dev/null || exit 0
     intake_hands_off "$head" && {
-      printf '%s\n' 'ccm-work intake: a hands-off run that builds or redesigns a product surface. Do not ask: before any plan, state an assumption for the audience and buyer, the one message the first screen must land, the references, the art medium and which tools for it are on this machine (check, e.g. Blender), the voice, and what "done" and "marketable" mean here, and write each to the goal ledger.'
+      printf '%s\n' 'ccm-work intake: a hands-off run the user typed, which builds or redesigns a product surface. Do not ask: before any plan, decide the audience and buyer, the one message the first screen must land, the references, the art medium and which tools for it are on this machine (check, e.g. Blender), the voice, and what "done" and "marketable" mean here, and write each decision to the goal ledger with the option not taken.'
       exit 0
     }
-    printf '%s\n' 'ccm-work intake: this prompt asks to build or redesign a product surface, so it is not a small ask. Before any plan, ask in rounds until each of these is clear or stated as an assumption, taste and intent first: the audience and buyer; the one message the first screen must land; 2-3 reference sites liked and one disliked, with what to take from each; the art medium (3D renders, product screenshots, photography, illustration) and which tools for it are on this machine (check, e.g. Blender); the voice; what "done" and "marketable" mean here; look first or plumbing first. Technical picks (stack, hosting, storage, languages) come last; read the repo for what it can answer instead of asking.'
+    printf '%s\n' 'ccm-work intake: this prompt asks to build or redesign a product surface, so it is not a small ask. Before any plan, ask in rounds until the user has answered each of these, taste and intent first, with options that say what each gains and costs: the audience and buyer; the one message the first screen must land; 2-3 reference sites liked and one disliked, with what to take from each; the art medium (3D renders, product screenshots, photography, illustration) and which tools for it are on this machine (check, e.g. Blender); the voice; what "done" and "marketable" mean here; look first or plumbing first. Technical picks (stack, hosting, storage, languages) come last; read the repo for what it can answer instead of asking. Only when this prompt says not to ask or types a hands-off mode: decide each, and list it with the option not taken.'
     ;;
   PreToolUse)
     [ "$(printf '%s' "$input" | jq -r '.tool_name // empty')" = AskUserQuestion ] || exit 0
@@ -496,7 +497,7 @@ EOF
       mkdir "$dir/cc-intake-noted-$key" 2>/dev/null || exit 0
       # Re-asked as is: the deny's way out for a compile, a fix or a feature, so no note.
       [ "$(intake_batch)" = "$(cat "$sent.q" 2>/dev/null)" ] && exit 0
-      jq -cn --arg r 'ccm-work intake: this batch still asks only technical picks. Still open: the audience and buyer, the one message the first screen must land, references liked and disliked, the art medium and its tools, the voice, what done and marketable mean, look first or plumbing first. Ask them, or state each as an assumption, before building. Off: CC_INTAKE=off.' \
+      jq -cn --arg r 'ccm-work intake: this batch still asks only technical picks. Still open: the audience and buyer, the one message the first screen must land, references liked and disliked, the art medium and its tools, the voice, what done and marketable mean, look first or plumbing first. Ask them before building; an unanswered one stays open, never assumed. Off: CC_INTAKE=off.' \
         '{hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}'
       exit 0
     fi
@@ -505,7 +506,7 @@ EOF
     mkdir "$sent" 2>/dev/null || exit 0
     printf '%s' "$cur" > "$sent.id"
     intake_batch > "$sent.q"
-    jq -cn --arg r '[ccm-work] Sent back once: this is the first question batch after a build or redesign ask, and every question is a technical pick. Missing: the audience and buyer; the one message the first screen must land; 2-3 references liked and one disliked; the art medium (3D renders, product screenshots, photography, illustration) and which tools for it are on this machine; the voice; what done and marketable mean; look first or plumbing first. Re-ask with these first (up to 4 questions a call: intent in this one, the technical picks in the next), or state each you can settle as an assumption. A compile, a fix or a feature inside an existing app, not a product build: say so in one line and re-ask as is. Off: CC_INTAKE=off.' \
+    jq -cn --arg r '[ccm-work] Sent back once: this is the first question batch after a build or redesign ask, and every question is a technical pick. Missing: the audience and buyer; the one message the first screen must land; 2-3 references liked and one disliked; the art medium (3D renders, product screenshots, photography, illustration) and which tools for it are on this machine; the voice; what done and marketable mean; look first or plumbing first. Re-ask with these first (up to 4 questions a call: intent in this one, the technical picks in the next). A compile, a fix or a feature inside an existing app, not a product build: say so in one line and re-ask as is. Off: CC_INTAKE=off.' \
       '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
     ;;
   esac

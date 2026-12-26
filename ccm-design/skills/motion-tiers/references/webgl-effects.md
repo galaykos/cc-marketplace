@@ -24,7 +24,8 @@ own and does not restate the lazy/fallback rules; it defers them to webgl-3d.md.
 
 ## Decide: does the effect earn the GPU cost?
 
-Answer before adding anything; take the first that fits the surface:
+Answer before adding anything; the first that fits the surface is the one to recommend, and the user
+picks (`../SKILL.md`, **Ask first**):
 
 1. The look is reachable with DOM / CSS / a Tier 1–2 motion → **no WebGL effect.** A
    CSS blur or gradient is free; a fragment shader is not.
