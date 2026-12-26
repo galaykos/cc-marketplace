@@ -28,7 +28,7 @@ ABOUT = {
     "ccm-design": "Design and build interfaces: themes, components, accessibility, component libraries, crafted landing pages with motion and "
                   "rendered art, and local design boards, decks, films and artifacts.",
     "ccm-guard": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, "
-                 "shows a status display and keeps plugins updated.",
+                 "shows a status display and says which plugins are outdated.",
 }
 KEYWORDS = {"ccm-work": ["planning", "process", "pipeline"], "ccm-code": ["review", "quality", "backend", "frontend"],
             "ccm-design": ["ui-ux", "frontend"], "ccm-guard": ["security", "hooks", "tooling"]}
@@ -790,8 +790,7 @@ GUIDE_EXAMPLE = {"ccm-work": "/ccm-work:low-cognitive-load YAGNI audit of app/Se
 MORE_COMMANDS = {"ccm-work": [("/task-board", "Show or hide the pane with milestones, cards and what waits on you")], "ccm-guard": [("/hud", "Show or hide the session HUD pane: context, rate limits, cost")]}
 # Switches a script reads from the environment alone.
 MORE_OPTIONS = {
-    "ccm-work": [("CC_AUTOPROCEED", "off", "`on` lets a deliberation take its own pick without asking."),
-                 ("CLAUDE_AI_TRAILER", "unset", "`allow` lets a commit or PR carry a Claude trailer.")],
+    "ccm-work": [("CLAUDE_AI_TRAILER", "unset", "`allow` lets a commit or PR carry a Claude trailer.")],
     "ccm-guard": [("CC_COVERAGE_GATE", "block", "Stop-gate clause for a reply that claims a whole set was read when part was never opened: block, warn or off.")],
 }
 # What can hold a tool call or a turn, and its switch. A build check compares the scripts named here with those that can decide.
@@ -807,7 +806,7 @@ STOPS = {
         ("ultra-deep-research/hooks/verify-return.sh", "twice an agent", "A research agent's report that cites a page it never opened", "none"),
         ("git-workflow/hooks/merge-checks.sh", "asks", "`gh pr merge` while a check is pending or failing", "cc_merge_checks"),
         ("taskmaster/hooks/preview-guard.sh", "asks", "Publishing a local mockup page as a remote artifact", "cc_preview_guard"),
-        ("taskmaster/hooks/clarify-gate.sh", "off by default", "The first code write after a work-shaped prompt", "cc_clarify_gate"),
+        ("taskmaster/hooks/clarify-gate.sh", "refused", "A write to a project file before you have answered a question about the request, or said there is nothing to ask", "cc_clarify_gate"),
     ],
     "ccm-code": [
         ("code-review/hooks/scan.sh", "refused", "A comment that restates the code, commented-out code, or code replaced by a placeholder; twice a file at most", "cc_comment_guard, cc_elision_guard"),
@@ -828,10 +827,20 @@ STOPS = {
         ("plugin-updater/hooks/accept-guard.sh", "refused", "`claude plugin install` or `update` with a flag that accepts new commands unread", "none"),
         ("candor/hooks/gate.sh", "sent back once per reason", "A reply that claims work is done with nothing run since the last edit, cites a line that does not exist, gives in to bare pushback, "
          "claims a whole set was read, or leaves a run or a lockfile unfinished", "cc_candor_gate, cc_evidence_gate, cc_lockfile_gate, task_runner_stop_gate, CC_COVERAGE_GATE"),
-        ("ask-ledger/hooks/gate.sh", "sent back once per name", "A final reply that does not say what happened to something you named, or a session with no `Reading:` line", "cc_ask_ledger, cc_ask_ledger_reading"),
-        ("candor/hooks/avert.sh", "notes, asks when on", "A write or dispatch with a precaution you never raised", "cc_avert"),
+        ("ask-ledger/hooks/gate.sh", "sent back once per name, once a session for the first reply", "A final reply that does not say what happened to something you named, or that swaps or drops it without your yes; "
+         "a first reply to a request that has no `Reading:` line, does not say what is open or asks you nothing", "cc_ask_ledger, cc_ask_ledger_reading"),
+        ("candor/hooks/avert.sh", "asks, again after a refusal", "A write, command or dispatch that does less than you asked for a reason you never gave", "cc_avert"),
     ],
 }
+# The rule all four follow, in each README; which skip words the write block takes is in taskmaster/hooks/clarify-gate.sh.
+ASKING = [
+    "## Asking first", "",
+    "Claude does not decide or assume for you. Every choice that affects you comes to you first: scope, behaviour, design, copy, data, packages, architecture, deletions, skipped checks. "
+    "Each question gives two to four options, says what each gains and costs, and marks one as recommended with the reason. No answer means no work on what depends on it.", "",
+    "- **With `ccm-work` on, no project file is written until you have answered a question about the request.** A small fix asks you to confirm the reading. Turn it off with `cc_clarify_gate`.",
+    '- **To skip the questions for one request,** say so in it: "no questions", "just do it" or "you decide".',
+    "- **To hand every choice over,** type a hands-off mode in the request: `--hands-off`, `--run-to-end`, or `goal` as the first word after a command that takes it. "
+    "Claude then decides and logs each choice. A mention, an old marker file or a run with nobody there does not switch it on.", ""]
 DECIDES = re.compile(r"permissionDecision\\?[\"']?\s*:\s*\\?[\"']?(?:deny|ask|\$d)|decision\\?[\"']?\s*:\s*\\?[\"']?block")
 
 
@@ -855,6 +864,7 @@ def readme(new, olds, plugin):
              "Outside auto mode Claude Code asks before it reads a plugin's guide or reference file, and `claude -p` refuses the read. This rule in `~/.claude/settings.json` allows it:", "",
              "```json", f'{{ "permissions": {{ "allow": ["Read(~/.claude/plugins/cache/{MAIN_MARKET}/**)"] }} }}', "```", "",
              "Built by `scripts/build-ccm.py` from: " + ", ".join(olds) + ". Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.", ""]
+    lines += ASKING
     commands = sorted(plugin.glob("commands/*.md"))
     lines += ["## Commands", "", "| Name | Arguments | What it does |", "|---|---|---|"]
     lines += [f"| `/{new}:{f.stem}` | {hint_of(f)} | {described(f)} |" for f in commands] + [f"| `{name}` |  | {what} |" for name, what in MORE_COMMANDS.get(new, [])] + [""]
@@ -923,11 +933,13 @@ def add_files(out, files):
             shutil.copy(f, to)
 
 
-def apply_edits(out, edits):
-    """Fixes the ccm-* plugins have and the old ones do not. Each old text must be in the built file exactly once (<old all>: at least once)."""
+def apply_edits(out, edits, readme=False):
+    """Fixes the ccm-* plugins have and the old ones do not. Each old text must be in the built file exactly once (<old all>: at least once). A plugin's README.md is written last, so its edits wait for the readme pass."""
     bad = []
     for path in sorted(edits.glob("*.txt")):
         for n, target, every, old, new in edits_of(path):
+            if (target.count("/") == 1 and target.endswith("/README.md")) != readme:
+                continue
             f = out / target
             text = f.read_text() if f.is_file() else ""
             count = text.count(old) if old else 0
@@ -1061,6 +1073,7 @@ def main():
     apply_edits(out, args.edits)
     for write in readmes:  # after the edits, which change the descriptions, hooks and options a README lists
         write()
+    apply_edits(out, args.edits, readme=True)
     bad = lint(out)
     if args.tests:
         for new, olds in GROUPS.items():

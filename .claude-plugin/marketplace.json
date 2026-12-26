@@ -202,7 +202,7 @@
         "path": "ccm-guard",
         "ref": "ccm"
       },
-      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and keeps plugins updated."
+      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and says which plugins are outdated."
     }
   ],
   "forceRemoveDeletedPlugins": true,

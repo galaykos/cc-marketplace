@@ -47,7 +47,7 @@ miss=""; for f in $out; do [ -e "$T/ccm/ccm-work/$f" ] || miss="$miss $f"; done
 [ -z "$miss" ] && [ "$(printf '%s\n' "$out" | wc -l)" -ge 6 ] && ok || bad "gate messages name existing paths" "missing:$miss of $out"
 miss=""
 for s in 'approach-deliberation/references/pattern-selection|name the trade-offs|Implement the recommended' 'approach-deliberation/references/rollout-planning|`Compatibility window:`|whether it has been exercised' \
-  'low-cognitive-load/references/solid-principles|why it violates the principle|Apply these fixes now' 'low-cognitive-load/references/yagni-check|−M dependencies|deletions/simplifications now'; do
+  'low-cognitive-load/references/solid-principles|why it violates the principle|which fixes to apply' 'low-cognitive-load/references/yagni-check|−M dependencies|which proposals to apply'; do
   IFS='|' read -r g one two <<<"$s"; g="$T/ccm/ccm-work/skills/$g/guide.md"
   grep -qF -- "$one" "$g" && grep -qF -- "$two" "$g" && grep -q '^Only then: ' "$g" && ! grep -qE '\$ARGUMENTS|from this plugin against' "$g" || miss="$miss ${g%/guide.md}"
 done
@@ -164,7 +164,7 @@ out=$(cd "$P" && bash "$work/parts/overseer/scripts/skill-path.sh" ccm-code lara
 out=$(cd "$P" && bash "$work/parts/overseer/scripts/capability-scan.sh" --root "$P" 2>&1)
 printf '%s\n' "$out" | grep -qE $'^build\tccm-work,ccm-code,ccm-design\t-' && ok || bad "capability-scan sees all four" "$out"
 
-bash "$work/parts/task-runner/scripts/register-run.sh" --slug demo --session s1 >"$T/reg" 2>&1 </dev/null || true
+bash "$work/parts/task-runner/scripts/register-run.sh" --slug demo --session s1 --stay >"$T/reg" 2>&1 </dev/null || true
 if grep -q '^registered' "$T/reg"; then
   grep -q 'ccm-guard is not enabled' "$T/reg" && bad "register-run sees ccm-guard" "$(cat "$T/reg")" || ok
   out=$(run "$guard" SessionStart skill-router/hooks/compact-capsule.sh "$(pay SessionStart '{"source":"compact"}')")

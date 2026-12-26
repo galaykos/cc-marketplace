@@ -5,7 +5,7 @@ import { register } from '../parts/overseer/hooks/relay'
 
 const DIR = '/home/u/.claude/ccm-work/relay'
 const STATE = '/work/.cc-artifacts/overseer/program.json'
-const GO_ON = 'ask: Hands-off program: m2 is still "building".'
+const GO_ON = 'ask: --hands-off program: m2 is still "building".'
 
 type Hook = ($: unknown, e: object, next: (e: object) => object) => Promise<object>
 
@@ -108,6 +108,7 @@ function engine(live: { env?: Record<string, string>; version?: string; refuse?:
 }
 
 const STARTED = ['clear', '/ccm-work:resume m2']
+const STARTED_HANDS_OFF = ['clear', '/ccm-work:resume m2 --hands-off']
 
 // A session in which m2 was just started from a note.
 async function begun(handsOff = true) {
@@ -116,7 +117,7 @@ async function begun(handsOff = true) {
   await world.start()
   world.program('building')
   await world.turn('answer', () => world.note(handsOff))
-  expect(world.said.splice(0)).toEqual(STARTED)
+  expect(world.said.splice(0)).toEqual(handsOff ? STARTED_HANDS_OFF : STARTED)
 
   return world
 }
@@ -182,7 +183,7 @@ describe('relay', () => {
     await world.turn('answer', () => world.note())
     world.draft = ''
     await world.pass(15_000)
-    expect(world.said.slice(1)).toEqual(STARTED)
+    expect(world.said.slice(1)).toEqual(STARTED_HANDS_OFF)
   })
 
   test('Esc calls the start off, also for the next good turn', async () => {
@@ -258,6 +259,15 @@ describe('relay', () => {
     }
   })
 
+  test('everything it types in a hands-off program carries the flag the write block looks for', async () => {
+    const world = await begun()
+
+    await world.turn()
+    world.program('parked')
+    await world.turn()
+    expect(world.said.map(one => /(^|\s)--hands-off(\s|$)/.test(one))).toEqual([true, true])
+  })
+
   test("the module's own prompt does not end them", async () => {
     const world = await begun()
 
@@ -274,7 +284,7 @@ describe('relay', () => {
     await world.turn()
     await world.turn()
     await world.pass(7_200_000)
-    expect(world.said.map(one => one.slice(0, 40))).toEqual(['ask: Hands-off program: m2 is parked. Ru', 'notify: m2 is "parked" and does not move'])
+    expect(world.said.map(one => one.slice(0, 40))).toEqual(['ask: --hands-off program: m2 is parked. ', 'notify: m2 is "parked" and does not move'])
   })
 
   test('a note for a closed milestone, and an archived program, do nothing', async () => {
@@ -323,7 +333,7 @@ describe('relay', () => {
       world.note()
       await world.raise('turn.complete', { reason: 'answer' })
       await world.raise('session.state', { status: 'idle' })
-      expect(world.said).toEqual(isHeld ? ['toast: m2 does not start by itself now. Type /ccm-work:resume m2 to go on.'] : STARTED)
+      expect(world.said).toEqual(isHeld ? ['toast: m2 does not start by itself now. Type /ccm-work:resume m2 to go on.'] : STARTED_HANDS_OFF)
     }
   })
 
@@ -334,13 +344,14 @@ describe('relay', () => {
     world.program('queued')
     await world.turn('answer', () => world.note())
     await world.pass(15_000)
-    expect(world.said.splice(0)).toEqual(STARTED)
+    expect(world.said.splice(0)).toEqual(STARTED_HANDS_OFF)
 
     world.refuse = 9
     world.note()
     await world.turn()
     await world.pass(600_000)
     expect(world.said.map(one => one.slice(0, 36))).toEqual(['toast: The conversation was not clea', 'notify: m2 did not start by itself. '])
+    expect(world.said.at(-1)).toContain('Type /ccm-work:resume m2 --hands-off to go on.')
     expect(world.disk.get(`${DIR}/S2`)).toBe('')
   })
 
@@ -349,7 +360,7 @@ describe('relay', () => {
 
     await world.turn('error')
     await world.pass(7_200_000)
-    expect(world.said).toEqual(['notify: m2 stopped on an error. Type "go on" when it can.'])
+    expect(world.said).toEqual(['notify: m2 stopped on an error. Type "go on --hands-off" when it can.'])
     await world.turn()
     expect(world.said.length).toBe(2)
   })
@@ -387,7 +398,7 @@ describe('relay', () => {
     reloaded.note()
     await reloaded.start()
     await reloaded.raise('session.state', { status: 'idle' })
-    expect(reloaded.said).toEqual(STARTED)
+    expect(reloaded.said).toEqual(STARTED_HANDS_OFF)
 
     await reloaded.raise('session.end', { reason: 'prompt_input_exit', sessionId: reloaded.id })
     expect([...reloaded.disk.keys()]).toEqual([STATE])

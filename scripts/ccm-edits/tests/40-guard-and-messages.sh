@@ -27,7 +27,7 @@ out="$(g_cite "$g/gone.jsonl" 'It is in deep/ghost.ts:12.')|$(g_cite "$g/kept.js
 [ "$out" = '0|1|1' ] && ok || bad "no transcript: a file not found here is not called invented" "$out"
 
 R1="$work/parts/taskmaster/hooks/remind.sh"; IN="$work/parts/taskmaster/hooks/intake.sh"
-out=$(g_say "$R1" 'build a landing page for my bakery'); case "$out" in *'or an intake line came with it, ask in rounds'*'the user types /ccm-work:start'*) ok ;; *) bad "the reminder agrees with the intake line" "$out" ;; esac
+out=$(g_say "$R1" 'build a landing page for my bakery'); case "$out" in *'or an intake line came with it: ask in rounds'*'the user types /ccm-work:start'*) ok ;; *) bad "the reminder agrees with the intake line" "$out" ;; esac
 out="$(g_say "$R1" 'build a rate limiter for checkout' | grep -c 'a library or service may already do')$(g_say "$R1" 'add a wishlist to the shop' | grep -c 'a library or service may already do')$(g_say "$R1" 'write a page for our existing payment provider' | grep -c 'a library or service may already do')$(g_say "$work/parts/approaches/hooks/remind.sh" 'build a rate limiter for checkout' | grep -c .)$(g_say "$work/parts/approaches/hooks/remind.sh" 'hand-roll a csv parser' | grep -c '^ccm-work: before writing')"
 [ "$out" = 10001 ] && ok || bad "the commodity advice rides the winning reminder, once" "$out"
 out="$(g_say "$R1" 'ultra-task build a rate limiter')"; case "$out" in *'small, clear ask'*) bad "a boosted ask keeps the library advice alone" "$out" ;; *'a library or service may already do'*) ok ;; *) bad "a boosted ask keeps the library advice alone" "$out" ;; esac

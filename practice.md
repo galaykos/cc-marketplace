@@ -12,12 +12,12 @@ plugins? [Old and new names](#old-and-new-names) translates.
 | `ccm-work` | Plan, build, debug, test, research and ship: from a question to a merged branch |
 | `ccm-code` | Review code, and the rules for security, APIs, databases, Docker, Laravel, React, Next.js and React Native |
 | `ccm-design` | Screens, themes, landing pages, motion, decks, films and accessibility |
-| `ccm-guard` | Works on its own: keeps secrets out, checks claims, points Claude at the right skill, updates plugins |
+| `ccm-guard` | Works on its own: keeps secrets out, checks claims, points Claude at the right skill, counts outdated plugins |
 
 They work alone, but some steps hand over to another of the four, so install all of them
 ([how](#13-setting-up-the-plugins)).
 
-Three things to know first:
+Four things to know first. The fourth has [its own part](#claude-asks-you-decide):
 
 - A slash command is written `/<plugin>:<command>`, and it must be the first thing in the
   message. With text before it, nothing runs directly: Claude only reads the name as permission and
@@ -27,6 +27,24 @@ Three things to know first:
 - Claude Code has commands of its own called `/debug`, `/design`, `/init`, `/motion`, `/plan`,
   `/resume`, `/review`, `/run`, `/security-review`, `/slides`, `/status`, `/theme` and `/verify`.
   Type the whole name, such as `/ccm-work:debug`, to get the one described here.
+
+### Claude asks, you decide
+
+Every choice that affects you comes to you first: scope, behaviour, design, copy, data, packages,
+architecture, deletions and skipped checks. Each question has two to four options that say what you
+gain and what it costs, with one marked as recommended and why. With `ccm-work` on, no project file
+is written until you have answered a question about the request. For a small fix that is one
+question: is this what you meant?
+
+| You want | Say, in the request |
+|---|---|
+| No questions for this one | "no questions", "just do it" or "you decide" |
+| Claude to pick one thing | "you pick the colour": it still asks about the rest |
+| A run without you | `--hands-off`, or `goal` after `/ccm-work:task`: see [Hands-off runs](#hands-off-runs) |
+| The write block off | `cc_clarify_gate` under `/config`, or `CC_CLARIFY_GATE=off` |
+
+Nobody there to answer? Claude lists its questions and stops. A scheduled job or `claude -p` that
+should change files needs one of the first or third row in its prompt.
 
 ## Writing a good prompt
 
@@ -52,7 +70,7 @@ Done when: <a test, a command, or a page that shows it works>.
 | Job | Reach for | What it does |
 |---|---|---|
 | Start coding work, size unknown | `/ccm-work:work` | Picks quick (done inline), spec or program, says why, then starts. For a program it prints the `/ccm-work:start` line for you to type. `--explain` prints the route only. |
-| A small, clear change | Type it straight in | No command needed. The hooks and skills below still apply. |
+| A small, clear change | Type it straight in | No command needed. Claude asks one question to confirm it, unless you add "no questions". |
 | A vague idea | `/ccm-work:brainstorm` | Shapes the idea into an approved design doc, then hands off to `/ccm-work:task`. It can also end with a recorded "not building" and why. |
 | A feature with open questions | `/ccm-work:task` | Batched clarifying questions, mockups for visual choices, a spec, then task cards. See [Creating tasks](#creating-tasks). |
 | Check a spec or a card set | `/ccm-work:redteam`, `/ccm-work:coverage` | Hunt a spec for holes. Check that every success criterion has a card, and that no card proves something the spec never asked. |
@@ -153,8 +171,9 @@ naming the classes, the queue and the file layout. Those get settled with the co
 1. **The detail level.** *Guided* cards fix the goal, the limits and the checks, and the worker
    picks the implementation. *Exact* cards prescribe the edits. Take exact for money, auth,
    stored data and public APIs, guided for most other work.
-2. **The open questions**, in batches, each with a recommended answer. Known bugs of what you
-   are building, such as a double submit or an empty list, show up here as rows you can accept.
+2. **The open questions**, in batches, each with options, what each costs, and one recommended.
+   Known bugs of what you are building, such as a double submit or an empty list, are asked here
+   too. What you leave unanswered stays open, and no cards are cut on it.
 3. **The mockup level**, once, when the work has a screen: full mockups, ASCII only, or none.
 4. **The approach**, when there are two really different ways to build it.
 5. **The holes a red-team found** in the spec, when the spec is big or risky enough to get one.
@@ -225,10 +244,11 @@ so and let Claude change the spec first: cards that disagree with their spec are
 
 | You want | Type |
 |---|---|
-| See the order and what can run in parallel | `/ccm-work:dry-run <index>`. It then offers to run; on a `goal` or `goal-lean` set it starts by itself |
-| Run the set | `/ccm-work:run <index>`; with no argument it takes the newest set |
+| See the order and what can run in parallel | `/ccm-work:dry-run <index>`. It then asks how to run it |
+| Run the set | `/ccm-work:run <index>`; with no argument it asks which set when several are open |
 | Pick up where a run stopped | The same command again, on the same branch |
 | Run a single card in a fresh session | `claude "$(cat <folder>/02-*.md)"` in the shell, then ask Claude to mark the card done in the index |
+| Skip the start questions | Add the answers: `--branch <name>` or `--stay`, `--per-card`, `--tracks` |
 | A reviewer on every card as well as at the end | `/ccm-work:run <index> --per-card`, on a set that has not started |
 | Independent milestones side by side | `/ccm-work:run <index> --tracks` |
 | A few small jobs with no cards | `/ccm-work:run` and the list, as below |
@@ -240,9 +260,8 @@ so and let Claude change the spec first: cards that disagree with their spec are
 3. Sort the deals list by close date. Check: DealIndexTest covers the order.
 ```
 
-Started on the default branch of a repo with a remote, a run first moves to a new branch named
-after the card set, with your uncommitted changes, and tells you. Say so if you want it to stay
-on `main`.
+A run starts with one round of questions: which branch, one review at the end or one per card,
+and one after the other or side by side.
 
 The index's Status column is the only progress record: `pending`, `in_progress`, `done`,
 `parked`, `blocked` or `skipped`. A parked card carries its reason, and the failing output when
@@ -266,13 +285,14 @@ The first word after `/ccm-work:task`, `brainstorm`, `coverage` or `redteam` cha
 ```
 
 A hands-off run goes through to a green test suite and stops there. It never merges or opens a
-PR. Every answer it picked is in `.cc-artifacts/taskmaster/goal-ledger-<slug>.md`: read that
+PR. It is hands-off only in the request where you typed the word: running the same cards in a
+later session asks you once whether to go on that way. Every answer it picked is in `.cc-artifacts/taskmaster/goal-ledger-<slug>.md`: read that
 before the diff.
 
 ## Workflows
 
 Each row is a chain. Every step also works alone, and most end by offering the next one.
-`/ccm-work:run` makes a branch when you start it on the default one. For other work, make the
+`/ccm-work:run` asks for a branch when you start it on the default one. For other work, make the
 branch first: `/ccm-work:finish` stops when the work sits on the default branch.
 
 | Workflow | Steps |
@@ -508,8 +528,8 @@ When it finds no docs, it asks for a URL instead of writing from memory.
 follow-up tasks with reminders"
 ```
 
-It inventories the project and the installed plugins, asks one round of questions, and writes a
-charter and a milestone roadmap. It delivers each milestone on its own branch: through
+It inventories the project and the installed plugins, asks until nothing that affects you is open,
+and shows you a charter and a milestone roadmap to approve. Then it delivers each milestone on its own branch: through
 `/ccm-work:task` and `/ccm-work:run`, or with one worker when the milestone is small. A milestone
 with a screen closes only after a browser walk at 375, 768 and 1280 px with a clean console, so
 install a browser tool such as the official `playwright` plugin. After each milestone it asks
@@ -601,18 +621,20 @@ everything that can stop a tool call or a turn.
 | ccm-guard | Marks a secret typed or pasted into the prompt box and asks before sending it (Claude Code 2.1.291 or newer). | `CC_SECRET_PROMPT=off` |
 | ccm-guard | Names a secret that shows up in a tool's output, by its kind and never its value. | `CC_SECRET_OUTPUT_SCAN=off` |
 | ccm-guard | Sends the turn back when the final message claims "done" with nothing run since the last edit, cites a file line or quote that does not exist, claims to have read files it never opened, or reverses under pushback with no check in between. Also when a manifest changed without its lockfile, or a task run stops before its final checks. | `CC_CANDOR_GATE=warn` or `off` for all of it; `CC_EVIDENCE_GATE`, `CC_COVERAGE_GATE`, `CC_LOCKFILE_GATE` and `TASK_RUNNER_STOP_GATE` for one clause each |
-| ccm-guard | Adds five working moves before the first edit of a session and of each subagent. | `CC_PREAMBLE=off` |
-| ccm-guard | Sends the turn back once when the final message does not account for each new thing the prompt named: as named, substituted, omitted or pending. | `CC_ASK_LEDGER=off` |
+| ccm-guard | Adds six working moves, asking you first among them, before the first edit of a session and of each subagent. | `CC_PREAMBLE=off` |
+| ccm-guard | Sends the turn back once when the final message does not account for each new thing the prompt named: as named, substituted, omitted or pending. A swap or a cut counts only with your yes. |
+| ccm-guard | Asks before a write, command or dispatch that does less than you named for a reason you never gave, such as a made-up mascot "to be safe". | `CC_AVERT=notify` or `off` | `CC_ASK_LEDGER=off` |
 | ccm-guard | Tells Claude to load the matching best-practice skill after a matching file is edited. Claude can still pass it over. | The plugin's own "Reminder hooks" option under `/config`; `CC_REMIND=off` mutes every plugin's |
-| ccm-guard | Updates installed plugins in the background, once a day per folder, and reports in one line next session. | `CC_PLUGIN_UPDATER_AUTO=off`; `CC_PLUGIN_UPDATER_HINT=off` also hides the count of outdated ones |
+| ccm-guard | Counts the outdated plugin installs in one line at the session start. Updates them in the background, once a day per folder, only when you turn that on with `CC_PLUGIN_UPDATER_AUTO=on`. | `CC_PLUGIN_UPDATER_HINT=off` hides the count |
 | ccm-guard | Names, when a session starts, the skills that fit the repo, and asks Claude to check the skill list before it answers a question too. | None; disable the plugin |
-| ccm-guard | Has the first reply to a work request open with a `Reading:` line that restates the ask, and sends it back once when the line is missing. | `CC_ASK_LEDGER_READING=off` |
+| ccm-guard | Has the first reply to a work request open with a `Reading:` line that restates the ask and says what is still open, followed by the questions, and sends it back once when either is missing. | `CC_ASK_LEDGER_READING=off` |
 | ccm-work | Refuses a skip or only marker added to a test with no reason on its line, and a rewrite that empties a test file. A same-line reason passes. | `CC_PROTECT_TESTS=off` |
 | ccm-work | Names test blocks that may not earn their place: no assertions, near-copies, reaching into private members. | `CC_TEST_SHAPE=off` |
 | ccm-work | Refuses a commit, merge, tag or PR carrying a `Co-Authored-By: Claude` trailer or a "Generated with Claude Code" line. | `CLAUDE_AI_TRAILER=allow` |
 | ccm-work | Asks before `gh pr merge` while the PR's checks are pending or failing. | `CC_MERGE_CHECKS=off` |
 | ccm-work | Notes a commit that adds a `[DEBUG-` probe line. Names `/ccm-work:debug` when a prompt reads like a stuck loop, or fix commits pile up on one file. | `CC_PROBE_GUARD=off`; `CC_REMIND=off` |
-| ccm-work | On a work-shaped prompt, says that a small, clear ask needs no questions and a vague one gets them in one batch before the first edit. An opt-in gate blocks the first code write once. | `CC_REMIND=off`; the gate is on only with `CC_CLARIFY_GATE=block` |
+| ccm-work | Refuses every write to a project file until you have answered a question about the request, said "no questions", or typed a hands-off mode. Subagents are held too. | `CC_CLARIFY_GATE=off` |
+| ccm-work | On a work-shaped prompt, tells Claude to put its reading and every open choice to you first: one batch for a small ask, rounds for a large one. | `CC_REMIND=off` |
 | ccm-work | Checks each card, index and spec as it is saved, and sends a broken one back to be fixed. | `CC_TASKMASTER_LINT=off` |
 | ccm-work | Asks one question when a narrow ask turned into a wide change. Notes a session's 20th subagent dispatch (in a run, 3 per card when that is more), then each doubling. | `CC_DRIFT=off`; `CC_SPAWN_CAP=<number>` or `off` |
 | ccm-work | On a prompt to build or redesign a site, landing page or app, names the taste and intent questions to ask first, and sends back once a question batch that asks only technical picks. | `CC_INTAKE=off` |
@@ -623,7 +645,7 @@ everything that can stop a tool call or a turn.
 | ccm-code | Refuses a write whose comments restate the code, leave code commented out or pass the density ceiling, and one that replaces code with `// ... existing code ...`. Each at most twice per file, then it only warns. | `CC_COMMENT_GUARD=off`; `CC_ELISION_GUARD=off` |
 | ccm-code | Suggests an independent review once enough unreviewed or sensitive code has changed. | `CC_REVIEW_NUDGE=off` |
 | ccm-code | Refuses a GitHub workflow write that hands secrets or a write token to untrusted code, or puts text a stranger can type, such as a PR title, into a `run:` step. | `CC_WORKFLOW_GUARD=off` |
-| ccm-code | Notes a written migration or script that drops, truncates or mass-deletes data, or takes a risky lock. | `CC_DB_GUARD=off` |
+| ccm-code | Notes a written migration or script that drops, truncates or mass-deletes data, or takes a risky lock, and tells Claude to ask you about it. | `CC_DB_GUARD=off` |
 | ccm-code | Warns after a write adds a known-dangerous line, such as `eval`, shell-string exec, an empty `$guarded`, `{!! $var !!}`, `v-html` or a secret behind a `VITE_` prefix. | `CC_SECURITY_SCAN=off` |
 | ccm-code | One line to verify current docs first when a prompt asks to build an integration. | `CC_REMIND=off` |
 | ccm-code | Refuses `npx skills add` with `--all` or `--global`. Asks before `claude plugin install` with no `--scope`, and before `npm audit fix --force`. | None; disable the plugin |
@@ -641,7 +663,8 @@ program is open it refuses a subagent whose model it cannot read. ccm-guard refu
 scans for secrets when its pattern file is missing or broken. Turning a guard off is not a fix.
 
 **When nobody is there to answer**, as with `claude -p` or a headless agent, an ask counts as a
-refusal.
+refusal, and a request that would change files ends in questions unless its prompt says "no
+questions" or carries a hands-off mode.
 
 **Destructive shell commands** are not a plugin's job here. Auto mode blocks most of them, and
 `README.md`, "Block destructive commands in your settings", has the deny rules to paste for the ones
