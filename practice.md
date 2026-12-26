@@ -12,7 +12,8 @@ plugins? [Old and new names](#old-and-new-names) translates.
 | `ccm-work` | Plan, build, debug, test, research and ship: from a question to a merged branch |
 | `ccm-code` | Review code, and the rules for security, APIs, databases, Docker, Laravel, React, Next.js and React Native |
 | `ccm-design` | Screens, themes, landing pages, motion, decks, films and accessibility |
-| `ccm-guard` | Works on its own: keeps secrets out, checks claims, points Claude at the right skill, counts outdated plugins |
+| `ccm-guard` | Works on its own: keeps secrets out, checks claims, points Claude at the right skill |
+| `ccm-updater` | Updates the local-scope plugins of the project you open, at every session start |
 
 They work alone, but some steps hand over to another of the four, so install all of them
 ([how](#13-setting-up-the-plugins)).
@@ -122,7 +123,7 @@ Done when: <a test, a command, or a page that shows it works>.
 | Usage at a glance | `/hud` | A pane with context, rate limits, cost and time. |
 | Find your way in a big repo | `/ccm-work:brain` | Prints the codebase map. `/ccm-work:brain index` builds or refreshes it. |
 | Find a skill, MCP server or plugin made by others | `/ccm-code:vercel-skills-scout`, or ask "is there a skill people use for Filament?" | Matches skills.sh and a kept list of outside tools to your stack, vets a pick before it goes in, and installs nothing without a yes. |
-| Update plugins | `/ccm-guard:update-plugins` | Updates this folder's installs and your user-scope ones. `--dry-run` only lists what is behind. |
+| Update plugins | Nothing, with `ccm-updater` on; for right now ask "update my plugins" or type `/ccm-updater:update-plugins` | Updates the local-scope plugins of the project you have open. `--dry-run` only lists what is behind. |
 
 ## Creating tasks
 
@@ -578,6 +579,12 @@ claude plugin marketplace add galaykos/cc-marketplace
 for p in work code design guard; do claude plugin install ccm-$p@cc-plugins-marketplace --scope local; done
 ```
 
+And once per machine, so that each project you open keeps its plugins current:
+
+```bash
+claude plugin install ccm-updater@cc-plugins-marketplace --scope user
+```
+
 `--scope local` means this folder only; `--scope user` means every project on this machine. Before
 Claude Code 2.1.339, run `/reload-plugins` in open sessions. Turn the old plugins off in the same
 folder first, or every hook runs twice: `README.md`, "The four `ccm-*` plugins", has the command.
@@ -625,7 +632,7 @@ everything that can stop a tool call or a turn.
 | ccm-guard | Sends the turn back once when the final message does not account for each new thing the prompt named: as named, substituted, omitted or pending. A swap or a cut counts only with your yes. |
 | ccm-guard | Asks before a write, command or dispatch that does less than you named for a reason you never gave, such as a made-up mascot "to be safe". | `CC_AVERT=notify` or `off` | `CC_ASK_LEDGER=off` |
 | ccm-guard | Tells Claude to load the matching best-practice skill after a matching file is edited. Claude can still pass it over. | The plugin's own "Reminder hooks" option under `/config`; `CC_REMIND=off` mutes every plugin's |
-| ccm-guard | Counts the outdated plugin installs in one line at the session start. Updates them in the background, once a day per folder, only when you turn that on with `CC_PLUGIN_UPDATER_AUTO=on`. | `CC_PLUGIN_UPDATER_HINT=off` hides the count |
+| ccm-updater | Updates the local-scope plugins of the project you open, in the background at every session start, and says in one line next time how many it updated. | `CC_PLUGIN_UPDATER_AUTO=off` |
 | ccm-guard | Names, when a session starts, the skills that fit the repo, and asks Claude to check the skill list before it answers a question too. | None; disable the plugin |
 | ccm-guard | Has the first reply to a work request open with a `Reading:` line that restates the ask and says what is still open, followed by the questions, and sends it back once when either is missing. | `CC_ASK_LEDGER_READING=off` |
 | ccm-work | Refuses a skip or only marker added to a test with no reason on its line, and a rewrite that empties a test file. A same-line reason passes. | `CC_PROTECT_TESTS=off` |
@@ -716,7 +723,8 @@ The part after the colon stays the same for most commands. Only the plugin name 
 | taskmaster, task-runner, overseer, approaches, code-architecture, git-workflow, debugging, testing, brain, hindsight, ultra-deep-research | `ccm-work` |
 | code-review, security, resilience, api-design, database, devops, laravel, web-dev, stack-scan | `ccm-code` |
 | ui-ux, ui-libraries, craft-layer, design-kit | `ccm-design` |
-| secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater | `ccm-guard` |
+| secret-scanning, candor, ask-ledger, skill-router, session-hud | `ccm-guard` |
+| plugin-updater | `ccm-updater` |
 
 These changed more than that:
 

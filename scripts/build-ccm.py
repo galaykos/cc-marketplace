@@ -18,7 +18,8 @@ GROUPS = {
                  "ultra-deep-research").split(),
     "ccm-code": "code-review security resilience api-design database devops laravel web-dev stack-scan".split(),
     "ccm-design": "ui-ux ui-libraries craft-layer design-kit".split(),
-    "ccm-guard": "secret-scanning candor ask-ledger skill-router session-hud plugin-updater".split(),
+    "ccm-guard": "secret-scanning candor ask-ledger skill-router session-hud".split(),
+    "ccm-updater": ["plugin-updater"],
 }
 ABOUT = {
     "ccm-work": "Plan, run and finish work: clarify a task, write a spec and task cards, run them with checks, debug, test, research, and finish "
@@ -27,12 +28,18 @@ ABOUT = {
                 "Next.js and React Native rules a review or an edit needs, plus installed-version and dependency checks.",
     "ccm-design": "Design and build interfaces: themes, components, accessibility, component libraries, crafted landing pages with motion and "
                   "rendered art, and local design boards, decks, films and artifacts.",
-    "ccm-guard": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, "
-                 "shows a status display and says which plugins are outdated.",
+    "ccm-guard": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs "
+                 "and shows a status display.",
+    "ccm-updater": "Updates the local-scope plugins of the project you open, at every session start and when you ask. Nothing else.",
 }
 KEYWORDS = {"ccm-work": ["planning", "process", "pipeline"], "ccm-code": ["review", "quality", "backend", "frontend"],
-            "ccm-design": ["ui-ux", "frontend"], "ccm-guard": ["security", "hooks", "tooling"]}
+            "ccm-design": ["ui-ux", "frontend"], "ccm-guard": ["security", "hooks", "tooling"], "ccm-updater": ["tooling", "hooks"]}
 NEW_OF = {old: new for new, olds in GROUPS.items() for old in olds}
+NEWS = "|".join(new[4:] for new in GROUPS)
+# Another set ships one hook of a part: ccm-guard keeps the guard on commands that accept unread plugin changes.
+BORROWED = {"ccm-guard": [("plugin-updater", "hooks/accept-guard.sh")]}
+LENT = {entry for entries in BORROWED.values() for entry in entries}
+LENT_TESTS = {(old, f"scripts/__tests__/{Path(rel).stem}.test.sh") for old, rel in LENT}
 
 # (old plugin, command) -> new command name, where two commands would share one.
 RENAMED = {
@@ -91,7 +98,7 @@ STEPS = {
 MEASURED = 'a before and an after number for each fix, or "not measured" and why'
 # Files of a dropped skill that ship under another one.
 MOVED = {("stack-scan", f"skills/plugin-scout/references/{name}.md"): f"skills/vercel-skills-scout/references/{name}.md" for name in ("official-complements", "outside-tools")}
-DROPPED_FILES = {("stack-scan", "scripts/sync-plan.sh")}
+DROPPED_FILES = {("stack-scan", "scripts/sync-plan.sh"), ("plugin-updater", "skills/update-plugins/SKILL.md")}  # the second has its own text in ccm-edits/files
 DESCRIPTIONS = {  # host skill -> its description, the words that reach each of its guides included
     "approach-deliberation": ('Use before file-level planning when the shape of a change is still open — a new capability, a refactor, rewrite, migration or rework, '
         '"what\'s the best way to…". Also when choosing between writing it and using a package or service (CSV import, auth, payments, search), when '
@@ -176,7 +183,7 @@ ALT = "|".join(sorted(NEW_OF, key=len, reverse=True))
 WHEN_INSTALLED = r"(?=\s+plugins?\b|\s+(?:is|are)(?:\s+not)?\s+(?:installed|enabled|absent)\b|(?:\s+[\w`-]+){0,3},?\s+when\s+(?:that\s+plugin\s+is\s+)?installed\b|\s+(?:not\s+)?installed\b)"
 PLUGIN_WORD = re.compile(rf"(?<![\w/.:@-])(`?)({ALT})(`?){WHEN_INSTALLED}")
 # What the build refuses afterwards: an old plugin's version compared, or an old plugin asked for.
-OLD_VERSION = re.compile(rf"\b({ALT}|ccm-(?:work|code|design|guard))\b(?:[`*'’)(,]|\s|≥|>=?|<=?|\b(?:s|plugin|cards|is|at|least|before|since|from|older|newer|than|prior|to|version|v)\b){{1,8}}v?0\.\d+(?:\.\d+|\+)", re.I)
+OLD_VERSION = re.compile(rf"\b({ALT}|ccm-(?:{NEWS}))\b(?:[`*'’)(,]|\s|≥|>=?|<=?|\b(?:s|plugin|cards|is|at|least|before|since|from|older|newer|than|prior|to|version|v)\b){{1,8}}v?0\.\d+(?:\.\d+|\+)", re.I)
 OWN_WORD = "|".join(n for n in NEW_OF if "-" in n or n in ("taskmaster", "candor", "hindsight", "overseer"))  # "no testing" is English
 OLD_CHECK = re.compile(rf"(?<![\w/.:@-])`?({ALT})`?(?:{WHEN_INSTALLED}|\s+(?:is|are)(?:\s+(?:not|already))?\s+(?:available|present|loaded|missing)\b|\s+if\s+installed\b)"
                        rf"|\b(?:without|if you have)\s+`?({ALT})`?(?=[\s,;:.)?])|\bno\s+`?({OWN_WORD})`?(?=[/\s,;:.)?])(?!\s+docs)", re.I)
@@ -384,7 +391,7 @@ PATCHES = {
     ("taskmaster", "scripts/index-lint.sh"): [("; task-runner reads", "; ccm-work reads")],
     ("task-runner", "scripts/review-skip.sh"): [('owed="code-review is enabled here', 'owed="ccm-code is enabled here'), ('owed="ui-ux is enabled here', 'owed="ccm-design is enabled here'), ("enabled code-review ||", "enabled ccm-code ||"), ("enabled ui-ux ||", "enabled ccm-design ||")],
     ("taskmaster", "hooks/remind.sh"): [("  cc_sibling_state() {\n", '  cc_sibling_state() {\n    [ -d "${CLAUDE_PLUGIN_ROOT:-/nonexistent}/../$1" ] && { echo yes; return 0; }\n')],
-    ("plugin-updater", "scripts/plugin_updates.py"): [('f"plugin-updater: the', 'f"ccm-guard: the'), ('PLUGIN = "plugin-updater"', 'PLUGIN = "ccm-guard"')],
+    ("plugin-updater", "scripts/plugin_updates.py"): [('f"plugin-updater: the', 'f"ccm-updater: the'), ('PLUGIN = "plugin-updater"', 'PLUGIN = "ccm-updater"')],
     ("code-architecture", "skills/drift-review/SKILL.md"): [
         ('`bash "<installPath>/scripts/run-state.sh" status --closed`, `<installPath>` from task-runner\'s row for\n'
          "  this project in `claude plugin list --json`, or, with no such row, no such script there, or one that\n  refuses `--closed` (task-runner before 0.69.2), the same two fields of",
@@ -604,9 +611,9 @@ def files_of(old, tests):
         if not f.is_file() or "__pycache__" in rel or "/.claude" in rel or "/evals/" in rel:
             continue
         if "__tests__" in rel or top == "tests":
-            if not tests:
+            if not tests or (old, rel) in LENT_TESTS:
                 continue
-        elif top in SKIP_TOP or (old, rel) in DROPPED_FILES:
+        elif top in SKIP_TOP or (old, rel) in DROPPED_FILES or (old, rel) in LENT:
             continue
         if rel != "hooks/hooks.json":
             yield f, rel
@@ -649,7 +656,7 @@ def build_plugin(new, olds, out, tests):
                 if (old, rel) in {("skill-router", "hooks/prime.sh"), ("skill-router", "hooks/subagent-skills.sh")}:
                     text = primed(text)
                 if rel == "lane.tsv":
-                    text = "\n".join(map(lane_row, text.split("\n")))
+                    text = "\n".join(lane_row(x) for x in text.split("\n") if (old, f"hooks/{x.split(chr(9))[0].split(':')[-1]}.sh") not in LENT)
                 if (old, rel) == ("overseer", "scripts/capability-scan.sh"):
                     text = capability_map(text)
                 if new_rel.endswith("/guide.md"):
@@ -664,6 +671,17 @@ def build_plugin(new, olds, out, tests):
         for key, value in manifest.get("userConfig", {}).items():
             options.setdefault(key, json.loads(rewrite(old, "plugin.json", "plugin.json", json.dumps(value, ensure_ascii=False))))
         part_hooks(old, hooks, modules)
+    for old, rel in BORROWED.get(new, []):
+        to = plugin / "parts" / old / rel
+        put(to, rewrite(old, rel, f"parts/{old}/{rel}", (SRC / old / rel).read_text()))
+        shutil.copymode(SRC / old / rel, to)
+        part_hooks(old, hooks, modules, only=rel)
+        name = Path(rel).stem
+        row = next(x for x in (SRC / old / "lane.tsv").read_text().split("\n") if x.startswith(f"{old}:{name}\t"))
+        put(plugin / "parts" / old / "lane.tsv", rewrite(old, "lane.tsv", f"parts/{old}/lane.tsv", row).replace(f"{NEW_OF[old]}:{name}", f"{new}:{name}", 1) + "\n")
+        if tests:
+            check = f"scripts/__tests__/{name}.test.sh"
+            put(plugin / "parts" / old / check, rewrite(old, check, f"parts/{old}/{check}", (SRC / old / check).read_text()))
     for key in options:  # the parts that read the switch, not only those that declare it
         reads = re.compile(rf"\b{key.upper()}\b")
         parts = [old for old in olds if any(reads.search(code_of(f)) for f in (SRC / old / "hooks").glob("*") if f.suffix in TEXT - {".json", ".md"})]
@@ -716,17 +734,21 @@ def old_view(old, plugin):
             (plugin / name).symlink_to(to)
 
 
-def part_hooks(old, hooks, modules):
+def part_hooks(old, hooks, modules, only=None):
+    """The hooks of a part, without the ones it lends; only: just that script's, for the set that borrows it."""
     source = SRC / old / "hooks/hooks.json"
     if not source.exists():
         return
     config = json.loads(source.read_text())
-    for path in config.get("modules", []):
+    for path in () if only else config.get("modules", []):
         modules.append(("".join(w.capitalize() for w in old.split("-")).replace(old[0].upper(), old[0], 1), f"../parts/{old}/hooks/{path[2:].rsplit('.', 1)[0]}"))
     var = "$" + "{CLAUDE_PLUGIN_ROOT}"
     for event, groups in config.get("hooks", {}).items():
         for group in groups:
             group = json.loads(json.dumps(group))
+            group["hooks"] = [h for h in group["hooks"] if (only in h.get("command", "") if only else not any(o == old and r in h.get("command", "") for o, r in LENT))]
+            if not group["hooks"]:
+                continue
             if "matcher" in group:
                 group["matcher"] = re.sub(rf"\b({ALT}):", lambda m: NEW_OF[m.group(1)] + ":", group["matcher"])
             for hook in group["hooks"]:
@@ -778,7 +800,7 @@ def code_of(path):
 def option_rows(options):
     for key, spec in options.items():
         named = re.search(r"\(([A-Z][A-Z0-9_]+)\)", spec["title"])
-        default = {True: "on", False: "off"}.get(spec["default"], spec["default"])
+        default = ("on" if spec["default"] else "off") if isinstance(spec["default"], bool) else spec["default"]
         what = re.sub(r" ?(The environment variable [A-Z_]+ overrides this[.;]?|Set in the shell, [^.]*\.)", "", spec["description"]).replace("|", "\\|")
         yield f"| `{key}` | `{named.group(1) if named else key.upper()}` | `{default}` | {what.strip()} |"
 
@@ -821,6 +843,7 @@ STOPS = {
         ("ui-libraries/hooks/package-command-guard.sh", "refused", "An `astryx` command that would fetch an unknown package from the registry", "none"),
         ("ui-ux/hooks/preview-guard.sh", "asks", "Publishing a local mockup page as a remote artifact", "cc_preview_guard"),
     ],
+    "ccm-updater": [],
     "ccm-guard": [
         ("secret-scanning/hooks/scan.sh", "refused", "A write that carries a secret", "cc_secret_scan"),
         ("secret-scanning/hooks/commit-scan.sh", "refused", "A `git commit` or `git push` whose added lines hold a secret", "cc_secret_commit_scan"),
@@ -841,6 +864,17 @@ ASKING = [
     '- **To skip the questions for one request,** say so in it: "no questions", "just do it" or "you decide".',
     "- **To hand every choice over,** type a hands-off mode in the request: `--hands-off`, `--run-to-end`, or `goal` as the first word after a command that takes it. "
     "Claude then decides and logs each choice. A mention, an old marker file or a run with nobody there does not switch it on.", ""]
+# A set small enough to say itself: this in place of the general notes and the command table.
+PLAIN = {"ccm-updater": [
+    "## What it does", "",
+    "Open a project and it updates the plugins installed there at local scope, whichever marketplace they came from, in the background. The next session loads them and says in one line how many were updated. "
+    "`/reload-plugins` loads them sooner.", "",
+    "- **Only the project you open, only local scope.** Plugins at user or project scope, and other projects, stay as they are.",
+    "- **Install it once, at user scope,** and it covers every project you open: `claude plugin install ccm-updater@cc-plugins-marketplace --scope user` in a terminal. There it does not update itself, for it only touches local scope: turn on auto-update for the marketplace (`/plugin` in a terminal, Marketplaces), or run `claude plugin update ccm-updater@cc-plugins-marketplace`. "
+    "Installed at local scope in a project, it covers that project, itself included.",
+    "- **Right now:** ask \"update my plugins\", or type `/ccm-updater:update-plugins`. `--dry-run` lists what is behind, `--last` shows the last background run.",
+    "- **It never accepts a changed install command.** It names that plugin and leaves it to you.",
+    "- A git worktree and a folder inside another repository are skipped: Claude Code would update the main checkout's plugins instead. It needs `python3`.", ""]}
 DECIDES = re.compile(r"permissionDecision\\?[\"']?\s*:\s*\\?[\"']?(?:deny|ask|\$d)|decision\\?[\"']?\s*:\s*\\?[\"']?block")
 
 
@@ -859,14 +893,15 @@ def readme(new, olds, plugin):
     options = json.loads((plugin / ".claude-plugin/plugin.json").read_text()).get("userConfig", {})
     lines = [f"# {new}", "", ABOUT[new], "", "## Install", "", "```", f"/plugin install {new} --marketplace galaykos/cc-marketplace", "```", "",
              f"With the marketplace already added: `/plugin install {new}@{MAIN_MARKET}`. Do not keep one of the old plugins listed below enabled beside it: every hook would run twice.", "",
+             *([] if new in PLAIN else [
              "On a 200k context window Claude Code keeps every skill's name in view but drops the descriptions of the ones you use least. If a skill you expect does not load, set "
              "`\"skillListingBudgetFraction\": 0.08` in `settings.json` to keep them all, for about 8,000 tokens of context. `/doctor` shows the result.", "",
              "Outside auto mode Claude Code asks before it reads a plugin's guide or reference file, and `claude -p` refuses the read. This rule in `~/.claude/settings.json` allows it:", "",
-             "```json", f'{{ "permissions": {{ "allow": ["Read(~/.claude/plugins/cache/{MAIN_MARKET}/**)"] }} }}', "```", "",
-             "Built by `scripts/build-ccm.py` from: " + ", ".join(olds) + ". Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.", ""]
-    lines += ASKING
+             "```json", f'{{ "permissions": {{ "allow": ["Read(~/.claude/plugins/cache/{MAIN_MARKET}/**)"] }} }}', "```", ""]),
+             "Built by `scripts/build-ccm.py` from: " + ", ".join(olds + [f"one hook of {old}" for old, _ in BORROWED.get(new, [])]) + ". Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.", ""]
+    lines += PLAIN.get(new, ASKING)
     commands = sorted(plugin.glob("commands/*.md"))
-    lines += ["## Commands", "", "| Name | Arguments | What it does |", "|---|---|---|"]
+    lines += [] if new in PLAIN else ["## Commands", "", "| Name | Arguments | What it does |", "|---|---|---|"]
     lines += [f"| `/{new}:{f.stem}` | {hint_of(f)} | {described(f)} |" for f in commands] + [f"| `{name}` |  | {what} |" for name, what in MORE_COMMANDS.get(new, [])] + [""]
     shared = sorted(HOST_COMMANDS & ({f.stem for f in commands} | {f.parent.name for f in plugin.glob("skills/*/SKILL.md")}))
     if shared:
@@ -882,8 +917,8 @@ def readme(new, olds, plugin):
                       f"`{GUIDE_EXAMPLE[new]}`.", "", "| Guide | Opens from | For |", "|---|---|---|"]
             lines += [f"| {skill} guide | `{new}:{host}` | {when} |" for skill, host, when in guides] + [""]
     count = sum(len(g["hooks"]) for groups in hooks.values() for g in groups)
-    lines += ["## Hooks", "", f"{count} hooks on {len(hooks)} events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:", "",
-              "| What | When | Turn it off with |", "|---|---|---|", *(f"| {what} | {how} | {switches(off)} |" for _, how, what, off in STOPS[new]), "", "## Options", "",
+    lines += ["## Hooks", "", f"{count} hook{'s' * (count != 1)} on {len(hooks)} event{'s' * (len(hooks) != 1)}, in `hooks/hooks.json`. " + ("None can hold a tool call or a turn." if not STOPS[new] else "Most only add a note. These can hold a tool call or a turn:"), "",
+              *(["| What | When | Turn it off with |", "|---|---|---|"] if STOPS[new] else []), *(f"| {what} | {how} | {switches(off)} |" for _, how, what, off in STOPS[new]), "", "## Options", "",
               "Set one under `/config`, or with its environment variable, which wins. An option saved for one of the old plugins does not carry over: set it "
               "again here.", "", "| Option | Variable | Default | What it does |", "|---|---|---|---|", *option_rows(options),
               *(f"| (variable only) | `{name}` | `{default}` | {what} |" for name, default, what in MORE_OPTIONS.get(new, [])), ""]
@@ -957,6 +992,7 @@ def lint(out):
     for new in GROUPS:
         p = out / new
         known[new] = ({f.parent.name for f in p.glob("skills/*/SKILL.md")} | {f.stem for f in p.glob("commands/*.md")} | {f.stem for f in p.glob("agents/*.md")})
+        known[new] |= {Path(rel).stem for _, rel in BORROWED.get(new, [])}
         for old in GROUPS[new]:
             known[new] |= {n for (o, n), kinds in NAMES.items() if o == old and "hook" in kinds}
     for new in GROUPS:
@@ -970,7 +1006,7 @@ def lint(out):
             for m in TOKEN.finditer(text):
                 if (m.group(2), m.group(3)) in NAMES:
                     bad.append(f"{new}/{rel}: old name {m.group(0)}")
-            for m in re.finditer(r"(?<![\w-])(ccm-(?:work|code|design|guard)):([a-z][a-z0-9-]*)", text):
+            for m in re.finditer(rf"(?<![\w-])(ccm-(?:{NEWS})):([a-z][a-z0-9-]*)", text):
                 if m.group(2) not in known[m.group(1)] and not (f.name == "kinds.tsv" and m.group(2) in FOLDED_NAMES):
                     bad.append(f"{new}/{rel}: {m.group(0)} resolves to nothing")
             for m in re.finditer(re.escape(var) + r"/([\w./-]+)", text):
@@ -1010,7 +1046,7 @@ def lint(out):
                             (re.compile(r"\b(system-architect|performance-engineer|observability-engineer|plugin-scout)\b"), "is not in the four")):
                 if rx is not LABEL or "/hooks/" in rel:
                     bad += [f"{new}/{rel}: {m.group(0)!r} {why}" for m in rx.finditer(text)]
-            for m in re.finditer(r"\b(ccm-(?:work|code|design|guard))(?:'\"'\"'s|'\\\\''s|'s|:) ((?:parts|skills|commands|agents|scripts|hooks)/[\w./-]*\w)", text):
+            for m in re.finditer(rf"\b(ccm-(?:{NEWS}))(?:'\"'\"'s|'\\\\''s|'s|:) ((?:parts|skills|commands|agents|scripts|hooks)/[\w./-]*\w)", text):
                 if not (out / m.group(1) / m.group(2)).exists():
                     bad.append(f"{new}/{rel}: {m.group(1)} has no {m.group(2)}")
         for f in (out / new).glob("skills/*/SKILL.md"):
@@ -1067,7 +1103,7 @@ def main():
     readmes = [build_plugin(new, olds, out, args.tests) for new, olds in GROUPS.items()]
     put(out / ".claude-plugin/marketplace.json", {
         "name": MARKET, "owner": {"name": "Ivan-WG", "email": "public@galayko.com"},
-        "metadata": {"description": "The cc-plugins-marketplace plugins as four: work, code, design and guard.", "version": VERSION},
+        "metadata": {"description": "The cc-plugins-marketplace plugins as a few: work, code, design and guard, and an updater.", "version": VERSION},
         "plugins": [{"name": n, "source": f"./{n}", "description": ABOUT[n]} for n in GROUPS]})
     add_files(out, args.edits / "files")
     apply_edits(out, args.edits)

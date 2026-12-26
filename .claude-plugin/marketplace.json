@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Self-hosted best-practice plugins: UI/UX stacks, frameworks, databases, architecture, design patterns, testing, security, API design, dev environments, and the taskmaster clarification-to-execution workflow suite.",
-    "version": "0.132.0"
+    "version": "0.133.0"
   },
   "plugins": [
     {
@@ -202,7 +202,17 @@
         "path": "ccm-guard",
         "ref": "ccm"
       },
-      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and says which plugins are outdated."
+      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs and shows a status display."
+    },
+    {
+      "name": "ccm-updater",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/galaykos/cc-marketplace.git",
+        "path": "ccm-updater",
+        "ref": "ccm"
+      },
+      "description": "Updates the local-scope plugins of the project you open, at every session start and when you ask. Nothing else."
     }
   ],
   "forceRemoveDeletedPlugins": true,

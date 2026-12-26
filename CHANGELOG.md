@@ -4,6 +4,18 @@ All notable changes to this marketplace are documented here. The version below
 is the marketplace `metadata.version`; individual plugins carry their own
 version in their `plugin.json`.
 
+## [0.133.0] - 2026-12-26
+
+- **`ccm-updater` keeps a project's plugins current, and does nothing else.** Open a project and it updates the plugins installed there at
+  local scope, from any marketplace, in the background; the next session loads them and says how many were updated. Install it once at user scope and
+  it covers every project you open. "Update my plugins" or `/ccm-updater:update-plugins` runs it at once. `CC_PLUGIN_UPDATER_AUTO=off`.
+  `ccm-guard` no longer updates plugins or counts outdated ones (`cc_plugin_updater_hint` is gone); it still refuses a command that accepts unread plugin changes.
+- **The `ccm-*` plugins ask, they do not decide.** Every choice that affects you comes with options, what each gains and costs, and one
+  recommended. With `ccm-work` on, no project file is written until you have answered a question about the request; "no questions" in the
+  request skips it, `cc_clarify_gate` turns it off. Hands-off modes work only when typed. `CC_AUTOPROCEED` is gone.
+  `rationale/ask-first-2026-12-26.md`.
+  Gates: `scripts/ccm-edits/tests/95-ask-first.sh` and `96-updater.sh`.
+
 ## [0.132.0] - 2026-12-25
 
 - **Three new features in `ccm-work`**, in the `ccm-*` build only:

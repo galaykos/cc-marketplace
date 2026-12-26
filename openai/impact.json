@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "ad1845313b0b715b48f1051233099467820a658e03ea28f56f87218815be3c61",
-    "reason": "Ask-first rules live in scripts/ccm-edits and scripts/build-ccm.py, which build only the four ccm-* Claude plugins. The Codex build reads plugins/ and skips ccm-*, so no Codex file changes; practice.md and rationale are docs for the Claude plugins."
+    "digest": "c0d1dde71d7a10a3a4b4b8186c74d50d31476950aaa375d008fb069ec9a3b285",
+    "reason": "ccm-updater and the ccm-* build scripts produce Claude plugins only. The Codex build reads plugins/ entries with a local source and skips the ccm-* ones, so no Codex file changes."
   },
   "all-plugins": {
     "decision": "claude-only",
