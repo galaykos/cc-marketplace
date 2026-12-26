@@ -5,8 +5,8 @@
     "email": "public@galayko.com"
   },
   "metadata": {
-    "description": "The cc-plugins-marketplace plugins as four: work, code, design and guard.",
-    "version": "0.1.2183"
+    "description": "The cc-plugins-marketplace plugins as a few: work, code, design and guard, and an updater.",
+    "version": "0.1.2185"
   },
   "plugins": [
     {
@@ -27,7 +27,12 @@
     {
       "name": "ccm-guard",
       "source": "./ccm-guard",
-      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and says which plugins are outdated."
+      "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs and shows a status display."
+    },
+    {
+      "name": "ccm-updater",
+      "source": "./ccm-updater",
+      "description": "Updates the local-scope plugins of the project you open, at every session start and when you ask. Nothing else."
     }
   ]
 }

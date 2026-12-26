@@ -1,7 +1,7 @@
 {
   "name": "ccm-guard",
-  "version": "0.1.2183",
-  "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and says which plugins are outdated.",
+  "version": "0.1.2185",
+  "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs and shows a status display.",
   "author": {
     "name": "Ivan-WG",
     "email": "public@galayko.com"
@@ -89,24 +89,6 @@
       "title": "Lockfile clause (CC_LOCKFILE_GATE)",
       "description": "Stop-gate clause for a dependency manifest changed with its lockfile untouched: on or off. The environment variable CC_LOCKFILE_GATE overrides this.",
       "default": true
-    },
-    "cc_plugin_updater_auto": {
-      "type": "boolean",
-      "title": "Update in the background (CC_PLUGIN_UPDATER_AUTO)",
-      "description": "Update plugins without asking: at session start, when the folder's last completed run is older than the interval, run the updater detached for that folder and user scope and report it at the next session start: on or off. Off leaves only a startup line counting outdated installs. The environment variable CC_PLUGIN_UPDATER_AUTO overrides this.",
-      "default": false
-    },
-    "cc_plugin_updater_hint": {
-      "type": "boolean",
-      "title": "Outdated-installs line (CC_PLUGIN_UPDATER_HINT)",
-      "description": "With background updates off, show a startup line counting outdated plugin installs: on or off. The environment variable CC_PLUGIN_UPDATER_HINT overrides this.",
-      "default": true
-    },
-    "cc_plugin_updater_interval": {
-      "type": "number",
-      "title": "Hours between background runs (CC_PLUGIN_UPDATER_INTERVAL)",
-      "description": "Minimum hours from a folder's last completed run to its next background run; 0 runs at every session start. The environment variable CC_PLUGIN_UPDATER_INTERVAL overrides this.",
-      "default": 24
     },
     "cc_preamble": {
       "type": "boolean",

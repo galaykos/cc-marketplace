@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-# plugin_updates.py — `update`: run `claude plugin update` for each install behind its marketplace clone, one at a time, in the current folder and at user scope (`--all`: every folder; `--prune`: uninstall the ones whose marketplace removed the plugin); `hook`: at session start, report the last background run and count what is outdated; with CC_PLUGIN_UPDATER_AUTO on, start that run detached when due instead of counting.
+# plugin_updates.py — `update`: run `claude plugin update` for each install behind its marketplace clone, one at a time, at local scope in the current folder (`--scope`: other scopes; `--all`: every folder; `--prune`: uninstall the ones whose marketplace removed the plugin); `hook`: at session start, start that run detached when due, report the last one.
 # Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, updates of linked git worktree installs (skipped; `--prune` does uninstall there), and updates or uninstalls of an install recorded for a folder with no .git of its own inside another repository (skipped: the CLI acts on that repository from there). An id ending `@builtin` is skipped as a CLI built-in, never updated or pruned, so a marketplace named builtin, were the CLI to accept one, would be too.
 # Why, limits, history: rationale/derivations/plugin-plugin-updater.md § plugins/plugin-updater/scripts/plugin_updates.py
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -12,8 +13,8 @@ import subprocess
 import sys
 import time
 
-PLUGIN = "ccm-guard"
-SKILL = "/ccm-guard:update-plugins"
+PLUGIN = "ccm-updater"
+SKILL = "/ccm-updater:update-plugins"
 UPDATE_TIMEOUT = 300
 LOCK_STALE = 6 * 3600
 LOCK_GRACE = 60
@@ -38,17 +39,12 @@ def option(name, default):
     return v or default
 
 
-def background_updates():
-    """Opt-in: installed plugins, hooks included, change without a question only after the user turned this on."""
-    return option("CC_PLUGIN_UPDATER_AUTO", "off").strip().lower() in ("on", "true", "yes", "1")
-
-
 def interval_hours():
     try:
-        h = float(option("CC_PLUGIN_UPDATER_INTERVAL", "24"))
+        h = float(option("CC_PLUGIN_UPDATER_INTERVAL", "0"))
     except ValueError:
-        return 24.0
-    return h if h >= 0 else 24.0
+        return 0.0
+    return h if h >= 0 else 0.0
 
 
 def default_data_dir():
@@ -65,6 +61,11 @@ def default_data_dir():
             mkt = parts[i + 1]
     pid = f"{PLUGIN}@{mkt}" if mkt else PLUGIN
     return os.path.join(plugins_dir(), "data", re.sub(r"[^A-Za-z0-9_-]", "-", pid))
+
+
+def of_project(data, folder):
+    """Each project has its own lock, log and state, so two opened together both update and each hears its own result."""
+    return os.path.join(data, "project-" + hashlib.sha256(folder.encode("utf-8", "surrogateescape")).hexdigest()[:16])
 
 
 def read_json(path):
@@ -249,6 +250,8 @@ def session_folder(base, paths):
     known = {os.path.realpath(p) for p in paths if isinstance(p, str) and p}
     d = base
     while d not in known:
+        if os.path.lexists(os.path.join(d, ".git")):  # a repository of its own: what lies above is another project
+            return base
         parent = os.path.dirname(d)
         if parent == d:
             return base
@@ -270,6 +273,10 @@ def installed_entries(pdir):
         return []
     return [(pid, e) for pid, entries in plugins.items() if isinstance(entries, list)
             for e in entries if isinstance(e, dict)]
+
+
+def local_here(inst, folder):
+    return inst.get("scope") == "local" and in_folder(inst, folder)
 
 
 def folder_of(inst):
@@ -335,26 +342,15 @@ def why_not_updatable(inst):
     return None
 
 
-def outdated_line(entries, folder):
-    """The check-only notice for folder and user scope, from JSON files and .git entries alone."""
-    latest = load_catalog(plugins_dir())["latest"]
-    n, ids = 0, set()
-    for pid, e in entries:
-        want = latest.get(pid)
-        if not want or e.get("version") == want or not in_folder(e, folder) or why_not_updatable(e):
-            continue
-        n += 1
-        ids.add(pid)
-    if not n:
-        return None
-    s = "" if n == 1 else "s"
-    p = "" if len(ids) == 1 else "s"
-    return f"{n} plugin install{s} outdated ({len(ids)} plugin{p}): run {SKILL} (--dry-run lists them)."
+def report_worth_saying(st):
+    """The line for a finished run; a run that updated nothing and says what the last line said stays quiet."""
+    line = report_line(st)
+    return line if st.get("updated") or line != st.get("said") else None
 
 
 def report_line(st):
     if not st.get("completed"):
-        return f"ccm-guard: the background run did not finish (exit {st.get('rc')}); {SKILL} --last shows its log."
+        return f"ccm-updater: the background run did not finish (exit {st.get('rc')}); {SKILL} --last shows its log."
     parts = [f"{label} {st[key]}" for key, label in
              (("updated", "updated"), ("removed", "uninstalled"), ("needs_you", "need you"), ("failed", "failed"),
               ("orphaned", "orphaned"), ("worktree", "in worktrees"), ("nested", "in nested folders")) if st.get(key)]
@@ -362,7 +358,7 @@ def report_line(st):
         return None
     restart = " Restart running sessions to load the updates." if st.get("updated") or st.get("removed") else ""
     at = f" in {st['folder']}" if st.get("folder") else ""
-    return f"ccm-guard, background run{at}: {', '.join(parts)}. {SKILL} --last shows the log.{restart}"
+    return f"ccm-updater, background run{at}: {', '.join(parts)}. {SKILL} --last shows the log.{restart}"
 
 
 def due(st, folder):
@@ -385,7 +381,7 @@ def spawn(data, lock, folder):
 
 
 def hook():
-    """SessionStart: report an unreported background run, then count outdated installs, or with background updates on start a detached run when due; returns at once."""
+    """SessionStart: report an unreported background run, then start a detached run when due; returns at once."""
     try:
         try:
             payload = json.load(sys.stdin)
@@ -397,7 +393,7 @@ def hook():
         except (OSError, ValueError):
             entries = None
         folder = session_folder(base, [e.get("projectPath") for _, e in entries or []])
-        data = default_data_dir()
+        data = of_project(default_data_dir(), folder)
         msgs, lock = [], None
         st = read_state(data)
         if st.get("reported") is False:
@@ -406,22 +402,18 @@ def hook():
             if lock:
                 st = read_state(data)
                 if st.get("reported") is False:
-                    st["reported"] = True
+                    line = report_worth_saying(st)
+                    st["reported"], st["said"] = True, report_line(st)
                     write_state(data, st)
                     keep_reported(data)
-                    line = report_line(st)
                     if line:
                         msgs.append(line)
-        if background_updates():
-            if due(st, folder):
-                lock = lock or acquire_lock(data)[0]
-                if lock:
-                    spawn(data, lock, folder)
-                    lock = None
-        elif entries and option("CC_PLUGIN_UPDATER_HINT", "on") != "off":
-            line = outdated_line(entries, folder)
-            if line:
-                msgs.append(line)
+        here = any(local_here(e, folder) and not why_not_updatable(e) for _, e in entries or [])
+        if here and option("CC_PLUGIN_UPDATER_AUTO", "on").strip().lower() not in ("off", "false", "no", "0") and due(st, folder):
+            lock = lock or acquire_lock(data)[0]
+            if lock:
+                spawn(data, lock, folder)
+                lock = None
         if lock:
             shutil.rmtree(lock, ignore_errors=True)
         if msgs:
@@ -460,10 +452,10 @@ def tail(text):
 
 
 def parse_args(argv):
-    ap = argparse.ArgumentParser(prog="update-all.sh", description="Update the Claude Code plugins installed for the current folder and at user scope, one install at a time.")
+    ap = argparse.ArgumentParser(prog="update-all.sh", description="Update the Claude Code plugins installed at local scope for the current folder, one install at a time.")
     ap.add_argument("--dry-run", action="store_true", help="list what would be updated; run no `claude plugin update`")
     ap.add_argument("--no-refresh", action="store_true", help="skip `claude plugin marketplace update` and compare against the clones as they are")
-    ap.add_argument("--scope", action="append", choices=["user", "project", "local"], help="only this scope (repeatable)")
+    ap.add_argument("--scope", action="append", choices=["user", "project", "local"], help="this scope instead of local (repeatable)")
     ap.add_argument("--all", action="store_true", help="every project folder, not only the current one")
     ap.add_argument("--prune", action="store_true", help="uninstall an install whose marketplace removed its plugin (renames maps it to null) instead of trying to update it")
     ap.add_argument("--project", action="append", metavar="PATH", help="only installs whose project folder is PATH, in place of the current folder (repeatable)")
@@ -494,8 +486,7 @@ def covered_by(inst, a, cat):
 
 
 def wanted(inst, a, cat):
-    # A user-scope built-in is only ever skipped, so --scope and --project do not hide it from the summary.
-    if not (is_builtin(inst) and inst.get("scope") == "user") and not covered_by(inst, a, cat):
+    if not covered_by(inst, a, cat):
         return False
     if a.plugin:
         pid = inst.get("id", "")
@@ -594,7 +585,14 @@ def show_last(data):
 
 def update(argv):
     a = parse_args(argv)
+    a.scope = a.scope or ["local"]
     data = a.data_dir or default_data_dir()
+    if not a.owns_lock:  # the hook hands its run the project's own directory
+        try:
+            paths = [e.get("projectPath") for _, e in installed_entries(plugins_dir())]
+        except (OSError, ValueError):
+            paths = []
+        data = of_project(data, session_folder(a.cwd or os.getcwd(), paths))
     if a.last:
         return show_last(data)
     if a.project:
@@ -613,13 +611,14 @@ def update(argv):
     try:
         rc, counts = plan_and_run(a)
     finally:
-        prev = read_state(data).get("done")
+        before = read_state(data)
+        prev = before.get("done")
         done = dict(prev) if isinstance(prev, dict) else {}
         covered = counts.pop("covered", [])
         completed = rc in (0, 1) and not counts.get("interrupted")
         if completed:
             done.update(dict.fromkeys(covered, time.time()))
-        st = dict(counts, rc=rc, completed=completed, background=a.background, reported=not a.background,
+        st = dict(counts, said=before.get("said"), rc=rc, completed=completed, background=a.background, reported=not a.background,
                   finished_at=time.strftime("%Y-%m-%d %H:%M:%S %Z"), done=done)
         # The log is this process's stdout: flushed before the state says the run is there to report.
         with contextlib.suppress(OSError, ValueError):
@@ -668,11 +667,11 @@ def plan_and_run(a):
         print(f"Folders: {', '.join(covered)}.")
     elif a.all:
         covered = ["*"]
-        print("Folders: every project folder, and user scope.")
+        print(f"Folders: every project folder, {' and '.join(a.scope)} scope.")
     else:
         a.folder = session_folder(a.cwd or os.getcwd(), [i.get("projectPath") for i in installs])
         covered = [a.folder]
-        print(f"Folder: {a.folder}, and user scope. --all covers every project folder.")
+        print(f"Folder: {a.folder}, {' and '.join(a.scope)} scope.")
     installs = [i for i in installs if wanted(i, a, cat)]
     installs.sort(key=lambda i: (i["id"], i.get("scope") != "user", i.get("projectPath") or ""))
 

@@ -205,7 +205,7 @@ pinned_groups_status() {
       if [ "$plugin" = project ]; then
         printf '%s\n' "$pins" | grep -qE "/\.claude/skills/$skill/SKILL\.md$" && hit=1; [ -f "$root/.claude/skills/$skill/SKILL.md" ] && inst=1
       else
-        printf '%s\n' "$pins" | grep -qE "/(ccm-work|ccm-code|ccm-design|ccm-guard|taskmaster|task-runner|overseer|approaches|code-architecture|git-workflow|debugging|testing|brain|hindsight|ultra-deep-research|code-review|security|resilience|api-design|database|devops|laravel|web-dev|stack-scan|ui-ux|ui-libraries|craft-layer|design-kit|secret-scanning|candor|ask-ledger|skill-router|session-hud|plugin-updater)/([^/ .][^/ ]*/)?skills/($skill/SKILL|$skill/references/[a-z0-9-]+/guide|[a-z0-9-]+/references/$skill/guide)\.md$" && hit=1
+        printf '%s\n' "$pins" | grep -qE "/(ccm-work|ccm-code|ccm-design|ccm-guard|ccm-updater|taskmaster|task-runner|overseer|approaches|code-architecture|git-workflow|debugging|testing|brain|hindsight|ultra-deep-research|code-review|security|resilience|api-design|database|devops|laravel|web-dev|stack-scan|ui-ux|ui-libraries|craft-layer|design-kit|secret-scanning|candor|ask-ledger|skill-router|session-hud|plugin-updater)/([^/ .][^/ ]*/)?skills/($skill/SKILL|$skill/references/[a-z0-9-]+/guide|[a-z0-9-]+/references/$skill/guide)\.md$" && hit=1
         plugin_installed "$plugin" "$skill" && inst=1
       fi
     done

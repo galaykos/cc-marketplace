@@ -1,6 +1,6 @@
 # ccm-guard
 
-Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs, shows a status display and says which plugins are outdated.
+Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs and shows a status display.
 
 ## Install
 
@@ -18,7 +18,7 @@ Outside auto mode Claude Code asks before it reads a plugin's guide or reference
 { "permissions": { "allow": ["Read(~/.claude/plugins/cache/cc-plugins-marketplace/**)"] } }
 ```
 
-Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill-router, session-hud, plugin-updater. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
+Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill-router, session-hud, one hook of plugin-updater. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
 
 ## Asking first
 
@@ -44,11 +44,10 @@ Claude does not decide or assume for you. Every choice that affects you comes to
 | `ccm-guard:secret-scanning` | Use when a secret may be entering the codebase (writing config or .env, wiring an API client, pasting an API key, token or hardcoded credential) |
 | `ccm-guard:straight-talk` | Use when a claim is challenged or about to be reversed ("are you sure", "that's wrong", "I disagree", "you made that up") |
 | `ccm-guard:terse-output` | Use when the user asks for shorter, denser replies |
-| `ccm-guard:update-plugins` | Update the Claude Code plugins installed for the current project folder and at user scope, one install at a time, through this plugin's update-all.sh |
 
 ## Hooks
 
-30 hooks on 9 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
+29 hooks on 9 events, in `hooks/hooks.json`. Most only add a note. These can hold a tool call or a turn:
 
 | What | When | Turn it off with |
 |---|---|---|
@@ -78,9 +77,6 @@ Set one under `/config`, or with its environment variable, which wins. An option
 | `cc_hud_subagents` | `CC_HUD_SUBAGENTS` | `on` | Draw each subagent row as its type, model, effort, context use and age instead of the default row: on or off. |
 | `cc_hud_turn` | `CC_HUD_TURN` | `off` | Add a turn's output tokens, cost and context growth to the line that closes it: on or off. |
 | `cc_lockfile_gate` | `CC_LOCKFILE_GATE` | `on` | Stop-gate clause for a dependency manifest changed with its lockfile untouched: on or off. |
-| `cc_plugin_updater_auto` | `CC_PLUGIN_UPDATER_AUTO` | `off` | Update plugins without asking: at session start, when the folder's last completed run is older than the interval, run the updater detached for that folder and user scope and report it at the next session start: on or off. Off leaves only a startup line counting outdated installs. |
-| `cc_plugin_updater_hint` | `CC_PLUGIN_UPDATER_HINT` | `on` | With background updates off, show a startup line counting outdated plugin installs: on or off. |
-| `cc_plugin_updater_interval` | `CC_PLUGIN_UPDATER_INTERVAL` | `24` | Minimum hours from a folder's last completed run to its next background run; 0 runs at every session start. |
 | `cc_preamble` | `CC_PREAMBLE` | `on` | Inject the six working moves, asking you first among them, before the first edit of a session and of each subagent: on or off. |
 | `cc_remind` | `CC_REMIND` | `on` | Reminder hooks that add guidance to the session: on or off. Here it covers these parts: secret-scanning, skill-router. |
 | `cc_route` | `CC_ROUTE` | `on` | Hand the model command-picking rules: on or off. |
