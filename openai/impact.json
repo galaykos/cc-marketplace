@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "b6fa9b41b2e9de16dbb36bcc49fc089b63a2a94a6897f195fadaff3ac9a2057d",
-    "reason": "The three features live in scripts/ccm-edits, which only the ccm-* Claude Code build applies: hook modules, SessionStart and PostToolUse hooks. The Codex build reads plugins/, which is unchanged."
+    "digest": "ad1845313b0b715b48f1051233099467820a658e03ea28f56f87218815be3c61",
+    "reason": "Ask-first rules live in scripts/ccm-edits and scripts/build-ccm.py, which build only the four ccm-* Claude plugins. The Codex build reads plugins/ and skips ccm-*, so no Codex file changes; practice.md and rationale are docs for the Claude plugins."
   },
   "all-plugins": {
     "decision": "claude-only",

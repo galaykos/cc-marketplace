@@ -113,3 +113,7 @@ miss=""; for f in magnetic tilt; do f="$design/parts/craft-layer/template/motion
 [ -z "$miss" ] && ok || bad "a pointer leaving keeps the mark of a focused control" "$miss"
 db_new db-ign; printf '.cc-artifacts/\n__design-kit__/\n' > "$P/db-ign/.gitignore"; mkdir -p "$P/db-ign/.cc-artifacts/design-kit"; db_dk db-ign decision --latest >/dev/null
 [ "$(cat "$P/db-ign/.gitignore")" = $'.cc-artifacts/\n__design-kit__/' ] && ok || bad "a read leaves a complete .gitignore alone" "$(cat "$P/db-ign/.gitignore")"
+# DB-7: the first verb keeps the scratch folders out of git through .git/info/exclude, from a linked worktree too, and writes no .gitignore.
+db_new db-ig; git -C "$P/db-ig" -c user.name=t -c user.email=t@t commit -q --allow-empty -m i; git -C "$P/db-ig" worktree add -q "$P/db-ig-wt" -b ig
+out=$(db_dk db-ig-wt status)
+if [ ! -e "$P/db-ig-wt/.gitignore" ] && git -C "$P/db-ig-wt" check-ignore -q .cc-artifacts/design-kit/x && git -C "$P/db-ig-wt" check-ignore -q __design-kit__/x && grep -q 'design-kit scratch (managed' "$P/db-ig/.git/info/exclude"; then ok; else bad "dk: scratch is ignored through info/exclude, no .gitignore written" "$out"; fi

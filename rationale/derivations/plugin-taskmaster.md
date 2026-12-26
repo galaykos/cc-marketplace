@@ -424,6 +424,19 @@ CC_CLARIFY_GATE / CC_REMIND unset: the /config options cc_clarify_gate / cc_remi
 
 Corrected on 2026-12-10 (0.68.21, H04): "hook input cannot distinguish main-session from subagent edits" is wrong. A subagent's payload carries `agent_id` (rationale/candor-subagent-context-probe-2026-10-01.md), and card-lint-observe reads it; this hook does not, which is what its header now says. The hook itself is unchanged.
 
+### The ccm-* version (2026-12-26)
+
+`scripts/ccm-edits/95-ask-work.txt` rewrites this hook for the four `ccm-*` plugins only; the file here stays opt-in. The owner chose "block until you answer" (`rationale/ask-first-2026-12-26.md`).
+
+- **State per request, not per session.** Each human prompt opens a request; an answered dialog, a reply to a question, a waiver or a typed hands-off mode settles it. The old bound of one deny per session let the second write through.
+- **It does not test whether a prompt is work.** "Improve the onboarding flow" and "the dashboard should show revenue" matched none of remind.sh's verbs. A write is what makes a prompt a change request.
+- **A dialog counts only when every question has an answer.** The idle timeout submits what was already selected.
+- **PostToolUse first, transcript second.** The event is immediate; the transcript line can lag. It is read only before a deny, in case the event never arrived.
+- **A verb with a pronoun is a reply** ("fix them all"), a verb with an object is a new request ("add dark mode"). "Yes, and also add X" passes: a miss, named in the header.
+- **"You decide the colour" waives nothing**: it hands over one choice.
+- **A review by four fresh readers (2026-12-26) broke the first version.** "What's the status?" re-locked a running build; "Add a --hands-off flag to our CLI" switched hands-off on; any `?` in Claude's last message, `user?.name` included, made the next request count as an answer; a pasted mail with "there were no questions" waived them. Each is now a case in `scripts/ccm-edits/tests/95-ask-first.sh`.
+- **ccm-guard's `ledger.sh` carries the same two functions** (`hands_off_typed`, `waived`), since the plugins install alone; the test compares them.
+
 ## plugins/taskmaster/hooks/intake.sh
 
 ### Why it exists (2026-12-21, Acme review)
