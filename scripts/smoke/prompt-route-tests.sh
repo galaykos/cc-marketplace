@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/smoke/prompt-route-tests.sh
 #
-# The skill-router's tool-fit check (hooks/route-prompt.sh).
+# ccm-guard's tool-fit check (parts/skill-router/hooks/route-prompt.sh).
 #
 # SCOPE, stated up front so nobody reads this harness as more than it is: the hook
 # does not choose a command. It injects the rules for judging and points at the host's
@@ -29,7 +29,7 @@ ROOT="${CHASSIS_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 cd "$ROOT" || exit 2
 BASH_BIN="$(command -v bash)"
 
-SR="plugins/skill-router"
+SR="plugins/ccm-guard/parts/skill-router"
 HOOK="$ROOT/$SR/hooks/route-prompt.sh"
 [ -f "$HOOK" ] || { printf 'prompt-route-tests: no %s\n' "$HOOK" >&2; exit 2; }
 
@@ -89,7 +89,7 @@ printf '== half A: when it fires ==\n'
 want_fires "work-shaped: build"    "build a landing page for a B2B marketing agency"
 want_fires "work-shaped: fix"      "fix the crash on checkout submit"
 want_fires "work-shaped: review"   "review my diff before I push"
-want_fires "names a tool"          "run taskmaster: create a marketing landing page"
+want_fires "names a tool"          "run ccm-work: create a marketing landing page"
 
 # SYMPTOM PHRASING. Nine realistic incident prompts were run against the gate as it
 # stood; these seven were dropped and only `fix …` / `debug …` got through. Asserted
@@ -167,9 +167,9 @@ want_fires  "work: don't work on it yet, but plan …" "don't work on it yet, bu
 want_silent "paste: verbs only inside a paste" 'FYI only, no action: <pasted_content id="1">npm ERR! build failed while we deploy to staging</pasted_content> that is from the CI run last night'
 want_fires  "paste: an ask after a long paste" "$(printf '<pasted_content id="2">%0500d</pasted_content>\nfix the importer' 0)"
 want_fires  "paste: a paste alone is read whole" '<pasted_content id="3">npm ERR! build failed while we deploy to staging</pasted_content>'
-want_silent "slash prompt"        "/taskmaster:task build a landing page"
+want_silent "slash prompt"        "/ccm-work:task build a landing page"
 want_silent "meta: about the hook" "disable the router hook that injects the catalog"
-want_silent "own output echoed"   "[skill-router] If the user named a tool and a listed command fits the ask better, ask once which to use."
+want_silent "own output echoed"   "[ccm-guard] If the user named a tool and a listed command fits the ask better, ask once which to use."
 want_silent "CC_ROUTE=off"        "build a landing page" CC_ROUTE=off
 want_silent "CC_REMIND=off"       "build a landing page" CC_REMIND=off
 # A /loop or ScheduleWakeup re-fire (2026-10-15): a host tick is a frame; a re-fired prompt is found by the call that scheduled
@@ -288,18 +288,18 @@ cat_out="$(run_hook "build a landing page for a B2B marketing agency" "$ROOT/$SR
 for phrase in "named a tool" "fits the ask better" "ask once" \
               "If none was named and one clearly fits, name it in one line after any open questions" \
               "otherwise say nothing about commands" '`goal-lean`' '`Goal: true`' \
-              "pick the better fit, say so, and add it to the run's decision log"; do
+              "keep the tool they named and log the better fit"; do
   printf '%s' "$cat_out" | grep -qF "$phrase" \
     && pass "directive carries: $phrase" || fail "directive carries: $phrase" "missing"
 done
 
 printf '== half C: the incident moment has an owner ==\n'
-# These four cases exercise plugins/*/hooks/remind.sh, not the hook this file is
+# These four cases exercise two ccm-work reminder hooks, not the hook this file is
 # named for. Each hook gets its OWN TMPDIR: reminder hooks share one per-prompt
 # mkdir marker, so a shared sandbox would measure scheduling order instead of the
 # trigger, which is the exact confusion this split was made to remove.
-DBG="$ROOT/plugins/debugging/hooks/remind.sh"
-FT="$ROOT/plugins/approaches/hooks/consult-remind.sh"   # fresh-take's reminder until 2026-09-14
+DBG="$ROOT/plugins/ccm-work/parts/debugging/hooks/remind.sh"
+FT="$ROOT/plugins/ccm-work/parts/approaches/hooks/consult-remind.sh"
 
 run_remind() { # run_remind <hook> <prompt> -> hook stdout
   local hook="$1" prompt="$2"
@@ -314,9 +314,9 @@ run_remind() { # run_remind <hook> <prompt> -> hook stdout
 if [ -f "$DBG" ] && [ -f "$FT" ]; then
   STUCK="the login test is still failing"
   out="$(run_remind "$DBG" "$STUCK")"
-  printf '%s' "$out" | grep -qF '/debugging:debug' \
+  printf '%s' "$out" | grep -qF '/ccm-work:debug' \
     && pass "debugging fires on the stuck moment and names its command" \
-    || fail "debugging fires on the stuck moment" "wanted /debugging:debug, got: ${out:-<silence>}"
+    || fail "debugging fires on the stuck moment" "wanted /ccm-work:debug, got: ${out:-<silence>}"
   out="$(run_remind "$FT" "$STUCK")"
   [ -z "$out" ] && pass "the consult reminder yields the stuck moment to debugging" \
     || fail "the consult reminder yields the stuck moment" "both hooks still claim it: $out"
@@ -331,7 +331,7 @@ if [ -f "$DBG" ] && [ -f "$FT" ]; then
     printf '%s' "$out" | grep -qF 'stronger-model' \
       && fail "destructive line is re-pointed" "still sells a stronger-model take: $out" \
       || pass "destructive line no longer sells a stronger-model take"
-    printf '%s' "$out" | grep -qF 'a blind second opinion can help (/approaches:consult).' \
+    printf '%s' "$out" | grep -qF 'a blind second opinion can help (/ccm-work:consult).' \
       && pass "destructive line stays advisory and names its command" \
       || fail "destructive line stays advisory" "got: $out"
   else
@@ -343,7 +343,7 @@ fi
 
 printf '== half B: the route-prompt gates ==\n'
 # PLANT INTO A COPY, NEVER THE LIVE TREE. The previous version appended to the real
-# plugins/skill-router/hooks/route-prompt.sh and restored it with cp; a killed run, a
+# hook file and restored it with cp; a killed run, a
 # timeout or two overlapping runs left the plant on disk, and the restore once silently
 # reverted a completed feature. The two gates are pc_route_prompt_literals and
 # pc_route_prompt_greps (scripts/lib/plugin-checks.sh), called here on copies under
@@ -352,16 +352,16 @@ printf '== half B: the route-prompt gates ==\n'
 . "$ROOT/scripts/lib/plugin-checks.sh" || exit 2
 
 LIT="$WORK/route-prompt-literal.sh"
-cp "$HOOK" "$LIT" && printf 'echo /taskmaster:task\n' >> "$LIT"
+cp "$HOOK" "$LIT" && printf 'echo /ccm-work:task\n' >> "$LIT"
 out=$(pc_route_prompt_literals "$LIT"); grc=$?
-[ "$grc" -eq 1 ] && [ "$out" = "/taskmaster:task" ] && pass "literal command token" \
-  || fail "literal command token did not fire" "wanted rc 1 and /taskmaster:task, got rc $grc: $out"
+[ "$grc" -eq 1 ] && [ "$out" = "/ccm-work:task" ] && pass "literal command token" \
+  || fail "literal command token did not fire" "wanted rc 1 and /ccm-work:task, got rc $grc: $out"
 
 # The FAIL string embeds this list; the inline gate joined it with `$(echo $prompt_lits)`.
 printf 'echo /zeta:run /alpha:go\n' >> "$LIT"
 out=$(pc_route_prompt_literals "$LIT"); grc=$?
-[ "$grc" -eq 1 ] && [ "$out" = "/alpha:go /taskmaster:task /zeta:run" ] && pass "several tokens: sorted, one line, single spaces" \
-  || fail "several tokens: sorted, one line, single spaces" "wanted rc 1 and '/alpha:go /taskmaster:task /zeta:run', got rc $grc: $out"
+[ "$grc" -eq 1 ] && [ "$out" = "/alpha:go /ccm-work:task /zeta:run" ] && pass "several tokens: sorted, one line, single spaces" \
+  || fail "several tokens: sorted, one line, single spaces" "wanted rc 1 and '/alpha:go /ccm-work:task /zeta:run', got rc $grc: $out"
 
 # a fifth prompt-matching grep = a routing table regrowing in shell
 FIFTH="$WORK/route-prompt-fifth.sh"

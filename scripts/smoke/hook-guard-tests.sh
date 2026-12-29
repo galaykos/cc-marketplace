@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/smoke/hook-guard-tests.sh
 #
-# Feeds the three guard-case stdin shapes to every plugins/*/hooks/remind.sh and asserts
+# Feeds the three guard-case stdin shapes to every plugins/ccm-*/parts/*/hooks/remind.sh and asserts
 # each stays SILENT and exits 0:
 #   1. slash-command prompt  — a "/…" prompt is a slash command that manages its own flow
 #   2. empty / missing prompt — nothing to react to
@@ -13,7 +13,8 @@
 #
 # Second section: the three BOOST hooks (taskmaster ultra.sh, task-runner
 # ultra-assess.sh, craft-layer ultra-craft.sh). Same guard question, opposite default —
-# a boost hook must SPEAK on a real invocation and stay silent on a pasted banner. The
+# a boost hook must SPEAK on a prompt that opens with its token, draw only a note on a
+# token further in, and stay silent on a pasted banner. The
 # regression it pins: the self-echo guard was `ultra-?[a-z]+ +active`, which also matched
 # Claude Code's own `ultracode` / `ultrathink` vocabulary, so a prompt opening
 # "ultracode active — now ultra-task X" silently suppressed the boost.
@@ -76,7 +77,7 @@ ASKIDEA='{"prompt":"do we also have a plugin that will auto create advisors? is 
 ASKTAIL='{"prompt":"we already got a plugin marketplace, but it feels like too much no? we got a lot of plugins, do we REALLY need this much? if we needed to build from scratch, what would you do?"}'
 
 found=0
-for hook in "$ROOT"/plugins/*/hooks/remind.sh; do
+for hook in "$ROOT"/plugins/ccm-*/parts/*/hooks/remind.sh; do
   [ -f "$hook" ] || continue
   found=$((found+1))
   rel="${hook#$ROOT/}"
@@ -96,7 +97,7 @@ done
 # requests work still speaks — otherwise the guard would trade one misfire class
 # for a silent hook, which is the failure mode the fail-open bias exists to avoid.
 # taskmaster carries the broadest trigger (bare work verbs), so it is the probe.
-TMR="$ROOT/plugins/taskmaster/hooks/remind.sh"
+TMR="$ROOT/plugins/ccm-work/parts/taskmaster/hooks/remind.sh"
 if [ -f "$TMR" ]; then
   assert_speaks "taskmaster [imperative after question]" "$TMR" \
     '{"prompt":"should we use redis? add the cache layer to UserRepository now"}'
@@ -256,11 +257,11 @@ fi
 # types, not only the five the first cut listed. Each case runs with its own TMPDIR
 # so the rank marker of one never gags the next; the question-shaped one must stay
 # silent (asking WHY it keeps failing is not a report that it does).
-DBR="$ROOT/plugins/debugging/hooks/remind.sh"
+DBR="$ROOT/plugins/ccm-work/parts/debugging/hooks/remind.sh"
 if [ -f "$DBR" ]; then
   dbg_case() { # speaks|silent  desc  prompt
     local want="$1" desc="$2" json="{\"prompt\":\"$3\",\"session_id\":\"dbg-$RANDOM\"}" out
-    out="$(printf '%s' "$json" | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/debugging" TMPDIR="$(mktemp -d "$WORK/dbg.XXXXXX")" "$BASH_BIN" "$DBR" 2>/dev/null)"
+    out="$(printf '%s' "$json" | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/ccm-work/parts/debugging" TMPDIR="$(mktemp -d "$WORK/dbg.XXXXXX")" "$BASH_BIN" "$DBR" 2>/dev/null)"
     if [ "$want" = speaks ]; then [ -n "$out" ] && pass "$desc" || fail "$desc" "wanted a reminder, got silence"
     else [ -z "$out" ] && pass "$desc" || fail "$desc" "wanted silence, spoke: $out"; fi
   }
@@ -275,6 +276,11 @@ fi
 
 # Template paths no case above reaches: the off switch, the scrub, own echo, consult's refusals, the hook's own sweep.
 PIN_CWD="$WORK/pin-cwd"; mkdir -p "$PIN_CWD"
+# Before its own phase, approaches leaves a build, implement, write or create prompt to taskmaster's reminder, which carries the advice: its cases
+# on such a prompt pass this payload and run at decide.
+mkdir -p "$WORK/pin-decide/.cc-artifacts/cc-phase"
+printf '{"phase":"decide","owner":"x","session_id":"pin-decide","started_at":"z"}' > "$WORK/pin-decide/.cc-artifacts/cc-phase/pin-decide.json"
+AT_DECIDE="{\"session_id\":\"pin-decide\",\"cwd\":\"$WORK/pin-decide\"}"
 pin_hook() { # plugin  hook-file  label -> 0 when present; missing FAILs, or SKIPs under a CHASSIS_ROOT shim holding a subset
   [ -f "$ROOT/plugins/$1/hooks/$2" ] && return 0
   if [ -n "${CHASSIS_ROOT:-}" ]; then printf 'SKIP  %s\n' "$3"; else fail "$3" "pinned hook missing: plugins/$1/hooks/$2"; fi
@@ -298,11 +304,11 @@ pin_case() { # desc  speaks|silent  pin_run-args...
 }
 
 for spec in \
-  "api-design|remind.sh|wire the stripe webhook into the billing service" \
-  "approaches|remind.sh|implement a rate limiter for our billing api" \
-  "approaches|consult-remind.sh|rm -rf node_modules and reinstall" \
-  "debugging|remind.sh|the login test is failing again, I tried three things and nothing works" \
-  "taskmaster|remind.sh|add a caching layer to the user repository and refactor the service"
+  "ccm-code/parts/api-design|remind.sh|wire the stripe webhook into the billing service" \
+  "ccm-work/parts/approaches|remind.sh|hand-roll a rate limiter for our billing api" \
+  "ccm-work/parts/approaches|consult-remind.sh|rm -rf node_modules and reinstall" \
+  "ccm-work/parts/debugging|remind.sh|the login test is failing again, I tried three things and nothing works" \
+  "ccm-work/parts/taskmaster|remind.sh|add a caching layer to the user repository and refactor the service"
 do
   pl="${spec%%|*}"; rest="${spec#*|}"; f="${rest%%|*}"; p="${rest#*|}"
   pin_hook "$pl" "$f" "plugins/$pl/hooks/$f [remind-off]" || continue
@@ -310,25 +316,26 @@ do
   pin_case "plugins/$pl/hooks/$f [remind-off]" silent off "$pl" "$f" "$p"
 done
 
-if [ ! -d "$ROOT/plugins/code-architecture" ]; then printf 'SKIP  %s\n' "plugins/taskmaster/hooks/remind.sh [names both routes] (no code-architecture here)"
-elif pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [names both routes]"; then
-  pin_run on taskmaster remind.sh "refactor the service"
+if [ ! -d "$ROOT/plugins/ccm-work/parts/code-architecture" ]; then printf 'SKIP  %s\n' "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [names both routes] (no code-architecture here)"
+elif pin_hook ccm-work/parts/taskmaster remind.sh "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [names both routes]"; then
+  pin_run on ccm-work/parts/taskmaster remind.sh "refactor the service"
   case "$pin_out" in
-    *'needs no questions: do it inline with /code-architecture:work. If it is vague, ask your open questions in one batch before the first edit. If it is large, the full pipeline asks them (/taskmaster:task).'*)
-      pass "plugins/taskmaster/hooks/remind.sh [names both routes]" ;;
-    *) fail "plugins/taskmaster/hooks/remind.sh [names both routes]" "got: $pin_out" ;;
+    *'Small ask: put your reading and every open choice to them in one batch, then do it inline with /ccm-work:work. Large or vague ask, or an intake line came with it: ask in rounds, as the full pipeline does (/ccm-work:task).'*'/ccm-work:start'*)
+      pass "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [names both routes]" ;;
+    *) fail "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [names both routes]" "got: $pin_out" ;;
   esac
 fi
 
-# F40 (2026-12-06 review): the reminder names /code-architecture:work only beside it on disk, and /overseer:start only when overseer
-# is there. Three layouts: flat (the repo), versioned (the host cache), unrecognised (text as shipped, nothing extra).
-if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes follow what is installed]"; then
-  route_out() { # layout-root  siblings...: copies taskmaster into the root, runs the hook from there
+# F40 (2026-12-06 review): the reminder names /ccm-work:work and /ccm-work:start only when code-architecture and overseer are there. Inside ccm-work
+# they always are (the case above). The cases below give the hook a taskmaster installed on its own, the layouts its fallback still reads: flat,
+# versioned (the host cache), unrecognised (text as shipped, nothing extra).
+if pin_hook ccm-work/parts/taskmaster remind.sh "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [routes follow what is installed]"; then
+  route_out() { # layout-root  place  siblings...: copies the taskmaster part there under a manifest of its own, runs the hook from there
     local base="$1" place="$2"; shift 2
-    local t="$WORK/route.$RANDOM" s; mkdir -p "$t" "$base/$place"
-    cp -R "$ROOT/plugins/taskmaster/hooks" "$ROOT/plugins/taskmaster/.claude-plugin" "$base/$place/"
+    local t="$WORK/route.$RANDOM" s; mkdir -p "$t" "$base/$place/.claude-plugin"
+    cp -R "$ROOT/plugins/ccm-work/parts/taskmaster/hooks" "$base/$place/"; printf '{"name":"taskmaster"}' > "$base/$place/.claude-plugin/plugin.json"
     # The copy reads its managed settings from the fixture, never this machine's.
-    sed "s|/etc/claude-code/|$base.managed/|; s|'/Library/Application Support/ClaudeCode/|'$base.managed/mac-|" "$ROOT/plugins/taskmaster/hooks/remind.sh" > "$base/$place/hooks/remind.sh"
+    sed "s|/etc/claude-code/|$base.managed/|; s|'/Library/Application Support/ClaudeCode/|'$base.managed/mac-|" "$ROOT/plugins/ccm-work/parts/taskmaster/hooks/remind.sh" > "$base/$place/hooks/remind.sh"
     for s in "$@"; do # a trailing ! marks the directory orphaned, as an uninstall leaves it
       case "$s" in *'!') mkdir -p "$base/${s%!}"; : > "$base/${s%!}/.orphaned_at" ;; *) mkdir -p "$base/$s" ;; esac
     done
@@ -336,9 +343,9 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
       | CC_REMIND=on CLAUDE_CONFIG_DIR="$base.user" CLAUDE_PROJECT_DIR="${R_PROJ:-$base.project}" CLAUDE_PLUGIN_ROOT="$base/$place" TMPDIR="$t" "$BASH_BIN" "$base/$place/hooks/remind.sh" 2>/dev/null
   }
   route_case() { # desc  want-code-architecture(yes|no)  want-overseer(yes|no)  output
-    local desc="plugins/taskmaster/hooks/remind.sh [$1]" ca=no ov=no
-    case "$4" in *'/code-architecture:work'*) ca=yes ;; esac
-    case "$4" in *'/overseer:start'*) ov=yes ;; esac
+    local desc="plugins/ccm-work/parts/taskmaster/hooks/remind.sh [$1]" ca=no ov=no
+    case "$4" in *'/ccm-work:work'*) ca=yes ;; esac
+    case "$4" in *'/ccm-work:start'*) ov=yes ;; esac
     if [ -z "$4" ]; then fail "$desc" "wanted a reminder, got silence"
     elif [ "$ca/$ov" = "$2/$3" ]; then pass "$desc"; else fail "$desc" "code-architecture=$ca overseer=$ov, got: $4"; fi
   }
@@ -391,7 +398,7 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
   R_PROJ=""
 fi
 
-for spec in "taskmaster|remind.sh|refactor the service" "approaches|consult-remind.sh|rm -rf node_modules"; do
+for spec in "ccm-work/parts/taskmaster|remind.sh|refactor the service" "ccm-work/parts/approaches|consult-remind.sh|rm -rf node_modules"; do
   pl="${spec%%|*}"; rest="${spec#*|}"; f="${rest%%|*}"; p="${rest#*|}"
   pin_hook "$pl" "$f" "plugins/$pl/hooks/$f [fenced-trigger]" || continue
   fenced="$(printf 'the log shows:\n```\n%s\n```\nand the note says `%s`' "$p" "$p")"
@@ -401,44 +408,44 @@ done
 
 # promptShape adopted by three more reminders (2026-10-15): a hand-back frame, a paste and a scheduled re-fire carrying the
 # trigger stay silent, and so does build-vs-buy on a ship-only prompt. Each spoke before; the remind-on cases above are the
-# speaking neighbours. consult-remind keeps promptShape off: a paste may hold the destructive command the user asks to run.
+# speaking neighbours.
 RTX="$WORK/refire-transcript.jsonl"
 printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"w2","name":"ScheduleWakeup","input":{"delaySeconds":1500,"reason":"fallback","prompt":"check whether CI is still failing and wire the stripe webhook into the billing service"}}]}}' > "$RTX"
 for spec in \
-  "approaches|wire the session cache and implement a rate limiter for the billing api" \
-  "debugging|the login test is still failing again after the fix" \
-  "api-design|wire the stripe webhook into the billing service"; do
+  "ccm-work/parts/approaches|wire the session cache and hand-roll a rate limiter for the billing api" \
+  "ccm-work/parts/debugging|the login test is still failing again after the fix" \
+  "ccm-code/parts/api-design|wire the stripe webhook into the billing service"; do
   pl="${spec%%|*}"; p="${spec#*|}"
   pin_hook "$pl" remind.sh "plugins/$pl/hooks/remind.sh [promptShape]" || continue
   pin_case "plugins/$pl/hooks/remind.sh [hand-back frame]" silent on "$pl" remind.sh "$(printf '[Subagent hand-back] %s' "$p")"
   pin_case "plugins/$pl/hooks/remind.sh [trigger only in a paste]" silent on "$pl" remind.sh \
     "$(printf 'FYI, from the log <pasted_content id="p9">%s</pasted_content id="p9">' "$p")"
 done
-pin_case "plugins/debugging/hooks/remind.sh [ScheduleWakeup re-fire]" silent on debugging remind.sh \
+pin_case "plugins/ccm-work/parts/debugging/hooks/remind.sh [ScheduleWakeup re-fire]" silent on ccm-work/parts/debugging remind.sh \
   'check whether CI is still failing and wire the stripe webhook into the billing service' '' "{\"transcript_path\":\"$RTX\"}"
-pin_case "plugins/api-design/hooks/remind.sh [ScheduleWakeup re-fire]" silent on api-design remind.sh \
+pin_case "plugins/ccm-code/parts/api-design/hooks/remind.sh [ScheduleWakeup re-fire]" silent on ccm-code/parts/api-design remind.sh \
   'check whether CI is still failing and wire the stripe webhook into the billing service' '' "{\"transcript_path\":\"$RTX\"}"
-pin_case "plugins/approaches/hooks/remind.sh [ship-only prompt]" silent on approaches remind.sh 'create a PR for the session cache rework'
+pin_case "plugins/ccm-work/parts/approaches/hooks/remind.sh [ship-only prompt]" silent on ccm-work/parts/approaches remind.sh 'create a PR for the session cache rework' '' "$AT_DECIDE"
 # api-design's regex holds nouns, so ship_only reads its shipVerbs key; it spoke here while regex was passed.
-pin_case "plugins/api-design/hooks/remind.sh [ship-only prompt]" silent on api-design remind.sh 'create a PR for the webhook changes'
-pin_case "plugins/api-design/hooks/remind.sh [work beside a ship step]" speaks on api-design remind.sh 'add the webhook handler and create a PR'
+pin_case "plugins/ccm-code/parts/api-design/hooks/remind.sh [ship-only prompt]" silent on ccm-code/parts/api-design remind.sh 'create a PR for the webhook changes'
+pin_case "plugins/ccm-code/parts/api-design/hooks/remind.sh [work beside a ship step]" speaks on ccm-code/parts/api-design remind.sh 'add the webhook handler and create a PR'
 # The desktop app's Create PR button (harvest 2026-12-18) is a person's ship ask; its body is the host's steps (stage and commit, push,
 # write a title), and taskmaster's reminder spoke on all seven measured presses. The tag quoted mid-prompt is the user's own text.
 CPR=$(printf '<create-pr-command>\n## Overview\n\nCreate a pull request for the changes in this session, ready for review (not a draft).\n\n## Steps\n\n1. Check for uncommitted changes. If any exist, stage and commit them with a message that describes what changed and why.\n2. Push the branch to the remote.\n3. Open the PR with `gh pr create`. Write a title that summarizes the change and a body that covers what changed and why.\n4. Report the PR URL when done.\n\n## Target\n\nRepository: owner/repo\nBranch: feature/export\n</create-pr-command>')
-pin_case "plugins/taskmaster/hooks/remind.sh [Create PR button]" silent on taskmaster remind.sh "$CPR"
-pin_case "plugins/taskmaster/hooks/remind.sh [a create-pr-command tag mid-prompt]" speaks on taskmaster remind.sh 'fix the parser that drops <create-pr-command> tags'
+pin_case "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [Create PR button]" silent on ccm-work/parts/taskmaster remind.sh "$CPR"
+pin_case "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [a create-pr-command tag mid-prompt]" speaks on ccm-work/parts/taskmaster remind.sh 'fix the parser that drops <create-pr-command> tags'
 # Text typed after the button is the person's own ask, judged alone.
-pin_run on taskmaster remind.sh "$CPR
+pin_run on ccm-work/parts/taskmaster remind.sh "$CPR
 also fix the login guard"
-case "$pin_out" in *'treat it as a large ask'*) pass "plugins/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" ;;
-  *) fail "plugins/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" "got: ${pin_out:-<silence>}" ;; esac
-pin_case "plugins/approaches/hooks/remind.sh [Create PR button]" silent on approaches remind.sh "$CPR"
-pin_case "plugins/approaches/hooks/remind.sh [Create PR button + typed work]" speaks on approaches remind.sh "$CPR
-also implement a rate limiter for our billing api"
+case "$pin_out" in *'treat it as a large ask'*) pass "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" ;;
+  *) fail "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" "got: ${pin_out:-<silence>}" ;; esac
+pin_case "plugins/ccm-work/parts/approaches/hooks/remind.sh [Create PR button]" silent on ccm-work/parts/approaches remind.sh "$CPR" '' "$AT_DECIDE"
+pin_case "plugins/ccm-work/parts/approaches/hooks/remind.sh [Create PR button + typed work]" speaks on ccm-work/parts/approaches remind.sh "$CPR
+also implement a rate limiter for our billing api" '' "$AT_DECIDE"
 
 for spec in \
-  "debugging|remind.sh|/debugging:debug|the login test is failing again, I tried three things and nothing works" \
-  "approaches|consult-remind.sh|/approaches:consult|rm -rf node_modules and reinstall"
+  "ccm-work/parts/debugging|remind.sh|/ccm-work:debug|the login test is failing again, I tried three things and nothing works" \
+  "ccm-work/parts/approaches|consult-remind.sh|/ccm-work:consult|rm -rf node_modules and reinstall"
 do
   pl="${spec%%|*}"; rest="${spec#*|}"; f="${rest%%|*}"; rest="${rest#*|}"; cmd="${rest%%|*}"; p="${rest#*|}"
   pin_hook "$pl" "$f" "plugins/$pl/hooks/$f [own-echo]" || continue
@@ -446,13 +453,13 @@ do
   pin_case "plugins/$pl/hooks/$f [own-echo control]" speaks on "$pl" "$f" "$p"
 done
 
-rel="plugins/approaches/hooks/consult-remind.sh"
-if pin_hook approaches consult-remind.sh "$rel [refusals]"; then
-  pin_case "$rel [slash]" silent on approaches consult-remind.sh '/plan rm -rf node_modules and reinstall'
+rel="plugins/ccm-work/parts/approaches/hooks/consult-remind.sh"
+if pin_hook ccm-work/parts/approaches consult-remind.sh "$rel [refusals]"; then
+  pin_case "$rel [slash]" silent on ccm-work/parts/approaches consult-remind.sh '/plan rm -rf node_modules and reinstall'
   # An empty prompt cannot carry the trigger, so it rides beside it: the hook must read .prompt alone.
-  pin_case "$rel [empty]" silent on approaches consult-remind.sh '' '' '{"note":"rm -rf node_modules"}'
+  pin_case "$rel [empty]" silent on ccm-work/parts/approaches consult-remind.sh '' '' '{"note":"rm -rf node_modules"}'
   # [control] below runs the same prompt with jq on PATH and must speak.
-  CC_REMIND=on TMPDIR="$(mktemp -d "$WORK/pin.XXXXXX")" CLAUDE_PLUGIN_ROOT="$ROOT/plugins/approaches" \
+  CC_REMIND=on TMPDIR="$(mktemp -d "$WORK/pin.XXXXXX")" CLAUDE_PLUGIN_ROOT="$ROOT/plugins/ccm-work/parts/approaches" \
     assert_silent "$rel [no-jq]" "$ROOT/$rel" \
     "{\"prompt\":\"rm -rf node_modules and reinstall\",\"session_id\":\"pin-nojq\",\"cwd\":\"$PIN_CWD\"}" "$NOJQ"
   found=$((found+1))
@@ -471,19 +478,27 @@ if pin_hook approaches consult-remind.sh "$rel [refusals]"; then
     "machinery SYSTEM NOTIFICATION|SYSTEM NOTIFICATION: agent ran rm -rf node_modules" \
     "machinery UserPromptSubmit|UserPromptSubmit: agent ran rm -rf node_modules"
   do
-    pin_case "$rel [${spec%%|*}]" silent on approaches consult-remind.sh "${spec#*|}"
+    pin_case "$rel [${spec%%|*}]" silent on ccm-work/parts/approaches consult-remind.sh "${spec#*|}"
   done
-  pin_case "$rel [clause-split speaks]" speaks on approaches consult-remind.sh 'why is the build red. rm -rf node_modules'
-  pin_case "$rel [head-400]" silent on approaches consult-remind.sh "$(printf '%0420d\n%s' 0 'rm -rf node_modules')"
-  pin_case "$rel [head-newline speaks]" speaks on approaches consult-remind.sh "$(printf 'the build is red\n%s' 'rm -rf node_modules and reinstall')"
-  pin_case "$rel [control]" speaks on approaches consult-remind.sh 'rm -rf node_modules and reinstall'
+  pin_case "$rel [clause-split speaks]" speaks on ccm-work/parts/approaches consult-remind.sh 'why is the build red. rm -rf node_modules'
+  pin_case "$rel [head-400]" silent on ccm-work/parts/approaches consult-remind.sh "$(printf '%0420d\n%s' 0 'rm -rf node_modules')"
+  pin_case "$rel [head-newline speaks]" speaks on ccm-work/parts/approaches consult-remind.sh "$(printf 'the build is red\n%s' 'rm -rf node_modules and reinstall')"
+  pin_case "$rel [control]" speaks on ccm-work/parts/approaches consult-remind.sh 'rm -rf node_modules and reinstall'
 fi
 
 # build-vs-buy (approaches 0.11.2): the making verb and the capability noun must share one clause, within 40
 # characters, and a prompt naming the provider already chosen stays silent. Before, "build" anywhere plus
-# "payment" anywhere in the head fired on integration work for a chosen gateway.
-rel="plugins/approaches/hooks/remind.sh"
-if pin_hook approaches remind.sh "$rel [one clause]"; then
+# "payment" anywhere in the head fired on integration work for a chosen gateway. taskmaster's reminder holds a copy of the
+# test and speaks for approaches before the decide phase, so each prompt with one of its verbs is asked of both.
+rel="plugins/ccm-work/parts/approaches/hooks/remind.sh"
+if pin_hook ccm-work/parts/approaches remind.sh "$rel [one clause]"; then
+  bvb_case() { # desc  speaks|silent  prompt
+    local line=silent
+    pin_case "$rel [$1]" "$2" on ccm-work/parts/approaches remind.sh "$3" '' "$AT_DECIDE"
+    pin_run on ccm-work/parts/taskmaster remind.sh "$3"
+    case "$pin_out" in '') line="no reminder at all" ;; *'a library or service may already do'*) line=speaks ;; esac
+    [ "$line" = "$2" ] && pass "taskmaster's copy [$1]" || fail "taskmaster's copy [$1]" "wanted the library line $2, got $line: $pin_out"
+  }
   for spec in \
     "verb and noun in two sentences|build the refund command for the admin panel. Acme is our payment gateway, so there is no manual path" \
     "verb and noun across a comma|build the dashboard, then clear the cache" \
@@ -493,15 +508,15 @@ if pin_hook approaches remind.sh "$rel [one clause]"; then
     "noun opening a word: sluggish|build the sluggish dashboard faster" \
     "noun opening a word: cached|create the cached thumbnails grid"
   do
-    pin_case "$rel [${spec%%|*}]" silent on approaches remind.sh "${spec#*|}"
+    bvb_case "${spec%%|*}" silent "${spec#*|}"
   done
-  pin_case "$rel [our own is not a provider]" speaks on approaches remind.sh 'roll our own payment gateway'
-  pin_case "$rel [noun before its verb]" speaks on approaches remind.sh 'a markdown parser from scratch please'
-  pin_case "$rel [provider control]" speaks on approaches remind.sh 'implement payment refunds'
-  pin_case "$rel [a plural noun]" speaks on approaches remind.sh 'build our own payments page'
+  pin_case "$rel [our own is not a provider]" speaks on ccm-work/parts/approaches remind.sh 'roll our own payment gateway'
+  pin_case "$rel [noun before its verb]" speaks on ccm-work/parts/approaches remind.sh 'a markdown parser from scratch please'
+  bvb_case "provider control" speaks 'implement payment refunds'
+  bvb_case "a plural noun" speaks 'build our own payments page'
 fi
 
-if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [sweep]"; then
+if pin_hook ccm-work/parts/taskmaster remind.sh "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep]"; then
   pin_ago() { date -v-"$1"H +%Y%m%d%H%M 2>/dev/null || date -d "$1 hours ago" +%Y%m%d%H%M; } # BSD, then GNU
   SWP="$(mktemp -d "$WORK/sweep.XXXXXX")"
   mkdir "$SWP/cc-remind-old-rank-99" "$SWP/cc-workprompt-old" "$SWP/cc-remind-other-rank-99" \
@@ -509,17 +524,17 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [sweep]"; t
   touch -t "$(pin_ago 48)" "$SWP/cc-remind-old-rank-99" "$SWP/cc-workprompt-old"
   touch -t "$(pin_ago 23)" "$SWP/cc-remind-h23-rank-99"
   touch -t "$(pin_ago 25)" "$SWP/cc-remind-h25-rank-99"
-  pin_run on taskmaster remind.sh 'add a caching layer to the user repository and refactor the service' "$SWP"
-  [ "$pin_rc" -eq 0 ] || fail "plugins/taskmaster/hooks/remind.sh [sweep] run" "exit $pin_rc (want 0)"
+  pin_run on ccm-work/parts/taskmaster remind.sh 'add a caching layer to the user repository and refactor the service' "$SWP"
+  [ "$pin_rc" -eq 0 ] || fail "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep] run" "exit $pin_rc (want 0)"
   { [ ! -d "$SWP/cc-remind-old-rank-99" ] && [ ! -d "$SWP/cc-workprompt-old" ]; } \
-    && pass "plugins/taskmaster/hooks/remind.sh [sweep-stale]" \
-    || fail "plugins/taskmaster/hooks/remind.sh [sweep-stale]" "2-day-old markers survived the hook's own sweep: $(ls "$SWP" | tr '\n' ' ')"
-  [ -d "$SWP/cc-remind-other-rank-99" ] && pass "plugins/taskmaster/hooks/remind.sh [sweep-fresh]" \
-    || fail "plugins/taskmaster/hooks/remind.sh [sweep-fresh]" "a fresh marker was swept"
-  [ -d "$SWP/cc-remind-h23-rank-99" ] && pass "plugins/taskmaster/hooks/remind.sh [sweep-23h survives]" \
-    || fail "plugins/taskmaster/hooks/remind.sh [sweep-23h survives]" "a 23h-old marker was swept before -mmin +1440"
-  [ ! -d "$SWP/cc-remind-h25-rank-99" ] && pass "plugins/taskmaster/hooks/remind.sh [sweep-25h goes]" \
-    || fail "plugins/taskmaster/hooks/remind.sh [sweep-25h goes]" "a 25h-old marker survived -mmin +1440"
+    && pass "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep-stale]" \
+    || fail "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep-stale]" "2-day-old markers survived the hook's own sweep: $(ls "$SWP" | tr '\n' ' ')"
+  [ -d "$SWP/cc-remind-other-rank-99" ] && pass "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep-fresh]" \
+    || fail "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep-fresh]" "a fresh marker was swept"
+  [ -d "$SWP/cc-remind-h23-rank-99" ] && pass "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep-23h survives]" \
+    || fail "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep-23h survives]" "a 23h-old marker was swept before -mmin +1440"
+  [ ! -d "$SWP/cc-remind-h25-rank-99" ] && pass "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep-25h goes]" \
+    || fail "plugins/ccm-work/parts/taskmaster/hooks/remind.sh [sweep-25h goes]" "a 25h-old marker survived -mmin +1440"
 fi
 
 # ---- MONOTONIC PRECEDENCE (spec §4.4, card C5) -------------------------------
@@ -546,19 +561,20 @@ fi
 # then the arc — taskmaster 25 (`shape`: clarify before anything), approaches 30
 # (`decide`), api-design 40 (`build`). No plugin is privileged: taskmaster earns first
 # place among the arc voices by being first in the arc, and still yields to both guards.
-AD="$ROOT/plugins/api-design/hooks/remind.sh"
-TM="$ROOT/plugins/taskmaster/hooks/remind.sh"
-AP="$ROOT/plugins/approaches/hooks/remind.sh"
+AD="$ROOT/plugins/ccm-code/parts/api-design/hooks/remind.sh"
+TM="$ROOT/plugins/ccm-work/parts/taskmaster/hooks/remind.sh"
+AP="$ROOT/plugins/ccm-work/parts/approaches/hooks/remind.sh"
 if [ -f "$TM" ] && [ -f "$AP" ]; then
-  PR='implement a rate limiter for our billing api'
+  # A verb of taskmaster's and none approaches yields on, so only the rank can silence approaches.
+  PR='add a hand-rolled rate limiter for our billing api'
   PJ="$WORK/prec"; mkdir -p "$PJ"
   rk_fire() { printf '{"prompt":"%s","session_id":"prec-1","cwd":"%s"}' "$PR" "$PJ" \
       | CLAUDE_PLUGIN_ROOT="$1" TMPDIR="$2" "$BASH_BIN" "$1/hooks/remind.sh" 2>/dev/null; }
 
   OA="$(mktemp -d "$WORK/oa.XXXXXX")"
-  oa_ap=$(rk_fire "$ROOT/plugins/approaches" "$OA"); oa_tm=$(rk_fire "$ROOT/plugins/taskmaster" "$OA")
+  oa_ap=$(rk_fire "$ROOT/plugins/ccm-work/parts/approaches" "$OA"); oa_tm=$(rk_fire "$ROOT/plugins/ccm-work/parts/taskmaster" "$OA")
   OB="$(mktemp -d "$WORK/ob.XXXXXX")"
-  ob_tm=$(rk_fire "$ROOT/plugins/taskmaster" "$OB"); ob_ap=$(rk_fire "$ROOT/plugins/approaches" "$OB")
+  ob_tm=$(rk_fire "$ROOT/plugins/ccm-work/parts/taskmaster" "$OB"); ob_ap=$(rk_fire "$ROOT/plugins/ccm-work/parts/approaches" "$OB")
 
   [ -n "$oa_tm" ] && pass "precedence: best rank speaks, advisory-first order" \
     || fail "precedence: best rank speaks, advisory-first order" "taskmaster (rank 25) was silent"
@@ -567,24 +583,22 @@ if [ -f "$TM" ] && [ -f "$AP" ]; then
   [ -z "$ob_ap" ] && pass "precedence: worse rank YIELDS when the better one claimed first" \
     || fail "precedence: worse rank yields" "approaches (rank 30) spoke over taskmaster (rank 25): $ob_ap"
   # relayQuiet judges the text after a relay, but the rank key stays the whole prompt's, so taskmaster's claim still gags approaches.
-  RP='<hc from=\"t2p\">From coordinator: status.</hc> implement a rate limiter for our billing api'
+  RP='<hc from=\"t2p\">From coordinator: status.</hc> '"$PR"
   rk_relay() { printf '{"prompt":"%s","session_id":"prec-2","cwd":"%s"}' "$RP" "$PJ" \
       | CLAUDE_PLUGIN_ROOT="$1" TMPDIR="$2" "$BASH_BIN" "$1/hooks/remind.sh" 2>/dev/null; }
   OC="$(mktemp -d "$WORK/oc.XXXXXX")"
-  oc_tm=$(rk_relay "$ROOT/plugins/taskmaster" "$OC"); oc_ap=$(rk_relay "$ROOT/plugins/approaches" "$OC")
+  oc_tm=$(rk_relay "$ROOT/plugins/ccm-work/parts/taskmaster" "$OC"); oc_ap=$(rk_relay "$ROOT/plugins/ccm-work/parts/approaches" "$OC")
   [ -n "$oc_tm" ] && [ -z "$oc_ap" ] && pass "precedence: after a relay the rank key is still the whole prompt's" \
     || fail "precedence: after a relay the rank key is still the whole prompt's" "taskmaster: ${oc_tm:-silent}; approaches: ${oc_ap:-silent}"
 
-  # The cross-plugin clarify-gate signal must survive the budgetExempt retirement,
-  # including on the turn where taskmaster yielded. It is the sole producer for
-  # taskmaster/hooks/clarify-gate.sh, which is a PreToolUse DENY gate when the user
-  # sets CC_CLARIFY_GATE=block — losing it silently would disarm that gate forever.
-  if ls -d "$OA"/cc-workprompt-* >/dev/null 2>&1; then
-    pass "precedence: cc-workprompt still produced on a turn where the directive yielded"
-  else
-    fail "precedence: cc-workprompt still produced when the directive yielded" \
-         "clarify-gate lost its only producer whenever a sibling outranks taskmaster"
-  fi
+  # The clarify gate (a PreToolUse deny) must be armed whichever reminder won the turn. It read a marker remind.sh dropped until ccm-work;
+  # it now opens the request itself on UserPromptSubmit.
+  cg_fire() { jq -cn --arg e "$1" --arg p "$PR" --arg c "$PJ" \
+      '{hook_event_name:$e,session_id:"prec-1",cwd:$c} + (if $e == "PreToolUse" then {tool_name:"Write",tool_input:{file_path:($c + "/a.js"),content:"x"}} else {prompt:$p} end)' \
+      | CC_CLARIFY_GATE=on CLAUDE_PROJECT_DIR="$PJ" CLAUDE_PLUGIN_ROOT="${TM%/hooks/*}" TMPDIR="$OA" "$BASH_BIN" "${TM%/*}/clarify-gate.sh" 2>/dev/null; }
+  cg_fire UserPromptSubmit >/dev/null; cg=$(cg_fire PreToolUse)
+  case "$cg" in *'"permissionDecision":"deny"'*) pass "precedence: the clarify gate is armed whichever reminder won the turn" ;;
+    *) fail "precedence: the clarify gate is armed whichever reminder won the turn" "the first write was let through: ${cg:-<silence>}" ;; esac
 
   # THE MISSION VERB (S3d): suppression alone would starve whichever voice ranks
   # last forever, because these directives are orthogonal concerns rather than
@@ -595,10 +609,10 @@ if [ -f "$TM" ] && [ -f "$AP" ]; then
   TT="$(mktemp -d "$WORK/tt.XXXXXX")"
   printf '{"phase":"decide","owner":"x","session_id":"prec-1","started_at":"z"}' > "$PJ2/.claude/cc-phase/prec-1.json"
   d_ap=$(printf '{"prompt":"%s","session_id":"prec-1","cwd":"%s"}' "$PR" "$PJ2" \
-      | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/approaches" TMPDIR="$TT" "$BASH_BIN" "$AP" 2>/dev/null)
+      | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/ccm-work/parts/approaches" TMPDIR="$TT" "$BASH_BIN" "$AP" 2>/dev/null)
   printf '{"phase":"understand","owner":"x","session_id":"prec-1","started_at":"z"}' > "$PJ2/.claude/cc-phase/prec-1.json"
   d_tm=$(printf '{"prompt":"%s","session_id":"prec-1","cwd":"%s"}' "$PR" "$PJ2" \
-      | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/taskmaster" TMPDIR="$TT" "$BASH_BIN" "$TM" 2>/dev/null)
+      | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/ccm-work/parts/taskmaster" TMPDIR="$TT" "$BASH_BIN" "$TM" 2>/dev/null)
   [ -n "$d_ap" ] && pass "turn-taking: the phase's own voice speaks" \
     || fail "turn-taking: the phase's own voice speaks" "approaches silent at phase=decide"
   [ -n "$d_tm" ] && pass "turn-taking: a deferred voice RESURFACES when its phase arrives (S3d)" \
@@ -615,10 +629,10 @@ if [ -f "$TM" ] && [ -f "$AP" ]; then
   s_fire() { # $1 plugin dir, $2 session
     printf '{"prompt":"%s","session_id":"%s","cwd":"%s"}' "$PR" "$2" "$PJ3" \
       | CLAUDE_PLUGIN_ROOT="$1" TMPDIR="$TS" "$BASH_BIN" "$1/hooks/remind.sh" 2>/dev/null; }
-  s_tm=$(s_fire "$ROOT/plugins/taskmaster" sA)
-  "$BASH_BIN" "$ROOT/plugins/taskmaster/scripts/phase-sentinel.sh" write decide --owner approaches:x --session sB --cwd "$PJ3" >/dev/null 2>&1
-  s_ap=$(s_fire "$ROOT/plugins/approaches" sA)
-  s_bp=$(s_fire "$ROOT/plugins/approaches" sB)
+  s_tm=$(s_fire "$ROOT/plugins/ccm-work/parts/taskmaster" sA)
+  "$BASH_BIN" "$ROOT/plugins/ccm-work/parts/taskmaster/scripts/phase-sentinel.sh" write decide --owner ccm-work:x --session sB --cwd "$PJ3" >/dev/null 2>&1
+  s_ap=$(s_fire "$ROOT/plugins/ccm-work/parts/approaches" sA)
+  s_bp=$(s_fire "$ROOT/plugins/ccm-work/parts/approaches" sB)
   [ -n "$s_tm" ] && pass "two sessions: A's best rank speaks" \
     || fail "two sessions: A's best rank speaks" "taskmaster silent for A — later cases are vacuous"
   [ -z "$s_ap" ] && pass "two sessions: B's phase does not enter A's claim key (A's worse rank still yields)" \
@@ -634,52 +648,53 @@ if [ -f "$TM" ] && [ -f "$AP" ]; then
   [ -z "$(ls -A "$SW")" ] && pass "precedence: flat markers are reclaimed by the existing sweep" \
     || fail "precedence: flat markers are reclaimed by the existing sweep" "leaked: $(ls "$SW")"
 
-  # No privileged plugin: reminder hooks installed with no taskmaster (a bundle-less install).
+  # No privileged voice: a worse rank speaks when taskmaster made no claim.
   if [ -f "$AD" ]; then
-    NA="$(mktemp -d "$WORK/na.XXXXXX")"; na1=$(rk_fire "$ROOT/plugins/approaches" "$NA")
-    NB="$(mktemp -d "$WORK/nb.XXXXXX")"; nb1=$(rk_fire "$ROOT/plugins/approaches" "$NB")
+    NA="$(mktemp -d "$WORK/na.XXXXXX")"; na1=$(rk_fire "$ROOT/plugins/ccm-work/parts/approaches" "$NA")
+    NB="$(mktemp -d "$WORK/nb.XXXXXX")"; nb1=$(rk_fire "$ROOT/plugins/ccm-work/parts/approaches" "$NB")
     { [ -n "$na1" ] && [ -n "$nb1" ]; } \
-      && pass "precedence: resolves with no taskmaster installed (S4, reminder hooks without taskmaster)" \
-      || fail "precedence: resolves with no taskmaster installed" "a1=[$na1] b1=[$nb1]"
+      && pass "precedence: resolves with no claim from taskmaster (S4)" \
+      || fail "precedence: resolves with no claim from taskmaster" "a1=[$na1] b1=[$nb1]"
   fi
 fi
 
 if [ "$found" -eq 0 ]; then
-  printf 'hook-guard-tests: no plugins/*/hooks/remind.sh found under %s\n' "$ROOT" >&2
+  printf 'hook-guard-tests: no plugins/ccm-*/parts/*/hooks/remind.sh found under %s\n' "$ROOT" >&2
   exit 2
 fi
 
 # ---- boost hooks: fire on an invocation, stay silent on a pasted banner ---------
-# One row per case: hook path | want (speak|silent) | prompt.
+# One row per case: hook path | want (speak|note|silent) | prompt.
 assert_boost() { # desc  hook  want  prompt
   local desc="$1" hook="$2" want="$3" prompt="$4" out rc_
   out="$(printf '%s' "$prompt" | jq -Rs '{prompt:.}' | "$BASH_BIN" "$hook" 2>/dev/null)"; rc_=$?
   if [ "$rc_" -ne 0 ]; then fail "$desc" "exit $rc_ (want 0 — boost hooks fail open)"; return; fi
   case "$want" in
-    speak)  [ -n "$out" ] && pass "$desc" || fail "$desc" "wanted a directive, got silence" ;;
+    speak)  case "$out" in *' ACTIVE (model='*) pass "$desc" ;; *) fail "$desc" "wanted a directive, got: ${out:0:60}" ;; esac ;;
+    note)   case "$out" in *' ACTIVE (model='*) fail "$desc" "a mention boosted: ${out:0:60}" ;; *'nothing is boosted'*) pass "$desc" ;; *) fail "$desc" "wanted the mention note, got: ${out:0:60}" ;; esac ;;
     silent) [ -z "$out" ] && pass "$desc" || fail "$desc" "wanted silence, spoke: ${out:0:60}…" ;;
   esac
 }
 
 boost_found=0
 for spec in \
-  "taskmaster/hooks/ultra.sh|ultra-task|ULTRA-TASK ACTIVE" \
-  "taskmaster/hooks/ultra.sh|ultra-goal|ULTRA-GOAL ACTIVE" \
-  "task-runner/hooks/ultra-assess.sh|ultra-assess|ULTRA-ASSESS ACTIVE" \
-  "craft-layer/hooks/ultra-craft.sh|ultra-craft|ULTRA-CRAFT ACTIVE"
+  "ccm-work/parts/taskmaster/hooks/ultra.sh|ultra-task|ULTRA-TASK ACTIVE" \
+  "ccm-work/parts/taskmaster/hooks/ultra.sh|ultra-goal|ULTRA-GOAL ACTIVE" \
+  "ccm-work/parts/task-runner/hooks/ultra-assess.sh|ultra-assess|ULTRA-ASSESS ACTIVE" \
+  "ccm-design/parts/craft-layer/hooks/ultra-craft.sh|ultra-craft|ULTRA-CRAFT ACTIVE"
 do
   rel="${spec%%|*}"; rest="${spec#*|}"; tok="${rest%%|*}"; banner="${rest#*|}"
   hook="$ROOT/plugins/$rel"
   [ -f "$hook" ] || continue
   boost_found=$((boost_found+1))
   assert_boost "$rel [$tok invocation]"        "$hook" speak  "$tok build the thing"
-  # REGRESSION: harness vocabulary in the same prompt must not eat the boost.
-  assert_boost "$rel [$tok after ultracode]"   "$hook" speak  "ultracode active — now $tok build the thing"
-  assert_boost "$rel [$tok after ultrathink]"  "$hook" speak  "ultrathink active, $tok build the thing"
+  # REGRESSION: harness vocabulary in the same prompt must not silence the hook. The token does not open these prompts, so they draw the note.
+  assert_boost "$rel [$tok after ultracode]"   "$hook" note   "ultracode active — now $tok build the thing"
+  assert_boost "$rel [$tok after ultrathink]"  "$hook" note   "ultrathink active, $tok build the thing"
   # Still refuses its own banner echoed back, and a negated mention.
   assert_boost "$rel [own banner pasted]"      "$hook" silent "$banner (model=auto, effort=xhigh) — $tok"
   assert_boost "$rel [negated]"                "$hook" silent "do not use $tok for this one"
-  assert_boost "$rel [slash prompt]"           "$hook" silent "/taskmaster:task $tok build the thing"
+  assert_boost "$rel [slash prompt]"           "$hook" silent "/ccm-work:task $tok build the thing"
   assert_boost "$rel [harness word alone]"     "$hook" silent "ultracode ultrathink refactor the auth module"
 done
 
@@ -688,17 +703,17 @@ if [ "$boost_found" -eq 0 ]; then
   exit 2
 fi
 # The model reads the directive in the user's project, so the contract path it names is absolute (expandRoot).
-hook="$ROOT/plugins/task-runner/hooks/ultra-assess.sh"
+hook="$ROOT/plugins/ccm-work/parts/task-runner/hooks/ultra-assess.sh"
 if [ -f "$hook" ]; then
-  p=$(cd "$WORK" && printf '%s' '{"prompt":"ultra-assess the auth module"}' | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/task-runner" "$BASH_BIN" "$hook" 2>/dev/null \
+  p=$(cd "$WORK" && printf '%s' '{"prompt":"ultra-assess the auth module"}' | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/ccm-work/parts/task-runner" "$BASH_BIN" "$hook" 2>/dev/null \
     | grep -oE 'contract \([^)]*\)' | sed 's/^contract (//; s/)$//')
-  (cd "$WORK" && [ -f "$p" ]) && pass "task-runner/hooks/ultra-assess.sh [contract path resolves outside the plugin]" \
-    || fail "task-runner/hooks/ultra-assess.sh [contract path resolves outside the plugin]" "named: ${p:-<none>}"
+  (cd "$WORK" && [ -f "$p" ]) && pass "ccm-work/parts/task-runner/hooks/ultra-assess.sh [contract path resolves outside the plugin]" \
+    || fail "ccm-work/parts/task-runner/hooks/ultra-assess.sh [contract path resolves outside the plugin]" "named: ${p:-<none>}"
 fi
-for spec in "craft-layer/hooks/ultra-craft.sh|ultra-craft" "taskmaster/hooks/ultra.sh|ultra-task"; do
+for spec in "ccm-design/parts/craft-layer/hooks/ultra-craft.sh|ultra-craft" "ccm-work/parts/taskmaster/hooks/ultra.sh|ultra-task"; do
   rel="${spec%%|*}"; tok="${spec#*|}"; hook="$ROOT/plugins/$rel"
   [ -f "$hook" ] || continue
-  cited=$(cd "$WORK" && printf '{"prompt":"%s the auth module"}' "$tok" | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/${rel%%/*}" "$BASH_BIN" "$hook" 2>/dev/null \
+  cited=$(cd "$WORK" && printf '{"prompt":"%s the auth module"}' "$tok" | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/${rel%/hooks/*}" "$BASH_BIN" "$hook" 2>/dev/null \
     | grep -oE '[^ (]*skills/[^ );,]*\.md')
   bad=$(printf '%s\n' "$cited" | while IFS= read -r p; do [ -z "$p" ] || (cd "$WORK" && [ -f "$p" ]) || printf ' %s' "$p"; done)
   [ -n "$cited" ] && [ -z "$bad" ] && pass "$rel [every skill file it cites resolves outside the plugin]" \
@@ -716,8 +731,8 @@ done
 # channel in every future session of that project with no symptom, which is worse
 # than the defect it fixes. The precedent it replaces says so itself —
 # candor's Stop gate, clause 4 (completion-gate.sh:71 at the time), "Nothing clears it".
-TM="$ROOT/plugins/taskmaster/hooks/remind.sh"
-FT="$ROOT/plugins/approaches/hooks/consult-remind.sh"   # fresh-take's reminder until 2026-09-14
+TM="$ROOT/plugins/ccm-work/parts/taskmaster/hooks/remind.sh"
+FT="$ROOT/plugins/ccm-work/parts/approaches/hooks/consult-remind.sh"
 if [ -f "$TM" ] && [ -f "$FT" ]; then
   PP='implement a stripe billing integration'
   ph_dir() { PD="$WORK/phase-$1"; mkdir -p "$PD/.cc-artifacts/cc-phase"; }
@@ -732,30 +747,30 @@ if [ -f "$TM" ] && [ -f "$FT" ]; then
   }
 
   ph_dir absent
-  ph_expect "no sentinel -> speaks (status quo preserved)" speak "$(ph_fire "$ROOT/plugins/taskmaster" "$TM" "$PP")"
+  ph_expect "no sentinel -> speaks (status quo preserved)" speak "$(ph_fire "$ROOT/plugins/ccm-work/parts/taskmaster" "$TM" "$PP")"
 
   ph_dir inphase
-  ph_write ph-A '{"phase":"understand","owner":"taskmaster:task","session_id":"ph-A","started_at":"z"}'
-  ph_expect "in phase -> speaks" speak "$(ph_fire "$ROOT/plugins/taskmaster" "$TM" "$PP")"
+  ph_write ph-A '{"phase":"understand","owner":"ccm-work:task","session_id":"ph-A","started_at":"z"}'
+  ph_expect "in phase -> speaks" speak "$(ph_fire "$ROOT/plugins/ccm-work/parts/taskmaster" "$TM" "$PP")"
 
   ph_dir outphase
-  ph_write ph-A '{"phase":"build","owner":"task-runner:run","session_id":"ph-A","started_at":"z"}'
-  ph_expect "OUT of phase -> stands down (S9)" silent "$(ph_fire "$ROOT/plugins/taskmaster" "$TM" "$PP")"
+  ph_write ph-A '{"phase":"build","owner":"ccm-work:run","session_id":"ph-A","started_at":"z"}'
+  ph_expect "OUT of phase -> stands down (S9)" silent "$(ph_fire "$ROOT/plugins/ccm-work/parts/taskmaster" "$TM" "$PP")"
 
   ph_dir foreign
-  ph_write OTHER-SESSION '{"phase":"build","owner":"task-runner:run","session_id":"OTHER-SESSION","started_at":"z"}'
-  ph_expect "another session's sentinel -> ignored, speaks" speak "$(ph_fire "$ROOT/plugins/taskmaster" "$TM" "$PP")"
+  ph_write OTHER-SESSION '{"phase":"build","owner":"ccm-work:run","session_id":"OTHER-SESSION","started_at":"z"}'
+  ph_expect "another session's sentinel -> ignored, speaks" speak "$(ph_fire "$ROOT/plugins/ccm-work/parts/taskmaster" "$TM" "$PP")"
 
   ph_dir malformed
   ph_write ph-A '{"phase":"build","session_id":"ph-A"'
-  ph_expect "malformed sentinel -> fail open, speaks" speak "$(ph_fire "$ROOT/plugins/taskmaster" "$TM" "$PP")"
+  ph_expect "malformed sentinel -> fail open, speaks" speak "$(ph_fire "$ROOT/plugins/ccm-work/parts/taskmaster" "$TM" "$PP")"
 
   ph_dir stale
   ph_write ph-A '{"phase":"build","owner":"x","session_id":"ph-A","started_at":"z"}'
   ph_write dead-B '{"phase":"build","owner":"x","session_id":"dead-B","started_at":"z"}'
   ph_write live-C '{"phase":"build","owner":"x","session_id":"live-C","started_at":"z"}'
   touch -t 200001010000 "$PD/.cc-artifacts/cc-phase/ph-A.json" "$PD/.cc-artifacts/cc-phase/dead-B.json"
-  ph_expect "stale sentinel -> speaks" speak "$(ph_fire "$ROOT/plugins/taskmaster" "$TM" "$PP")"
+  ph_expect "stale sentinel -> speaks" speak "$(ph_fire "$ROOT/plugins/ccm-work/parts/taskmaster" "$TM" "$PP")"
   if [ -f "$PD/.cc-artifacts/cc-phase/ph-A.json" ] || [ -f "$PD/.cc-artifacts/cc-phase/dead-B.json" ]; then
     fail "phase: stale sentinels are unlinked, this session's and a dead one's" "an expired sentinel survived the read"
   else
@@ -767,7 +782,7 @@ if [ -f "$TM" ] && [ -f "$FT" ]; then
   ph_dir anylane
   ph_write ph-A '{"phase":"build","owner":"x","session_id":"ph-A","started_at":"z"}'
   ph_expect "lane=any is a guard -> never stands down" speak \
-    "$(ph_fire "$ROOT/plugins/approaches" "$FT" 'rm -rf node_modules')"
+    "$(ph_fire "$ROOT/plugins/ccm-work/parts/approaches" "$FT" 'rm -rf node_modules')"
 fi
 
 # ---- THE ARC ACTUALLY ADVANCES ----------------------------------------------
@@ -779,25 +794,22 @@ fi
 # `any` lanes. That is a global mute wearing the name turn-taking, and the earlier
 # fixtures could not see it because they fed `understand` and `decide`, values nothing
 # in the tree ever writes. Fixtures must use values the shipped writers actually emit.
-ARC_PL="$ROOT/plugins"
-if [ -d "$ARC_PL/taskmaster/hooks" ] && [ -f "$ARC_PL/approaches/hooks/consult-remind.sh" ]; then
+if [ -f "$TM" ] && [ -f "$FT" ]; then
   ARC_P='implement a rate limiter for our billing api, the docs integration is still failing, rm -rf node_modules'
-  arc_speaks() { # $1 phase ("" = no sentinel) -> space-joined plugin names that spoke
+  arc_speaks() { # $1 phase ("" = no sentinel) -> space-joined hooks that spoke
     local ph="$1" d out spoke=""
     d="$(mktemp -d "$WORK/arc.XXXXXX")"; mkdir -p "$d/.cc-artifacts/cc-phase"
     [ -n "$ph" ] && printf '{"phase":"%s","owner":"x","session_id":"ARC","started_at":"z"}' "$ph" \
       > "$d/.cc-artifacts/cc-phase/ARC.json"
-    # approaches carries two reminder hooks since fresh-take merged in (2026-09-14):
-    # its any-lane consult guard is listed under its own name so the ship-phase
-    # assertion below still names a guard, not the plugin's decide-phase voice.
-    local pl hook
-    for hook in taskmaster:remind approaches:remind approaches:consult-remind api-design:remind debugging:remind; do
-      pl=${hook%%:*}
-      [ -f "$ARC_PL/$pl/hooks/${hook#*:}.sh" ] || continue
+    # approaches carries two reminder hooks: its any-lane consult guard is listed by file
+    # so the ship-phase assertion below names a guard, not the decide-phase voice.
+    local hook
+    for hook in "$TM" "$AP" "$FT" "$AD" "$DBR"; do
+      [ -f "$hook" ] || continue
       out=$(printf '{"prompt":"%s","session_id":"ARC","cwd":"%s"}' "$ARC_P" "$d" \
-        | CLAUDE_PLUGIN_ROOT="$ARC_PL/$pl" TMPDIR="$(mktemp -d "$WORK/at.XXXXXX")" \
-          "$BASH_BIN" "$ARC_PL/$pl/hooks/${hook#*:}.sh" 2>/dev/null)
-      [ -n "$out" ] && spoke="$spoke $hook"
+        | CLAUDE_PLUGIN_ROOT="${hook%/hooks/*}" TMPDIR="$(mktemp -d "$WORK/at.XXXXXX")" \
+          "$BASH_BIN" "$hook" 2>/dev/null)
+      [ -n "$out" ] && spoke="$spoke ${hook#*/parts/}"
     done
     printf '%s' "$spoke"
   }

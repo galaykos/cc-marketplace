@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavioural tests for skill-router/hooks/prime.sh — the SessionStart "repo-relevant
+# Behavioural tests for ccm-guard's parts/skill-router/hooks/prime.sh — the SessionStart "repo-relevant
 # skills" line.
 #
 # WHY A FIXTURE HARNESS AND NOT ONLY A GATE. pc_prime_coverage compares the skill NAMES
@@ -15,7 +15,7 @@
 # assertion, so every fixture that forbids a skill also requires one.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-HOOK="$ROOT/plugins/skill-router/hooks/prime.sh"
+HOOK="$ROOT/plugins/ccm-guard/parts/skill-router/hooks/prime.sh"
 
 command -v jq >/dev/null 2>&1 || { echo "SKIP: jq not available (hook fails open without it)"; exit 0; }
 [ -f "$HOOK" ] || { echo "FAIL: hook not found at $HOOK"; exit 1; }
@@ -25,7 +25,7 @@ WS="$(mktemp -d)"; trap 'rm -rf "$WS"' EXIT
 
 emit() {
   printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s","session_id":"prime"}' "$1" \
-    | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/skill-router" bash "$HOOK" 2>/dev/null
+    | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/ccm-guard/parts/skill-router" bash "$HOOK" 2>/dev/null
 }
 names()   { case "$2" in *"$3"*) pass=$((pass+1)); printf 'PASS  %s names %s\n' "$1" "$3" ;;
                         *) fail=$((fail+1)); printf 'FAIL  %s does NOT name %s\n      got: %s\n' "$1" "$3" "${2:-<nothing>}" ;; esac; }

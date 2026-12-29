@@ -23,7 +23,7 @@
 # that is the one case where a live plugin can be suppressed.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-LIB="$ROOT/plugins/skill-router/hooks/plugins-dir.sh"
+LIB="$ROOT/plugins/ccm-guard/parts/skill-router/hooks/plugins-dir.sh"
 command -v jq >/dev/null 2>&1 || { echo "SKIP: jq not available"; exit 0; }
 
 TMP="$(mktemp -d)"
@@ -39,11 +39,11 @@ expect() { # $1 label, $2 actual, $3 expected
   fi
 }
 
-# $1 config dir, $2 project dir, $3 plugin root -> space-separated plugin names
+# $1 config dir, $2 project dir, $3 plugin root, whose part folder the host names -> space-separated plugin names
 roots_for() {
   (
     PLUGINS_DIR=""; PLUGIN_LAYOUT="flat"; PR_ENABLED=""; PR_DISABLED=""
-    export CLAUDE_CONFIG_DIR="$1" CLAUDE_PROJECT_DIR="$2" CLAUDE_PLUGIN_ROOT="$3"
+    export CLAUDE_CONFIG_DIR="$1" CLAUDE_PROJECT_DIR="$2" CLAUDE_PLUGIN_ROOT="$3/parts/skill-router"
     . "$LIB"
     # Never this machine's managed settings.
     MANAGED="$2/managed-settings.json"; pr_managed_settings() { printf '%s\n' "$MANAGED"; }
@@ -55,7 +55,7 @@ roots_for() {
 installed_for() { # $1 cfg, $2 proj, $3 plugin root, $4 name -> yes|no
   (
     PLUGINS_DIR=""; PLUGIN_LAYOUT="flat"; PR_ENABLED=""; PR_DISABLED=""
-    export CLAUDE_CONFIG_DIR="$1" CLAUDE_PROJECT_DIR="$2" CLAUDE_PLUGIN_ROOT="$3"
+    export CLAUDE_CONFIG_DIR="$1" CLAUDE_PROJECT_DIR="$2" CLAUDE_PLUGIN_ROOT="$3/parts/skill-router"
     . "$LIB"
     # Never this machine's managed settings.
     MANAGED="$2/managed-settings.json"; pr_managed_settings() { printf '%s\n' "$MANAGED"; }

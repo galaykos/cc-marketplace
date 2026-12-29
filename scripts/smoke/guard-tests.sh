@@ -24,9 +24,9 @@ check() { # $1 desc  $2 file_path  $3 want: ceiling|doc-location|none
   fi
 }
 
-TMPSK="plugins/debugging/skills/_guardtest"; mkdir -p "$TMPSK"
+TMPSK="plugins/ccm-work/skills/_guardtest"; mkdir -p "$TMPSK"
 { echo '---'; echo 'name: _guardtest'; echo 'description: Use when testing that a long body of short lines draws no budget warning.'; echo '---'; echo; for i in $(seq 1 220); do echo "l$i"; done; } > "$TMPSK/SKILL.md"
-CLEANSK="plugins/debugging/skills/_guardclean"; mkdir -p "$CLEANSK"
+CLEANSK="plugins/ccm-work/skills/_guardclean"; mkdir -p "$CLEANSK"
 # 40 lines, DELIBERATELY: this fixture is the regression guard for the removed
 # 100-line floor. At its old 110 lines it sat above the floor, so re-adding
 # `-lt 100` to pc_skill_budget would have kept every smoke test green.
@@ -35,19 +35,19 @@ CLEANSK="plugins/debugging/skills/_guardclean"; mkdir -p "$CLEANSK"
 # Every cap-sized fixture in this repo asserts the check FIRES, so moving a cap breaks
 # the suite ("wanted bytes warning, got:") rather than silently retiring the test.
 # Keep it that way: a fixture that only runs the check would go quiet instead.
-BYTESK="plugins/debugging/skills/_guardbytes"; mkdir -p "$BYTESK"
+BYTESK="plugins/ccm-work/skills/_guardbytes"; mkdir -p "$BYTESK"
 { echo '---'; echo 'name: _guardbytes'; echo 'description: Use when testing the guard byte path with a fat but short body.'; echo '---'; echo
   for i in $(seq 1 180); do printf 'l%s %s\n' "$i" "$(head -c 95 < /dev/zero | tr '\0' 'x')"; done; } > "$BYTESK/SKILL.md"
 # Line-length fixture: 20 short lines and one 400-character prose line.
-LONGSK="plugins/debugging/skills/_guardlong"; mkdir -p "$LONGSK"
+LONGSK="plugins/ccm-work/skills/_guardlong"; mkdir -p "$LONGSK"
 { echo '---'; echo 'name: _guardlong'; echo 'description: Use when testing the guard line-length path with one jammed line.'; echo '---'; echo
   for i in $(seq 1 20); do echo "l$i"; done; head -c 400 < /dev/zero | tr '\0' 'y'; echo; } > "$LONGSK/SKILL.md"
 # Exemption fixture: the same 400 characters as a TABLE ROW, which cannot wrap and
 # must NOT fail — the residual this check declares rather than pretends away.
-TABLESK="plugins/debugging/skills/_guardtable"; mkdir -p "$TABLESK"
+TABLESK="plugins/ccm-work/skills/_guardtable"; mkdir -p "$TABLESK"
 { echo '---'; echo 'name: _guardtable'; echo 'description: Use when testing that a long table row is exempt from the line check.'; echo '---'; echo
   echo '| a | b |'; echo '|---|---|'; printf '| %s |\n' "$(head -c 400 < /dev/zero | tr '\0' 'z')"; } > "$TABLESK/SKILL.md"
-STRAY="plugins/debugging/_guardstray.md"; echo "# stray" > "$STRAY"
+STRAY="plugins/ccm-work/_guardstray.md"; echo "# stray" > "$STRAY"
 cleanup() { rm -rf "$TMPSK" "$CLEANSK" "$BYTESK" "$LONGSK" "$TABLESK" "$STRAY"; }
 trap cleanup EXIT
 
@@ -58,7 +58,7 @@ check "over-bytes SKILL"  "$ROOT/$BYTESK/SKILL.md"                              
 check "jammed line SKILL" "$ROOT/$LONGSK/SKILL.md"                                  line-length
 check "long table row"    "$ROOT/$TABLESK/SKILL.md"                                 none
 check "non-plugin edit"   "$ROOT/src/app.ts"                                        none
-check "absolute README"   "$ROOT/plugins/debugging/README.md"                       none
+check "absolute README"   "$ROOT/plugins/ccm-work/README.md"                       none
 check "worktree path"     "$ROOT/.claude/worktrees/foo/plugins/x/skills/y/SKILL.md" none
 
 # ---- prose fidelity: a shrinking rewrite of model-read prose that lost a guarded token ----
@@ -92,11 +92,11 @@ check_payload "fidelity: a pure deletion is a cut, not a rewrite" \
   "$(edit_json "$FSK" 'Never run it unless asked.' '')" none
 for fp in skills/x/references/deep/notes.md commands/run.md agents/reviewer.md; do
   check_payload "fidelity: a shorter rewrite of plugins/<p>/$fp is read" \
-    "$(edit_json "$ROOT/plugins/debugging/$fp" 'Stop unless the suite is green, every single time.' 'Stop when red.')" \
+    "$(edit_json "$ROOT/plugins/ccm-work/$fp" 'Stop unless the suite is green, every single time.' 'Stop when red.')" \
     'condition: unless -1'
 done
 check_payload "fidelity: prose outside commands/agents/skills is not read" \
-  "$(edit_json "$ROOT/plugins/debugging/README.md" 'Never run it unless asked, see `x`.' 'Run it.')" none
+  "$(edit_json "$ROOT/plugins/ccm-work/README.md" 'Never run it unless asked, see `x`.' 'Run it.')" none
 check_payload "fidelity: MultiEdit reads only its shrinking pairs" \
   "$(jq -cn --arg p "$FSK" '{tool_name:"MultiEdit",tool_input:{file_path:$p,edits:[{old_string:"Run it.",new_string:"Run it only if the tree is clean and the user asked."},{old_string:"Stop unless the suite is green, every time.",new_string:"Stop when red."}]}}')" \
   'condition: unless -1'
