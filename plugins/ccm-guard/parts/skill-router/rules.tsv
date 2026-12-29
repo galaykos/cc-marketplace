@@ -140,7 +140,7 @@ command	\b(cp|rsync)\b[^;&|]*([Rr]e[Uu][Ii]|[Mm]etronic)	reui-best-practices	ccm
 # and a row of their own; a project on Mantine, Chakra, Ant Design, PrimeVue, Vuetify, Base UI, Ark,
 # Reka or Nuxt UI matched nothing, so the one skill written for that case never loaded. The
 # alternatives are the package signals in the Signal column of
-# plugins/ui-libraries/skills/component-libraries/references/library-map.md — keep the two in step;
+# plugins/ccm-design/skills/component-libraries/references/library-map.md — keep the two in step;
 # nothing reads that file back, so this is `recorded`, not a gate. `primereact` left 2026-09-26 for
 # its own sibling skill (primereact-best-practices, rows beside MUI's below), so the two never
 # co-fire; `@base-ui-components/` is Base UI's pre-1.0 package name. Organisation design systems

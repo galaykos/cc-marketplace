@@ -3,7 +3,7 @@
 # Misses: a mockup saved anywhere else, whatever its name: it publishes with no ask. Asks twice with ui-ux and taskmaster both installed.
 # Why, limits, history: rationale/derivations/plugin-ui-ux.md § plugins/ui-ux/hooks/preview-guard.sh
 
-# TWIN: plugins/taskmaster/hooks/preview-guard.sh is an identical copy save this line.
+# TWIN: plugins/ccm-work/parts/taskmaster/hooks/preview-guard.sh is an identical copy save this line.
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/option-resolver.md

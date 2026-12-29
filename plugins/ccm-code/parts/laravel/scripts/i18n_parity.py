@@ -3,7 +3,7 @@
 PHP is parsed, never executed; a file outside the literal `return [...]` shape is reported unparsed, not guessed. Misses untranslated or empty values, plural form counts, YAML, runtime keys.
 Exit 0 parity, 1 findings or an unparsed file, 2 usage or no base locale in any layout, 3 no locale files found."""
 # Why, limits, history: rationale/derivations/plugin-laravel.md § plugins/laravel/scripts/i18n_parity.py
-# TWIN: plugins/web-dev/scripts/i18n_parity.py is an identical copy save this line.
+# TWIN: plugins/ccm-code/parts/web-dev/scripts/i18n_parity.py is an identical copy save this line.
 import argparse
 import json
 import os

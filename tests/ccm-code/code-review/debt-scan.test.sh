@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fixtures for plugins/code-review/scripts/debt-scan.sh. Run by CI via the
-# plugins/*/scripts/__tests__/*.test.sh glob.
+# Fixtures for plugins/code-review/scripts/debt-scan.sh. Run by CI via
+# scripts/plugin-tests.sh.
 #
 # The ratchet, not the count, is what these lock. A scanner that reports numbers
 # is a report; a scanner that fails when a number goes UP and offers an explicit

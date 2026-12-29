@@ -42,6 +42,13 @@ out=$(bash "$CLEAN" "$T/p"); rc=$?
 if [[ $rc -eq 0 && -f "$T/p/.cc-artifacts/taskmaster/ledger-demo.md" && -f "$T/p/taskmaster-docs/specs/old.md" ]]; then pass=$((pass+1));
 else echo "FAIL ledger-quote: rc=$rc"; echo "$out" | tail -3; fail=$((fail+1)); fi
 
+# In the plugin's own repository its pages carry the marker too: they stay, a scratch page beside them goes.
+mk; mkdir -p "$T/p/plugins/ccm-work/skills" "$T/p/plugins/other"
+echo '<html>' > "$T/p/plugins/ccm-work/skills/__design-preview__.html"; echo '<html>' > "$T/p/plugins/other/__design-preview__.html"
+out=$(bash "$CLEAN" "$T/p"); rc=$?
+if [[ $rc -eq 0 && -f "$T/p/plugins/ccm-work/skills/__design-preview__.html" && ! -e "$T/p/plugins/other/__design-preview__.html" ]]; then pass=$((pass+1));
+else echo "FAIL own-pages: rc=$rc"; echo "$out" | tail -3; fail=$((fail+1)); fi
+
 # --verify after the root is still search-only: it once ran the deleting mode silently.
 mk
 out=$(bash "$CLEAN" "$T/p" --verify); rc=$?

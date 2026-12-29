@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Fixtures for the CI trust-boundary pair: plugins/devops/scripts/workflow-audit.sh
 # (report, exit 2 on critical) and plugins/devops/hooks/workflow-guard.sh
-# (PreToolUse deny, two classes only). Run by CI via the
-# plugins/*/scripts/__tests__/*.test.sh glob.
+# (PreToolUse deny, two classes only). Run by CI via
+# scripts/plugin-tests.sh.
 #
 # Both directions matter. A gate that flags every interpolation is worse than no
 # gate: it gets switched off, and the two shapes with no legitimate form stop

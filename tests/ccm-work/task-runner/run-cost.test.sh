@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fixtures for scripts/run-cost.sh and the process-cost block it pastes, run by CI through the plugins/*/scripts/__tests__/*.test.sh glob.
+# Fixtures for scripts/run-cost.sh and the process-cost block it pastes, run by scripts/plugin-tests.sh.
 # Each counting rule has a fire case and a control on the same fixture; every unknown path must still exit 0.
 set -u
 unset CLAUDE_PROJECT_DIR

@@ -301,7 +301,7 @@ EOF_C
   fi
 
   [ -n "$reason" ] || exit 0
-  # The message names a path the installer can type: this repository's plugins/devops/ layout is not on their disk.
+  # The message names a path the installer can type: this repository's plugins/ccm-code/parts/devops/ layout is not on their disk.
   auditroot="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}"
   reason="$reason (file: $file) Full report: bash \"${auditroot}/scripts/workflow-audit.sh\"."
   reason="$reason CC_WORKFLOW_GUARD=off turns this check off."

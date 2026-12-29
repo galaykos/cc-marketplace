@@ -166,7 +166,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" -v PHASE
     if (wide != "") { fail(sprintf("cell-count: card %s (line %d) %s", id, NR, wide)); next }
     st = trim($scol)
     if (word(st, STATUSES) == "")
-      fail(sprintf("status: card %s (line %d): \"%s\" does not open with a task-runner status word (%s)", id, NR, show(st), listed(STATUSES)))
+      fail(sprintf("status: card %s (line %d): \"%s\" does not open with a ccm-work status word (%s)", id, NR, show(st), listed(STATUSES)))
     next
   }
 
@@ -183,7 +183,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" -v PHASE
         else if (mkval[k] == v) fail(sprintf("marker-dup: line %d repeats the %s marker of line %d; write each marker once", NR, canon(k), mkline[k]))
         else fail(sprintf("marker-conflict: line %d \"%s\" and line %d \"%s\" are one marker with two values, and readers differ on which counts; keep one", mkline[k], show(mkval[k]), NR, show(v)))
       } else if ((k == "ultra" || k == "goal") && $0 ~ /^(Ultra|Goal): true([ \t]|$)/)
-        fail(sprintf("marker-form: line %d \"%s\" is read as a boost marker but its tier is malformed, so task-runner falls back to its default tier; write it as \"%s\", a tier as (model=<m>, effort=<e>)", NR, show($0), (k == "ultra" ? canon(k) : "Goal: true (model=auto, effort=xhigh) — ...\" or \"Goal: true (boost=off) — ...")))
+        fail(sprintf("marker-form: line %d \"%s\" is read as a boost marker but its tier is malformed, so ccm-work falls back to its default tier; write it as \"%s\", a tier as (model=<m>, effort=<e>)", NR, show($0), (k == "ultra" ? canon(k) : "Goal: true (model=auto, effort=xhigh) — ...\" or \"Goal: true (boost=off) — ...")))
       else fail(sprintf("marker: line %d \"%s\" is not read as a marker; write it as \"%s\" at the start of the line, or quote it with \"> \" if it is prose", NR, show($0), canon(k)))
     }
     if (k != "" && ntab && loose(k, mk["rest"])) fail(sprintf("marker-place: line %d \"%s\" sits below the first table (line %d); readers take markers only from the lines above it", NR, show($0), tabline[1]))

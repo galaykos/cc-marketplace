@@ -104,10 +104,9 @@ prompt-content (SKILL.md, references, agents, commands, hooks, templates) where 
 safeguard against (a) silently skipping tasks/steps, (b) changing a symbol without
 checking its call sites, or (c) answering from memory instead of fetching, exists on
 one execution path but is absent, contradictory, or unenforceable on another.
-Additionally, give the taskmaster pipeline a prompt-upgrade step that derives exactly this kind of
+Additionally, give the /ccm-work:task pipeline a prompt-upgrade step that derives exactly this kind of
 improved task statement from any raw prompt plus the scout's findings. Every fix must pass
-validate.sh, check-version-bumps.sh, context-budget.sh, generate.sh --check, and the CI
-smoke suites.*
+validate.sh, check-version-bumps.sh, context-budget.sh, and the CI smoke suites.*
 
 Notice what the upgrade added and what it did not. It **added**: the concrete
 surface (which file kinds count as prompt-content), the precise defect shape (a

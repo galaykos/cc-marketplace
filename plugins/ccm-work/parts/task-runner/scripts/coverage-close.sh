@@ -83,7 +83,7 @@ REFS="$refs" ROWS="$rows" LRC="$lrc" STATUSES="$statuses" LC_ALL=C awk -F'|' '
       t = index(row[i], "\t"); if (!t) continue
       raw = substr(row[i], 1, t - 1); id = norm(raw); rest = substr(row[i], t + 1)
       u = index(rest, "\t"); w = substr(rest, 1, u - 1); cell = substr(rest, u + 1); if (w == "-") w = ""
-      if (w == "") { printf "status: card %s: \"%s\" does not open with a task-runner status word (%s), so it is not done; write its true status with card-status.sh --card %s --to <word>, then run coverage-close again\n", raw, show(cell), words, raw; bad = 1 }
+      if (w == "") { printf "status: card %s: \"%s\" does not open with a ccm-work status word (%s), so it is not done; write its true status with card-status.sh --card %s --to <word>, then run coverage-close again\n", raw, show(cell), words, raw; bad = 1 }
       cards[id] = 1; status[id] = tolower(cell); done[id] = (w == "done"); havecards = 1
     }
     n = split(ENVIRON["REFS"], row, "\n")

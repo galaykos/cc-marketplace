@@ -22,7 +22,7 @@ bash scripts/smoke/canary.sh inject testing-best-practices      # T1 pilot
 
 # 2. Run a fixture card through the REAL dispatch so a delegate is spawned with the
 #    injected `Read <abs-path>` line. e.g. a "write a test for <fixture>" card via
-#    /task-runner:run, or dispatch the worker agent directly on a fixture task.
+#    /ccm-work:run, or dispatch the worker agent directly on a fixture task.
 
 # 3. Assert: the delegate's returned report contains CANARY-ZXQ7-DELEGATE-READ-PROOF.
 #    Present  -> the Read fired inside the delegate context. PASS.

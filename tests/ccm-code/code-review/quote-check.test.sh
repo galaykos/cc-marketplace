@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fixtures for plugins/code-review/scripts/quote-check.sh, run by CI through the plugins/*/scripts/__tests__/*.test.sh glob.
+# Fixtures for plugins/code-review/scripts/quote-check.sh, run by scripts/plugin-tests.sh.
 # Every case that must fire has a control beside it that must not, on the same file.
 set -u
 QC="$(cd "$(dirname "$0")/.." && pwd)/quote-check.sh"

@@ -70,7 +70,7 @@ ROWS="$rows" LRC="$lrc" STATUSES="$statuses" REASONS="$reasons" LC_ALL=C awk "$(
     # A split child goes on a milestone Cards: line, checked as index-lint.sh checks an orphan card: only when every milestone has one.
     allnamed = (nms > 0 && nmscards == nms)
     for (k = 1; k <= n; k++) {
-      if (wd[k] == "-") { printf "status: card %s: \"%s\" does not open with a task-runner status word (%s); write its true status with card-status.sh --card %s --to <word>\n", shown[k], show(cell[k]), words, shown[k]; bad = 1; continue }
+      if (wd[k] == "-") { printf "status: card %s: \"%s\" does not open with a ccm-work status word (%s); write its true status with card-status.sh --card %s --to <word>\n", shown[k], show(cell[k]), words, shown[k]; bad = 1; continue }
       st = tolower(cell[k])
       if (wd[k] == "skipped") { printf "skipped: card %s — %s\n", shown[k], cell[k]; continue }
       if (wd[k] != "parked") continue

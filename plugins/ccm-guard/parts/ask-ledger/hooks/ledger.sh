@@ -125,7 +125,7 @@ cc_prompt_question() {
     | grep -qiE "(^|[.,;:!?]|(^|[^a-z])(and|but|then|so|also|first|just|now|please|to|should|must|can|could|will|would|let'?s))[^a-z0-9]*($2)"
 }
 
-# hands_off_typed and waived are the same functions as in ccm-work's clarify-gate.sh; scripts/ccm-edits/tests/95-ask-first.sh compares the two.
+# hands_off_typed and waived are the same functions as in ccm-work's clarify-gate.sh; tests/all/fixes/95-ask-first.test.sh compares the two.
 # hands_off_typed <text>: status 0 when <text> asks for a hands-off run: a slash command that carries --hands-off or --run-to-end as its first argument or among its closing flags, a prompt that opens or ends with the flag,
 #   goal as the first argument of the ccm-work commands that take it, or ultra-goal opening the prompt as an order. A flag the text talks about ("add a --hands-off flag", "the docs on --run-to-end") does not count.
 hands_off_typed() {

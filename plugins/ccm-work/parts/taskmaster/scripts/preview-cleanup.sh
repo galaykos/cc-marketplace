@@ -29,13 +29,13 @@ list_hits() {
   { scan
     # vendor is filtered from the output, not by --exclude-dir: that skips it at any depth, scan prunes only ./vendor.
     grep -rIl "${exclude[@]}" -- "$MARKER" . 2>/dev/null
-  } | grep -v "plugins/taskmaster" | grep -v '^\./vendor/' | sort -u
+  } | grep -v "plugins/ccm-work" | grep -v '^\./vendor/' | sort -u
 }
 
 if [[ $verify_only -eq 0 ]]; then
   # Known artifact shapes from the skill: scratch HTML entries, scratch src dir, Blade view, scratch route file.
   scan \
-    | grep -v "plugins/taskmaster" \
+    | grep -v "plugins/ccm-work" \
     | while IFS= read -r p; do rm -rf "$p" && echo "removed: $p"; done
   # The one permitted touch of an existing file: the require/marker line in routes/web.php (Laravel path).
   if [[ -f routes/web.php ]] && grep -q -- "$MARKER" routes/web.php; then

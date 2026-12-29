@@ -16,7 +16,7 @@
 #   `apply-seccomp: write /proc/self/setgroups`, and the runs still finish and still score). After any run,
 #   pilot included, grep the --json output and each kept trace for `apply-seccomp` before reading a score:
 #   one hit voids that run.
-# Run: claude plugin eval ./plugins/code-review --case planted-bugs-staged-diff --ablation with-without --scaffold
+# Run: claude plugin eval ./plugins/ccm-code --case planted-bugs-staged-diff --ablation with-without --scaffold
 #   --allow-tools Bash Write --json <file> --max-cost-usd 50 --trust-plugin --no-publish
 schema_version: "1.0"
 name: planted-bugs-staged-diff

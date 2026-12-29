@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fixtures for plugins/devops/scripts/plan-audit.sh — the Terraform/OpenTofu plan
-# reader. Run by CI via the plugins/*/scripts/__tests__/*.test.sh glob.
+# reader. Run by scripts/plugin-tests.sh.
 #
 # The plan JSONs below are hand-written against the documented schema
 # (developer.hashicorp.com/terraform/internals/json-format, re-read 2026-09-22):

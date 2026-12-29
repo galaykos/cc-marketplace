@@ -79,7 +79,7 @@ expect "a skipped card beside an unclassified park: the park still fails" 1 "unc
 
 # The status words are card-status.sh's STATUSES: a word outside them is named with its card and fails the check, as the lint FAILs it.
 index 'merged (abc1234)' 'complete' '✅' > "$T/00-INDEX.md"
-expect "merged is no status word, named with the call that fixes it" 1 'status: card 01: "merged (abc1234)" does not open with a task-runner status word (pending, in_progress, done, parked, blocked, skipped); write its true status with card-status.sh --card 01 --to <word>'
+expect "merged is no status word, named with the call that fixes it" 1 'status: card 01: "merged (abc1234)" does not open with a ccm-work status word (pending, in_progress, done, parked, blocked, skipped); write its true status with card-status.sh --card 01 --to <word>'
 expect "complete is no status word" 1 'status: card 02: "complete"'
 expect "a check mark is no status word" 1 'status: card 03: "✅"'
 index 'done' 'blocked-by 02' 'Done (abc)' > "$T/00-INDEX.md"

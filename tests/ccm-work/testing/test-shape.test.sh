@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Author-time harness for plugins/testing/hooks/test-shape.sh. Picked up by the shared CI
-# step globbing plugins/*/scripts/__tests__/*.test.sh.
+# step, scripts/plugin-tests.sh.
 #
 # THE HOOK IS DEMONSTRATED FIRING AND STAYING SILENT ON PURPOSE. An advisory that only
 # ever fires is noise a reader learns to skip, so the silence cases carry as much weight

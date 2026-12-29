@@ -21,7 +21,7 @@ const RUN = '/work/.cc-artifacts/task-runner/active-run.json'
 const LEGACY_RUN = '/work/.claude/task-runner/active-run.json'
 const A_MD = '/work/a.md'
 
-const LIVE_BUILD = JSON.stringify({ phase: 'build', owner: 'task-runner:run', session_id: 'S1' })
+const LIVE_BUILD = JSON.stringify({ phase: 'build', owner: 'ccm-work:run', session_id: 'S1' })
 
 type Repo = { toplevel: string; branch?: string; real?: string; abbrev?: string; symbolicExit?: number }
 
@@ -324,7 +324,7 @@ describe('cc-kit', () => {
   })
 
   test('liveSentinel reads an unexpired sentinel of this session', async () => {
-    const files = sentinelAt({ phase: 'build', owner: 'task-runner:run', session_id: 'S1' }, 119)
+    const files = sentinelAt({ phase: 'build', owner: 'ccm-work:run', session_id: 'S1' }, 119)
 
     expect(await liveSentinel(hostIn({ repos: REPO, files }))).toEqual({ phase: 'build' })
   })
@@ -336,14 +336,14 @@ describe('cc-kit', () => {
   })
 
   test('liveSentinel ignores a sentinel past the 120-minute TTL', async () => {
-    const files = sentinelAt({ phase: 'build', owner: 'task-runner:run', session_id: 'S1' }, 121)
+    const files = sentinelAt({ phase: 'build', owner: 'ccm-work:run', session_id: 'S1' }, 121)
 
     expect(await liveSentinel(hostIn({ repos: REPO, files }))).toBe(null)
   })
 
   test("liveSentinel reads only this session's file: another session's never counts", async () => {
-    const other = sentinelAt({ phase: 'build', owner: 'task-runner:run', session_id: 'S2' }, 1, '/work', 'S2')
-    const both = { ...other, ...sentinelAt({ phase: 'ship', owner: 'git-workflow:finish', session_id: 'S1' }) }
+    const other = sentinelAt({ phase: 'build', owner: 'ccm-work:run', session_id: 'S2' }, 1, '/work', 'S2')
+    const both = { ...other, ...sentinelAt({ phase: 'ship', owner: 'ccm-work:finish', session_id: 'S1' }) }
 
     expect(await liveSentinel(hostIn({ repos: REPO, files: other }))).toBe(null)
     expect(await liveSentinel(hostIn({ repos: REPO, files: both }))).toEqual({ phase: 'ship' })
@@ -359,8 +359,8 @@ describe('cc-kit', () => {
   })
 
   test('liveSentinel falls back to a sentinel an older plugin wrote under .claude/, and the new path wins', async () => {
-    const old = sentinelAt({ phase: 'build', owner: 'task-runner:run', session_id: 'S1' }, 1, '/work', 'S1', '.claude')
-    const both = { ...old, ...sentinelAt({ phase: 'ship', owner: 'git-workflow:finish', session_id: 'S1' }) }
+    const old = sentinelAt({ phase: 'build', owner: 'ccm-work:run', session_id: 'S1' }, 1, '/work', 'S1', '.claude')
+    const both = { ...old, ...sentinelAt({ phase: 'ship', owner: 'ccm-work:finish', session_id: 'S1' }) }
 
     expect(await liveSentinel(hostIn({ repos: REPO, files: old }))).toEqual({ phase: 'build' })
     expect(await liveSentinel(hostIn({ repos: REPO, files: both }))).toEqual({ phase: 'ship' })
@@ -527,7 +527,7 @@ describe('cc-kit', () => {
   test("registerSuggestion is not silenced by another session's live sentinel", async ($, on) => {
     const world = seat(on)
 
-    world.disk.set('/work/.cc-artifacts/cc-phase/S2.json', JSON.stringify({ phase: 'build', owner: 'task-runner:run', session_id: 'S2' }))
+    world.disk.set('/work/.cc-artifacts/cc-phase/S2.json', JSON.stringify({ phase: 'build', owner: 'ccm-work:run', session_id: 'S2' }))
     await write($)
     await endTurn($)
 

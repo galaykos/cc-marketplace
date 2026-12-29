@@ -4,7 +4,7 @@
 # gh's non-TTY `pr checks` shape (name, bucket, elapsed, link, description).
 #
 # Picked up by the repo's "Plugin author-time lint + harness tests" CI step,
-# which globs plugins/*/scripts/__tests__/*.test.sh.
+# scripts/plugin-tests.sh.
 #
 # Sections:
 #   1. VERDICT: pending, failing, cancelled -> ask naming the checks and the switch;

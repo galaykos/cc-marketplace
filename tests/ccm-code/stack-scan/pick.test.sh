@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fixture tests for scripts/pick.sh — the TTY multi-select both scout skills of this
 # plugin share (one copy since the two scout plugins merged into stack-scan, 2026-09-14).
-# Picked up by the shared CI step globbing plugins/*/scripts/__tests__/*.test.sh.
+# Picked up by the shared CI step, scripts/plugin-tests.sh.
 #
 # WHY THIS FILE EXISTS. The picker's entire contract with the calling skill is ONE
 # parseable `PICKED:` line, and three separate paths broke it. Each was measured

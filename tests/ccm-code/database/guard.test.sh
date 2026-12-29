@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fixtures for plugins/database/hooks/guard.sh — the PreToolUse destructive-data
-# guard. Run by CI via the plugins/*/scripts/__tests__/*.test.sh glob.
+# guard. Run by scripts/plugin-tests.sh.
 #
 # The hook returns a note (systemMessage + additionalContext; since 0.13.0, an ask
 # before) and never a decision, so a down-migration is never stalled; these fixtures
@@ -149,24 +149,24 @@ check_multi "multiedit: down() in edit 1 does not cut edit 2's drop" note "$MIG"
 # 0.11.10: the cut exempts only a drop of a table the migration creates (Schema::create, createTable(, create_table, CREATE TABLE);
 # a down() that drops any other table, or every table, asks. Both directions per framework the cut covers.
 alter_up=$'    public function up(): void\n    {\n        Schema::table(\'users\', function (Blueprint $table) {\n            $table->boolean(\'flag\');\n        });\n    }\n'
-check "ccm-code: down() drops a table up() did not create" note "$MIG" \
+check "laravel: down() drops a table up() did not create" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n'"$alter_up"$'\n    public function down(): void\n    {\n        Schema::dropIfExists(\'users\');\n    }\n};'
-check "ccm-code: down() drops a created and an uncreated table" note "$MIG" \
+check "laravel: down() drops a created and an uncreated table" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n'"$up_create"$'\n    public function down(): void\n    {\n        Schema::dropIfExists(\'widgets\');\n        Schema::drop(\'users\');\n    }\n};'
-check "ccm-code: down() dropAllTables" note "$MIG" \
+check "laravel: down() dropAllTables" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n'"$up_create"$'\n    public function down(): void\n    {\n        Schema::dropAllTables();\n    }\n};'
-check "ccm-code: names in a variable, created and dropped alike" allow "$MIG" \
+check "laravel: names in a variable, created and dropped alike" allow "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n    public function up(): void\n    {\n        $tableNames = config(\'permission.table_names\');\n        Schema::create($tableNames[\'roles\'], fn ($t) => $t->id());\n        Schema::create($tableNames["permissions"], fn ($t) => $t->id());\n    }\n\n    public function down(): void\n    {\n        $tableNames = config(\'permission.table_names\');\n        Schema::drop($tableNames[\'permissions\']);\n        Schema::drop($tableNames[\'roles\']);\n    }\n};'
-check "ccm-code: raw DROP TABLE of two created tables" allow "$MIG" \
+check "laravel: raw DROP TABLE of two created tables" allow "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n    public function up(): void\n    {\n        DB::statement(\'CREATE TABLE a (id int)\');\n        DB::statement(\'CREATE TABLE "b" (id int)\');\n    }\n\n    public function down(): void\n    {\n        DB::statement(\'DROP TABLE IF EXISTS a, "b"\');\n    }\n};'
 # A create that may never run creates nothing: IF NOT EXISTS, a name tested by hasTable/table_exists?/has_table, a comment.
-check "ccm-code: raw DROP TABLE of a created and an IF NOT EXISTS table" note "$MIG" \
+check "laravel: raw DROP TABLE of a created and an IF NOT EXISTS table" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n    public function up(): void\n    {\n        DB::statement(\'CREATE TABLE a (id int)\');\n        DB::statement(\'CREATE TABLE IF NOT EXISTS "b" (id int)\');\n    }\n\n    public function down(): void\n    {\n        DB::statement(\'DROP TABLE IF EXISTS a, "b"\');\n    }\n};'
-check "ccm-code: Schema::create under hasTable, dropped in down()" note "$MIG" \
+check "laravel: Schema::create under hasTable, dropped in down()" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n    public function up(): void\n    {\n        if (! Schema::hasTable(\'users\')) {\n            Schema::create(\'users\', fn ($t) => $t->id());\n        }\n    }\n\n    public function down(): void\n    {\n        Schema::dropIfExists(\'users\');\n    }\n};'
-check "ccm-code: a create named in a comment, dropped in down()" note "$MIG" \
+check "laravel: a create named in a comment, dropped in down()" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n    public function up(): void\n    {\n        // was Schema::create(\'users\') in 2014\n        Schema::table(\'users\', fn ($t) => $t->boolean(\'flag\'));\n    }\n\n    public function down(): void\n    {\n        Schema::dropIfExists(\'users\');\n    }\n};'
-check "ccm-code: a create with a comment after it on its line" allow "$MIG" \
+check "laravel: a create with a comment after it on its line" allow "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n    public function up(): void\n    {\n        Schema::create(\'widgets\', fn ($t) => $t->id()); // widgets\n    }\n\n    public function down(): void\n    {\n        Schema::dropIfExists(\'widgets\');\n    }\n};'
 check "rails: create_table if_not_exists, dropped in down" note db/migrate/007_x.rb \
   $'class X < ActiveRecord::Migration[7.1]\n  def up\n    create_table :users, if_not_exists: true do |t|\n      t.string :name\n    end\n  end\n\n  def down\n    drop_table :users\n  end\nend'
@@ -175,20 +175,20 @@ check "rails: create_table unless table_exists?, dropped in down" note db/migrat
 check "alembic: create_table under has_table, dropped in downgrade" note alembic/versions/0009_x.py \
   $'def upgrade():\n    if not sa.inspect(op.get_bind()).has_table("user"):\n        op.create_table("user", sa.Column("id", sa.Integer))\n\n\ndef downgrade():\n    op.drop_table("user")'
 # Code sharing a line with the rollback opener was cut unread, so a one-line down() dropped any table in silence.
-check "ccm-code: one-line down() drops a table up() did not create" note database/migrations/2026_01_01_000001_add_flag_to_users.php \
+check "laravel: one-line down() drops a table up() did not create" note database/migrations/2026_01_01_000001_add_flag_to_users.php \
   $'<?php\nreturn new class extends Migration\n{\n'"$alter_up"$'\n    public function down(): void { Schema::dropIfExists(\'users\'); }\n};'
-check "ccm-code: one-line down() drops the table up() creates" allow "$MIG" \
+check "laravel: one-line down() drops the table up() creates" allow "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n'"$up_create"$'\n    public function down(): void { Schema::dropIfExists(\'widgets\'); }\n};'
 check "rails: def down; drop_table; end on one line" note db/migrate/006_add_flag.rb \
   $'class AddFlag < ActiveRecord::Migration[7.1]\n  def up\n    add_column :users, :flag, :boolean\n  end\n\n  def down; drop_table :users; end\nend'
 check "alembic: def downgrade(): op.drop_table on one line" note alembic/versions/0008_x.py \
   $'def upgrade():\n    op.add_column("user", sa.Column("flag", sa.Boolean()))\n\n\ndef downgrade(): op.drop_table("user")'
 # Only the drop rules skip the rollback method: the other data-loss and lock rules read it.
-check "ccm-code: TRUNCATE in down() asks" note "$MIG" \
+check "laravel: TRUNCATE in down() asks" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n'"$up_create"$'\n    public function down(): void\n    {\n        Schema::dropIfExists(\'widgets\');\n        DB::statement(\'TRUNCATE TABLE users\');\n    }\n};'
-check "ccm-code: CREATE INDEX in down() asks" note "$MIG" \
+check "laravel: CREATE INDEX in down() asks" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n    public function up(): void\n    {\n        Schema::table(\'users\', fn ($t) => $t->dropIndex(\'users_email\'));\n    }\n\n    public function down(): void\n    {\n        DB::statement(\'CREATE INDEX users_email ON users (email)\');\n    }\n};'
-check "ccm-code: raw DROP TABLE of a created and an uncreated table" note "$MIG" \
+check "laravel: raw DROP TABLE of a created and an uncreated table" note "$MIG" \
   $'<?php\nreturn new class extends Migration\n{\n    public function up(): void\n    {\n        DB::statement(\'CREATE TABLE a (id int)\');\n    }\n\n    public function down(): void\n    {\n        DB::statement(\'DROP TABLE a, users\');\n    }\n};'
 check "doctrine: addSql CREATE TABLE, DROP TABLE in down()" allow migrations/Version20261108000000.php \
   $'final class Version20261108000000 extends AbstractMigration\n{\n    public function up(Schema $schema): void\n    {\n        $this->addSql(\'CREATE TABLE widget (id INT AUTO_INCREMENT NOT NULL, PRIMARY KEY(id))\');\n    }\n\n    public function down(Schema $schema): void\n    {\n        $this->addSql(\'DROP TABLE widget\');\n    }\n}'

@@ -49,7 +49,7 @@ NAMES = {(old, name) for old, names in OLD.items() for name in names.split()}
 ALT = "|".join(sorted(OLD, key=len, reverse=True))
 VAR = "$" + "{CLAUDE_PLUGIN_ROOT}"
 
-OLD_ALLOWED = re.compile(r"(?:ARCHIVE\.md|(?:.*/)?CHANGELOG\.md|(?:.*/)?old-names\.tsv|scripts/removed-plugins\.tsv|scripts/smoke/ccm-install-tests\.sh|openai/test_port\.py)$|(?:rationale|templates/blocks|tests)/")
+OLD_ALLOWED = re.compile(r"(?:ARCHIVE\.md|(?:.*/)?CHANGELOG\.md|(?:.*/)?old-names\.tsv|scripts/removed-plugins\.tsv|scripts/plugin-tests\.sh|scripts/smoke/(?:ccm-install|plugin-tests)-tests\.sh|openai/test_port\.py)$|(?:rationale|templates/blocks|tests)/")
 DEAD_ALLOWED = re.compile(r"(?:ARCHIVE\.md|(?:.*/)?CHANGELOG\.md|scripts/removed-plugins\.tsv|scripts/check-names\.py)$|rationale/")
 NAMES_SECTION = re.compile(r"^## Old and new names$.*?(?=^## |\Z)", re.M | re.S)
 OLD_COMMAND = re.compile(rf"(?:(?<![\w.@/-])([/$])|(?<![\w.@-]))({ALT}):([a-z][a-z0-9-]*)(?![\w-])")  # typed with / or $, any name counts

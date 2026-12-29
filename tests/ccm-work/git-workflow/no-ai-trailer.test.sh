@@ -2,7 +2,7 @@
 # Tests plugins/git-workflow/hooks/no-ai-trailer.sh.
 #
 # Picked up by the repo's "Plugin author-time lint + harness tests" CI step,
-# which globs plugins/*/scripts/__tests__/*.test.sh.
+# scripts/plugin-tests.sh.
 #
 # Three sections:
 #   1. CLASSIFICATION — commands that must be denied, and the ALLOW rows that
