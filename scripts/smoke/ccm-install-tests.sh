@@ -86,9 +86,10 @@ miss=""
 for p in "$R"/plugins/ccm-*; do
   while IFS=$'\t' read -r k d; do grep -qF "| \`$k\` | \`$(printf '%s' "$k" | tr '[:lower:]' '[:upper:]')\` | \`$d\` | " "$p/README.md" || miss="$miss ${p##*/}:$k"; done \
     < <(jq -r '.userConfig | to_entries[] | [.key, (.value.default | if . == true then "on" elif . == false then "off" else tostring end)] | @tsv' "$p/.claude-plugin/plugin.json")
-  grep -q 'does not carry over: set it again here' "$p/README.md" || miss="$miss ${p##*/}:carry"
+  grep -q 'the options saved for the first one that moved are kept: set those of the others again' "$p/README.md" || miss="$miss ${p##*/}:carry"
 done
 grep -q '^| `cc_remind`.*these parts: ui-ux, craft-layer, design-kit' "$R/plugins/ccm-design/README.md" && grep -q '^| `cc_remind`.*these parts: secret-scanning, skill-router\.' "$R/plugins/ccm-guard/README.md" || miss="$miss merged-switch"
+tr '\n' ' ' < "$R/ARCHIVE.md" | grep -q 'the options saved for the first one that moved are kept. Set the others again' || miss="$miss ARCHIVE.md:carry"
 [ -z "$miss" ] && ok || bad "every option is in the README" "$miss"
 d="$R/plugins/ccm-design/README.md"; grep -q '^### Behind a login' "$d" && grep -q 'browser_run_code_unsafe' "$d" && grep -q 'motion-check.mjs' "$d" && [ -s "$R/plugins/ccm-code/skills/comment-discipline/references/hook-limits.md" ] && ok || bad "how-tos that messages point to ship" "$(grep '^#' "$d")"
 miss=""; for f in resilience-review review; do for g in observability-design event-driven; do

@@ -10,7 +10,7 @@ Updates the local-scope plugins of the project you open, at every session start 
 
 With the marketplace already added: `/plugin install ccm-updater@cc-plugins-marketplace`. Do not keep one of the old plugins listed below enabled beside it: every hook would run twice.
 
-Built by `scripts/build-ccm.py` from: plugin-updater. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
+Made from these older plugins: plugin-updater. Its files are edited here now; [ARCHIVE.md](https://github.com/galaykos/cc-marketplace/blob/master/ARCHIVE.md) says what changed with the move and how to bring an old one back.
 
 ## What it does
 
@@ -36,7 +36,7 @@ Open a project and it updates the plugins installed there at local scope, whiche
 
 ## Options
 
-Set one under `/config`, or with its environment variable, which wins. An option saved for one of the old plugins does not carry over: set it again here.
+Set one under `/config`, or with its environment variable, which wins. When an old plugin moved here, the options saved for the first one that moved are kept: set those of the others again.
 
 | Option | Variable | Default | What it does |
 |---|---|---|---|

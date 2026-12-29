@@ -18,7 +18,7 @@ Outside auto mode Claude Code asks before it reads a plugin's guide or reference
 { "permissions": { "allow": ["Read(~/.claude/plugins/cache/cc-plugins-marketplace/**)"] } }
 ```
 
-Built by `scripts/build-ccm.py` from: secret-scanning, candor, ask-ledger, skill-router, session-hud, one hook of plugin-updater. Edit those plugins, or `scripts/ccm-edits/` for a fix only the four get, not this folder.
+Made from these older plugins: secret-scanning, candor, ask-ledger, skill-router, session-hud, one hook of plugin-updater. Its files are edited here now; [ARCHIVE.md](https://github.com/galaykos/cc-marketplace/blob/master/ARCHIVE.md) says what changed with the move and how to bring an old one back.
 
 ## Asking first
 
@@ -60,7 +60,7 @@ Claude does not decide or assume for you. Every choice that affects you comes to
 
 ## Options
 
-Set one under `/config`, or with its environment variable, which wins. An option saved for one of the old plugins does not carry over: set it again here.
+Set one under `/config`, or with its environment variable, which wins. When an old plugin moved here, the options saved for the first one that moved are kept: set those of the others again.
 
 | Option | Variable | Default | What it does |
 |---|---|---|---|
