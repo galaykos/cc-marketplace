@@ -222,7 +222,7 @@ def load_catalog(pdir):
 
 
 def classify(inst, cat):
-    """('current'|'outdated'|'unresolved', detail)."""
+    """('current'|'outdated'|'moved'|'unresolved', detail). moved: the marketplace renamed or removed the plugin, so an update can only fail."""
     pid = inst.get("id", "")
     name, _, mkt = pid.partition("@")
     have = inst.get("version")
@@ -235,8 +235,13 @@ def classify(inst, cat):
         return ("current", want) if have == want else ("outdated", want)
     renames = cat["renames"]
     if mkt in renames and name in renames[mkt]:
-        to = renames[mkt][name]
-        return "unresolved", REMOVED if to is None else f"renamed to {to} in the marketplace"
+        seen, to = {name}, renames[mkt][name]
+        while to in renames[mkt] and to not in seen:
+            seen.add(to)
+            to = renames[mkt][to]
+        if to is None:
+            return "moved", REMOVED
+        return "moved", f"renamed to {to}" + (", switched off here" if inst.get("enabled") is False else "; Claude Code moves it at a session start")
     if mkt in cat["unreadable"]:
         return "unresolved", "marketplace manifest unreadable"
     if mkt in renames:
@@ -688,6 +693,10 @@ def plan_and_run(a):
         if blocked:
             skipped.append((inst, blocked))
             continue
+        if state == "moved":
+            hint = f"; uninstall it: cd {folder_of(inst)} && claude plugin uninstall {inst['id']} --scope {inst['scope']}, or run again with --prune"
+            skipped.append((inst, detail + hint if detail == REMOVED else detail))
+            continue
         why = f"{inst.get('version')} → {detail}" if state == "outdated" else f"{inst.get('version')}: {detail}"
         jobs.append((inst, state, why))
 
@@ -708,8 +717,6 @@ def plan_and_run(a):
                     left[inst["id"]] -= 1
             else:
                 bucket, line = run_one(inst)
-            if bucket == "failed" and state == "unresolved" and REMOVED in why:
-                line += f" — {REMOVED}; uninstall it: cd {folder_of(inst)} && claude plugin uninstall {inst['id']} --scope {inst['scope']}, or run again with --prune"
             if bucket == "skipped":
                 skipped.append((inst, line))
             else:
@@ -745,9 +752,6 @@ def dry_run_report(jobs, removals, skipped, current):
         print(f"\nWould run `claude plugin uninstall` for {len(removals)} install(s) whose plugin left its marketplace:")
         for inst in removals:
             print(f"  remove    {inst['id']}  {where(inst)}  {inst.get('version')}: {REMOVED}")
-    gone = sum(1 for _, _, why in jobs if why.endswith(REMOVED))
-    if gone:
-        print(f"\n{gone} install(s) of a plugin {REMOVED} will fail to update; --prune uninstalls them instead.")
     print_skipped(skipped)
     return 0
 

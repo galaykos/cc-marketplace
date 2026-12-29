@@ -27,7 +27,7 @@ for pv in alpha:2.0.0 beta:1.5.0 both:1.0.0 cmdp:2.0.0 mism:2.0.0; do
   printf '{"name":"%s","version":"%s"}\n' "${pv%%:*}" "${pv#*:}" > "$MK/plugins/${pv%%:*}/.claude-plugin/plugin.json"
 done
 cat > "$MK/.claude-plugin/marketplace.json" <<'EOF'
-{"name":"mk","metadata":{"pluginRoot":"./plugins"},"renames":{"gone":null},"plugins":[
+{"name":"mk","metadata":{"pluginRoot":"./plugins"},"renames":{"gone":null,"old":"alpha","older":"old"},"plugins":[
  {"name":"alpha","source":"./plugins/alpha"},
  {"name":"beta","source":"beta"},
  {"name":"gamma","source":{"source":"github","repo":"x/y"},"version":"3.0.0"},
@@ -47,7 +47,7 @@ alpha@mk 1.0.0 managed -
 beta@mk 1.0.0 local $T/proj1
 gamma@mk 3.0.0 project $T/proj2
 delta@mk abc123 local $T/proj1
-gone@mk 0.1.0 local $T/proj1
+lost@mk 0.1.0 local $T/proj1
 both@mk 1.0.0 local $T/proj2
 cmdp@mk 1.0.0 local $T/proj2
 mism@mk 1.0.0 local $T/proj2"
@@ -91,7 +91,7 @@ case "$3" in
   alpha@mk) echo '{"outcome":"ok","updateOutcome":"updated","oldVersion":"1.0.0","newVersion":"2.0.0"}' ;;
   beta@mk)  echo 'progress noise'; echo '{"outcome":"ok","updateOutcome":"updated","oldVersion":"1.0.0","newVersion":"1.5.0"}' ;;
   delta@mk) echo '{"outcome":"ok","updateOutcome":"up_to_date","oldVersion":"abc123","newVersion":"abc123"}' ;;
-  gone@mk)  echo '{"outcome":"failed","failureCode":"not_found","message":"Plugin \"gone\" not found"}'; exit 1 ;;
+  lost@mk)  echo '{"outcome":"failed","failureCode":"not_found","message":"Plugin \"lost\" not found"}'; exit 1 ;;
   cmdp@mk)  echo '{"outcome":"failed","failureCode":"command_changed","message":"install command changed","shownCommand":{"sha256":"ab"}}'; exit 1 ;;
   mism@mk)  echo '{"outcome":"ok","updateOutcome":"up_to_date","oldVersion":"2.0.0","newVersion":"2.0.0"}' ;;
   *) echo "unexpected update $3" >&2; exit 3 ;;
@@ -120,15 +120,13 @@ has "dry-run: six installs need a call" 'Would run `claude plugin update` for 6 
 has "pluginRoot bare source resolves (beta 1.0.0 -> 1.5.0)" "beta@mk  $T/proj1 (local)  1.0.0 → 1.5.0" "$out"
 lacks "plugin.json wins over the entry's version (both is current)" "both@mk" "$out"
 has "entry version for a remote source (gamma current)" "3 current" "$out"
-has "renames null reads as removed" "0.1.0: removed from the marketplace" "$out"
+has "a plugin the marketplace never mentions is checked" "0.1.0: not in the marketplace manifest" "$out"
 has "remote source with no entry version reads as unreadable" "abc123: remote source, its version is not readable locally" "$out"
 has "missing folder skipped as orphaned" "$T/gone  orphaned entry: folder no longer exists" "$out"
 has "linked worktree skipped" "$T/wt  linked git worktree" "$out"
 lacks "no --scope reaches a managed install" "managed" "$out"
 has "dry-run: names the scopes it covers" "Folders: every project folder, user and project and local scope." "$out"
 eq  "dry-run: writes no run state" "" "$(ls "$D" 2>/dev/null)"
-
-has "dry-run: a removed plugin points at --prune" "1 install(s) of a plugin removed from the marketplace will fail to update; --prune uninstalls them instead." "$out"
 
 run --dry-run --all --no-refresh
 has "--all alone: every folder, local scope only" "Folders: every project folder, local scope." "$out"
@@ -175,8 +173,7 @@ has "summary: already current" "already current  4" "$out"
 has "summary: skipped" "skipped          3" "$out"
 has "summary: failed" "failed           1" "$out"
 has "summary: need you" "need you         1" "$out"
-has "removed plugin: uninstall hint" "uninstall it: cd $T/proj1 && claude plugin uninstall gone@mk --scope local" "$out"
-has "removed plugin: the hint names --prune" "or run again with --prune" "$out"
+has "a really missing plugin is reported as failed" 'lost@mk  '"$T/proj1"' (local)  not_found: Plugin "lost" not found' "$out"
 lacks "run without --prune: never uninstalls" $'\tplugin uninstall' "$log"
 has "up_to_date for another install is skipped, not failed" "mism@mk  $T/proj2 (local)  not updatable from its folder: the CLI checked another install of mism@mk (it reports 2.0.0, this one records 1.0.0)" "$out"
 has "changed command is left to the person" "cd $T/proj2 && claude plugin update cmdp@mk --scope local" "$out"
@@ -208,6 +205,23 @@ eq  "live lock: another project's run is not held" 2 "$(updates)"
 sh -c 'exit 0' & dead=$!; wait "$dead"; echo "$dead" > "$D1/run.lock/pid"; touch -d '-5 minutes' "$D1/run.lock"
 run --all --no-refresh
 eq  "dead pid lock: taken over, the run proceeds" 1 "$rc"
+
+# A plugin the marketplace renamed or removed: an update can only fail, so it is skipped with its new name and never counts as failed.
+cat > "$T/list-moved.json" <<EOF
+[{"id":"old@mk","version":"0.1.0","scope":"local","projectPath":"$T/proj1","enabled":false},
+ {"id":"older@mk","version":"0.1.0","scope":"local","projectPath":"$T/proj1","enabled":true},
+ {"id":"gone@mk","version":"0.1.0","scope":"local","projectPath":"$T/proj1","enabled":false}]
+EOF
+LIST="$T/list-moved.json" run --no-refresh
+eq  "moved: exit 0" 0 "$rc"
+eq  "moved: no update call" 0 "$(updates)"
+has "moved: three skipped, none failed" $'skipped          3\n  failed           0' "$out"
+has "renamed-off: named with its successor" "old@mk  $T/proj1 (local)  renamed to alpha, switched off here" "$out"
+has "renamed-on: the end of the chain, and who moves it" "older@mk  $T/proj1 (local)  renamed to alpha; Claude Code moves it at a session start" "$out"
+has "removed: the uninstall command and --prune" "gone@mk  $T/proj1 (local)  removed from the marketplace; uninstall it: cd $T/proj1 && claude plugin uninstall gone@mk --scope local, or run again with --prune" "$out"
+lacks "moved without --prune: never uninstalls" $'\tplugin uninstall' "$log"
+LIST="$T/list-moved.json" run --dry-run --no-refresh
+has "moved, dry run: nothing to update" "Nothing to update: 0 current, 3 skipped." "$out"
 
 # --prune: an install whose marketplace removed the plugin (renames -> null) is uninstalled, not updated.
 cat > "$T/list-prune.json" <<EOF
