@@ -44,17 +44,15 @@ jobs:
           python3 -B openai/test_port.py -v
       - name: Context-budget gate
         run: bash scripts/context-budget.sh
+      - name: Names and paths (no old plugin or deleted script named as existing)
+        run: python3 -B scripts/check-names.py
+      - name: Name check smoke tests
+        run: bash scripts/smoke/check-names-tests.sh
+      - name: Plugin test runner smoke tests
+        run: bash scripts/smoke/plugin-tests-tests.sh
       - name: Check plugin version bumps
         if: github.event_name == 'pull_request'
         run: bash scripts/check-version-bumps.sh "${{ github.event.pull_request.base.sha }}"
-      - name: Chassis regenerate-and-diff (enforcing)
-        run: bash scripts/generate.sh --check
-      - name: Template engine smoke tests
-        run: bash scripts/smoke/template-engine-tests.sh
-      - name: Chassis template smoke tests
-        run: bash scripts/smoke/chassis-template-tests.sh
-      - name: Chassis preserve-block smoke tests
-        run: bash scripts/smoke/preserve-block-tests.sh
       - name: Reminder-hook guard smoke tests
         run: bash scripts/smoke/hook-guard-tests.sh
       - name: Comment-discipline hook smoke tests
@@ -97,8 +95,6 @@ jobs:
         run: bash scripts/smoke/validate-fixtures/parity-check.sh
       - name: role-floor gate harness (all nine FAIL strings fire)
         run: bash scripts/smoke/validate-fixtures/role-floors-check.sh
-      - name: deference gate harness (a "defers to <plugin>" claim needs a lane edge)
-        run: bash scripts/smoke/validate-fixtures/deference-check.sh
       - name: stray-directory classifier harness (pc_stray_dirs — scratch vs half-made plugin)
         run: bash scripts/smoke/validate-fixtures/stray-dir-check.sh
       - name: panel gate fixtures (cwd-mkdir, off-switch naming, version-stamp tail)
@@ -109,8 +105,6 @@ jobs:
         run: bash scripts/smoke/preview-guard-tests.sh
       - name: source-of-truth gate smoke tests
         run: bash scripts/smoke/source-of-truth-tests.sh
-      - name: scout-name gate smoke tests (a dead plugin name fails the build)
-        run: bash scripts/smoke/scout-names-tests.sh
       - name: command/skill shadow gate smoke tests (a same-name pair fails the build)
         run: bash scripts/smoke/cmd-skill-shadow-tests.sh
       - name: renames ledger gate smoke tests (TSV and renames must agree)
@@ -123,8 +117,6 @@ jobs:
         run: bash scripts/smoke/bash-write-targets-tests.sh
       - name: Plugin-data state harness (no .claude/<plugin>/ dir for moved state)
         run: bash scripts/smoke/plugin-data-state-tests.sh
-      - name: remove-plugin.sh harness (merge preflight, prose_match hint, dry run — on a mirror)
-        run: bash scripts/smoke/remove-plugin-tests.sh
       - name: measure-tools harness (turn-cost --workflow, comment-stats, readability count fixtures exactly)
         run: bash scripts/smoke/measure-tools-tests.sh
       - name: receipt contract harness (task-runner writes a receipt, git-workflow reads it)
@@ -165,10 +157,8 @@ jobs:
       # After the validator step, where `claude` reaches PATH: `claude plugin test` needs the binary.
       - name: Mod tests
         run: bash scripts/mod-tests.sh
-      - name: Four-plugin build (strict validation, scratch install, cross-plugin lookups)
-        run: bash scripts/smoke/ccm-build-tests.sh
-      - name: Four-plugin fixes (one check per script or hook fix of the build)
-        run: bash scripts/smoke/ccm-edits-tests.sh
+      - name: Install and move (strict validation, scratch install, cross-plugin lookups, old plugins become ccm-*)
+        run: bash scripts/smoke/ccm-install-tests.sh
       - name: doc staleness (warn-only)
         continue-on-error: true
         run: bash scripts/check-doc-staleness.sh
@@ -221,12 +211,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      # Every plugin-shipped test harness, not a hardcoded two. A plugin that
-      # ships a script gate and a scripts/__tests__/ directory is enforced by
-      # this step the moment it lands; before this glob widened, a third
-      # plugin's fixtures would have sat unrun in CI with nothing saying so —
-      # the recorded-masquerading-as-gate failure CLAUDE.md's has-teeth
-      # convention forbids.
+      # Every harness git tracks under tests/, against the plugins as an install lays them out; the runner stops when one is missing.
       - name: Plugin author-time lint + harness tests (all plugins)
         run: |
           # The render-check harnesses start Chrome with its sandbox on; the runner's AppArmor default denies the
@@ -237,12 +222,8 @@ jobs:
           # (its snapshot too, for a browser it found that does not start).
           export PREVIEW_REQUIRE_BROWSER=1
           export DESIGN_KIT_REQUIRE_BROWSER=1
-          # Shards by measured seconds (scripts/plugin-tests.weights); an empty or failed list fails the step.
-          picked=$(bash scripts/bash32-harnesses.sh --list --weights scripts/plugin-tests.weights --shard ${{ strategy.job-index }}/${{ strategy.job-total }})
-          [ -n "$picked" ]
-          for t in $picked; do
-            echo "== $t"; bash "$t"
-          done
+          # Shards by measured seconds (scripts/plugin-tests.weights); a shard with no harness fails the step.
+          bash scripts/plugin-tests.sh --weights scripts/plugin-tests.weights --shard ${{ strategy.job-index }}/${{ strategy.job-total }}
 
   # The same harnesses again under bash 3.2, macOS's /bin/bash, in a container built from scripts/bash32-harnesses.Dockerfile:
   # bash32-check.sh proves each .sh parses there, this proves each harness passes there. Shards by measured seconds

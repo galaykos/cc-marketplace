@@ -40,6 +40,10 @@ run; check 'a red harness is reported by path and exit code, and the run exits 1
 check 'the untracked harness runs too, and each prints its output' 'all gone green new red ' "$(ran)"
 check 'a harness that writes into its plugin leaves the repo as it was, and the scratch folder is gone' "$sec/new.test.sh" "$(cd "$r" && git diff --name-only; git ls-files -o; ls -A "$T/tmp")"
 run "$sec/green.test.sh" tests/all/ tests/all/fixes; check 'paths select a file and a folder, one harness once, and a green run exits 0' '0|all green |plugin-tests: 2 harnesses, 0 red' "$rc|$(ran)|$(last)"
+put "$r/$sec/slow.test.sh" 'echo ran-slow; sleep 30'
+PLUGIN_TESTS_LIMIT=1 run "$sec/slow.test.sh" "$sec/green.test.sh"
+check 'a harness past the time limit is red and named, and the next one runs' "1|green slow |  $sec/slow.test.sh: exit 124, ended after 1 s|plugin-tests: 2 harnesses, 1 red" "$rc|$(ran)|$(printf '%s\n' "$out" | tail -n 2 | tr '\n' '|' | sed 's/|$//')"
+rm "$r/$sec/slow.test.sh"
 run "$sec/gree"; check 'a path that names no harness exits 2' "2|plugin-tests: no harness at $sec/gree" "$rc|$out"
 
 rm "$r/$sec/gone.test.sh"
@@ -58,6 +62,7 @@ run --weights "$T/none"; check 'a weights file that is not there exits 2' "2|plu
 
 run --view "$T/view"; v=$T/view
 check '--view builds the view and runs nothing' '0|' "$rc|$(ran)"
+check '--view lists each harness with its place in the view' "$v/ccm-code/parts/security/scripts/__tests__/green.test.sh ran-green" "$(p=$(awk -F '\t' -v t="$sec/green.test.sh" '$1 == t { print $2 }' "$v/.harnesses"); printf '%s %s' "$p" "$(bash "$p")")"
 check 'a renamed command and a skill that became a guide are found under their old names' 'commands/security-audit.md skills/security-review/references/data-privacy/guide.md ' \
   "$(cat "$v/plugins/security/commands/review.md" "$v/ccm-code/plugins/security/skills/data-privacy/guide.md" 2>&1 | tr '\n' ' ')"
 check "a part's hooks.json holds its own entries as an old plugin wrote them" \

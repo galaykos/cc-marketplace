@@ -2516,3 +2516,15 @@ in `scripts/ccm-edits/*.txt`, with one check per script or hook fix in `scripts/
 the plugin files now; the checks are the harnesses in this folder, one per old file under its old number, and
 `00-router.test.sh` for the checks that sat in the caller. What went with the build: the cases about how a block or a new
 file is applied. The blocks themselves are at `git show old-plugins:scripts/ccm-edits/<file>`.
+
+## scripts/plugin-tests.sh
+
+The harnesses of the plugins sit in `tests/` since 2026-12-29, beside the plugins and not inside them: they are 4.8 MB, and an
+install copies the whole plugin folder. They were written for the layout of the older, smaller plugins, so the runner copies
+`plugins/ccm-*` to a scratch folder, puts each part's harnesses at `parts/<part>/scripts/__tests__/` and links the old names.
+`NAMES` holds what was renamed and what became a guide. Two repairs came from the first runs: the part's own `hooks.json` is
+derived with the `parts/<part>` prefix removed, and a tracked harness that is missing from disk stops the run by name, because
+an equal count hid one behind an untracked file. The user chose a limit of 600 s per harness on 2026-12-29.
+
+`scripts/bash32-harnesses.sh` lets this script pick and lay out its harnesses. Its own selection code and its skip list, which
+had been empty since the list exists, went with that change.

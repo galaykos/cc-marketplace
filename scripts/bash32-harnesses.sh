@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# bash32-harnesses.sh — runs every plugins/*/scripts/__tests__/*.test.sh under bash 3.2 (macOS /bin/bash) in a container built from scripts/bash32-harnesses.Dockerfile and fails on a red one; its summary names each harness that ran no case. --shard I/N runs the Ith of N shares balanced by scripts/bash32-harnesses.weights, harness paths given run only those, --list prints the set and runs nothing; with --weights FILE it is another job's list: balanced by FILE, the skip list not applied.
-# Misses: macOS's own userland (BSD tools, APFS); hook cases that live only in scripts/smoke/; the cases a harness skips itself (no browser, Playwright, pytest, ffmpeg or docker), listed when a line starts SKIP or says NOT exercised or '... skipped', not failed; a harness green only after another ran in the same container; a case that needs the internet, which the container does not reach. Exit 2 when it cannot run: no docker, an image not built in 3 tries, a stale skip-list entry, an offline container that does not start, a run reporting a harness count other than the one sent.
+# bash32-harnesses.sh — runs the harnesses of tests/ under bash 3.2 (macOS /bin/bash) in a container built from scripts/bash32-harnesses.Dockerfile and fails on a red one; its summary names each harness that ran no case. scripts/plugin-tests.sh picks them (--shard I/N, balanced by scripts/bash32-harnesses.weights, or paths under tests/) and lays them out.
+# Misses: macOS's own userland (BSD tools, APFS); hook cases that live only in scripts/smoke/; the cases a harness skips itself (no browser, Playwright, pytest, ffmpeg or docker), listed when a line starts SKIP or says NOT exercised or '... skipped', not failed; a harness green only after another ran in the same container; a case that needs the internet, which the container does not reach. Exit 2 when it cannot run: no docker, an image not built in 3 tries, an offline container that does not start, a run reporting a harness count other than the one sent.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/bash32-harnesses.sh
 
 set -uo pipefail
@@ -10,8 +10,6 @@ KILL_AFTER=10   # seconds between a harness's TERM at that limit and its KILL
 PIDS=512        # the container's limit on tasks (processes and threads); a full run held 89 at once at most on 2026-12-10
 WEIGHTS=scripts/bash32-harnesses.weights # seconds per harness, for the shards
 
-# Whole harnesses not run, one "<path> <reason>" per line, each for a reason that is not a bash difference; a harness red under bash 3.2 is a fault to fix, never an entry.
-SKIPS=''
 # A self-skip line starts SKIP or skip, or says NOT exercised, not exercised, or unittest's "... skipped".
 SKIP_ERE='^[[:space:]]*(SKIP|skip)([: ]|$)|NOT exercised|not exercised|[.][.][.] skipped'
 
@@ -24,6 +22,9 @@ ran_no_case() {
     END { exit !(s && !p) }' "$1"
 }
 
+# at <harness>: where the view plugin-tests.sh built holds it; the path itself with no view (the self-test's own harnesses).
+at() { if [ -n "${VIEW:-}" ]; then awk -F '\t' -v t="$1" '$1 == t { print $2 }' "$VIEW/.harnesses"; else printf '%s\n' "$1"; fi; }
+
 # run_list <harness>...: runs each with bash, at most PER_HARNESS s, prints its output as it comes and then a summary; exit 1 when one is red.
 # One file per harness, followed by tail until the marker sleep ends: a process a harness left behind would hold a pipe open.
 run_list() {
@@ -35,7 +36,7 @@ run_list() {
     sleep $((PER_HARNESS + KILL_AFTER + 60)) > /dev/null 2>&1 & mark=$!
     tail -n +1 -s 0.1 -f --pid="$mark" "$out" & tp=$!
     s=$(date +%s)
-    timeout -k "$KILL_AFTER" "$PER_HARNESS" bash "$t" > "$out" 2>&1 < /dev/null; rc=$?
+    timeout -k "$KILL_AFTER" "$PER_HARNESS" bash "$(at "$t")" > "$out" 2>&1 < /dev/null; rc=$?
     s=$(($(date +%s) - s))
     { kill "$mark"; wait "$mark"; } 2> /dev/null
     wait "$tp"
@@ -72,7 +73,9 @@ in_container() {
       || { echo "bash32-harnesses: '$how' is not bash 3.2 in the image"; exit 2; }
   done
   { git init -q && git add -A && git commit -qm snapshot; } > /dev/null || { echo "bash32-harnesses: the tree did not commit in the image"; exit 2; }
-  run_list "$@"
+  export VIEW=/tmp/view
+  bash scripts/plugin-tests.sh --view "$VIEW" || { echo "bash32-harnesses: plugin-tests.sh built no view"; exit 2; }
+  (cd "$VIEW" && run_list "$@")
   how=$?
   [ ! -r /sys/fs/cgroup/pids.peak ] || echo "bash32-harnesses: most tasks at once: $(cat /sys/fs/cgroup/pids.peak) of $(cat /sys/fs/cgroup/pids.max); refused at the limit: $(sed -n 's/^max //p' /sys/fs/cgroup/pids.events)"
   return "$how"
@@ -91,42 +94,6 @@ try3() {
     [ "$try" -lt 3 ] || { echo "bash32-harnesses: $what did not succeed in 3 tries"; exit 2; }
     sleep $((try * 10 - 5)); try=$((try + 1))
   done
-}
-
-# every_harness: the whole set.
-every_harness() {
-  local t
-  for t in plugins/*/scripts/__tests__/*.test.sh; do [ -f "$t" ] && printf '%s\n' "$t"; done
-}
-
-# skip_list <skips>: the skip list's one reader: "<path from the top level><tab><reason>" per entry, given relative or absolute; exit 2 on an entry with no reason or naming no harness.
-skip_list() {
-  local path why set
-  set=$(every_harness)
-  while read -r path why; do
-    [ -n "$path" ] || continue
-    path=${path#"${top:-}/"}; path=${path#./}
-    grep -qxF -e "$path" <<< "$set" || { echo "bash32-harnesses: the skip list names $path, which is no harness" >&2; exit 2; }
-    [ -n "$why" ] || { echo "bash32-harnesses: the skip list gives $path no reason" >&2; exit 2; }
-    printf '%s\t%s\n' "$path" "$why"
-  done <<< "$1"
-}
-
-# pick <shard> <count> <skips> <weights> <harness>...: prints the harnesses of shard I of N, less the skip list's: heaviest first, each to the shard holding the fewest seconds. <weights> holds "<seconds> <path>" lines; a harness with none weighs 1.
-pick() {
-  local shard=$1 count=$2 skips weights=$4
-  skips=$(skip_list "$3") || exit 2
-  shift 4
-  printf '%s\n' "$@" | SKIPPED=$skips WEIGHED=$weights awk '
-    BEGIN {
-      n = split(ENVIRON["SKIPPED"], l, "\n"); for (i = 1; i <= n; i++) { split(l[i], f, "\t"); skip[f[1]] = 1 }
-      n = split(ENVIRON["WEIGHED"], l, "\n"); for (i = 1; i <= n; i++) if (split(l[i], f, " ") >= 2 && f[1] + 0 > 0) w[f[2]] = f[1] + 0
-    }
-    !($0 in skip) { print (($0 in w) ? w[$0] : 1) "\t" $0 }' \
-    | LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2 \
-    | awk -F '\t' -v shard="$shard" -v count="$count" '
-      { b = 0; for (i = 1; i < count; i++) if (load[i] + 0 < load[b] + 0) b = i; load[b] += $1; if (b == shard + 0) print $2 }' \
-    | LC_ALL=C sort
 }
 
 image() {
@@ -203,28 +170,6 @@ self_test() {
   got=no; case "$out" in (*"wide.test.sh: x: the SHOOT path was NOT exercised"*"wide.test.sh: test_x ... skipped 'no ffmpeg'"*) got=yes ;; esac
   check 'run: a NOT exercised line and a unittest skipped line reach the skip summary' yes "$got"
 
-  set -- a b c d e
-  every_harness() { printf '%s\n' a b c d e; }
-  got="$(pick 0 2 '' '' "$@" | tr '\n' ' ')| $(pick 1 2 '' '' "$@" | tr '\n' ' ')"
-  check 'pick: two shards with no weights take turns, every harness once' 'a c e | b d ' "$got"
-  got="$(pick 0 2 '' '3 b
-9 d' "$@" | tr '\n' ' ')| $(pick 1 2 '' '3 b
-9 d' "$@" | tr '\n' ' ')"
-  check 'pick: two shards balance by seconds: the 9 s harness alone, the rest, 6 s, together' 'd | a b c e ' "$got"
-  got="$(pick 0 2 '' '3 b' e c a d b | tr '\n' ' ')| $(pick 0 2 '' '3 b' "$@" | tr '\n' ' ')"
-  check 'pick: the order the harnesses come in does not change a shard' 'b e | b e ' "$got"
-  got=$(pick 0 1 'c no browser at all' '' "$@" | tr '\n' ' ')
-  check 'pick: a skip-list entry leaves its harness out' 'a b d e ' "$got"
-  got=$(top=/r; pick 0 1 '  b spaces before it
-/r/c an absolute path
-./d a dotted path' '' "$@" | tr '\n' ' ')
-  check 'pick: a skip-list entry is read one way, indented, absolute or dotted' 'a e ' "$got"
-  got=$(pick 0 1 'c no browser at all' '' a b 2>&1 | tr '\n' ' ')
-  check 'pick: a skip-list entry for a harness that was not asked for is no fault' 'a b ' "$got"
-  got=$( (pick 0 1 'z gone' '' "$@") 2>&1; echo "rc=$?")
-  check 'pick: a skip-list entry naming no harness exits 2' "bash32-harnesses: the skip list names z, which is no harness
-rc=2" "$got"
-
   mkdir "$t/pull" && printf '#!/bin/sh\necho "docker $*" >> "%s/calls"\ncase $1 in info) exit 0 ;; esac\necho "%s"\nexit 1\n' "$t" "\${MSG:-connection reset}" > "$t/pull/docker" \
     && printf '#!/bin/sh\necho "sleep $*" >> "%s/calls"\n' "$t" > "$t/pull/sleep" && chmod +x "$t/pull/docker" "$t/pull/sleep" || exit 2
   out=$(PATH="$t/pull:$PATH"; try3 'docker pull x' docker pull x 2>&1); rc=$?
@@ -247,8 +192,8 @@ rc=2" "$got"
   check 'try3: a WARNING above the last 20 lines is printed with them' yes "$got"
 
   # The host path on a two-harness repo, docker a stub that prints the banner each case asks for.
-  mkdir -p "$t/repo/plugins/p/scripts/__tests__" "$t/repo/scripts" "$t/run" \
-    && : > "$t/repo/scripts/bash32-harnesses.Dockerfile" && : > "$t/repo/plugins/p/scripts/__tests__/a.test.sh" && : > "$t/repo/plugins/p/scripts/__tests__/b.test.sh" \
+  mkdir -p "$t/repo/tests/ccm-p/q" "$t/repo/scripts" "$t/run" && cp "${self%/*}/plugin-tests.sh" "$t/repo/scripts/" \
+    && : > "$t/repo/scripts/bash32-harnesses.Dockerfile" && : > "$t/repo/tests/ccm-p/q/a.test.sh" && : > "$t/repo/tests/ccm-p/q/b.test.sh" \
     && (cd "$t/repo" && git init -q && git add -A) \
     && printf '#!/bin/sh\necho "docker $*" >> "%s/dcalls"\ncase "$1 $2" in "run -d") echo ns1; exit "${NSRC:-0}" ;; esac\ncase $1 in run) cat > /dev/null; printf "%%s\\n" "$BANNER"; exit "${RC:-0}" ;; exec) exit "${EXRC:-0}" ;; esac\nexit 0\n' "$t" > "$t/run/docker" \
     && printf '#!/bin/sh\necho "COPYFILE_DISABLE=${COPYFILE_DISABLE:-unset}" > "%s/tarenv"\nexec "%s" "$@"\n' "$t" "$(command -v tar)" > "$t/run/tar" && chmod +x "$t/run/docker" "$t/run/tar" || exit 2
@@ -278,43 +223,35 @@ rc=2" "$got"
   out=$(host 'bash32-harnesses: bash 5.2.37(1)-release ran 2 harnesses, 0 red, 0 ran no case' 0); rc=$?
   got=$rc; case "$out" in (*"did not finish"*) ;; (*) got="$rc, no did-not-finish line" ;; esac
   check 'host: a run whose banner is not bash 3.2 exits 2' 2 "$got"
-  out=$(cd "$t/repo" && "$BASH" "$self" --in-container plugins/p/scripts/__tests__/a.test.sh 2>&1); rc=$?
+  out=$(cd "$t/repo" && "$BASH" "$self" --in-container tests/ccm-p/q/a.test.sh 2>&1); rc=$?
   got=$rc; case "$out" in (*"already in a git repo"*) ;; (*) got="$rc, no git-repo line" ;; esac
   ! git -C "$t/repo" rev-parse -q --verify HEAD > /dev/null || got="$got, a commit was made"
   check 'in-container: a directory already in a git repo is refused, nothing committed' 2 "$got"
-  got=$(cd "$t/repo/plugins" && "$BASH" "$self" --list p/scripts/__tests__/a.test.sh "$t/repo/plugins/p/scripts/__tests__/b.test.sh" 2>&1 | tr '\n' ' ')
-  check 'args: a harness given from a subdirectory or as an absolute path is sent as its path from the top level' 'plugins/p/scripts/__tests__/a.test.sh plugins/p/scripts/__tests__/b.test.sh ' "$got"
-  printf '9 plugins/p/scripts/__tests__/b.test.sh\n' > "$t/w" && sed "s|^SKIPS=''|SKIPS='plugins/p/scripts/__tests__/a.test.sh a reason'|" "$self" > "$t/skipping.sh" || exit 2
-  got=$(cd "$t/repo" && for v in 0 1; do "$BASH" "$t/skipping.sh" --weights "$t/w" --shard $v/2; printf '| '; done 2>&1 | tr '\n' ' ')
-  check "args: --weights lists by that file's seconds, every harness in one shard, a skipped one too" 'plugins/p/scripts/__tests__/b.test.sh | plugins/p/scripts/__tests__/a.test.sh | ' "$got"
-  (cd "$t/repo" && "$BASH" "$self" --weights "$t/nope" --shard 0/2) > /dev/null 2>&1; rc=$?
-  check 'args: --weights with a file that is not there exits 2, so no job runs unbalanced in silence' 2 "$rc"
+  got=$(cd "$t/repo/tests" && "$BASH" "$self" --list ccm-p/q/a.test.sh "$t/repo/tests/ccm-p/q/b.test.sh" 2>&1 | tr '\n' ' ')
+  check 'args: a harness given from a subdirectory or as an absolute path is sent as its path from the top level' 'tests/ccm-p/q/a.test.sh tests/ccm-p/q/b.test.sh ' "$got"
+  printf '9 tests/ccm-p/q/b.test.sh\n' > "$t/repo/scripts/bash32-harnesses.weights" || exit 2
+  got=$(cd "$t/repo" && for v in 0 1; do "$BASH" "$self" --list --shard $v/2; printf '| '; done 2>&1 | tr '\n' ' ')
+  check "args: a shard is balanced by this script's own weights" 'tests/ccm-p/q/b.test.sh | tests/ccm-p/q/a.test.sh | ' "$got"
+  rm "$t/repo/tests/ccm-p/q/b.test.sh"; out=$(cd "$t/repo" && "$BASH" "$self" 2>&1); rc=$?
+  got=$rc; case "$out" in (*"git tracks harnesses that are not on disk"*) ;; (*) got="$rc, no missing line" ;; esac
+  check 'args: a tracked harness missing from disk exits 2 instead of running fewer' 2 "$got"
+  : > "$t/repo/tests/ccm-p/q/b.test.sh"
   out=$(cd "$t/repo" && "$BASH" "$self" --list "$t/h/none1.test.sh" 2>&1); rc=$?
   got=$rc; case "$out" in (*"outside this repo"*) ;; (*) got="$rc, no outside line" ;; esac
   check 'args: a harness outside the repo exits 2' 2 "$got"
-  if grep -qix 'en_US[.]utf-\{0,1\}8' <<< "$(locale -a 2> /dev/null)"; then
-    : > "$t/repo/plugins/p/scripts/__tests__/B.test.sh" && : > "$t/repo/plugins/p/scripts/__tests__/a-b.test.sh" && : > "$t/repo/plugins/p/scripts/__tests__/ab.test.sh" || exit 2
-    got=$(cd "$t/repo" && LC_ALL=en_US.UTF-8 "$BASH" "$self" --list --shard 0/2)
-    check 'pick: a shard holds the same harnesses in the C and the en_US.UTF-8 locale' "$(cd "$t/repo" && LC_ALL=C "$BASH" "$self" --list --shard 0/2)" "$got"
-  else
-    echo 'SKIP pick: a shard in the C and the en_US.UTF-8 locale (no en_US.UTF-8 here)'
-  fi
-
   echo "bash32-harnesses --self-test: $fails failed"
   [ "$fails" -eq 0 ]
 }
 
 case $0 in (/*) self=$0 ;; (*) self=$PWD/$0 ;; esac
-shard=0 count=1 list='' named='' only=()
+shard=0 count=1 list='' only=()
 while [ $# -gt 0 ]; do
   case $1 in
     (--in-container) shift; in_container "$@"; exit ;;
     (--self-test) cd "$(git rev-parse --show-toplevel)" || exit 2; self_test; exit ;;
     (--list) list=1 ;;
-    # plugin-tests' list (bash 5): what the bash 3.2 image cannot run is still that job's, so no skip leaves CI.
-    (--weights) shift; WEIGHTS=${1:-} SKIPS='' list=1 named=1 ;;
     (--shard) shift; v=${1:-}; shard=${v%/*} count=${v#*/} ;;
-    (-* | '') echo "usage: bash32-harnesses.sh [--shard I/N] [--list] [--weights FILE] [harness...] | --self-test" >&2; exit 2 ;;
+    (-* | '') echo "usage: bash32-harnesses.sh [--shard I/N] [--list] [harness...] | --self-test" >&2; exit 2 ;;
     (*) only+=("$1") ;;
   esac
   shift
@@ -333,21 +270,17 @@ if [ "${#only[@]}" -gt 0 ]; then
   done
 fi
 cd "$top" || exit 2
-[ -z "$named" ] || [ -r "$WEIGHTS" ] || { echo "bash32-harnesses: no weights file $WEIGHTS" >&2; exit 2; }
-if [ "${#only[@]}" -eq 0 ]; then
-  while IFS= read -r t; do [ -n "$t" ] && all+=("$t"); done < <(every_harness)
-fi
-[ "${#all[@]}" -gt 0 ] || { echo "bash32-harnesses: no plugins/*/scripts/__tests__/*.test.sh found"; exit 2; }
-picked=$(pick "$shard" "$count" "$SKIPS" "$(cat "$WEIGHTS" 2> /dev/null)" "${all[@]}") || exit 2
+pick=(bash scripts/plugin-tests.sh --list)
+total=$("${pick[@]}") || exit 2
+total=$(printf '%s\n' "$total" | grep -c '')
+[ ! -r "$WEIGHTS" ] || pick+=(--weights "$WEIGHTS")
+picked=$("${pick[@]}" --shard "$shard/$count" ${all[@]+"${all[@]}"}) || exit 2
 run=()
 while IFS= read -r t; do [ -n "$t" ] && run+=("$t"); done <<< "$picked"
 if [ -n "$list" ]; then [ "${#run[@]}" -eq 0 ] || printf '%s\n' "${run[@]}"; exit 0; fi
 [ "${#run[@]}" -gt 0 ] || { echo "bash32-harnesses: shard $shard/$count holds no harness"; exit 2; }
 
-echo "bash32-harnesses: shard $shard/$count, ${#run[@]} of ${#all[@]} harnesses, under bash 3.2"
-if [ -z "$SKIPS" ]; then echo "bash32-harnesses: skip list: empty"; else
-  skip_list "$SKIPS" | while IFS="$(printf '\t')" read -r path why; do echo "bash32-harnesses: skipped, not a bash difference: $path — $why"; done
-fi
+echo "bash32-harnesses: shard $shard/$count, ${#run[@]} of $total harnesses, under bash 3.2"
 image
 ns=''
 log=$(mktemp) || exit 2

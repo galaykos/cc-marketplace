@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# plugin-tests.sh — runs the harnesses in tests/ against a copy of plugins/ccm-* in a scratch folder, laid out as they were written for (tests/<plugin>/<part>/ as the part's scripts/__tests__/, the old plugin names as links), and fails on a red one; when git tracks a harness that is not on disk it names it and runs nothing.
-# Misses: a case a harness skips itself; a harness that hangs, which holds the run; a harness green only after another ran; a skill, command or agent that NAMES does not list, which no part links. Exit 2 when it cannot run.
+# plugin-tests.sh — runs the harnesses in tests/ against a copy of plugins/ccm-* in a scratch folder, laid out as they were written for (tests/<plugin>/<part>/ as the part's scripts/__tests__/, the old plugin names as links), and fails on a red one or one that runs past $LIMIT seconds; when git tracks a harness that is not on disk it names it and runs nothing.
+# Misses: a case a harness skips itself; a harness that hangs where there is no timeout command (stock macOS); a harness green only after another ran; a skill, command or agent that NAMES does not list, which no part links. Exit 2 when it cannot run.
+# Why, limits, history: rationale/derivations/scripts.md § scripts/plugin-tests.sh
 
 set -uo pipefail
+LIMIT=${PLUGIN_TESTS_LIMIT:-600} # seconds a harness gets; the slowest took 351 s in CI on 2026-12-10
 
 # "<plugin>/<part> <folder> <old name>...": what each old plugin had. old=new was renamed, old@host is a guide now: <host>/references/<old>/guide.md.
 NAMES='
@@ -188,6 +190,8 @@ if [ -n "$view" ]; then
   mkdir -p "$view" && [ -z "$(ls -A "$view")" ] || die "--view wants a new or empty folder: $view"
   view=$(cd "$view" && pwd -P) || exit 2
   build_view "$view"
+  # For bash32-harnesses.sh: each harness and where the view holds it.
+  while IFS= read -r t; do printf '%s\t%s\n' "$t" "$view/$(in_view "$t")"; done <<< "$all" > "$view/.harnesses"
   echo "plugin-tests: view built in $view"
   exit 0
 fi
@@ -198,14 +202,17 @@ export VIEW=$work/view
 mkdir "$VIEW" || exit 2
 build_view "$VIEW"
 
+limit=(timeout -k 10 "$LIMIT")
+command -v timeout > /dev/null 2>&1 || { limit=(); echo "plugin-tests: no timeout command, so a harness that hangs holds the run"; }
 n=0 nred=0 red=''
 while IFS= read -r t; do
   n=$((n + 1)); echo "== $t"; s=$(date +%s)
   # Through a file: a process the harness left behind would hold a pipe open.
-  (cd "$VIEW" && exec bash "$VIEW/$(in_view "$t")") > "$work/out" 2>&1 < /dev/null; rc=$?
+  (cd "$VIEW" && exec ${limit[@]+"${limit[@]}"} bash "$VIEW/$(in_view "$t")") > "$work/out" 2>&1 < /dev/null; rc=$?
   cat "$work/out"
   echo "-- $t: exit $rc, $(($(date +%s) - s)) s"
-  [ "$rc" -eq 0 ] || { nred=$((nred + 1)); red="$red  $t: exit $rc
+  late=''; case $rc in (124 | 137) [ "$(($(date +%s) - s))" -lt "$LIMIT" ] || late=", ended after $LIMIT s" ;; esac
+  [ "$rc" -eq 0 ] || { nred=$((nred + 1)); red="$red  $t: exit $rc$late
 "; }
 done <<< "$run"
 [ -z "$red" ] || printf 'plugin-tests: red:\n%s' "$red"
