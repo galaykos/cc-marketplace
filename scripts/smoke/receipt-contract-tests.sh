@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # receipt-contract-tests.sh — task-runner's check-receipt.sh writes each receipt in a scratch repo that is its own root, git-workflow's receipt-fresh.sh
 # reads it, and the two tree_digest functions must be byte-identical: fresh only when nothing the digest covers moved, stale after every change below.
-# Misses: submodules, other gitignored files, hand-written receipts; the reader's own rules are in plugins/git-workflow/scripts/__tests__/receipt-fresh.test.sh.
+# Misses: submodules, other gitignored files, hand-written receipts; the reader's own rules are in tests/ccm-work/git-workflow/receipt-fresh.test.sh.
 set -u
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)" || exit 1
-W="$ROOT/plugins/task-runner/scripts/check-receipt.sh"
-R="$ROOT/plugins/git-workflow/scripts/receipt-fresh.sh"
+W="$ROOT/plugins/ccm-work/parts/task-runner/scripts/check-receipt.sh"
+R="$ROOT/plugins/ccm-work/parts/git-workflow/scripts/receipt-fresh.sh"
 command -v jq >/dev/null 2>&1 || { echo "FAIL: jq not found"; exit 1; }
 for f in "$W" "$R"; do [ -f "$f" ] || { echo "FAIL: missing $f"; exit 1; }; done
 

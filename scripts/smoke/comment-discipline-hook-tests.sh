@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # scripts/smoke/comment-discipline-hook-tests.sh
 #
-# Pins the contract of plugins/code-review/hooks/scan.sh (the comment-discipline skill's
-# hook; the standalone plugin was folded into code-review on 2026-09-02) — a warn-only PostToolUse
+# Pins the contract of plugins/ccm-code/parts/code-review/hooks/scan.sh (the comment-discipline
+# skill's hook) — a warn-only PostToolUse
 # guard. Three properties, each of which fails silently in production if it regresses:
 #   1. FIRES  on the six high-confidence noise patterns, across all three tool shapes
 #   2. SILENT on every keep-case, on exempt paths/extensions, and on unknown tools
@@ -12,7 +12,7 @@
 set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${CHASSIS_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-HOOK="$ROOT/plugins/code-review/hooks/scan.sh"
+HOOK="$ROOT/plugins/ccm-code/parts/code-review/hooks/scan.sh"
 BASH_BIN="$(command -v bash)"
 
 WORK="$(mktemp -d)"
@@ -66,8 +66,8 @@ assert_fires() { # desc  json  expected-category-substring
   if [ -z "$ctx" ]; then fail "$desc" "envelope carries no additionalContext: $out"; return; fi
   out="$ctx"
   case "$out" in
-    comment-discipline:*) ;;
-    *) fail "$desc" "warning not prefixed 'comment-discipline:': $out"; return ;;
+    'ccm-code comment-discipline:'*) ;;
+    *) fail "$desc" "warning not prefixed 'ccm-code comment-discipline:': $out"; return ;;
   esac
   case "$out" in
     *"$3"*) pass "$desc" ;;
@@ -263,7 +263,7 @@ assert_status() { # desc  wanted-status  command...  (stdin passes through)
   "$@"; got=$?
   if [ "$got" -eq "$want" ]; then pass "$desc"; else fail "$desc" "status $got (want $want)"; fi
 }
-. "$ROOT/plugins/code-review/hooks/paths.sh"
+. "$ROOT/plugins/ccm-code/parts/code-review/hooks/paths.sh"
 assert_status "classifier: a root spelled with a trailing slash exempts build/app.js" 0 \
   cd_path_exempt /tmp/proj/build/app.js /tmp/proj/
 assert_status "classifier: a relative build/x.ts is judged" 1 \
@@ -766,7 +766,7 @@ assert_bash_silent "redteam: a heredoc to src/f.js'.bak' is silent" "$(heredoc "
 assert_writes_spend_bash "redteam: after two denies on src/f.js a heredoc to src//f.js passes" rt10 \
   "$BW/src/f.js" "$(heredoc 'cat > src//f.js' "$JS_NOISE")"
 
-DENSITY="$ROOT/plugins/code-review/hooks/density.sh"
+DENSITY="$ROOT/plugins/ccm-code/parts/code-review/hooks/density.sh"
 big_run() { # hook  event  command -> $big_out, status 1 past 5 s. Fed on stdin: Linux caps one argument at 128 kB.
   local t0=$SECONDS
   big_out="$(printf '%s' "$3" | jq -Rsc --arg e "$2" --arg c "$BW" \
@@ -1703,7 +1703,7 @@ fi
 # ---- 16. harvest 2026-12-18: doc examples, usage lines, restores and ports, a switch named first ----
 # Neutral fixtures shaped like the denied writes of five product sessions; every case runs the PreToolUse lane.
 HV="$WORK/harvest"; HVP="$WORK/harvest-plain"; mkdir -p "$HV/app" "$HV/legacy" "$HVP/src"
-HV_DENSITY="$ROOT/plugins/code-review/hooks/density.sh"
+HV_DENSITY="$ROOT/plugins/ccm-code/parts/code-review/hooks/density.sh"
 hvn=0
 hv() { # hook  cwd  file_path  content -> raw stdout of a PreToolUse Write in a fresh context
   hvn=$((hvn + 1))

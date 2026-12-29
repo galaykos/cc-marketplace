@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke tests for comment-discipline/hooks/density.sh (comment VOLUME) and the shared
+# Smoke tests for ccm-code's parts/code-review/hooks/density.sh (comment VOLUME) and the shared
 # worktree path scoping in hooks/paths.sh that both file guards now use.
 #
 # The two properties worth defending, because getting either wrong makes the hook
@@ -21,8 +21,8 @@
 # Scratch git repos throughout; never the live repo, never real .cc-artifacts state.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-HOOK="$ROOT/plugins/code-review/hooks/density.sh"
-SCAN="$ROOT/plugins/code-review/hooks/scan.sh"
+HOOK="$ROOT/plugins/ccm-code/parts/code-review/hooks/density.sh"
+SCAN="$ROOT/plugins/ccm-code/parts/code-review/hooks/scan.sh"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -32,7 +32,7 @@ unset CLAUDE_PLUGIN_DATA   # the cases read hook state under <root>/.cc-artifact
 
 # ---- 0. THE CLASSIFIER (paths.sh): golden prose / comment / code triples ----------
 # Expected numbers, not a second awk: BSD awk here and the awk CI ships answer to one table.
-. "$ROOT/plugins/code-review/hooks/paths.sh"
+. "$ROOT/plugins/ccm-code/parts/code-review/hooks/paths.sh"
 same() { # $1 label, $2 got, $3 want
   if [ "$2" = "$3" ]; then echo "PASS: $1"; else echo "FAIL: $1 — got: ${2:-<nothing>} want: $3"; rc=1; fi
 }
@@ -438,7 +438,7 @@ gold "prose: p17 java @throws with an exception class is not prose; an untyped @
 FIX
 alt=$(sed -n '/function exempt(/,/return 0/p' "$SCAN" | grep 'x ~ /' | sed -n '2p' | sed 's|^[^/]*/||; s|/) return 1.*$||')
 same "prose: p18 the directive alternation of scan.sh's exempt() appears verbatim in paths.sh" \
-  "${alt:+$(grep -cF -- "\"$alt\"" "$ROOT/plugins/code-review/hooks/paths.sh")}" 1
+  "${alt:+$(grep -cF -- "\"$alt\"" "$ROOT/plugins/ccm-code/parts/code-review/hooks/paths.sh")}" 1
 
 # ---- 0c. REVIEW: shapes a five-awk review found miscounted, and lists no case pinned -
 each() { # $1 fixture file, then language keys -> "key=triple" per key
@@ -1042,7 +1042,7 @@ scan() { # $1 path
     '{hook_event_name:"PostToolUse",tool_name:"Write",session_id:"s9",cwd:$c,tool_input:{file_path:$fp,content:$x}}' \
     | bash "$SCAN" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // ""' 2>/dev/null
 }
-expect "scan: file inside .claude/worktrees IS scanned" "$(scan "$WT/app/Svc/New/w.php")" "comment-discipline:"
+expect "scan: file inside .claude/worktrees IS scanned" "$(scan "$WT/app/Svc/New/w.php")" "ccm-code comment-discipline:"
 expect "scan: .claude/ INSIDE a worktree is still exempt" "$(scan "$WT/.claude/w.php")" ""
 expect "scan: .claude/ in the main tree is still exempt"  "$(scan "$R/.claude/w.php")"  ""
 expect "scan: vendored path is still exempt" "$(scan "$WT/vendor/x/w.php")" ""
@@ -1183,9 +1183,9 @@ verdict $? "bash: two heredoc denies spend the budget of a Write to that file" \
 # A payload piped to the script cannot prove the matcher, so this one reads the manifest.
 jq -e '[.hooks[][] | select(any(.hooks[]; .command | test("/(scan|density)\\.sh")))
         | .matcher // "" | test("(^|\\|)Bash(\\||$)")] | length > 0 and all' \
-  "$ROOT/plugins/code-review/hooks/hooks.json" >/dev/null 2>&1
+  "$ROOT/plugins/ccm-code/hooks/hooks.json" >/dev/null 2>&1
 verdict $? "wiring: every hooks.json entry that runs scan.sh or density.sh matches Bash" \
-  "$(jq -c '[.hooks[][] | {matcher, run: [.hooks[].command]}]' "$ROOT/plugins/code-review/hooks/hooks.json" 2>&1)"
+  "$(jq -c '[.hooks[][] | {matcher, run: [.hooks[].command]}]' "$ROOT/plugins/ccm-code/hooks/hooks.json" 2>&1)"
 
 # ---- 12. BASH LANE: more than one chunk or target in a command --------------------
 DM="$TMP/bwm"; mkdir -p "$DM/src"
@@ -1543,7 +1543,7 @@ verdict $? "rt: a command of 400 heredocs returns within 5 s: a dense 41st is le
 
 SN="$TMP/rt-newline"; mkdir -p "$SN/src"; newline_name=$(printf 'a\nb.js'); mix 40 60 > "$TMP/rt-newline.js"
 w=$(reason_of "$(pre "$SN" "$SN/src/$newline_name" nl "$TMP/rt-newline.js")"); cp "$TMP/rt-newline.js" "$SN/src/$newline_name"; d=$(fire "$SN" "$SN/src/$newline_name" nl Edit)
-case "$w" in "comment-discipline: a"*) case "$d" in "comment-discipline: a"*) true ;; *) false ;; esac ;; *) false ;; esac
+case "$w" in "ccm-code comment-discipline: a"*) case "$d" in "ccm-code comment-discipline: a"*) true ;; *) false ;; esac ;; *) false ;; esac
 verdict $? "rt: a file name holding a newline draws a full reason on a Write and a full warning on disk, never an empty one" \
   "write=[$w] on disk=[$d]"
 

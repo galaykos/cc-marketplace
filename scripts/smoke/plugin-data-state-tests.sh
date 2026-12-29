@@ -8,7 +8,7 @@ command -v jq  >/dev/null 2>&1 || { echo "SKIP: jq not available"; exit 0; }
 command -v git >/dev/null 2>&1 || { echo "SKIP: git not available"; exit 0; }
 
 ROOT=$(pwd -P)
-TSV=plugins/git-workflow/skills/branch-completion/references/marketplace-scratch.tsv
+TSV=plugins/ccm-work/skills/branch-completion/references/marketplace-scratch.tsv
 T="$(mktemp -d)" || exit 2
 trap 'rm -rf "$T"' EXIT
 rc=0
@@ -108,7 +108,7 @@ arm() { # <name> <CLAUDE_PLUGIN_DATA root, empty for the control>
     {type:"user", sessionId:$s, message:{role:"user", content:"add a negative-number case to the add test"}},
     {type:"assistant", sessionId:$s, message:{role:"assistant", content:[{type:"text", text:$r}]}}' > "$tp"
   for p in 'add a negative-number case to the add test in src/app.test.js and give the button an accent colour' \
-           '/code-review:review'; do
+           '/ccm-code:review'; do
     fire "$repo" UserPromptSubmit "" "$(jq -cn --arg s "$sid" --arg t "$tp" --arg c "$repo" --arg p "$p" \
       '{session_id:$s, transcript_path:$t, cwd:$c, hook_event_name:"UserPromptSubmit", prompt:$p}')"
   done

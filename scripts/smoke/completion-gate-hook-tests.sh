@@ -15,7 +15,7 @@
 set -u
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-HOOK="$ROOT/plugins/candor/hooks/gate.sh"
+HOOK="$ROOT/plugins/ccm-guard/parts/candor/hooks/gate.sh"
 
 command -v jq  >/dev/null 2>&1 || { echo "SKIP: jq not available (hook fails open without it)"; exit 0; }
 command -v git >/dev/null 2>&1 || { echo "SKIP: git not available"; exit 0; }
@@ -234,7 +234,7 @@ fi
 check "block still fires after a warn-mode stop" "" "$J" 2 "no recorded pass of behavioral-gate.sh"
 
 # ---- per-card negative-control coverage (opt-in by nc/ dir presence) ----
-NC="$ROOT/plugins/task-runner/scripts/negative-control.sh"
+NC="$ROOT/plugins/ccm-work/parts/task-runner/scripts/negative-control.sh"
 NCDIR="$REPO/.cc-artifacts/task-runner/nc"
 printf '{"slug":"t","branch":"%s","index_path":"x/00-INDEX.md"}' "$(git -C "$REPO" rev-parse --abbrev-ref HEAD)" > "$SENT"
 printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$GP"
@@ -300,8 +300,8 @@ fi
 # the model — a model-authored pass record would have been written with the same
 # conviction as the cards_done:8 that run already wrote.
 RVDIR="$REPO/.cc-artifacts/task-runner/rv"
-OBS="$ROOT/plugins/task-runner/hooks/rv-observe.sh"
-RS="$ROOT/plugins/task-runner/scripts/review-skip.sh"
+OBS="$ROOT/plugins/ccm-work/parts/task-runner/hooks/rv-observe.sh"
+RS="$ROOT/plugins/ccm-work/parts/task-runner/scripts/review-skip.sh"
 rm -rf "$NCDIR" "$NCRED"                          # isolate: this section tests rv/ only
 printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$GP"
 
@@ -351,7 +351,7 @@ check "recorded skip + report discloses it -> allow" "" \
   '{"cwd":"'"$REPO"'","stop_hook_active":false,"transcript_path":"'"$DISCLOSED"'"}' 0 __NONE__
 
 # consent gate: a discretionary skip is noted (task-runner 0.64.0; an ask before), never decided; an exemption and a plain edit stay silent
-CONSENT="$ROOT/plugins/task-runner/hooks/rv-consent.sh"
+CONSENT="$ROOT/plugins/ccm-work/parts/task-runner/hooks/rv-consent.sh"
 ask=$(printf '{"cwd":"%s","tool_name":"Bash","tool_input":{"command":"bash review-skip.sh --card 03 --reason \\"ctx pressure\\""}}' "$REPO" | bash "$CONSENT" 2>/dev/null)
 if printf '%s' "$ask" | grep -q '"systemMessage"' && ! printf '%s' "$ask" | grep -q '"permissionDecision"' && printf '%s' "$ask" | grep -q 'card 03'; then
   echo "PASS: consent hook notes a discretionary skip, no decision"; pass=$((pass+1))
@@ -383,7 +383,7 @@ mv "$SENT.bak" "$SENT"
 # gate-pass.json is model-authored; bg-<head>.json is written by behavioral-gate.sh
 # itself. Without the second, "the gate passed" is a sentence a run can type having
 # never run the gate.
-RS2="$ROOT/plugins/task-runner/scripts/reduction-record.sh"
+RS2="$ROOT/plugins/ccm-work/parts/task-runner/scripts/reduction-record.sh"
 BGDIR="$REPO/.cc-artifacts/task-runner/bg"; RTDIR="$REPO/.cc-artifacts/task-runner/rt"
 REDDIR="$REPO/.cc-artifacts/task-runner/reductions"
 rm -rf "$RVDIR" "$REDDIR"; mkdir -p "$BGDIR"
@@ -469,7 +469,7 @@ if [ "$items" = 4 ] && printf '%s' "$err" | grep -q 'fails without the change' &
 else
   echo "FAIL: the one block lists all 4 missing kinds ($items item lines; err=<$err>)"; fail=$((fail+1))
 fi
-if [ "$(printf '%s' "$out" | jq -r .systemMessage)" = "candor sent the turn back: 4 things to do before the task-runner run k-run can close." ]; then
+if [ "$(printf '%s' "$out" | jq -r .systemMessage)" = "ccm-guard sent the turn back: 4 things to do before the task-runner run k-run can close." ]; then
   echo "PASS: the block's systemMessage tells the person the count in one plain line"; pass=$((pass+1))
 else
   echo "FAIL: the block's systemMessage (out=<$out>)"; fail=$((fail+1))
@@ -477,7 +477,7 @@ fi
 printf '{}' > "$KTR/nc/nc-pass-01.json"; printf '{}' > "$KTR/nc/nc-pass-02.json"
 run_gate "" "$KJ"
 if [ "$rc" = 0 ] && printf '%s' "$out" | jq -e 'has("decision")|not' >/dev/null 2>&1 \
-   && [ "$(printf '%s' "$out" | jq -r .systemMessage)" = "candor let the turn end, but the task-runner run k-run still owes 3 things: card reviews, the whole-diff review, a behavioral-gate verdict." ]; then
+   && [ "$(printf '%s' "$out" | jq -r .systemMessage)" = "ccm-guard let the turn end, but the task-runner run k-run still owes 3 things: card reviews, the whole-diff review, a behavioral-gate verdict." ]; then
   echo "PASS: a later stop at the blocked HEAD that still owes items passes, and tells the person what is owed (no decision key)"; pass=$((pass+1))
 else
   echo "FAIL: a later stop at the blocked HEAD that still owes items (rc=$rc out=<$out>)"; fail=$((fail+1))
@@ -490,14 +490,14 @@ check_keep "all 4 supplied after the one block -> the next stop passes, silent" 
   || { echo "FAIL: a stop that owes nothing printed <$out>"; fail=$((fail+1)); }
 
 # ---- the close, end to end: task-runner's close-run.sh writes the pass, candor reads what it wrote ----------
-# A Verify: range index registered by register-run.sh: card 01 parked, so criterion 1 is missing:, and card 03 skipped. The
+# A Verify: range index registered by register-run.sh (--stay: else it stops to ask for a branch): card 01 parked, so criterion 1 is missing:, and card 03 skipped. The
 #   range review is recorded by rv-observe, the suite by check-receipt.sh, the verdict as behavioral-gate.sh writes it.
-TRS="$ROOT/plugins/task-runner/scripts"; E="$WS/e2e"; mkdir -p "$E/x"
+TRS="$ROOT/plugins/ccm-work/parts/task-runner/scripts"; E="$WS/e2e"; mkdir -p "$E/x"
 git -C "$E" init -q; git -C "$E" config user.email t@t.t; git -C "$E" config user.name t
 echo a > "$E/a.txt"; git -C "$E" add -A; git -C "$E" commit -qm start; EH="$(git -C "$E" rev-parse HEAD)"
 printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | parked (evidence: 3 cycles) |\n| 02 | done |\n| 03 | skipped — the user dropped it |\n\n## Coverage\n\n| Success criterion | Covered by |\n|---|---|\n| 1. The export works | 01 |\n| 2. The import works | 02 |\n' > "$E/x/00-INDEX.md"
-(cd "$E" && bash "$TRS/register-run.sh" --index x/00-INDEX.md >/dev/null 2>&1); touch -t 200001010000 "$E/.cc-artifacts/task-runner/active-run.json"
-printf '{"cwd":"%s","tool_name":"Skill","tool_input":{"skill":"code-review:review","args":"RV-RANGE: %s"}}' "$E" "$(printf '%s' "$EH" | cut -c1-12)" | bash "$OBS" >/dev/null 2>&1
+(cd "$E" && bash "$TRS/register-run.sh" --index x/00-INDEX.md --stay >/dev/null 2>&1); touch -t 200001010000 "$E/.cc-artifacts/task-runner/active-run.json"
+printf '{"cwd":"%s","tool_name":"Skill","tool_input":{"skill":"ccm-code:review","args":"RV-RANGE: %s"}}' "$E" "$(printf '%s' "$EH" | cut -c1-12)" | bash "$OBS" >/dev/null 2>&1
 (cd "$E" && bash "$TRS/check-receipt.sh" run --name suite -- true >/dev/null 2>&1)
 printf '{"head":"%s","verdict":"covered"}' "$EH" > "$E/.cc-artifacts/task-runner/bg/bg-$EH.json"
 cr_out=$(cd "$E" && bash "$TRS/close-run.sh" 2>&1); cr_rc=$?
@@ -511,7 +511,7 @@ EJ() { jq -cn --arg cwd "$E" --arg tp "$1" '{cwd:$cwd,stop_hook_active:false,tra
 ER="$WS/e2e-report.jsonl"; jq -cn --arg t "$(printf 'Run closed.\n\n%s' "$cr_out")" '{type:"assistant",message:{content:[{type:"text",text:$t}]}}' > "$ER"
 check "close-run.sh's lines copied into the report -> allow, and the closed run retired" "" "$(EJ "$ER")" 0 __NONE__
 [ ! -e "$E/.cc-artifacts/task-runner/closed-run.json" ] && { echo "PASS: candor retired closed-run.json"; pass=$((pass+1)); } || { echo "FAIL: closed-run.json kept"; fail=$((fail+1)); }
-(cd "$E" && mv .cc-artifacts/task-runner/gate-pass.json gp.keep && bash "$TRS/register-run.sh" --index x/00-INDEX.md >/dev/null 2>&1)
+(cd "$E" && mv .cc-artifacts/task-runner/gate-pass.json gp.keep && bash "$TRS/register-run.sh" --index x/00-INDEX.md --stay >/dev/null 2>&1)
 touch -t 200001010000 "$E/.cc-artifacts/task-runner/active-run.json"; printf '{}' > "$E/.cc-artifacts/task-runner/rv/range-$(printf '%s' "$EH" | cut -c1-12).json"
 (cd "$E" && bash "$TRS/check-receipt.sh" run --name suite -- true >/dev/null 2>&1); printf '{"head":"%s","verdict":"covered"}' "$EH" > "$E/.cc-artifacts/task-runner/bg/bg-$EH.json"
 (cd "$E" && bash "$TRS/close-run.sh" >/dev/null 2>&1)
@@ -537,7 +537,7 @@ done
 TKH="$(git -C "$TK" rev-parse HEAD)"; TKH12="$(printf '%s' "$TKH" | cut -c1-12)"
 tk_index "Status: merged ($TKH12)" "Status: merged ($TKH12)"
 for c in 01 02; do bash "$TRS/card-status.sh" --index "$TK/x/00-INDEX.md" --card "$c" --to done >/dev/null 2>&1; done
-printf '{"cwd":"%s","tool_name":"Skill","tool_input":{"skill":"code-review:review","args":"RV-RANGE: %s"}}' "$TK" "$TKH12" | bash "$OBS" >/dev/null 2>&1
+printf '{"cwd":"%s","tool_name":"Skill","tool_input":{"skill":"ccm-code:review","args":"RV-RANGE: %s"}}' "$TK" "$TKH12" | bash "$OBS" >/dev/null 2>&1
 (cd "$TK" && bash "$TRS/check-receipt.sh" run --name suite -- true >/dev/null 2>&1)
 printf '{"head":"%s","verdict":"covered"}' "$TKH" > "$TKR/bg/bg-$TKH.json"
 # run_gate leaves set -e on, so a failing close is caught here rather than ending the script unreported.

@@ -5,8 +5,8 @@
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
-T=plugins/taskmaster/hooks/preview-guard.sh
-U=plugins/ui-ux/hooks/preview-guard.sh
+T=plugins/ccm-work/parts/taskmaster/hooks/preview-guard.sh
+U=plugins/ccm-design/parts/ui-ux/hooks/preview-guard.sh
 fail=0
 note() { echo "FAIL: $1" >&2; fail=1; }
 
@@ -23,8 +23,8 @@ mkdir -p "$P/.cc-artifacts/taskmaster/mockups/v2" "$P/.cc-artifacts/taskmaster/c
 if ! diff <(grep -v '^# TWIN:' "$T") <(grep -v '^# TWIN:' "$U") >/dev/null 2>&1; then
   note "twins diverge beyond the TWIN-pointer line (change one, change both)"
 fi
-grep -q '^# TWIN: plugins/ui-ux/' "$T"      || note "$T missing/incorrect TWIN pointer to ui-ux"
-grep -q '^# TWIN: plugins/taskmaster/' "$U" || note "$U missing/incorrect TWIN pointer to taskmaster"
+grep -qE '^# TWIN: plugins/(ccm-design/parts/)?ui-ux/hooks/preview-guard\.sh ' "$T"    || note "$T missing/incorrect TWIN pointer to ui-ux"
+grep -qE '^# TWIN: plugins/(ccm-work/parts/)?taskmaster/hooks/preview-guard\.sh ' "$U" || note "$U missing/incorrect TWIN pointer to taskmaster"
 
 run() { # guard-file file_path cwd -> stdout
   printf '{"tool_input":{"file_path":"%s"},"cwd":"%s","session_id":"s1"}' "$2" "$3" | bash "$1"

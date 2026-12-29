@@ -15,8 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-GATE="$ROOT/plugins/task-runner/scripts/behavioral-gate.sh"
-NC="$ROOT/plugins/task-runner/scripts/negative-control.sh"
+GATE="$ROOT/plugins/ccm-work/parts/task-runner/scripts/behavioral-gate.sh"
+NC="$ROOT/plugins/ccm-work/parts/task-runner/scripts/negative-control.sh"
 FIX="$ROOT/scripts/smoke/validate-fixtures/behavioral-verification"
 
 command -v node >/dev/null 2>&1 || { echo "SKIP: node not available (behavioral fixtures need node --test)"; exit 0; }
