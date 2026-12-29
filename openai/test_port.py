@@ -27,6 +27,10 @@ def run(*args, cwd, env=None, data=None, expected=0):
     return result.stdout
 
 
+def table(name, on):
+    return f'[plugins."{name}@{MARKETPLACE}"]\nenabled = {json.dumps(on)}\n'
+
+
 class PortTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -345,6 +349,11 @@ Measure first. Keep one writer.
         self.check_discovery(two, empty=True)
         self.installer(market, "--scope", "user", "--update")
         self.assertEqual(profile.read_text(), trust)
+        source, = re.findall(r"(?s)\[marketplaces.*?\n\n", saved)
+        config.write_text(source + table("code-review", True) + table("brain", False) + table("command-guard", True))
+        local("--update")
+        self.assertEqual(set(installed(one)), {"ccm-code"})
+        self.assertEqual(config.read_text().count("@cc-openai"), 2)
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
     def test_local_uninstall(self):
@@ -509,6 +518,151 @@ Measure first. Keep one writer.
             with self.assertRaisesRegex(SystemExit, "old@cc-openai"):
                 self.installer(self.market, "--update", *args)
             self.assertEqual(config.read_text(), old)
+            config.write_text(keep + table("candor", False) + table("code-review", True))
+            self.installer(self.market, "--remove-retired", *args)
+            self.assertEqual(config.read_text(), keep + table("candor", False))
+
+    def move(self, text, *args):
+        """Run a local action on this project config. Return the output lines and the new text."""
+        import install
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        config = self.project / ".codex/config.toml"
+        if not config.parent.exists():
+            run("git", "init", "-q", cwd=self.project, env=self.env)
+            config.parent.mkdir()
+        config.write_bytes(text.encode())
+        out = StringIO()
+        with (patch("shutil.which", return_value="codex"), redirect_stdout(out),
+              patch("install.refresh_local", return_value=([], [])) as refresh,
+              patch("install.write_config", wraps=install.write_config) as save):
+            self.installer(self.market, *args, "--project", self.project)
+        self.assertLessEqual(save.call_count, 1)
+        self.refreshed = refresh.call_args[0][1] if refresh.called else None
+        return out.getvalue().splitlines(), config.read_bytes().decode()
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
+    def test_move_old_names(self):
+        import tomllib
+        keep = ('# mine\r\n[marketplaces.other]\r\nsource = "/unrelated"\r\n'
+                '[plugins."code-review@other"]\r\nenabled = true # theirs\r\n'
+                '[plugins."security@cc-openai-plus"]\r\nenabled = false\r\n')
+        both = "moved: code-review, security → ccm-code"
+        one = "moved: code-review → ccm-code"
+        gone = "removed: command-guard, it has no successor"
+        for label, before, lines, after, refreshed in [
+            ("any on", table("security", False) + table("code-review", True), [both], {"ccm-code": True}, ["ccm-code"]),
+            ("all off", table("code-review", False) + table("security", False), [both], {"ccm-code": False}, None),
+            ("no enabled key", '[plugins."code-review@cc-openai"]\n', [one], {"ccm-code": True}, ["ccm-code"]),
+            ("two groups", table("brain", False) + table("code-review", True),
+             ["moved: brain → ccm-work", one], {"ccm-work": False, "ccm-code": True}, ["ccm-code"]),
+            ("new one on, old one on", table("ccm-code", True) + table("code-review", True),
+             [one], {"ccm-code": True}, ["ccm-code"]),
+            ("new one on, old one off", table("code-review", False) + table("ccm-code", True),
+             [one], {"ccm-code": True}, ["ccm-code"]),
+            ("new one off, old one off", table("ccm-code", False) + table("code-review", False),
+             [one], {"ccm-code": False}, None),
+            ("new one off, old one on", table("ccm-code", False) + table("code-review", True),
+             [one], {"ccm-code": True}, ["ccm-code"]),
+            ("no successor", table("command-guard", True), [gone], {}, None),
+            ("no successor, off", table("command-guard", False) + table("code-review", True),
+             [one, gone], {"ccm-code": True}, ["ccm-code"]),
+        ]:
+            with self.subTest(label):
+                out, text = self.move(keep + before, "--update")
+                self.assertEqual([line for line in out if line.startswith(("moved:", "removed:"))], lines)
+                self.assertTrue(text.startswith(keep))
+                ours = {name: value["enabled"] for name, value in tomllib.loads(text)["plugins"].items()
+                        if name.endswith("@cc-openai")}
+                self.assertEqual(ours, {f"{name}@cc-openai": on for name, on in after.items()})
+                self.assertEqual(self.refreshed, refreshed)
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
+    def test_move_all_and_repeat(self):
+        import tomllib
+        old = table("code-review", False) + table("brain", True) + table("testing", False) + table("command-guard", True)
+        for mode, after in [("--update", {"ccm-code": False, "ccm-work": True}),
+                            ("--all", {"ccm-code": False, "ccm-work": True, "ccm-design": True, "ccm-guard": True})]:
+            with self.subTest(mode):
+                preview, text = self.move(old, mode, "--dry-run")
+                self.assertEqual(text, old)
+                self.assertIsNone(self.refreshed)
+                out, text = self.move(old, mode)
+                self.assertEqual(preview, out[:-1])
+                self.assertIn("moved: brain, testing → ccm-work", out)
+                self.assertIn("removed: command-guard, it has no successor", out)
+                plugins = tomllib.loads(text)["plugins"]
+                self.assertEqual(plugins, {f"{name}@cc-openai": {"enabled": on} for name, on in after.items()})
+                self.assertCountEqual(self.refreshed, [name for name, on in after.items() if on])
+                for again in ("--update", mode):
+                    out, second = self.move(text, again)
+                    self.assertEqual(second, text)
+                    self.assertNotRegex("\n".join(out), "moved:|removed:")
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
+    def test_move_refusals(self):
+        old = table("code-review", True)
+        config = self.project / ".codex/config.toml"
+
+        def refused(text, reason, *args):
+            with self.subTest(reason=reason, args=args), self.assertRaisesRegex(SystemExit, reason):
+                self.move(text, *args)
+            self.assertEqual(config.read_bytes().decode(), text)
+
+        for mode in ("--update", "--all"):
+            for layout in ('plugins = { "code-review@cc-openai" = { enabled = true } }\n',
+                           '[plugins]\n"code-review@cc-openai" = { enabled = true }\n',
+                           '[plugins]\n"code-review@cc-openai".enabled = true\n',
+                           old + '[plugins."code-review@cc-openai".extra]\nkey = 1\n',
+                           table("ccm-code", False) + "extra = 1\n" + old):
+                refused(layout, "Unsupported project TOML layout. No changes made", mode)
+            refused(old + table("unknown", True), "may still run: unknown@cc-openai. Project settings unchanged", mode)
+            codex = self.project / "bin/codex"
+            codex.parent.mkdir(exist_ok=True)
+            codex.write_text("#!/bin/sh\necho offline >&2\nexit 1\n")
+            codex.chmod(0o755)
+            path, self.env["PATH"] = self.env["PATH"], f"{codex.parent}{os.pathsep}{self.env['PATH']}"
+            refused(old, "GitHub refresh failed. Project unchanged.\noffline", mode, "--github")
+            self.env["PATH"] = path
+        run("git", "add", "-f", ".codex/config.toml", cwd=self.project, env=self.env)
+        refused(old, "is tracked", "--update")
+        run("git", "rm", "-q", "--cached", ".codex/config.toml", cwd=self.project, env=self.env)
+        real = self.project / "real.toml"
+        config.rename(real)
+        config.symlink_to(real)
+        refused(old, "Refusing to edit a linked config", "--update")
+
+    @unittest.skipUnless(shutil.which("codex") and sys.version_info >= (3, 11), "Codex CLI and Python 3.11+")
+    def test_move_user_scope(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        run("codex", "plugin", "marketplace", "add", self.market, cwd=self.project, env=self.env)
+        profile = self.project / "profile/config.toml"
+        profile.write_text(profile.read_text() + "\n" + table("code-review", True) + table("security", False)
+                           + table("brain", False) + table("command-guard", True))
+        saved = profile.read_bytes()
+        for extra in ([], ["--dry-run"]):
+            out = StringIO()
+            with redirect_stdout(out):
+                self.installer(self.market, "--scope", "user", "--update", *extra)
+            commands = [line.split() for line in out.getvalue().splitlines() if line.startswith("codex ")]
+            self.assertEqual([" ".join(command[2:]) for command in commands],
+                             ["remove brain@cc-openai", "remove code-review@cc-openai", "remove security@cc-openai",
+                              "remove command-guard@cc-openai", "add ccm-code@cc-openai"])
+            self.assertEqual(profile.read_bytes(), saved)
+            self.assertFalse((self.project / "profile/plugins/cache/cc-openai").exists())
+        for command in commands:
+            run(*command, cwd=self.project, env=self.env)
+        self.assertEqual(re.findall(r'"(.+)@cc-openai"\]\nenabled = (\w+)', profile.read_text()), [("ccm-code", "true")])
+        self.installer(self.market, "--scope", "user", "--update")
+
+    def test_move_table_matches_renames(self):
+        from install import MOVED
+        manifest = Path(__file__).resolve().parents[1] / ".claude-plugin/marketplace.json"
+        renames = json.loads(manifest.read_text())["renames"]
+        self.assertEqual(MOVED, {name: renames[name] for name in [*LISTINGS, "command-guard"]})
+        self.assertEqual(MOVED, {**OWNER, "command-guard": None})
 
     def test_source_independence(self):
         primary = "https://example.invalid/report"

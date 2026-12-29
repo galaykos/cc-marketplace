@@ -22,9 +22,65 @@ GITHUB = {
     "ref": "codex/cc-openai",
 }
 
+# Old plugin name → successor, None without one. Same as renames in .claude-plugin/marketplace.json.
+MOVED = {
+    "api-design": "ccm-code",
+    "approaches": "ccm-work",
+    "ask-ledger": "ccm-guard",
+    "brain": "ccm-work",
+    "candor": "ccm-guard",
+    "code-architecture": "ccm-work",
+    "code-review": "ccm-code",
+    "command-guard": None,
+    "craft-layer": "ccm-design",
+    "database": "ccm-code",
+    "debugging": "ccm-work",
+    "design-kit": "ccm-design",
+    "devops": "ccm-code",
+    "git-workflow": "ccm-work",
+    "hindsight": "ccm-work",
+    "laravel": "ccm-code",
+    "overseer": "ccm-work",
+    "resilience": "ccm-code",
+    "secret-scanning": "ccm-guard",
+    "security": "ccm-code",
+    "stack-scan": "ccm-code",
+    "task-runner": "ccm-work",
+    "taskmaster": "ccm-work",
+    "testing": "ccm-work",
+    "ui-libraries": "ccm-design",
+    "ui-ux": "ccm-design",
+    "ultra-deep-research": "ccm-work",
+    "web-dev": "ccm-code",
+}
+
 
 def plugin_id(name):
     return f"{name}@{MARKETPLACE}"
+
+
+def successors(plugins, catalog):
+    """Group the old entries by new name, None last. Each group maps an old name to its on/off state."""
+    groups = {}
+    for new in (*catalog, None):
+        for name in sorted(MOVED):
+            entry = plugins.get(plugin_id(name))
+            if entry is not None and MOVED[name] == new and name not in catalog:
+                # Codex runs an entry without the enabled key.
+                on = isinstance(entry, dict) and entry.get("enabled", True) is True
+                groups.setdefault(new, {})[name] = on
+    return groups
+
+
+def user_plugins():
+    """Read the profile's plugin tables. Codex stops listing a plugin that left the catalog, but still runs it."""
+    try:
+        import tomllib
+    except ImportError:
+        print("Old plugin names not checked: this needs Python 3.11+.")
+        return {}
+    config = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
+    return tomllib.loads(config.read_text(encoding="utf-8")).get("plugins", {}) if config.exists() else {}
 
 
 def user_install(args, names):
@@ -35,10 +91,20 @@ def user_install(args, names):
                 ["codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json"], cwd=cwd)
             enabled = [row["name"] for row in json.loads(result)["installed"]
                        if row["enabled"] and row["installed"] and row["marketplaceName"] == MARKETPLACE]
-            retired = sorted(set(enabled) - set(names))
+            moves = successors(user_plugins(), names)
+            retired = sorted(set(enabled) - set(names) - {name for old in moves.values() for name in old})
             if retired:
                 raise SystemExit("Enabled user plugins absent from the catalog. Review manually: "
                                  + ", ".join(map(plugin_id, retired)))
+            if moves:
+                print("Old plugins are installed. Nothing changed. Run these commands, then --update again:")
+                for old in moves.values():
+                    for name in old:
+                        print("codex plugin remove", plugin_id(name))
+                for new, old in moves.items():
+                    if new and any(old.values()):
+                        print("codex plugin add", plugin_id(new))
+                return
             names = enabled
         print("User selection:", ", ".join(names) or "none", flush=True)
         if args.dry_run or not names:
@@ -118,35 +184,43 @@ def enabled_local(plugins):
             and isinstance(value, dict) and value.get("enabled") is True}
 
 
-def uninstall_local(config, original, settings, dry_run, selected):
-    """Remove project enablements, never the shared Codex cache or user profile."""
+def edit_tables(text, settings, dropped, additions=()):
+    """Drop plugin tables and append new ones. The result must parse back to exactly `settings`."""
     import tomllib
-
-    plugins = settings.get("plugins", {})
-    print(f"Local removal for {config.parent.parent}:", ", ".join(sorted(selected)) or "none")
-    if not selected:
-        return
 
     # Edit the explicit plugin table form written by this installer. Verify the
     # entire parsed result before replacing the file, including unrelated tables.
     header = re.compile(r"""\[\s*plugins\s*\.\s*(["'])([^"']+)\1\s*\]\s*(?:#.*)?""")
     keep = []
     removing = False
-    for line in original.splitlines(keepends=True):
+    for line in text.splitlines(keepends=True):
         stripped = line.strip()
         if stripped.startswith("["):
             match = header.fullmatch(stripped)
-            removing = match is not None and match[2] in selected
+            removing = match is not None and match[2] in dropped
         if not removing or stripped.startswith("#"):
             keep.append(line)
     updated = "".join(keep)
+    if additions:
+        updated += ("\n\n" if updated else "") + "\n\n".join(additions) + "\n"
+    try:
+        parsed = tomllib.loads(updated)
+    except ValueError:
+        parsed = None
+    if parsed is None or {"plugins": {}, **parsed} != {"plugins": {}, **settings}:
+        raise SystemExit("Unsupported project TOML layout. No changes made.")
+    return updated
+
+
+def uninstall_local(config, original, settings, dry_run, selected):
+    """Remove project enablements, never the shared Codex cache or user profile."""
+    plugins = settings.get("plugins", {})
+    print(f"Local removal for {config.parent.parent}:", ", ".join(sorted(selected)) or "none")
+    if not selected:
+        return
     for key in selected:
         del plugins[key]
-    parsed = tomllib.loads(updated)
-    if not plugins and "plugins" not in parsed:
-        settings.pop("plugins")
-    if parsed != settings:
-        raise SystemExit("Unsupported project TOML layout. No changes made.")
+    updated = edit_tables(original, settings, selected)
     if dry_run:
         return
     write_config(config, original, updated)
@@ -228,7 +302,8 @@ def local_install(args, parser):
     migrate = args.github and market == legacy
     if market is not None and market != source and not migrate:
         raise SystemExit(f"Another {MARKETPLACE} source is configured in {config}. Check its path first.")
-    if (args.update or args.remove_retired) and not enabled:
+    old_names = args.update and any(plugin_id(name) in plugins for name in MOVED)
+    if (args.update or args.remove_retired) and not enabled and not old_names:
         print(f"No enabled {MARKETPLACE} plugins in {root}.")
         return
 
@@ -237,24 +312,33 @@ def local_install(args, parser):
     with tempfile.TemporaryDirectory() as work:
         directory = fetch_github(work, args.dry_run) if args.github else DEFAULT
         names = select_plugins(args, parser, directory)
+    moves, dropped, written = {}, set(), {}
     # These actions select the whole validated catalog. A named install is a subset.
     if args.update or args.all or args.remove_retired:
         retired = enabled - {plugin_id(name) for name in names}
         if args.remove_retired:
             return uninstall_local(config, original, settings, args.dry_run, retired)
+        moves = successors(plugins, names)
+        dropped = {plugin_id(name) for old in moves.values() for name in old}
+        retired -= dropped
         if retired:
             raise SystemExit("Enabled entries missing from this catalog may still run: "
                              + ", ".join(sorted(retired))
                              + ". Project settings unchanged. Check the source and possible renames. "
                              "Preview targeted removal with --remove-retired --scope local --dry-run.")
+    for new, old in moves.items():
+        key, on = plugin_id(new), any(old.values())
+        if new and (key not in plugins or on and not plugins[key].get("enabled", True)):
+            written[key] = on
     if args.update:
-        names = [n for n in names if plugin_id(n) in enabled]
-    disabled = [n for n in names if not plugins.get(plugin_id(n), {}).get("enabled", True)]
+        names = [n for n in names if plugin_id(n) in enabled | written.keys()]
+    disabled = [n for n in names
+                if not written.get(plugin_id(n), plugins.get(plugin_id(n), {}).get("enabled", True))]
     names = [n for n in names if n not in disabled]
     print(f"Local selection for {root}:", ", ".join(names) or "none", flush=True)
     if disabled:
         print("Keeping disabled:", ", ".join(disabled))
-    if not names:
+    if not names and not moves:
         return
 
     updated = original
@@ -269,16 +353,19 @@ def local_install(args, parser):
         settings["marketplaces"][MARKETPLACE] = source
         if tomllib.loads(updated) != settings:
             raise SystemExit("Unsupported marketplace settings. No project changes made.")
-    additions = []
-    if market is None:
-        additions.append(market_table(source))
     for name in names:
         if plugin_id(name) not in plugins:
-            additions.append(f'[plugins."{plugin_id(name)}"]\nenabled = true')
-    if additions:
-        updated += ("\n\n" if updated else "") + "\n\n".join(additions) + "\n"
+            written[plugin_id(name)] = True
+    additions = [market_table(source)] if market is None else []
+    additions += [f'[plugins."{key}"]\nenabled = {json.dumps(on)}' for key, on in written.items()]
+    settings.setdefault("marketplaces", {})[MARKETPLACE] = source
+    settings["plugins"] = {key: value for key, value in plugins.items() if key not in dropped}
+    for key, on in written.items():
+        settings["plugins"][key] = {**plugins.get(key, {}), "enabled": on}
+    updated = edit_tables(updated, settings, dropped | written.keys(), additions)
+    for new, old in moves.items():
+        print(f"moved: {', '.join(old)} → {new}" if new else f"removed: {', '.join(old)}, it has no successor")
     if updated != original:
-        tomllib.loads(updated)  # Reject conflicting TOML before changing any file.
         print(f"Save local settings to {config} and exclude it from Git if necessary.")
         if not args.dry_run:
             ignore = subprocess.run(["git", "check-ignore", "-q", ".codex/config.toml"], cwd=root)
@@ -294,7 +381,7 @@ def local_install(args, parser):
                 ignore.check_returncode()
             config.parent.mkdir(exist_ok=True)
             write_config(config, original, updated)
-    if args.dry_run:
+    if args.dry_run or not names:
         return
 
     missing, stale = refresh_local(root, names, directory)
