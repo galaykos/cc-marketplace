@@ -1,5 +1,4 @@
 #!/bin/bash
-# generated from templates/reminder-hook.sh.tmpl by scripts/generate.sh — edit the template or .chassis.json, not this file
 # Fail open: one reminder when the prompt's first 400 characters ask for the work it nudges about: one line, plus at most one per route or exception the manifest adds (routeAlso, armsClarifyGate). Misses an ask past them or phrased as a question.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/reminder-hook.sh.tmpl
 command -v jq >/dev/null 2>&1 || exit 0

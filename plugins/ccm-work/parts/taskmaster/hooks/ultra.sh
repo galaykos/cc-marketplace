@@ -1,5 +1,4 @@
 #!/bin/bash
-# generated from templates/boost-hook.sh.tmpl by scripts/generate.sh — edit the template or .chassis.json, not this file
 # Fail open: injects the boost directive when the prompt opens with its token as an order ("ultra-… build X"); a token further in, in a question or as the subject only draws a note. Misses an order that puts the token last.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/boost-hook.sh.tmpl
 
