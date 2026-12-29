@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # finish-lint.test.sh — finish-lint.mjs's syntax, arguments, missing-playwright exit, JSON shape, waivers and source half, then each DOM rule on fixture-finish.html: every
-# defect line found, every silent nearest neighbour left alone, and zero findings on the clean twin derived by deleting the defect lines; fails if git status under plugins/craft-layer changes.
+# defect line found, every silent nearest neighbour left alone, and zero findings on the clean twin derived by deleting the defect lines; fails if a file of the part changes.
 # Misses: the browser cases SKIP without a Playwright whose Chromium (bundled, or a system Chrome channel) launches, and CI installs none, so there only the static cases run.
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/finish-lint.test.sh
 set -u
@@ -9,7 +9,6 @@ here=$(cd "$(dirname "$0")" && pwd)
 LINT="$here/../../template/craft-gates/finish-lint.mjs"
 FIXTURE="$here/fixtures/fixture-finish.html"
 BUSY="$here/fixtures/fixture-finish-busy.html"
-repo_root=$(cd "$here" && git rev-parse --show-toplevel 2>/dev/null || echo "")
 [ -f "$LINT" ] || { printf 'FAIL: finish-lint.mjs not found at %s\n' "$LINT"; exit 1; }
 [ -f "$FIXTURE" ] || { printf 'FAIL: fixture not found at %s\n' "$FIXTURE"; exit 1; }
 command -v node >/dev/null 2>&1 || { printf 'SKIP: node not installed\n'; exit 0; }
@@ -18,8 +17,8 @@ WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); printf 'FAIL  %s\n      %s\n' "$1" "$2"; }
-git_snap() { [ -n "$repo_root" ] && ( cd "$repo_root" && git status --porcelain -- plugins/craft-layer ) || true; }
-SNAP_BEFORE=$(git_snap)
+files_snap() { ( cd "$here/../.." && find . -type f -exec cksum {} + | sort -k3 ); }
+SNAP_BEFORE=$(files_snap)
 file_url() { node -p 'require("url").pathToFileURL(process.argv[1]).href' "$1"; }
 
 if out=$(node --check "$LINT" 2>&1); then ok; else bad "node --check finish-lint.mjs" "$out"; fi
@@ -133,10 +132,11 @@ if [ "$got" = "app/payouts/page.tsx:4 src/Orders.tsx:8 src/Payments.tsx:4 src/Re
   bad "source half: the fetched list in Team.tsx, the effect-set lists in Orders.tsx and Payments.tsx (a .catch((error) => …) is no branch), Refunds.tsx (an unread isLoading is none) and the payouts page are found; the literal LINKS.map, Credits.tsx's if (error) and the page with loading.tsx are not" "got: $got"; fi
 
 mkdir -p "$proj/.cc-artifacts/craft-layer"
-printf '[{"check":"stateless-collection","value":"no-state-branch","reason":"the invoice list is always seeded by the import"},{"check":"focus-ring","value":"*"}]\n' > "$proj/.cc-artifacts/craft-layer/waivers.json"
+printf '[{"check":"stateless-collection","value":"no-state-branch","reason":"the invoice list is always seeded by the import","approved_by_user":"yes, the import seeds it"},{"check":"focus-ring","value":"*"},{"check":"dead-control","value":"*","reason":"nobody asked the user"}]\n' > "$proj/.cc-artifacts/craft-layer/waivers.json"
 out=$( cd "$proj" && BASE_URL= node "$LINT" 2>&1 )
-if printf '%s\n' "$out" | grep -qE '^ +WAIVED +stateless-collection' && printf '%s\n' "$out" | grep -q "waiver for 'focus-ring' has no reason"; then ok; else
-  bad "a waiver with a reason waives; one without is ignored and said so" "$(printf '%s\n' "$out" | grep -E 'WAIVED|FAIL|note' | head -3)"; fi
+if printf '%s\n' "$out" | grep -qE '^ +WAIVED +stateless-collection' && printf '%s\n' "$out" | grep -q "waiver for 'focus-ring' has no reason" \
+   && printf '%s\n' "$out" | grep -q "waiver for 'dead-control' has no approved_by_user — IGNORED" && ! printf '%s\n' "$out" | grep -q "waiver for 'stateless-collection'"; then ok; else
+  bad "a waiver with a reason and the user's own words waives; one without either is ignored and said so" "$(printf '%s\n' "$out" | grep -E 'WAIVED|FAIL|note' | head -3)"; fi
 # Before 2026-11-14 waivers lived in .craft-layer/: read there only while the new file is absent, never written.
 mkdir -p "$proj/.craft-layer"; mv "$proj/.cc-artifacts/craft-layer/waivers.json" "$proj/.craft-layer/waivers.json"
 legacy_sum=$(cksum < "$proj/.craft-layer/waivers.json")
@@ -229,8 +229,8 @@ focus-ring no-focus-indicator input#fr-bare-input.bare'
     bad "an unmatched CRAFT_EXPECT_TITLE is not measured (exit 2), never a verdict" "exit $rc"; fi
 fi
 
-SNAP_AFTER=$(git_snap)
-[ "$SNAP_BEFORE" = "$SNAP_AFTER" ] || bad "harness mutated the repository working tree" \
+SNAP_AFTER=$(files_snap)
+[ -n "$SNAP_BEFORE" ] && [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] || bad "harness changed a file of the part" \
   "$(diff <(printf '%s\n' "$SNAP_BEFORE") <(printf '%s\n' "$SNAP_AFTER") | head -5)"
 
 printf '\nfinish-lint: %d passed, %d failed\n' "$pass" "$fail"

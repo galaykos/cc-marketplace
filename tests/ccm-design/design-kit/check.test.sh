@@ -296,7 +296,7 @@ PY
 echo "ok: diagram-render's _stop leaves a reaped pid's group alone"
 
 # the three copies of Stalled, write_by(), browser_env() and leftover() stay byte-identical (ccm-work's preview.test.sh asks the same)
-python3 - "$here/render-check.py" "$here/snapshot.sh" "$here/../../taskmaster/scripts/preview-check.sh" <<'PY'
+python3 - "$here/render-check.py" "$here/snapshot.sh" "$here/../../../plugins/taskmaster/scripts/preview-check.sh" <<'PY'
 import os, re, sys
 blocks = {}
 for path in sys.argv[1:]:

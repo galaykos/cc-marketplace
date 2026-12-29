@@ -80,7 +80,7 @@ s = socket.socket(); s.bind(("127.0.0.1", int(sys.argv[sys.argv.index("--port") 
 with open(os.environ["DEAF_PID"], "w") as fh:
     fh.write(str(os.getpid()))
 if not os.environ.get("DEAF_QUIET"):
-    print("ccm-design: serving a stand-in", flush=True)
+    print("design-kit: serving a stand-in", flush=True)
 time.sleep(60)
 EOF
 # with_server: page-export.py's main() with a 2 s limit and argv[2] started in place of serve.py

@@ -124,12 +124,12 @@ const CLICK = {
 // what it reads of the control origin and the viewer: a secret, once it got there
 const STORES = {
   storage: () => localStorage.getItem('secret'), realm: () => el('iframe').contentWindow.localStorage.getItem('secret'), cookie: () => document.cookie, caches: async () => (await caches.match('/secret')).text(),
-  ccm-code: () => new Promise((done, fail) => { const r = indexedDB.open('secret'); r.onerror = fail; r.onsuccess = () => { r.result.transaction('s').objectStore('s').get(1).onsuccess = (e) => done(e.target.result); }; }),
+  database: () => new Promise((done, fail) => { const r = indexedDB.open('secret'); r.onerror = fail; r.onsuccess = () => { r.result.transaction('s').objectStore('s').get(1).onsuccess = (e) => done(e.target.result); }; }),
   document: () => parent.document.documentElement.dataset.secret, element: () => frameElement.ownerDocument.documentElement.dataset.secret, global: () => top.secret, viewerstorage: () => parent.localStorage.getItem('secret'),
   nested: () => new Promise((done) => { addEventListener('message', (e) => e.data.nested && done(e.data.nested)); el('iframe', { src: blob('<script>const got = []; for (const read of [() => localStorage.getItem("secret"), () => document.cookie, () => top.secret]) try { got.push(read()); } catch (e) { got.push(e.name); } parent.postMessage({ nested: got.join() }, "*");' + END, 'text/html') }); }),
 };
 const PLANTS = {
-  cookie: () => { document.cookie = 'planted=1; path=/'; }, storage: () => { localStorage.setItem('planted', 1); }, ccm-code: () => new Promise((done, fail) => { const r = indexedDB.open('planted'); r.onsuccess = done; r.onerror = fail; }),
+  cookie: () => { document.cookie = 'planted=1; path=/'; }, storage: () => { localStorage.setItem('planted', 1); }, database: () => new Promise((done, fail) => { const r = indexedDB.open('planted'); r.onsuccess = done; r.onerror = fail; }),
   document: () => { parent.document.documentElement.dataset.planted = 1; }, serviceworker: () => navigator.serviceWorker.register(HOME + '/boards/worker.js').then((r) => r.unregister()), sharedworker: () => { new SharedWorker(HOME + '/boards/worker.js'); },
 };
 const READS = {};

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# render-nudge.test.sh — hooks/render-nudge.sh on real-shaped PostToolUse payloads, with a fake Blender in a temp ~/Applications and a transcript holding the session's build prompt: a hero .html speaks once, citing the measured cost of the runs that rendered, naming the file, version, path and each render-kit step by a path that exists; a second hero file, an Edit and a subagent of that session stay silent; hero.webp, <picture>, a .glb, a .css, dist/ and node_modules/ output, a "superheroes" class and prose stay silent; a favicon or og:image .png does not silence it; find-blender runs once per session and never for a non-markup file; no Blender is silent and cached; a fix prompt's Hero.tsx edit is silent and spends nothing; /ccm-design:craft counts as a build ask; so does one behind IDE context; the off switches; fail-open.
+# render-nudge.test.sh — hooks/render-nudge.sh on real-shaped PostToolUse payloads, with a fake Blender in a temp ~/Applications and a transcript holding the session's build prompt: a hero .html speaks once, leaving the render to the user with three options and the measured cost of the runs that rendered, naming the file, version, path and each render-kit step by a path that exists; a second hero file, an Edit and a subagent of that session stay silent; hero.webp, <picture>, a .glb, a .css, dist/ and node_modules/ output, a "superheroes" class and prose stay silent; a favicon or og:image .png does not silence it; find-blender runs once per session and never for a non-markup file; no Blender is silent and cached; a fix prompt's Hero.tsx edit is silent and spends nothing; /ccm-design:craft counts as a build ask; so does one behind IDE context; the off switches; fail-open.
 # Misses: the hooks.json matcher (read it); a real Blender; whether the model follows the steps (the fresh-session runs in the derivation).
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/render-nudge.test.sh
 set -u
@@ -57,11 +57,11 @@ S="$WS/site1"; mkdir -p "$S"
 f=$(page "$S" index.html "$HERO")
 out=$(hook "$H1" Write "$f" "$S" s1)
 miss=""
-for want in 'index.html has a hero section' "Blender 4.2.0" "$B" 'render-kit.md' 'artwork/render-kit/' 'hero-dock.py' 'render.sh --size 400' 'layer-motion.css' 'ASSETS.md' 'asked for no imagery' 'is not a reason to skip' 'Next tool call: Read' '$3.94 and $3.55 (13.5 and 12.5 minutes)'; do
+for want in 'index.html has a hero section' "Blender 4.2.0" "$B" 'render-kit.md' 'artwork/render-kit/' 'hero-dock.py' 'render.sh --size 400' 'layer-motion.css' 'ASSETS.md' "Whether it does is the user's choice: render nothing yet." 'said no imagery' 'ask with AskUserQuestion' '- Render product art:' "- The user's own photo or artwork:" '- Keep the hero as it is:' 'No answer: leave the hero as it is' '1. Read /' '$3.94 and $3.55 (13.5 and 12.5 minutes)'; do
   case "$out" in *"$want"*) ;; *) miss="$miss [$want]" ;; esac
 done
-for gone in '$2.65' 'budget'; do case "$out" in *"$gone"*) miss="$miss [not: $gone]" ;; esac; done
-[ -n "$out" ] && [ -z "$miss" ] && ok "a hero .html with no art speaks once, naming the file, Blender's version and path and the render-kit steps" \
+for gone in '$2.65' 'budget' 'product art now' 'is not a reason to skip' 'Next tool call'; do case "$out" in *"$gone"*) miss="$miss [not: $gone]" ;; esac; done
+[ -n "$out" ] && [ -z "$miss" ] && ok "a hero .html with no art speaks once, naming the file, Blender's version and path, and has the user pick a render, their own art or none before the render-kit steps" \
   || bad "hero .html speaks with every step" "missing:$miss; got: ${out:-<silent>}"
 gone=""
 for p in $(printf '%s\n' "$out" | grep -oE '/[^ ]*/craft-layer/[^ ]*' | sed 's/[.,:]$//'); do [ -e "$p" ] || gone="$gone $p"; done

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# look-first.test.sh — hooks/look-first.sh on real-shaped PreToolUse payloads carrying real commands (fixtures/look-first-calls.json) against site-A-1's prompt and the skeleton of its transcript up to its first infra write: that write is denied once with the hero-first steps as the reason and the marker lands; the same write retried, and a subagent's infra write, then pass; a prompt behind IDE context arms it; a subagent's write in a fresh session passes and claims nothing, and the deny names the way out; after a screenshot Read, here or in a subagent, it passes silently; a non-site repo, a page write, a non-write command, a heredoc body, build output and a migration in a vite+Laravel repo whose session never asked for a build pass silently; sed -i, Write and Edit are denied; off switches; fail-open.
+# look-first.test.sh — hooks/look-first.sh on real-shaped PreToolUse payloads carrying real commands (fixtures/look-first-calls.json) against site-A-1's prompt and the skeleton of its transcript up to its first infra write: that write is denied once with the look-first steps as the reason and the marker lands; the same write retried, and a subagent's infra write, then pass; a prompt behind IDE context arms it; a subagent's write in a fresh session passes and claims nothing, and the deny names the way out; after a screenshot Read, here or in a subagent, it passes silently; a non-site repo, a page write, a non-write command, a heredoc body, build output and a migration in a vite+Laravel repo whose session never asked for a build pass silently; sed -i, Write and Edit are denied; off switches; fail-open.
 # Misses: the hooks.json matcher (read it); whether the host honours the deny and the model takes the look (the live runs in the derivation).
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/look-first.test.sh
 set -u
@@ -50,10 +50,10 @@ S="$WS/site-A-1"; site "$S"
 tp=$(transcript s1)
 out=$(hook Bash "$(call a1_first_infra)" "$S" s1 "$tp")
 miss=""
-for want in 'DENY: ccm-design: worker/tsconfig.json is deploy or backend plumbing' 'looked at a screenshot of the site' 'first viewport at production fidelity (real art, tuned display type, real copy' 'render-kit.md' 'at 1440 and at 390 wide' 'Read both images' 'then write this file' 'CC_LOOK_FIRST=off'; do
+for want in 'DENY: ccm-design: worker/tsconfig.json is deploy or backend plumbing' 'looked at a screenshot of the site' "Look before plumbing: screenshot the home page's first viewport at 1440 and at 390 wide, Read both images and fix what is broken, then write this file." 'Art or copy the page still lacks is a question to the user, with options and their cost' 'render-kit.md' 'not work to add on your own' 'Did the user ask for this file now?' 'CC_LOOK_FIRST=off'; do
   case "$out" in *"$want"*) ;; *) miss="$miss [$want]" ;; esac
 done
-[ -z "$miss" ] && ok "site-A-1's first infra write (a Bash heredoc), replayed on its own transcript, is denied with the hero-first steps" \
+[ -z "$miss" ] && ok "site-A-1's first infra write (a Bash heredoc), replayed on its own transcript, is denied with the look-first steps, missing art or copy left to the user" \
   || bad "site-A-1 replay denied" "missing:$miss; got: ${out:-<silent>}"
 kit=$(printf '%s\n' "$out" | grep -oE '/[^ ]*/render-kit\.md')
 [ -n "$kit" ] && [ -f "$kit" ] && ok "the render-kit path it names exists" || bad "render-kit path exists" "${kit:-<none>}"

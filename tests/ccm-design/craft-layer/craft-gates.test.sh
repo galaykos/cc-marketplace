@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # craft-gates.test.sh — runs divergence.mjs and contrast.mjs over defective/clean fixture controls and asserts each verdict, exit code and
-# coverage line, then gates.spec.ts's reduced-motion, keyboard-grid, phone-zoom and forced-colours tests, a tsc --strict compile and the docs' worked examples; fails if git status changes.
+# coverage line, then gates.spec.ts's reduced-motion, keyboard-grid, phone-zoom and forced-colours tests, a tsc --strict compile and the docs' worked examples; fails if a file of the plugin changes.
 # Misses: the browser controls SKIP without a Playwright whose Chromium (bundled, or a system Chrome channel) launches, the type check without typescript and its types; CI installs neither.
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/craft-gates.test.sh
 set -u
@@ -10,7 +10,6 @@ GATES="$here/../../template/craft-gates"
 FIXTURES="$here/fixtures"
 DIVERGENCE="$GATES/divergence.mjs"
 CONTRAST="$GATES/contrast.mjs"
-repo_root=$(cd "$here" && git rev-parse --show-toplevel 2>/dev/null || echo "")
 
 [ -f "$DIVERGENCE" ] || { printf 'FAIL: divergence.mjs not found at %s\n' "$DIVERGENCE"; exit 1; }
 [ -f "$CONTRAST" ]   || { printf 'FAIL: contrast.mjs not found at %s\n' "$CONTRAST"; exit 1; }
@@ -19,8 +18,8 @@ command -v node >/dev/null 2>&1 || { printf 'SKIP: node not installed\n'; exit 0
 
 WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 pass=0; fail=0
-git_snap() { [ -n "$repo_root" ] && ( cd "$repo_root" && git status --porcelain ) || true; }
-SNAP_BEFORE=$(git_snap)
+files_snap() { ( cd "$here/../../../.." && find . -type f -exec cksum {} + | sort -k3 ); }
+SNAP_BEFORE=$(files_snap)
 
 ok()  { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); printf 'FAIL  %s\n      %s\n' "$1" "$2"; }
@@ -152,6 +151,14 @@ write_tokens "$d"
 cp "$FIXTURES/fixture-emoji.html" "$d/page.html"
 cat > "$d/.cc-artifacts/craft-layer/waivers.json" <<'JSON'
 [{ "check": "emoji-as-icon", "value": "*", "reason": "the brief reproduces user chat messages verbatim, emoji included" }]
+JSON
+out=$(run_divergence "$d")
+if [ "$(state_of "$out" emoji-as-icon)" = FAIL ] && printf '%s\n' "$out" | grep -q "waiver for 'emoji-as-icon' has no approved_by_user — IGNORED"; then ok; else
+  bad "a waiver without the user's own words waives nothing, and says so" \
+      "$(printf '%s\n' "$out" | grep -E 'emoji-as-icon' | head -2)"
+fi
+cat > "$d/.cc-artifacts/craft-layer/waivers.json" <<'JSON'
+[{ "check": "emoji-as-icon", "value": "*", "reason": "the brief reproduces user chat messages verbatim, emoji included", "approved_by_user": "yes, keep their emoji" }]
 JSON
 out=$(run_divergence "$d")
 got=$(state_of "$out" emoji-as-icon)
@@ -480,8 +487,8 @@ export default function Page() {
 TSX
 cat > "$d/.cc-artifacts/craft-layer/waivers.json" <<'JSON'
 [
-  { "check": "utility-palette", "value": "*", "reason": "the brand mark has been aubergine since 1998; the offer contract records it as a brand echo" },
-  { "check": "accent-default-band", "value": "*", "reason": "same brand echo — the accent token is derived FROM the mark, not reached for" }
+  { "check": "utility-palette", "value": "*", "reason": "the brand mark has been aubergine since 1998; the offer contract records it as a brand echo", "approved_by_user": "yes, violet is our mark" },
+  { "check": "accent-default-band", "value": "*", "reason": "same brand echo — the accent token is derived FROM the mark, not reached for", "approved_by_user": "yes, violet is our mark" }
 ]
 JSON
 out=$(run_divergence "$d")
@@ -560,11 +567,11 @@ done
 
 # A waiver names one hero element (its kind or file:line); the elements it does not name still fail.
 d="$WS/poster-waive"; mkdir -p "$d/.cc-artifacts/craft-layer"; write_tokens "$d"; cp "$FIXTURES/fixture-poster.html" "$d/page.html"
-printf '[{"check":"poster-first","value":"video","reason":"the clip is a placeholder until the shoot"}]\n' > "$d/.cc-artifacts/craft-layer/waivers.json"
+printf '[{"check":"poster-first","value":"video","reason":"the clip is a placeholder until the shoot","approved_by_user":"yes, for now"}]\n' > "$d/.cc-artifacts/craft-layer/waivers.json"
 out=$(run_divergence "$d"); line=$(printf '%s\n' "$out" | grep -E '^ +[A-Z]+ +poster-first ')
 if [ "$(state_of "$out" poster-first)" = FAIL ] && printf '%s\n' "$line" | grep -q '<canvas> at page.html:18' && ! printf '%s\n' "$line" | grep -q '<video> at'; then ok; else
   bad "a poster-first waiver for the video leaves the hero canvas failing" "$line"; fi
-printf '[{"check":"poster-first","value":"video","reason":"the clip is a placeholder until the shoot"},{"check":"poster-first","value":"page.html:18","reason":"a decorative overlay"}]\n' > "$d/.cc-artifacts/craft-layer/waivers.json"
+printf '[{"check":"poster-first","value":"video","reason":"the clip is a placeholder until the shoot","approved_by_user":"yes, for now"},{"check":"poster-first","value":"page.html:18","reason":"a decorative overlay","approved_by_user":"yes, both"}]\n' > "$d/.cc-artifacts/craft-layer/waivers.json"
 out=$(run_divergence "$d")
 if [ "$(state_of "$out" poster-first)" = WAIVED ]; then ok; else
   bad "waivers naming both hero elements waive poster-first" "$(printf '%s\n' "$out" | grep -E 'poster-first' | head -1)"; fi
@@ -699,12 +706,12 @@ fi
 # A waiver names one asset; the assets it does not name still fail.
 d="$WS/assets-waive"; asset_project "$d"; mkdir -p "$d/.cc-artifacts/craft-layer"
 printf -- '- ref: public/img/hero.avif · origin: third-party · licence-class: unknown · source: found online\n' > "$d/ASSETS.md"
-printf '[{"check":"asset-manifest","value":"harbour.mp4","reason":"re-shoot pending, record lands with it"}]\n' > "$d/.cc-artifacts/craft-layer/waivers.json"
+printf '[{"check":"asset-manifest","value":"harbour.mp4","reason":"re-shoot pending, record lands with it","approved_by_user":"yes, that clip"}]\n' > "$d/.cc-artifacts/craft-layer/waivers.json"
 out=$(run_divergence "$d"); line=$(printf '%s\n' "$out" | grep -E '^ +[A-Z]+ +asset-manifest ')
 if [ "$(state_of "$out" asset-manifest)" = FAIL ] && printf '%s\n' "$line" | grep -q 'texture.jpg' && printf '%s\n' "$line" | grep -q 'hero.avif' \
    && ! printf '%s\n' "$line" | grep -q 'harbour.mp4 ('; then ok; else
   bad "an asset-manifest waiver for the first failing asset (harbour.mp4) leaves hero.avif and texture.jpg failing" "$line"; fi
-printf '[{"check":"asset-manifest","value":"hero.avif","reason":"licence being cleared"},{"check":"asset-manifest","value":"texture.jpg","reason":"scanned in-house"},{"check":"asset-manifest","value":"harbour.mp4","reason":"re-shoot pending"}]\n' > "$d/.cc-artifacts/craft-layer/waivers.json"
+printf '[{"check":"asset-manifest","value":"hero.avif","reason":"licence being cleared","approved_by_user":"yes, all three"},{"check":"asset-manifest","value":"texture.jpg","reason":"scanned in-house","approved_by_user":"yes, all three"},{"check":"asset-manifest","value":"harbour.mp4","reason":"re-shoot pending","approved_by_user":"yes, all three"}]\n' > "$d/.cc-artifacts/craft-layer/waivers.json"
 out=$(run_divergence "$d")
 if [ "$(state_of "$out" asset-manifest)" = WAIVED ]; then ok; else
   bad "waivers naming every failing asset waive asset-manifest" "$(printf '%s\n' "$out" | grep -E 'asset-manifest' | head -1)"; fi
@@ -1102,9 +1109,9 @@ awk '{ print } /^- \*\*Stillness by design\*\* —/ { print "- **Motion as wayfi
 if out=$(deck_example_errors "$GROWN" "$AGENT") && printf '%s\n' "$out" | grep -q 'axis 4: n=7 but the axis lists 8'; then ok
 else bad "concept-deck worked example: an axis gaining an option fails it" "${out:-no error reported}"; fi
 
-SNAP_AFTER=$(git_snap)
-if [ "$SNAP_BEFORE" != "$SNAP_AFTER" ]; then
-  bad "harness mutated the repository working tree" \
+SNAP_AFTER=$(files_snap)
+if [ -z "$SNAP_BEFORE" ] || [ "$SNAP_BEFORE" != "$SNAP_AFTER" ]; then
+  bad "harness changed a file of the plugin" \
       "$(diff <(printf '%s\n' "$SNAP_BEFORE") <(printf '%s\n' "$SNAP_AFTER") | head -5)"
 fi
 
