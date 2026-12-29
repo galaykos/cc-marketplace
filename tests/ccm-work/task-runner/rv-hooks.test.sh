@@ -93,7 +93,7 @@ done
 #     redirect into one. A control that runs, a verify that carries its own --skip-* flag and a read of a record stay
 #     silent; a hand-written nc-pass is a forged control, noted in 2h.
 msg=$(consent_msg 'bash negative-control.sh --skip "visual-only card" --record-dir .cc-artifacts/task-runner/nc --card 04')
-case "$msg" in *'reducing the negative control for card 04. Reason: visual-only card'*'must name nc-04 and why'*)
+case "$msg" in *'leaving out the negative control for card 04. Reason: visual-only card'*'this record needs their answer in this conversation'*'must name nc-04 and why'*)
     ok "rv-consent notes negative-control.sh --skip with its card, reason and the id the report owes" ;;
   *) bad "rv-consent notes negative-control.sh --skip with its card, reason and the id the report owes" "msg=<$msg>" ;; esac
 out=$(jq -cn --arg cwd "$SUB" --arg fp "$REPO/.cc-artifacts/task-runner/nc/nc-skip-05.json" \
@@ -127,7 +127,7 @@ case "$(consent_msg "$c")" in *'reviewer pass for card 03. Reason: ctx pressure'
   *) bad "rv-consent cuts a two-line command at its newline" "msg=<$(consent_msg "$c")>" ;; esac
 # A separator inside quotes or $(…) is not one: the script's name stays in the span, and so does a reason holding ; or |.
 c='bash scripts/reduction-record.sh --kind coverage --id "bg-$(git rev-parse HEAD | cut -c1-12)" --reason "no runner"'
-case "$(consent_msg "$c")" in *'reducing a declared step for bg-$. Reason: no runner'*) ok "rv-consent keeps the script name across a pipe inside \$(…)" ;;
+case "$(consent_msg "$c")" in *'leaving out a declared step for bg-$. Reason: no runner'*) ok "rv-consent keeps the script name across a pipe inside \$(…)" ;;
   *) bad "rv-consent keeps the script name across a pipe inside \$(…)" "msg=<$(consent_msg "$c")>" ;; esac
 c='bash review-skip.sh --card 03 --reason "flaky; see a|b" && echo done'
 case "$(consent_msg "$c")" in *'reviewer pass for card 03. Reason: flaky; see a|b'*) ok "rv-consent keeps a reason holding ; and | whole" ;;
@@ -264,7 +264,7 @@ done
 RVD="$REPO/.cc-artifacts/task-runner/rv"
 jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type:"ccm-design:ui-ux-reviewer", prompt:"RV-CARD: 07\nreview"}}' \
   | bash "$OBS" >/dev/null 2>&1
-[ -f "$RVD/rv-agent-07@ui-ux.ui-ux-reviewer.json" ] && [ -f "$RVD/rv-seen-07.json" ] \
+[ -f "$RVD/rv-agent-07@ccm-design.ui-ux-reviewer.json" ] && [ -f "$RVD/rv-seen-07.json" ] \
   && ok "rv-observe records the reviewer type beside the card count" \
   || bad "rv-observe records the reviewer type beside the card count" "$(ls "$RVD" 2>/dev/null | tr '\n' ' ')"
 jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type:"x:../../evil", prompt:"RV-CARD: 08"}}' \
@@ -285,7 +285,7 @@ jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Skill", tool_input:{skill:"ccm-co
 # 2f) every RV-CARD marker in one call counts: one dispatch can review several cards.
 jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type:"ccm-code:code-reviewer", prompt:"RV-CARD: 11\nRV-CARD: 12\nreview both diffs"}}' \
   | bash "$OBS" >/dev/null 2>&1
-[ -f "$RVD/rv-seen-11.json" ] && [ -f "$RVD/rv-seen-12.json" ] && [ -f "$RVD/rv-agent-12@code-review.code-reviewer.json" ] \
+[ -f "$RVD/rv-seen-11.json" ] && [ -f "$RVD/rv-seen-12.json" ] && [ -f "$RVD/rv-agent-12@ccm-code.code-reviewer.json" ] \
   && ok "rv-observe credits every RV-CARD marker in one call, with its reviewer type" \
   || bad "rv-observe credits every RV-CARD marker in one call, with its reviewer type" "$(ls "$RVD" | tr '\n' ' ')"
 RTD="$REPO/.cc-artifacts/task-runner/rt"
@@ -325,7 +325,7 @@ want=$'a.sh:3 — high — leak — close it\n+2 more (medium/low)'
   && ok "rv-observe saves a completed return's text whole to return-<id>@<type>.md" \
   || bad "rv-observe saves a completed return's text whole to return-<id>.md" "$(ls "$RVD" | tr '\n' ' ')"
 obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.subagent_type="ccm-code:code-reviewer" | .tool_input.prompt="RV-CARD: 23\nRV-CARD: 24"')"
-[ "$(cat "$RVD/return-23@code-review.code-reviewer.md" 2>/dev/null)" = "$want" ] && [ -f "$RVD/return-24@code-review.code-reviewer.md" ] \
+[ "$(cat "$RVD/return-23@ccm-code.code-reviewer.md" 2>/dev/null)" = "$want" ] && [ -f "$RVD/return-24@ccm-code.code-reviewer.md" ] \
   && ok "rv-observe names the return by card and reviewer type, one file per card in a multi-card call" \
   || bad "rv-observe names the return by card and reviewer type, one file per card in a multi-card call" "$(ls "$RVD" | tr '\n' ' ')"
 obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_response.content[0].text="second round"')"

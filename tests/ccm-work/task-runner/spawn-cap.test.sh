@@ -40,7 +40,7 @@ case "$out" in
   *"dispatch #20"*) ok "the reason names the dispatch number" ;;
   *) bad "the reason names the dispatch number" "got: $out" ;;
 esac
-want='ccm-work: subagent dispatch #20 in this session; each is billed and none shows in the transcript. Next notice at #40. Continue if this many was planned; otherwise stop re-dispatching and read the last report. CC_SPAWN_CAP=<n> moves the threshold (off disables it).'
+want='ccm-work: subagent dispatch #20 in this session; each is billed and none shows in the transcript. Next notice at #40. Continue if the user agreed to this many; otherwise read the last report and ask them before dispatching more (in a hands-off run they typed: decide and log it). CC_SPAWN_CAP=<n> moves the threshold (off disables it).'
 got=$(printf '%s' "$out" | jq -r '[.systemMessage, .hookSpecificOutput.additionalContext] | unique | if length == 1 then .[0] else "user and model texts differ" end' 2>/dev/null)
 [ "$got" = "$want" ] && ok "the note is the plain sentence, word for word, to the user and the model alike" || bad "the note is the plain sentence, word for word, to the user and the model alike" "got: $got"
 
@@ -87,7 +87,7 @@ case "$last" in *'"permissionDecision"'*) bad "inside a run it notifies, never a
   *) bad "inside a run it notifies the user and the model, never asks" "got: ${last:-<silent>}" ;; esac
 case "$last" in *'registered run demo (10 cards in docs/tasks/demo/00-INDEX.md, about 30 dispatches'*) ok "the notice names the plan" ;;
   *) bad "the notice names the plan" "$last" ;; esac
-want='ccm-work: subagent dispatch #60 in this session (each is billed), inside the registered run demo (10 cards in docs/tasks/demo/00-INDEX.md, about 30 dispatches at 3 per card); next notice at #120. Continue if this matches the plan; otherwise stop re-dispatching and read the last report.'
+want='ccm-work: subagent dispatch #60 in this session (each is billed), inside the registered run demo (10 cards in docs/tasks/demo/00-INDEX.md, about 30 dispatches at 3 per card); next notice at #120. Continue if this matches the plan the user saw; otherwise read the last report and ask them before dispatching more (in a hands-off run they typed: decide and log it).'
 got=$(printf '%s' "$last" | jq -r '[.systemMessage, .hookSpecificOutput.additionalContext] | unique | if length == 1 then .[0] else "user and model texts differ" end' 2>/dev/null)
 [ "$got" = "$want" ] && ok "the notice is the plain sentence, word for word, to the user and the model alike, and asks no one to approve" \
   || bad "the notice is the plain sentence, word for word, to the user and the model alike, and asks no one to approve" "got: $got"

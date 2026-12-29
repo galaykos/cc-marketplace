@@ -67,11 +67,11 @@ run_case() {
 }
 
 # 1) out-of-scope edit -> envelope on stdout with additionalContext naming the
-#    file, the task, and the scope-creep instruction; exit 0 (never blocking).
+#    file, the task, and the instruction to ask the user; exit 0 (never blocking).
 printf '{"allow":["src/allowed.js","lib/"],"task":"card 07"}' > "$SCOPE"
 run_case "out-of-scope edit -> additionalContext envelope" \
   "$(stdin_for "$CWD/other/file.js")" 0 envelope \
-  "other/file.js" "card 07" "scope creep"
+  "other/file.js" "card 07" "ask before keeping this edit (a subagent reverts it and returns the question)"
 
 # 2) in-scope edit (exact allow entry) -> no envelope, exit 0
 run_case "in-scope exact match -> silent" \
@@ -272,7 +272,7 @@ echo x > "$CWD/other/out.js"; echo x > "$CWD/src/allowed.js"; echo '{}' > "$CWD/
 run_case "Bash heredoc write outside scope -> envelope" \
   "$(stdin_bash "cat > other/out.js <<'EOF'
 const big = 1 > 0 ? 'a' : 'b';
-EOF")" 0 envelope "other/out.js" "card 07" "scope creep"
+EOF")" 0 envelope "other/out.js" "card 07" "ask before keeping this edit (a subagent reverts it and returns the question)"
 run_case "Bash write inside scope -> silent" \
   "$(stdin_bash "printf 'x' > src/allowed.js")" 0 silent
 run_case "Bash with no write targets -> silent" \
@@ -329,8 +329,8 @@ PY")
   ctx_b=$(runb "$R" "python3 - <<'PY'
 open('other/py.js', 'w').write('x\n')
 PY")
-  check "effects: a python heredoc write outside scope warns that it changed and may not be the command's, never to revert it (bash=<$ctx_b>)" \
-    "$(case "$ctx_b" in (*"other/py.js changed since the previous tool call"*"git diff -- other/py.js"*"never revert a change you did not make"*) echo 1 ;; esac)"
+  check "effects: a python heredoc write outside scope warns that it changed and may not be the command's, to ask before keeping it and never to revert another's (bash=<$ctx_b>)" \
+    "$(case "$ctx_b" in (*"other/py.js changed since the previous tool call"*"git diff -- other/py.js"*"if your command changed it, ask the user before keeping it"*"Never revert a change you did not make"*) echo 1 ;; esac)"
   lacks "effects: a file the effects found is never told 'revert this edit'" "$ctx_b" "revert this edit"
   ctx=$(runb "$R" "python3 - <<'PY'
 open('src/allowed.js', 'w').write('x\n'); open('lib/deep.js', 'w').write('x\n')
@@ -372,7 +372,7 @@ PY")
 open('other/stray.js', 'w').write('x\n')
 PY")
   check "effects: two workers, one tree — A hears of B's file as maybe not its own and is never told to revert it; B is silent (a=<$ctx_a> b=<$ctx_bw>)" \
-    "$(case "$ctx_a" in (*"other/stray.js changed since"*"never revert a change you did not make"*) [ -z "$ctx_bw" ] && echo 1 ;; esac)"
+    "$(case "$ctx_a" in (*"other/stray.js changed since"*"Never revert a change you did not make"*) [ -z "$ctx_bw" ] && echo 1 ;; esac)"
   lacks "effects: two workers — A is not told to revert B's file" "$ctx_a" "revert this edit"
 
   # A marker another session dated reads nothing: a user's edit between sessions is not the next session's write.

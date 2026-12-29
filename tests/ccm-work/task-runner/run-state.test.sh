@@ -6,7 +6,7 @@ set -u
 unset CLAUDE_PROJECT_DIR CLAUDE_CONFIG_DIR CLAUDE_PLUGIN_DATA CLAUDE_PLUGIN_ROOT CC_REMIND CC_REVIEW_NUDGE CC_CARDLINT GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 here=$(cd "$(dirname "$0")" && pwd) || exit 1
 RS="$here/../run-state.sh"
-PLUGINS=$(cd "$here/../../.." && pwd)
+PLUGINS=$(cd "$here/../../../../plugins" && pwd)
 command -v git >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || { echo "SKIP: git and jq are required"; exit 0; }
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then echo "PASS: $1"; pass=$((pass + 1)); else echo "FAIL: $1 — want [$2], got [$3]"; fail=$((fail + 1)); fi; }
@@ -140,13 +140,13 @@ printf 'x\n' > "$R/one.txt"; g add -A && g commit -qm one
 brain() { map; jq -nc --arg c "$R" '{hook_event_name:"SessionStart",source:"startup",cwd:$c,session_id:"S1"}' | hook brain/hooks/inject.sh | sed -n 's/.*changed) — \([A-Za-z]*\).*/\1/p'; }
 for BY in source alone; do
   fx live; check "brain during a delegated run offers (F50, $BY)" offer "$(brain)"
-  rm "$TR/scope-01.json"; check "twin: with no scope file it orders the refresh ($BY)" Claude "$(brain)"
-  rm -rf "$TR"; check "twin: with no run it orders the refresh ($BY)" Claude "$(brain)"
+  rm "$TR/scope-01.json"; check "twin: with no scope file it offers too, never orders ($BY)" offer "$(brain)"
+  rm -rf "$TR"; check "twin: with no run it offers too, never orders ($BY)" offer "$(brain)"
   for s in idle other-session other-branch closed-cards none; do fx "$s"; check "brain, $s: a scope file on disk still offers ($BY)" offer "$(brain)"; done
 done
 fx live; old "$TR/scope-01.json"
-BY=source; check "ccm-work: a live run's leftover scope file is no lock" Claude "$(brain)"
-BY=alone; check "brain without ccm-work: any scope file is" offer "$(brain)"
+BY=source; check "compact-capsule: a live run's leftover scope file is no lock" "" "$(lock)"; check "brain beside that leftover offers" offer "$(brain)"
+BY=alone; check "brain without ccm-work: offers beside it too" offer "$(brain)"
 
 card() { printf '# 01 — a\n\n- **Verify:** `pytest -k x`\n' > "$SET/01-a.md"; }
 lint() { card; jq -nc --arg c "$R" --arg t "$WS/$BY-$w.jsonl" '{hook_event_name:"PostToolUse",tool_name:"Edit",session_id:"S1",transcript_path:$t,cwd:$c,tool_input:{file_path:"src/x.ts"}}' | hook taskmaster/hooks/card-lint-observe.sh | grep -c 'card-lint:'; }
@@ -166,9 +166,9 @@ done
 
 # A closed run is no run to every reader: each says of it what it says with no run file at all.
 for BY in source alone; do
-  # One commit, so ccm-work's map is one file behind: it orders the refresh unless a run holds it back.
+  # One commit, so ccm-work's map is one file behind: it offers the refresh, run or no run.
   printf 'x\n' > "$R/$BY-one.txt"; g add -A; g commit -qm one >/dev/null
-  for s in none closed; do fx "$s"; rm "$TR/scope-01.json"; check "brain, $s, no scope file: it orders the refresh ($BY)" Claude "$(brain)"; done
+  for s in none closed; do fx "$s"; rm "$TR/scope-01.json"; check "brain, $s, no scope file: it offers the refresh ($BY)" offer "$(brain)"; done
   w=none; fx none; n="$(capsule)"; l="$(lint)"; d="$(debt none)"
   w=closed; fx closed; check "compact-capsule reads a closed run as none ($BY)" "$n" "$(capsule)"
   check "card-lint-observe reads a closed run as none ($BY)" "$l" "$(lint)"
@@ -179,12 +179,12 @@ fx closed; check "compact-capsule --run-state, what compact.ts reads: run=none" 
 BY=source; w=abandoned; check "review-debt: another session's run for another branch does not silence" 1 "$(debt abandoned)"
 
 # --- which run-state.sh an installed plugin finds: the capsule, copied alone, under a registry naming stub copies
-CACHE="$HOME/.claude/plugins/cache/mk/task-runner"; REGF="$HOME/.claude/plugins/installed_plugins.json"; mkdir -p "${REGF%/*}"
-stub() { mkdir -p "$CACHE/$1/scripts"; printf '#!/bin/sh\necho run=live\necho slug=demo\necho branch=%s\n%s\n' "$1" "${2:-exit 0}" > "$CACHE/$1/scripts/run-state.sh"; }
+CACHE="$HOME/.claude/plugins/cache/mk/ccm-work"; REGF="$HOME/.claude/plugins/installed_plugins.json"; mkdir -p "${REGF%/*}"
+stub() { mkdir -p "$CACHE/$1/parts/task-runner/scripts"; printf '#!/bin/sh\necho run=live\necho slug=demo\necho branch=%s\n%s\n' "$1" "${2:-exit 0}" > "$CACHE/$1/parts/task-runner/scripts/run-state.sh"; }
 row() { printf '{"scope":"%s","projectPath":"%s","installPath":"%s/%s"}' "$1" "$2" "$CACHE" "$3"; }
 rows() { local IFS=,; printf '{"version":2,"plugins":{"ccm-work@mk":[%s]}}' "$*" > "$REGF"; }
 found() { capsule | sed -n 's/^- registered task-runner run .demo. on branch \([^ ,]*\).*/\1/p'; }
-BY=alone; fx live; stub 1.9.0; stub 1.10.0; stub 2.0.0 'exit 1'; mkdir -p "$CACHE/0.1.0/scripts"
+BY=alone; fx live; stub 1.9.0; stub 1.10.0; stub 2.0.0 'exit 1'; mkdir -p "$CACHE/0.1.0/parts/task-runner/scripts"
 rows "$(row local "$R" 1.9.0)"; check "installed for this project: its run-state.sh answers" 1.9.0 "$(found)"
 rows "$(row user "" 1.9.0)"; check "a user-scope install answers" 1.9.0 "$(found)"
 rows "$(row user "" 1.10.0)" "$(row local "$R" 1.9.0)"; check "local scope before user" 1.9.0 "$(found)"

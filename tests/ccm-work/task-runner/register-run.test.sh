@@ -137,7 +137,7 @@ git -C "$REPO" checkout -q feature
 CACHE="$HOME/.claude/plugins/cache"; INST="$CACHE/cc-plugins-marketplace/ccm-work/0.49.10/scripts"
 mkdir -p "$INST" "$CACHE/lonely/ccm-work/1.0.0/scripts"
 cp "$RR" "$PLUGIN/scripts/phase.sh" "$INST/"; cp "$RR" "$PLUGIN/scripts/phase.sh" "$CACHE/lonely/ccm-work/1.0.0/scripts/"
-for v in zz-other/ccm-work/9.9.9 cc-plugins-marketplace/ccm-work/0.50.6 cc-plugins-marketplace/ccm-work/0.50.10; do
+for v in zz-other/taskmaster/9.9.9 zz-other/ccm-work/9.9.9 cc-plugins-marketplace/taskmaster/0.50.6 cc-plugins-marketplace/taskmaster/0.50.10 cc-plugins-marketplace/ccm-work/0.50.6; do
   mkdir -p "$CACHE/$v/scripts"; printf '#!/bin/sh\necho %s > "%s"\n' "$v" "$WS/picked" > "$CACHE/$v/scripts/phase-sentinel.sh"
 done
 # PATH without claude: a directory holding it is replaced by links to everything else in it, so a jq or git beside it stays.
@@ -149,10 +149,10 @@ pick() { rm -f "$WS/picked"; (cd "$REPO" && PATH="$1" bash "$2" --index "$IDX" -
 if PATH="$NOCLI" command -v claude >/dev/null 2>&1; then bad "installed copy, no CLI" "claude still on the filtered PATH"
 else
   got=$(pick "$NOCLI" "$INST/register-run.sh")
-  [ "$got" = cc-plugins-marketplace/ccm-work/0.50.10 ] && ok "installed, no CLI: runs its own marketplace's newest taskmaster, not another marketplace's" \
+  [ "$got" = cc-plugins-marketplace/taskmaster/0.50.10 ] && ok "installed, no CLI: runs its own marketplace's newest taskmaster, not another marketplace's" \
     || bad "installed, no CLI: runs its own marketplace's newest taskmaster" "picked=<$got>"
   got=$(pick "$NOCLI" "$CACHE/lonely/ccm-work/1.0.0/scripts/register-run.sh")
-  [ "$got" = zz-other/ccm-work/9.9.9 ] && grep -q 'may not be the copy' "$WS/err" \
+  [ "$got" = zz-other/taskmaster/9.9.9 ] && grep -q 'may not be the copy' "$WS/err" \
     && ok "no taskmaster in its own marketplace: the cache-wide copy runs and stderr says it may not be the loaded one" \
     || bad "cache-wide fallback says so on stderr" "picked=<$got> err=<$(cat "$WS/err")>"
 fi
@@ -172,7 +172,7 @@ got=$(pick "$STUB:$NOCLI" "$INST/register-run.sh")
   || bad "a writer that writes nothing: the fallback writes it" "err=<$(cat "$WS/err")> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
 # taskmaster not installed: the registry lists no taskmaster (the stub copies above stay in the cache), so no writer runs and
 # the fallback writes the build sentinel, silently, as register-run's own hand-write did before phase.sh.
-jq -n '{version: 2, plugins: {"ccm-work@cc-plugins-marketplace": [{scope: "user", installPath: "unused"}]}}' > "$HOME/.claude/plugins/installed_plugins.json"
+jq -n '{version: 2, plugins: {"ccm-code@cc-plugins-marketplace": [{scope: "user", installPath: "unused"}]}}' > "$HOME/.claude/plugins/installed_plugins.json"
 rm -f "$WS/picked"; out=$(cd "$REPO" && PATH="$NOCLI" bash "$INST/register-run.sh" --index "$IDX" --fresh --session s-n 2>"$WS/err"); r=$?
 [ "$r" = 0 ] && [ ! -s "$WS/err" ] && [ ! -e "$WS/picked" ] && [ "$(jq -r '.phase + "|" + .owner + "|" + .session_id' "$REPO/.cc-artifacts/cc-phase/s-n.json" 2>/dev/null)" = "build|ccm-work:run|s-n" ] \
   && case "$out" in registered*) true ;; *) false ;; esac \
@@ -360,7 +360,7 @@ clean; ep '' > "$US"; NGA=--fresh; ng CLAUDE_CODE_SESSION_ID=ng-A; NGA=""; ng CL
 ng CLAUDE_CODE_SESSION_ID=ng-B; said "a resume that takes the run over says it to the new session" "$NOT"
 NGA=""; ng; said "a resume with no session id, which drops the other session's ownership, says it" "$NOT"
 NGA=--fresh; clean
-if [ -f "$PLUGIN/../candor/hooks/gate.sh" ]; then
+if [ -f "$PLUGIN/../../../ccm-guard/parts/candor/hooks/gate.sh" ]; then
   ep '' > "$US"; (cd "$REPO" && CLAUDE_CONFIG_DIR="$NGC" PATH="$NOCLI" bash "$RR" --index "$IDX" --fresh >/dev/null 2>"$NG/err"); NR=$?; NL=$(grep 'nothing checks' "$NG/err")
   silent "a source checkout with candor beside it (--plugin-dir): no line"
   (cd "$REPO" && CLAUDE_CONFIG_DIR="$NGC" PATH="$NOCLI" TASK_RUNNER_STOP_GATE=off bash "$RR" --index "$IDX" --fresh >/dev/null 2>"$NG/err"); NR=$?; NL=$(grep 'nothing checks' "$NG/err")
@@ -385,8 +385,8 @@ done
 (cd "$REPO" && GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TEST_ASSUME_DIFFERENT_OWNER=1 bash "$RR" >/dev/null 2>"$WS/err"); r=$?
 [ "$r" = 5 ] && [ "$(cat "$WS/err")" = "register-run: not inside a git work tree" ] && ok "dubious ownership exits 5 without advising git init" || bad "dubious ownership" "rc=$r err=<$(cat "$WS/err")>"
 
-# 9) a fresh registration on the default branch moves the run to a branch of its own: the serial path
-# committed every card to main, and /ccm-work:finish then offered it no destination (2026-12-20).
+# 9) a fresh registration on the default branch registers nothing until the user chose a branch: with neither --branch nor --stay it
+# exits 5 with the question, a free branch name proposed in it, and only --branch <name> makes and moves to a branch.
 DREPO="$WS/on-main"; DTR="$DREPO/.cc-artifacts/task-runner/active-run.json"; X=2026-01-02-export
 dg() { git -C "$DREPO" "$@"; }
 dcard() { printf '| Card | Title | Status |\n|---|---|---|\n| 01 | x | %s |\n' "$1" > "$DIDX"; }
@@ -397,11 +397,16 @@ dsay() { printf 'rc=%s on=%s sentinel=%s err=<%s>' "$r" "$on" "$(jq -r .branch "
 dcommit() { echo "$1" >> "$DREPO/$1.txt"; dg add -A; dg commit -qm "$1"; }
 # on_main <want rc|branch> <name> <register args…>: register from main, compare the exit and the branch HEAD is on
 on_main() { local want="$1" what="$2"; shift 2; dg checkout -q main; dreg "$@"; [ "$r|$on" = "$want" ] && ok "$what" || bad "$what" "want $want: $(dsay)"; }
+# asks <proposed name> <name> <register args…>: from main, exit 5 on main with the branch question, proposing that name
+ASKED='is the default branch and neither --branch nor --stay was given, so nothing is registered.'
+asks() { local want="$1" what="$2"; shift 2; dg checkout -q main; dreg "$@"; [ "$r|$on" = "5|main" ] && grep -qF "main $ASKED" "$WS/err" && grep -qF "with --branch <name> (a new branch, for example $want;" "$WS/err" && ok "$what" || bad "$what" "want the question, proposing $want: $(dsay)"; }
 
-dnew; echo edited >> "$DREPO/a.txt"; h=$(dg rev-parse HEAD); dreg --index "$DIDX" --session d1
+dnew; echo edited >> "$DREPO/a.txt"; h=$(dg rev-parse HEAD); asks "$X" "on main: asks for the branch, proposing the card set's name" --index "$DIDX" --session d1
+[ ! -e "$DTR" ] && [ "$(dg branch --list | wc -l | tr -d ' ')" = 1 ] && ok "on main: until that answer, no run is registered and no branch is made" || bad "on main: nothing registered" "$(dsay)"
+dreg --index "$DIDX" --session d1 --branch "$X"
 [ "$r|$on|$(jq -r '.branch + "|" + .start_sha + "|" + .base' "$DTR")" = "0|$X|$X|$h|$h" ] \
-  && ok "on main: registers on a new branch named after the card set" || bad "on main: new branch" "$(dsay)"
-grep -q "main is the default branch, so this run works on the new branch $X" "$WS/err" && ok "on main: says which branch the run works on" || bad "on main: says so" "$(dsay)"
+  && ok "on main with --branch: registers on that new branch" || bad "on main: new branch" "$(dsay)"
+grep -q "this run works on the new branch $X, made from main" "$WS/err" && ok "on main: says which branch the run works on" || bad "on main: says so" "$(dsay)"
 [ "$(tail -n 1 "$DREPO/a.txt")" = edited ] && ok "on main: the uncommitted edit comes along" || bad "on main: uncommitted edit" "$(cat "$DREPO/a.txt")"
 dcommit card1; dcard 'done (a1b2c3d)'; dreg --index "$DIDX" --session d1
 [ "$r|$on|$(dg branch --list | wc -l | tr -d ' ')" = "0|$X|2" ] && grep -q '^resumed' "$WS/out" \
@@ -411,50 +416,54 @@ before=$(cat "$DTR"); printf x > "$DREPO/.cc-artifacts/task-runner/rv/return-01@
 on_main '5|main' "back on main with a card done: exit 5" --index "$DIDX" --session d1
 [ "$(cat "$DTR")" = "$before" ] && [ -e "$DREPO/.cc-artifacts/task-runner/rv/return-01@a.md" ] && grep -q "last registered on $X" "$WS/err" \
   && ok "that refusal names the branch the run was on, and keeps its records" || bad "refusal names the branch" "$(dsay)"
-on_main "0|$X-2" "--from-here starts a new branch, with the next free name" --index "$DIDX" --from-here
+asks "$X-2" "--from-here still asks for the branch, proposing the next free name" --index "$DIDX" --from-here
+on_main '5|main' "--branch with a taken name is refused" --index "$DIDX" --from-here --branch "$X"
+grep -qF "$X is taken here" "$WS/err" && ok "and says the name is taken" || bad "says the name is taken" "$(dsay)"
+on_main "0|$X-2" "--from-here with --branch starts that branch" --index "$DIDX" --from-here --branch "$X-2"
 on_main '0|main' "--stay goes on on main" --index "$DIDX" --stay
 on_main '0|main' "a run registered on main resumes there" --index "$DIDX"
 mv "$DTR" "$DREPO/.cc-artifacts/task-runner/closed-run.json"
-on_main "0|$X-3" "done cards of a run that closed on main are on main, so nothing is asked" --index "$DIDX"
-dcard pending; on_main "0|$X-4" "no card started: a taken name only moves to the next one" --index "$DIDX" --fresh
+asks "$X-3" "done cards of a run that closed on main are on main, so only the branch is asked" --index "$DIDX"
+dcard pending; asks "$X-3" "no card started: a taken name only moves the proposal to the next one" --index "$DIDX" --fresh
 
 dnew; dg checkout -q -b feat/export; dreg --index "$DIDX"; dcommit card1; dcard 'done (a1b2c3d)'
 on_main '5|main' "a run on a branch of another name is not started over" --index "$DIDX"
 grep -q 'last registered on feat/export' "$WS/err" && ok "and that branch is named" || bad "names feat/export" "$(dsay)"
 
-dnew; dg branch run; on_main '0|run-2' "an inline list takes the next free name"
+dnew; dg branch run; asks run-2 "an inline list is offered the next free name"
 dg branch deep/er; dg branch Fix-nav-tabs-lock/x; dg tag v3; dg update-ref refs/remotes/origin/far HEAD; dg update-ref refs/remotes/origin/nest/x HEAD
-on_main '0|deep-2' "a name other branches live under is taken" --slug deep
-on_main '0|nest-2' "so is one they live under on a remote" --slug nest
-on_main '0|far-2' "a remote's branch name is taken" --slug far
-on_main '0|v3-2' "a tag's name is taken" --slug v3
-on_main '0|Fix-nav' "a slug git would refuse is cleaned" --slug '..Fix: nav?'
-on_main '0|main-2' "a slug named like the default branch still leaves it" --slug main
-on_main '0|run-3' "a slug git reserves falls back to run" --slug HEAD
+asks deep-2 "a name other branches live under is taken" --slug deep
+asks nest-2 "so is one they live under on a remote" --slug nest
+asks far-2 "a remote's branch name is taken" --slug far
+asks v3-2 "a tag's name is taken" --slug v3
+asks Fix-nav "a slug git would refuse is cleaned" --slug '..Fix: nav?'
+asks main-2 "a slug named like the default branch still proposes another" --slug main
+asks run-2 "a slug git reserves falls back to run" --slug HEAD
 printf '#!/bin/sh\nexit 1\n' > "$DREPO/.git/hooks/post-checkout"; chmod +x "$DREPO/.git/hooks/post-checkout"
-on_main '0|hooked' "a failing post-checkout hook does not read as a failed move" --slug hooked; rm "$DREPO/.git/hooks/post-checkout"
+on_main '0|hooked' "a failing post-checkout hook does not read as a failed move" --slug hooked --branch hooked; rm "$DREPO/.git/hooks/post-checkout"
 
 dnew; on_main '0|main' "--stay on an inline list" --slug nav --stay
 on_main '0|main' "--stay holds for a repeat call of that list" --slug nav
-on_main '0|nav' "--fresh forgets it" --slug nav --fresh
+asks nav "--fresh forgets it" --slug nav --fresh
 on_main '0|main' "--stay on an unnamed list" --stay
-on_main '0|run' "another unnamed list does not inherit it"
+asks run "another unnamed list does not inherit it"
 NOJQ="$WS/nojq"; mkdir -p "$NOJQ"; for t in bash sh git sed grep awk tr cat mkdir mktemp mv rm chmod basename dirname touch; do p=$(command -v "$t") && ln -sf "$p" "$NOJQ/$t"; done
 dnew; on_main '0|main' "--stay on a card set" --index "$DIDX" --stay
 DPATH="$NOJQ"; on_main '0|main' "--stay holds without jq" --index "$DIDX"; DPATH=""
 
-dnew; dg checkout -q -b side; dcommit side; dg checkout -q main; dcommit other; dg merge -q --no-ff --no-commit side >/dev/null 2>&1; dreg --index "$DIDX"
+dnew; dg checkout -q -b side; dcommit side; dg checkout -q main; dcommit other; dg merge -q --no-ff --no-commit side >/dev/null 2>&1; dreg --index "$DIDX" --branch "$X"
 [ "$r|$on" = "5|main" ] && [ -e "$DREPO/.git/MERGE_HEAD" ] && [ ! -e "$DTR" ] && grep -q 'could not move this run from main' "$WS/err" \
   && ok "a merge waiting for its commit is refused and kept, and nothing is registered" || bad "merge waiting for its commit" "$(dsay)"
 
-dnew; dg remote remove origin; on_main '0|main' "no remote, so no PR route: the run stays on main" --index "$DIDX"
+dnew; dg remote remove origin; asks "$X" "no remote: the branch is asked all the same" --index "$DIDX"
+grep -qF 'there is no remote here, so no pull request can be opened from it' "$WS/err" && ok "and the question says no pull request can be opened from it" || bad "no remote: no PR route" "$(dsay)"
 dnew develop; dg branch main; dg update-ref refs/remotes/origin/develop HEAD; dg symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop
 on_main '0|main' "origin/HEAD names develop: main is not the default branch" --slug one
 dg checkout -q develop; dreg --slug two
-[ "$r|$on" = "0|two" ] && ok "origin/HEAD names develop: a run started there leaves it" || bad "develop default" "$(dsay)"
+[ "$r|$on" = "5|develop" ] && grep -qF "develop $ASKED" "$WS/err" && ok "origin/HEAD names develop: a run started there is asked for its branch" || bad "develop default" "$(dsay)"
 dnew; dg update-ref refs/remotes/origin/main HEAD; dg symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
-on_main '0|three' "origin/HEAD left naming a renamed branch does not hide main" --slug three
-dcommit later; dreg --slug three --fresh
+asks three "origin/HEAD left naming a renamed branch does not hide main" --slug three
+dreg --slug three --branch three; dcommit later; dreg --slug three --fresh
 [ "$(jq -r .base "$DTR")" = "$(dg rev-parse main)" ] && ok "and the run's base is still its merge-base with main" || bad "base beside a renamed default" "$(cat "$DTR")"
 dg branch -m main master; dg checkout -q --detach master; dcommit upstream; dg update-ref refs/remotes/origin/main HEAD; dg checkout -q -b cut; dcommit work; dreg --slug cut
 [ "$(jq -r .base "$DTR")" = "$(dg rev-parse refs/remotes/origin/main)" ] && ok "a local branch still under the old name is not the base" || bad "base beside an old local master" "$(cat "$DTR")"

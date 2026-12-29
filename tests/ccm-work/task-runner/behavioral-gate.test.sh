@@ -10,20 +10,20 @@
 #
 # SAFETY: every fixture is built under a mktemp -d workspace and the gate is always
 # invoked with CWD set to a throwaway fixture dir — it only ever runs tests inside
-# disposable temp trees, never the live repo. Each case snapshots
-# `git status --porcelain` (from the repo root) before/after and asserts it is
+# disposable temp trees, never the repo the gate sits in: a committed copy under $WS. Each case
+# snapshots that repo's `git status --porcelain` before/after and asserts it is
 # byte-identical, proving the gate left the caller's tree untouched.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-BG="$here/../behavioral-gate.sh"
-repo_root=$(cd "$here" && git rev-parse --show-toplevel)
-
-[ -x "$BG" ] || { printf 'FAIL: behavioral-gate.sh not executable at %s\n' "$BG"; exit 1; }
 command -v node >/dev/null 2>&1 || { printf 'FAIL: node is required to run these tests\n'; exit 1; }
 
 WS=$(mktemp -d)
 trap 'chmod -R u+rwx "$WS" 2>/dev/null; rm -rf "$WS"' EXIT
+repo_root="$WS/gate-repo"; mkdir "$repo_root"; cp "$here"/../*.sh "$repo_root/"
+( cd "$repo_root" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm scripts )
+BG="$repo_root/behavioral-gate.sh"
+[ -x "$BG" ] || { printf 'FAIL: behavioral-gate.sh not executable at %s\n' "$BG"; exit 1; }
 pass=0; fail=0
 unset BEHAVIORAL_GATE_TIMEOUT BEHAVIORAL_GATE_TOTAL   # the default-cap and deadline cases read the script's own defaults
 

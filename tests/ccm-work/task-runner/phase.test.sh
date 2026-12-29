@@ -157,17 +157,17 @@ check "a version-1 registry (one object per plugin, no scope): its install runs 
 reg "$PROJP" '[{id: "ccm-work@mk-l", scope: "local", projectPath: $p, v: "0.0.1-gone"}, {id: "ccm-work@mk-p", scope: "project", projectPath: $p, v: "0.1.0"}]'
 run "$NOCLI" "$PROJ" "$INST" $W
 check "a stale local installPath: the next install for this project runs" "0 mk-p/ccm-work/0.1.0|$W" "$RC $GOT"
-tm mk-own/ccm-work/0.3.9; tm mk-own/ccm-work/0.3.10
+tm mk-own/taskmaster/0.3.9; tm mk-own/taskmaster/0.3.10
 reg "$PROJP" '[{id: "ccm-work@mk-own", scope: "project", projectPath: $p, v: "0.3.1-gone"}]'
 run "$NOCLI" "$PROJ" "$INST" $W
-check "every install for this project stale: the caller's own marketplace's newest runs (0.3.10 over 0.3.9)" "0 mk-own/ccm-work/0.3.10|$W" "$RC $GOT"
+check "every install for this project stale: the caller's own marketplace's newest runs (0.3.10 over 0.3.9)" "0 mk-own/taskmaster/0.3.10|$W" "$RC $GOT"
 reg "$WS/another project" '[{id: "ccm-work@mk-p", scope: "project", projectPath: $p, v: "0.1.0"}]'
 run "$NOCLI" "$PROJ" "$INST" $W
-check "taskmaster installed only for another project: the caller's own marketplace's copy runs" "0 mk-own/ccm-work/0.3.10|$W" "$RC $GOT"
+check "taskmaster installed only for another project: the caller's own marketplace's copy runs" "0 mk-own/taskmaster/0.3.10|$W" "$RC $GOT"
 
 # ---- not installed: no writer runs, the block's fallback writes the same file, silently -----------------------------
 rm -f "$SF"
-reg "" '[{id: "ccm-work@mk-own", scope: "user", v: "1.0.0"}]'
+reg "" '[{id: "ccm-code@mk-own", scope: "user", v: "1.0.0"}]'
 run "$NOCLI" "$PROJ" "$INST" $W
 check "taskmaster not installed (the registry lacks it, copies sit in the cache): no writer runs, nothing is said, exit 0" "0|||" "$RC|$GOT|$OUT|$ERR"
 check "taskmaster not installed: the fallback writes this session's build sentinel, with a started_at" "build|ccm-work:run|S1 1" \
@@ -195,28 +195,28 @@ check "a writer that leaves no per-session file: it ran, the fallback writes the
 untm mk-old; noreg; rm -f "$SF"
 
 # ---- no registry file, no CLI: the caller's own marketplace, then the cache ----------------------------------------
-tm mk-own/ccm-work/0.5.0; tm zz-other/ccm-work/9.9.9
+tm mk-own/taskmaster/0.5.0; tm zz-other/taskmaster/9.9.9
 run "$NOCLI" "$PROJ" "$INST" $W
 check "no registry, no CLI: the caller's own marketplace's copy, not another marketplace's newer one, nothing on stderr" \
-  "mk-own/ccm-work/0.5.0|$W|" "$GOT|$ERR"
-untm mk-own/taskmaster; tm a-cache/ccm-work/0.10.0
+  "mk-own/taskmaster/0.5.0|$W|" "$GOT|$ERR"
+untm mk-own/taskmaster; tm a-cache/taskmaster/0.10.0
 run "$NOCLI" "$PROJ" "$INST" $W
-check "none in its own marketplace: the plugin cache's newest by version name (zz-other 9.9.9)" "zz-other/ccm-work/9.9.9|$W" "$GOT"
+check "none in its own marketplace: the plugin cache's newest by version name (zz-other 9.9.9)" "zz-other/taskmaster/9.9.9|$W" "$GOT"
 case "$ERR" in *"may not be the copy Claude Code loaded"*) e=said ;; *) e="not said: $ERR" ;; esac
 check "a cache-wide pick says on stderr it may not be the loaded copy" said "$e"
-untm zz-other; tm z-cache/ccm-work/0.9.0
+untm zz-other; tm z-cache/taskmaster/0.9.0
 run "$NOCLI" "$PROJ" "$INST" $W
-check "cache-wide: a-cache 0.10.0 beats z-cache 0.9.0 (sort -V over full paths takes z-cache)" "a-cache/ccm-work/0.10.0|$W" "$GOT"
+check "cache-wide: a-cache 0.10.0 beats z-cache 0.9.0 (sort -V over full paths takes z-cache)" "a-cache/taskmaster/0.10.0|$W" "$GOT"
 untm a-cache; untm z-cache
 
 # ---- no jq: the registry is not read, so the marketplace copy runs even where the registry says not installed ---------
-tm mk-own/ccm-work/0.6.0
-reg "" '[{id: "ccm-work@mk-own", scope: "user", v: "1.0.0"}]'
+tm mk-own/taskmaster/0.6.0
+reg "" '[{id: "ccm-code@mk-own", scope: "user", v: "1.0.0"}]'
 NOJQ=$(path_without claude jq)
 if (PATH="$NOJQ"; command -v jq >/dev/null 2>&1); then check "no-jq PATH" "no jq" "jq still found"
 else
   run "$NOJQ" "$PROJ" "$INST" $W
-  check "no jq: the registry is not read; the caller's own marketplace's copy runs" "0 mk-own/ccm-work/0.6.0|$W" "$RC $GOT"
+  check "no jq: the registry is not read; the caller's own marketplace's copy runs" "0 mk-own/taskmaster/0.6.0|$W" "$RC $GOT"
 fi
 untm mk-own/taskmaster; noreg
 

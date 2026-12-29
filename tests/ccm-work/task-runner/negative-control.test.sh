@@ -3,19 +3,19 @@
 #
 # SAFETY: every fixture is built under a mktemp -d workspace; negative-control.sh
 # is always invoked with CWD set to a fixture dir, so it only ever copies+mutates
-# a throwaway temp - never the live repo. Each fixture case snapshots
-# `git status --porcelain` (from the repo root) before and after and asserts it is
+# a throwaway temp - never the repo it sits in, a committed copy under $WS. Each fixture
+# case snapshots that repo's `git status --porcelain` before and after and asserts it is
 # byte-identical, proving the control left the caller's tree untouched.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-NC="$here/../negative-control.sh"
-repo_root=$(cd "$here" && git rev-parse --show-toplevel)
-
-[ -x "$NC" ] || { printf 'FAIL: negative-control.sh not executable at %s\n' "$NC"; exit 1; }
 
 WS=$(mktemp -d)
 trap 'rm -rf "$WS"' EXIT
+repo_root="$WS/control-repo"; mkdir "$repo_root"; cp "$here"/../*.sh "$repo_root/"
+( cd "$repo_root" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm scripts )
+NC="$repo_root/negative-control.sh"
+[ -x "$NC" ] || { printf 'FAIL: negative-control.sh not executable at %s\n' "$NC"; exit 1; }
 
 pass=0; fail=0
 git_snap() { ( cd "$repo_root" && git status --porcelain ); }
