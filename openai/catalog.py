@@ -1,6 +1,20 @@
 """OpenAI plugin selection. Keep the shared implementation in plugins/, the entry points here."""
 
-# Plugin ID → skill name, picker title and short description.
+# Plugin ID → picker title, short description and the parts it holds. Each part is one skill.
+PLUGINS = {
+    "ccm-work": ("CCM Work", "Plan, run and finish work", [
+        "approaches", "brain", "code-architecture", "debugging", "git-workflow", "hindsight",
+        "overseer", "task-runner", "taskmaster", "testing", "ultra-deep-research"]),
+    "ccm-code": ("CCM Code", "Code review and stack rules", [
+        "api-design", "code-review", "database", "devops", "laravel", "resilience", "security",
+        "stack-scan", "web-dev"]),
+    "ccm-design": ("CCM Design", "Design and build interfaces", [
+        "craft-layer", "design-kit", "ui-libraries", "ui-ux"]),
+    "ccm-guard": ("CCM Guard", "Check claims, scope, secrets", [
+        "ask-ledger", "candor", "secret-scanning"]),
+}
+
+# Part → skill name, picker title and short description. Every table below is keyed by part.
 LISTINGS = {
     "api-design": ("check-contract", "API Design", "Design and compare contracts"),
     "approaches": ("compare-options", "Approaches", "Weigh engineering trade-offs"),
@@ -38,7 +52,8 @@ NATIVE_FILES = {
     "taskmaster": ["references/cards.md"],
 }
 
-HOST_ONLY = {"all-plugins", "plugin-updater", "session-hud", "skill-router"}
+# Parts, and one whole plugin, that work only inside Claude Code.
+HOST_ONLY = {"ccm-updater", "later", "plugin-updater", "session-hud", "skill-router"}
 
 # Selected domain material becomes optional reading, never a second set of entry points.
 GUIDES = {
@@ -66,7 +81,7 @@ GUIDES = {
     "web-dev": "nextjs-best-practices react-native-best-practices vite-best-practices react-native-best-practices/references/expo",
 }
 
-# Paths relative to each original plugin. Use only tracked runtime inputs.
+# Script names in each part's scripts/. Use only tracked runtime inputs.
 SCRIPTS = {
     "approaches": "brief-lint.sh",
     "code-review": "detect-analyzers.sh quote-check.sh debt-scan.sh",
@@ -87,12 +102,14 @@ SCRIPTS = {
     "web-dev": "i18n_parity.py",
 }
 
+# Paths under skills/ name a skill of the plugin, also one folded into another skill. Others are inside the part.
 RESOURCES = {
     "approaches": ["skills/pattern-selection/references/catalog.md"],
     "craft-layer": ["template/craft-gates/*", "template/motion-kit/*", "template/motion-kit/*/*",
                     "template/render-kit/*", "template/render-kit/examples/*"],
     "database": ["skills/mariadb-best-practices/references/galera.md"],
-    "design-kit": ["scripts/*", "vendor/*/*", "skills/*/assets/*", "skills/slides/references/*",
+    "design-kit": ["scripts/*", "vendor/*/*", "skills/artifact/assets/*", "skills/design/assets/*",
+                   "skills/slides/assets/*", "skills/system/assets/*", "skills/slides/references/*",
                    "skills/artifact/references/*", "skills/design/references/primitives.md",
                    "skills/design/references/spec-format.md",
                    "skills/system/references/tokens-format.md", "skills/motion/references/motion-system.md"],
