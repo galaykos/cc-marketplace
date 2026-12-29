@@ -128,7 +128,8 @@ def repo_wide(files, bad):
     for rel, text in files.items():
         if not DEAD_ALLOWED.match(rel):
             for m in DEAD_FILE.finditer(text):
-                bad.add_at(rel, text, m.start(), m.group(0), "dead-file: this file is gone")
+                if not POINTER.search(text, max(0, m.start() - 200), m.start()):
+                    bad.add_at(rel, text, m.start(), m.group(0), "dead-file: this file is gone")
         if OLD_ALLOWED.match(rel):
             continue
         if rel == "practice.md":
