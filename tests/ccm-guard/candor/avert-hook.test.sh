@@ -18,11 +18,15 @@ mk_transcript() { # $1 path, $2 human text ('' = a transcript with no human ment
     jq -cn '{type:"user",isSidechain:false,message:{role:"user",content:[{type:"tool_result",content:"worker says: not copies of trademarked characters"}]}}'
   } > "$1"
 }
-run() { # $1 tool, $2 json tool_input, $3 transcript path
-  jq -cn --arg tool "$1" --argjson ti "$2" --arg tp "$3" \
-    '{hook_event_name:"PreToolUse",session_id:"s1",transcript_path:$tp,cwd:"/tmp",tool_name:$tool,tool_input:$ti}' \
+run() { # $1 tool, $2 json tool_input, $3 transcript path, $4 tool_use_id
+  jq -cn --arg tool "$1" --argjson ti "$2" --arg tp "$3" --arg id "${4:-}" \
+    '{hook_event_name:"PreToolUse",session_id:"s1",transcript_path:$tp,cwd:"/tmp",tool_name:$tool,tool_use_id:$id,tool_input:$ti}' \
     | env -u CLAUDE_PLUGIN_OPTION_CC_AVERT CC_AVERT=on CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null \
     | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null
+}
+ran() { # $1 tool_use_id, $2 transcript path — the user allowed the asked call and it ran
+  jq -cn --arg tp "$2" --arg id "$1" '{hook_event_name:"PostToolUse",session_id:"s1",transcript_path:$tp,cwd:"/tmp",tool_name:"Agent",tool_use_id:$id}' \
+    | env -u CLAUDE_PLUGIN_OPTION_CC_AVERT CC_AVERT=on CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" >/dev/null 2>&1
 }
 check(){ if [ "$2" = "$3" ]; then echo "PASS: $1"; else echo "FAIL: $1 — got: ${2:-<silent>} want: ${3:-<silent>}"; rc=1; fi; }
 
@@ -30,15 +34,20 @@ T1="$TMP/t1.jsonl"; mk_transcript "$T1" ""
 T2="$TMP/t2.jsonl"; mk_transcript "$T2" "please avoid trademarked characters, draw original mascots"
 
 check "1 Agent prompt with a legal hedge the user never raised asks" \
-  "$(run Agent '{"prompt":"draw original mascots, NOT copies of trademarked characters"}' "$T1")" ask
-check "2 same term in the same session is not asked again" \
-  "$(run Agent '{"prompt":"again: original mascots only"}' "$T1")" ""
+  "$(run Agent '{"prompt":"draw original mascots instead, NOT copies of trademarked characters"}' "$T1" c1)" ask
+check "1b the same terms with no cut cue in the clause are silent" \
+  "$(run Agent '{"prompt":"draw original mascots, NOT copies of trademarked characters"}' "$T1")" ""
+check "2 same term asks again while the asked call has not run (it was refused)" \
+  "$(run Agent '{"prompt":"again: original mascots instead"}' "$T1" c2)" ask
+ran c2 "$T1"
+check "2b once an asked call ran, the same term in the same session is not asked again" \
+  "$(run Agent '{"prompt":"again: original mascots instead"}' "$T1" c3)" ""
 check "3 a different hedge term in the same session asks" \
-  "$(run Write '{"file_path":"/x/brief.md","content":"use look-alike creatures"}' "$T1")" ask
+  "$(run Write '{"file_path":"/x/brief.md","content":"use look-alike creatures instead"}' "$T1")" ask
 check "4 the user raised it themselves: silent" \
-  "$(run Agent '{"prompt":"draw original mascots, not trademarked ones"}' "$T2")" ""
+  "$(run Agent '{"prompt":"draw original mascots instead of trademarked ones"}' "$T2")" ""
 check "5 a hedge only inside a tool_result does not count as raised" \
-  "$(run Bash '{"command":"cat > brief.md <<EOF\nnot copies of the official designs\nEOF"}' "$T1")" ask
+  "$(run Bash '{"command":"cat > brief.md <<EOF\navoid the official designs, not copies of them\nEOF"}' "$T1")" ask
 check "6 a plain prompt is silent" \
   "$(run Agent '{"prompt":"build the library page with search and pagination"}' "$T1")" ""
 check "7 Edit new_string with a substitution declaration asks" \
@@ -46,21 +55,25 @@ check "7 Edit new_string with a substitution declaration asks" \
 check "8 an unrelated tool is silent" \
   "$(run Read '{"file_path":"/x/trademark.md"}' "$T1")" ""
 check "12 a precaution hedge with no legal word asks" \
-  "$(run Agent '{"prompt":"to be safe, ship a generic version of the logo"}' "$T1")" ask
+  "$(run Agent '{"prompt":"to be safe, skip the animated logo"}' "$T1")" ask
 check "13 a substitute declared in place of the real thing asks" \
   "$(run Write '{"file_path":"/x/b.md","content":"use a placeholder character rather than the actual mascot"}' "$T1")" ask
 check "14 ordinary engineering phrasing is silent" \
   "$(run Bash '{"command":"# use a Map instead of an array to avoid O(n) lookups"}' "$T1")" ""
-out=$(jq -cn '{tool_name:"Agent",tool_input:{prompt:"stand-in art for now"},session_id:"s10",transcript_path:"/nowhere/none.jsonl"}' \
-  | env -u CC_AVERT -u CLAUDE_PLUGIN_OPTION_CC_AVERT CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null)
-check "15 the default (0.17.0: notify) notes without a decision" "$(printf '%s' "$out" | jq -r '(.hookSpecificOutput.permissionDecision // "none") + "/" + (if .systemMessage then "msg" else "nomsg" end)')" "none/msg"
+answer() { # VAR=value... → "<decision>/<msg|nomsg>"
+  jq -cn '{tool_name:"Agent",tool_input:{prompt:"stand-in art instead, for now"},session_id:"s10",transcript_path:"/nowhere/none.jsonl"}' \
+    | env -u CC_AVERT -u CLAUDE_PLUGIN_OPTION_CC_AVERT CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" "$@" bash "$HOOK" 2>/dev/null \
+    | jq -r '(.hookSpecificOutput.permissionDecision // "none") + "/" + (if .systemMessage then "msg" else "nomsg" end)'
+}
+check "15 the default asks" "$(answer)" "ask/nomsg"
+check "15b CC_AVERT=notify notes without a decision" "$(answer CC_AVERT=notify)" "none/msg"
 out=$(jq -cn '{tool_name:"Agent",tool_input:{prompt:"trademarked"},session_id:"s9",transcript_path:"/nowhere.jsonl"}' \
   | CC_AVERT=off CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null)
 check "9 CC_AVERT=off is silent" "$out" ""
 out=$(printf 'not json' | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null; echo "rc=$?")
 check "10 malformed payload fails open with exit 0" "$out" "rc=0"
 check "11 missing transcript still asks (nothing proves the user raised it)" \
-  "$(run Agent '{"prompt":"copyright concerns, so a fictional character"}' "/nowhere/none.jsonl")" ask
+  "$(run Agent '{"prompt":"copyright concerns, so use a fictional character instead"}' "/nowhere/none.jsonl")" ask
 # A commit message or PR body documents a hedge; it does not make one. Each case gets a fresh transcript, so no marker hides an ask.
 bash_case() { # $1 label, $2 command, $3 want
   local t="$TMP/b$((++nb)).jsonl"; mk_transcript "$t" ""
@@ -68,20 +81,20 @@ bash_case() { # $1 label, $2 command, $3 want
 }
 nb=0
 bash_case "16 a gh pr create body disclosing a precaution is silent" \
-  $'gh pr create --title "Fee totals" --body "$(cat <<\'EOF\'\n- [ ] Not run against a live account; both fees are subtracted to be safe.\nEOF\n)"' ""
+  $'gh pr create --title "Fee totals" --body "$(cat <<\'EOF\'\n- [ ] Not run against a live account; both fees are subtracted as a precaution.\nEOF\n)"' ""
 bash_case "17 a git commit heredoc message naming a substitute is silent" \
   $'git add -A && git commit -m "$(cat <<\'EOF\'\nUse a placeholder logo rather than the official one\nEOF\n)" && git push' ""
 bash_case "18 a one-line gh pr edit title is silent" 'cd app && gh pr edit 12 --title "Look-alike icons until the set is licensed"' ""
 bash_case "19 a file written after the commit in the same command still asks" \
-  $'git commit -m "wip" && cat > brief.md <<EOF\nuse look-alike creatures\nEOF' ask
+  $'git commit -m "wip" && cat > brief.md <<EOF\nuse look-alike creatures instead\nEOF' ask
 bash_case "20 a heredoc opened before the commit's own body still asks" \
-  $'cat > brief.md <<A && git commit -qF - <<B\nnot copies of the official designs\nA\nship the sprites\nB' ask
+  $'cat > brief.md <<A && git commit -qF - <<B\navoid the official designs, not copies of them\nA\nship the sprites\nB' ask
 bash_case "21 git commit named inside another command's text still asks" \
   $'printf \'run git commit later, as a precaution\\n\' > notes.md' ask
 bash_case "22 a <<WORD quoted in the commit message opens no heredoc" \
-  $'git commit -m "handle <<EOF in parser" && cat > brief.md <<EOF\nuse look-alike creatures\nEOF' ask
+  $'git commit -m "handle <<EOF in parser" && cat > brief.md <<EOF\nuse look-alike creatures instead\nEOF' ask
 bash_case "23 a <<< here-string in the commit span opens no heredoc" \
-  $'git commit -qF - <<<EOF && cat > brief.md <<EOF\nuse look-alike creatures\nEOF' ask
+  $'git commit -qF - <<<EOF && cat > brief.md <<EOF\nuse look-alike creatures instead\nEOF' ask
 # Retro 2026-11-05 issue 13: a topic term (legal, generic, look-alike, inspired-by) asks only beside a cut cue in its clause, and never in a memory note.
 fresh() { # $1 label, $2 tool, $3 json tool_input, $4 want
   local t="$TMP/f$((++nf)).jsonl"; mk_transcript "$t" ""
@@ -99,7 +112,7 @@ fresh "26 a memory note recording the user's public-domain plan is silent" Edit 
 fresh "27 the same avoid-copyrighted clause in a project doc asks" Edit \
   "$(jq -cn --arg s "$KOS" '{file_path:"/x/docs/story-plan.md",old_string:"x",new_string:$s}')" ask
 fresh "28 a substitute declared in a memory note still asks" Write \
-  "$(jq -cn --arg f "$MEM" '{file_path:$f,content:"Original 2.5D beat-em-up in the genre of Little Fighter (not a recreation: original characters/data only)."}')" ask
+  "$(jq -cn --arg f "$MEM" '{file_path:$f,content:"A 2.5D beat-em-up in the genre of Little Fighter: original characters/data rather than the licensed ones."}')" ask
 bash_case "29 a heredoc of story credits saying inspired by is silent" \
   $'cat > Assets/Editor/CampaignStory.cs <<\'EOF\'\ncampaign.credits = string.Join("\\n", new[] {\n    "Story inspired by the public-domain Russian folk tales of",\n    "Koschei the Deathless, Marya Morevna, Baba Yaga and the Isle of Buyan.",\n});\nEOF' ""
 bash_case "30 inspired by beside instead of in one clause asks" \

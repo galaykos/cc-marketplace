@@ -6,7 +6,7 @@ set -u
 # A live session exports it; cc_state_root takes it as the root of any non-git cwd beneath it.
 unset CLAUDE_PROJECT_DIR
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-SR="$ROOT/plugins/skill-router"
+SR="$ROOT/parts/skill-router"
 HOOK="$SR/hooks/route.sh"
 command -v jq  >/dev/null 2>&1 || { echo "SKIP: jq not available (hook fails open without it)"; exit 0; }
 command -v git >/dev/null 2>&1 || { echo "SKIP: git not available (the state root is the git toplevel)"; exit 0; }
@@ -43,8 +43,8 @@ bashw() { # cwd command transcript [env...] — runs the command, then the hook
       tool_input:{command:$cmd,description:"write"},tool_response:{stdout:"",stderr:"",interrupted:false}}' \
     | hook "$HOOK" "$@"
 }
-# Bare names, the plugin prefix dropped: case 19 pins the qualified spelling itself.
-skills()  { jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null | grep -oE 'Load the `[^`]+`' | sed 's/^Load the `//; s/`$//; s/^[a-z0-9._-]*://' | sort -u; }
+# Bare names, the plugin prefix dropped, of the skills to load and the guides to read: case 19 pins both spellings.
+skills()  { jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null | grep -oE '(Load the `[^`]+`|Read the `[^`]+` guide of)' | sed 's/^[A-Z][a-z]* the `//; s/`.*$//; s/^[a-z0-9._-]*://' | sort -u; }
 ctxof()   { printf '%s' "$1" | cksum | cut -d' ' -f1; }
 statef()  { printf '%s/.cc-artifacts/skill-router/fired-%s.json' "$1" "$(ctxof "$2")"; }
 has_skill() { skills <<<"$1" | grep -qxF "$2"; }
@@ -457,6 +457,10 @@ out=$(edit "$Q" "$Q/app/Models/Token.php" "$TQ")
 jq -r '.hookSpecificOutput.additionalContext' <<<"$out" 2>/dev/null | grep -qF 'Load the `ccm-code:laravel-best-practices` skill for Token.php' \
   && grep -qF 'and check your change against it.' <<<"$out" && ok || bad "qualified: nudge does not name ccm-code:laravel-best-practices; got: ${out:0:200}"
 grep -qF 'plugin)' <<<"$out" && bad "qualified: the old '(X plugin)' tail survived" || ok
+mkdir -p "$Q/src"; printf '%s\n' "import { DataGrid } from '@mui/x-data-grid'" > "$Q/src/Grid.tsx"
+out=$(edit "$Q" "$Q/src/Grid.tsx" "$TQ" | jq -r '.hookSpecificOutput.additionalContext')
+grep -qF 'Read the `mui-best-practices` guide of `ccm-design:component-libraries` for Grid.tsx and check your change against it: ' <<<"$out" \
+  && [ -f "$(sed -n 's/^.*check your change against it: \(.*\/guide\.md\)$/\1/p' <<<"$out")" ] && ok || bad "qualified: a guide's nudge does not name its host skill and a guide.md that exists; got: ${out:0:300}"
 
 # 20. no rubric for a file nobody reviews: gitignored scratch, anything under taskmaster-docs/, .claude/ or .cc-artifacts/ (bar its
 #     design-kit/, which ccm-design's rows route), and a target outside the project root stay silent and queue nothing; the same
@@ -489,18 +493,18 @@ done
 # 21. a skill this context already loaded is not nudged: its "Base directory for this skill" line, a Read of its SKILL.md, or a
 #     qualified Skill call in the transcript. The PROJECT's copy of the same bare name loaded, read or called bare does not count.
 Y="$WS/y"; mkrepo "$Y"; mkdir -p "$Y/database/migrations"
-sdir() { printf '%s/plugins/%s/skills/%s' "$ROOT" "$1" "$2"; }
+sdir() { printf '%s/%s/skills/%s' "${ROOT%/*}" "$1" "$2"; }
 tline_base() { jq -cn --arg t "$(printf 'Base directory for this skill: %s\n\n# Skill' "$1")" '{type:"user",message:{role:"user",content:[{type:"text",text:$t}]}}'; }
 tline_read() { jq -cn --arg f "$1" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_r",name:"Read",input:{file_path:$f}}]}}'; }
 tline_skill() { jq -cn --arg s "$1" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_s",name:"Skill",input:{skill:$s}}]}}'; }
 printf '<?php\n' > "$Y/app/Models/Plan.php"; : > "$Y/database/migrations/2026_01_01_000000_create_plans.php"
-TY="$WS/t-y-loaded.jsonl"; tline_base "$(sdir laravel laravel-best-practices)" > "$TY"
+TY="$WS/t-y-loaded.jsonl"; tline_base "$(sdir ccm-code laravel-best-practices)" > "$TY"
 out=$(edit "$Y" "$Y/app/Models/Plan.php" "$TY")
 has_skill "$out" laravel-best-practices && bad "loaded (Skill base dir): laravel re-nudged; got: ${out:0:200}" || ok
 out=$(edit "$Y" "$Y/database/migrations/2026_01_01_000000_create_plans.php" "$TY")
 has_skill "$out" laravel-best-practices && bad "loaded: laravel re-nudged on a second file; got: ${out:0:200}" || ok
 has_skill "$out" sql-best-practices && ok || bad "loaded: an unloaded skill on the same edit stopped firing; got: ${out:0:200}"
-TY="$WS/t-y-read.jsonl"; tline_read "$(sdir database sql-best-practices)/SKILL.md" > "$TY"
+TY="$WS/t-y-read.jsonl"; tline_read "$(sdir ccm-code sql-best-practices)/SKILL.md" > "$TY"
 out=$(edit "$Y" "$Y/database/migrations/2026_01_01_000000_create_plans.php" "$TY")
 has_skill "$out" sql-best-practices && bad "loaded (SKILL.md Read): sql re-nudged; got: ${out:0:200}" || ok
 TY="$WS/t-y-skill.jsonl"; tline_skill ccm-code:laravel-best-practices > "$TY"
@@ -525,7 +529,7 @@ out=$(bashc "$Z" 'printf x > components.json; npx shadcn@latest add button' "$(f
 grep -qF 'skill for `shadcn@latest add`' <<<"$out" && ok || bad "min rank: the rank-0 command match did not carry its subject; got: ${out:0:200}"
 
 # 23. a skill found loaded is recorded as loaded (not fired, which the ledger reports as surfaced), so the next edit routing it does not grep the transcript again
-TY="$WS/t-y-once.jsonl"; tline_base "$(sdir laravel laravel-best-practices)" > "$TY"
+TY="$WS/t-y-once.jsonl"; tline_base "$(sdir ccm-code laravel-best-practices)" > "$TY"
 edit "$Y" "$Y/app/Models/Plan.php" "$TY" >/dev/null
 jq -e '(.loaded | index("laravel-best-practices")) and ((.fired // []) | index("laravel-best-practices") | not)' "$(statef "$Y" "$TY")" >/dev/null 2>&1 && ok || bad "loaded once: laravel-best-practices not recorded in loaded (or also in fired)"
 printf '#!/bin/bash\nprintf "%%s\\n" "$*" >> "$GREP_LOG"\nexec %s "$@"\n' "$(command -v grep)" > "$HS/grep"; chmod +x "$HS/grep"
@@ -762,7 +766,7 @@ edit_as() { # agent_id cwd file transcript
       tool_input:{file_path:$f,old_string:"a",new_string:"b"},tool_response:{filePath:$f,success:true}}' | hook "$HOOK"
 }
 SA="$WS/sa"; mkrepo "$SA"; printf '<?php\n' > "$SA/app/Models/Plan.php"
-for t in sa1 sa2 sa3; do : > "$WS/t-$t.jsonl"; mkdir -p "$WS/t-$t/subagents"; tline_read "$(sdir laravel laravel-best-practices)/SKILL.md" > "$WS/t-$t/subagents/agent-a1b2c3.jsonl"; done
+for t in sa1 sa2 sa3; do : > "$WS/t-$t.jsonl"; mkdir -p "$WS/t-$t/subagents"; tline_read "$(sdir ccm-code laravel-best-practices)/SKILL.md" > "$WS/t-$t/subagents/agent-a1b2c3.jsonl"; done
 out=$(edit_as a1b2c3 "$SA" "$SA/app/Models/Plan.php" "$WS/t-sa1.jsonl")
 has_skill "$out" laravel-best-practices && bad "subagent: a skill its own transcript shows Read was nudged; got: ${out:0:200}" || ok
 out=$(edit_as agent-a1b2c3 "$SA" "$SA/app/Models/Plan.php" "$WS/t-sa2.jsonl")

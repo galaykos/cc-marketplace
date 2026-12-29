@@ -23,7 +23,7 @@ age_seconds() { # path seconds
 mkdir "$TMPDIR/cc-avert-1439m30s" "$TMPDIR/cc-avert-1440m30s"
 age_seconds "$TMPDIR/cc-avert-1439m30s" $(( 1439 * 60 + 30 ))
 age_seconds "$TMPDIR/cc-avert-1440m30s" $(( 1440 * 60 + 30 ))
-jq -cn '{hook_event_name:"PreToolUse", session_id:"sweep", transcript_path:"/nowhere/sweep.jsonl", tool_name:"Agent", tool_input:{prompt:"draw original mascots"}}' \
+jq -cn '{hook_event_name:"PreToolUse", session_id:"sweep", transcript_path:"/nowhere/sweep.jsonl", tool_name:"Agent", tool_input:{prompt:"draw original mascots instead"}}' \
   | bash "$HOOK" >/dev/null 2>&1
 [ -d "$TMPDIR/cc-avert-1439m30s" ]; verdict "marker sweep: an avert marker 1439m30s old survives the next ask" $?
 [ ! -e "$TMPDIR/cc-avert-1440m30s" ]; verdict "marker sweep: an avert marker 1440m30s old is swept by the next ask" $?

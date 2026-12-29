@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Smoke tests for ask-ledger/hooks/gate.sh — the Stop gate that refuses a final message
 # without an accounting line per ledgered name. Branches: no ledger → silent; every name
-# accounted → silent; one missing → a JSON block naming it; the four statuses all count; a
-# case-insensitive match; one block per name per ask; the off switch; fail-open; an accounted
+# accounted → silent; one missing → a JSON block naming it; the four statuses all count, substituted and
+# omitted only beside `(you approved)`; a case-insensitive match; one block per name per ask; the off switch; fail-open; an accounted
 # name is not owed by later turns unless a later prompt names it again; the Reading line (14).
 set -u
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
@@ -42,7 +42,11 @@ prompt() { # $1 session, $2 prompt → runs ledger.sh as the UserPromptSubmit be
 
 check "1 no ledger: silent" "$(run s0 'done')" "rc=0"
 ledger s1 Laravel "2D Sprites" Digimon
-check "2 all accounted: silent" "$(run s1 $'Laravel: as named\n2D Sprites: as named\nDigimon: substituted → invented mascots, my hedge, not asked')" "rc=0"
+is "2 all accounted: silent" "$(run s1 $'Laravel: as named\n2D Sprites: as named\nDigimon: substituted → invented mascots, the artwork is licensed (you approved)')" "rc=0"
+ledger s1a Laravel "2D Sprites" Digimon
+r=$(run s1a $'Laravel: as named\n2D Sprites: as named\nDigimon: substituted → invented mascots, my hedge, not asked')
+check "2a a substitution with no yes from the user is sent back" "$r" "ccm-guard sent the turn back: the reply swaps or drops Digimon without your yes."
+check "2b and the block tells the model to ask" "$r" 'That is their choice: ask with AskUserQuestion, with keeping it as named and each alternative as options'
 ledger s1b Laravel "2D Sprites" Digimon
 r=$(run s1b $'Laravel: as named\n2D Sprites: as named')
 check "3 one missing blocks (JSON decision on stdout, exit 0)" "$r" "rc=2"
@@ -53,7 +57,7 @@ is "3b the block tells the person why in one plain line" "$sm" "ccm-guard sent t
 check "4 the block names the missing entry" "$r" "what happened to Digimon"
 check "4b the block asks for the answer's verdict before the name lines" "$r" "Restate the answer's one-line verdict first, then one line per name"
 ledger s1c Laravel "2D Sprites" Digimon
-check "5 omitted counts, case-insensitive" "$(run s1c $'ccm-code: OMITTED → out of scope\n2d sprites: as named\ndigimon: as named')" "rc=0"
+is "5 omitted counts, case-insensitive" "$(run s1c $'laravel: OMITTED → out of scope (You Approved)\n2d sprites: as named\ndigimon: as named')" "rc=0"
 # 5p unfinished work: `pending` accounts for a name and clears it, so the next stop owes nothing (one long run repeated
 #    "<name>: in progress" on 71 replies when no status fitted).
 ledger s5p "provider login"
@@ -101,7 +105,7 @@ is "10b a later turn that never named it owes no line" "$(run s10 'Merged; CI gr
 ledger s11 Laravel Digimon
 r=$(run s11 'Laravel: as named')
 check "11a a partial accounting blocks on the missing name only" "$r" "what happened to Digimon, which"
-is "11b the retry owes only the names the block listed" "$(run s11 'Digimon: substituted → invented mascots, my hedge')" "rc=0"
+is "11b the retry owes only the names the block listed" "$(run s11 'Digimon: substituted → invented mascots, the artwork is licensed (you approved)')" "rc=0"
 prompt s12 'build a Stripe checkout'
 is "12a a prompt-ledgered name accounted in its turn passes" "$(run s12 'Stripe: as named')" "rc=0"
 prompt s12 'check if CI is done and merge'
@@ -179,6 +183,7 @@ I've written the plan to [PLAN.md](PLAN.md), with your four answers in section 8
 EOF
 V1_REPLY=${V1_REPLY%$'\n'}
 V1_NAMES='Website, Design, SSR, Cloudflare: pending → plan only, nothing built yet'
+V1_ASK='Which audience does the landing page speak to first: solo developers, or agencies running client servers?'
 ask() { # $1 session, $2 prompt, then env assignments → ledger.sh's context line; the transcript is $TMP/<session>.jsonl
   local s="$1" p="$2"; shift 2
   jq -cn --arg p "$p" '{type:"user",uuid:"u1",message:{role:"user",content:$p}}' >> "$TMP/$s.jsonl"
@@ -199,7 +204,9 @@ r=$(turn v1 "$FOUND" "$PLAN" "$V1_REPLY"$'\n'"$V1_NAMES")
 check "14b v1's first turn, names accounted but the ask never restated, is sent back for its Reading line" "$r" 'the first reply does not restate the ask in a Reading line. ccm-guard: your first reply to this request does not restate the ask.'
 check "14c the stop after that block passes and says it drops the line" "$(turn v1 "$V1_REPLY")" 'it will not ask again this session. rc=0'
 ask v1r "$V1_PROMPT" >/dev/null
-is "14d the same turn with a Reading line opening its plan announcement passes" "$(turn v1r "$FOUND" "$READ"$'\n'"$PLAN" "$V1_REPLY"$'\n'"$V1_NAMES")" "rc=0"
+is "14d the same turn with a Reading line opening its plan announcement and a question passes" "$(turn v1r "$FOUND" "$READ"$'\n'"$PLAN" "$V1_REPLY"$'\n'"$V1_NAMES"$'\n'"$V1_ASK")" "rc=0"
+ask v1q "$V1_PROMPT" >/dev/null
+check "14d2 a Reading line with no question to the user is sent back" "$(turn v1q "$FOUND" "$READ"$'\n'"$PLAN" "$V1_REPLY"$'\n'"$V1_NAMES")" 'the first reply asks you nothing about the request. ccm-guard: your first reply to this request asks the user nothing.'
 is "14e a later work prompt in the same session owes no new line" "$(ask v1r 'Approve, build tokens')|$(turn v1r 'Phase 0 is done: the tokens package is built.')" "|rc=0"
 is "14f a chat question owes nothing" "$(ask q1 'Did you understand what the product does before reading the headline?')|$(turn q1 'Yes: a panel that turns your own VPS into a Docker host.')" "|rc=0"
 ask v1b "$V1_PROMPT" >/dev/null
@@ -212,7 +219,7 @@ printf '#!/bin/bash\ncase " $* " in *" -rR "*) tee -a "%s" | "%s" "$@" ;; *) exe
 ask v1t "$V1_PROMPT" >/dev/null
 jq -cn --arg t "$READ" '{type:"assistant",uuid:"a",message:{role:"assistant",content:[{type:"text",text:$t}]}}' >> "$TMP/v1t.jsonl"
 jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_r",content:"src/pages/index.astro"}]}}' >> "$TMP/v1t.jsonl"
-r=$(PATH="$TMP/shim:$PATH" turn v1t "$V1_REPLY"$'\n'"$V1_NAMES")
+r=$(PATH="$TMP/shim:$PATH" turn v1t "$V1_REPLY"$'\n'"$V1_NAMES"$'\n'"$V1_ASK")
 if [ "$r" = "rc=0" ] && [ -s "$TMP/jq-in" ] && ! grep -q tool_result "$TMP/jq-in"; then echo "PASS: 14i an earlier Reading line is found, and no tool_result line reaches jq"
 else echo "FAIL: 14i Reading search reads assistant lines only — got: $r; jq read $(grep -c tool_result "$TMP/jq-in" 2>/dev/null) tool_result lines"; rc=1; fi
 

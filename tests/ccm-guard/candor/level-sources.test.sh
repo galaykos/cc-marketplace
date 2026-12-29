@@ -66,7 +66,7 @@ eq "--sources names every layer and the winner" "$(CC_TERSE=ultra bash "$S/level
 
 # --sources asks `claude plugin configure` from an installed path only. The stub replays the two shapes measured on the real CLI:
 # 2.1.300's JSON (.inputs.cc_terse, "" when unset) and 2.1.284's `error: unknown command 'configure'` with exit 1.
-INST="$TMP/plugins/cache/mkt/ccm-guard/1.0/scripts"; mkdir -p "$INST" "$TMP/bin"; cp "$S/level.sh" "$INST/level.sh"
+INST="$TMP/plugins/cache/mkt/ccm-guard/1.0/parts/candor/scripts"; mkdir -p "$INST" "$TMP/bin"; cp "$S/level.sh" "$INST/level.sh"
 cat > "$TMP/bin/claude" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$STUB_LOG"

@@ -39,7 +39,7 @@ allow() { # allow <name> <tool> <content>
 }
 
 deny "AWS key"          "aws_ref = \"$AWS\""
-if [[ "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$out")" == 'ccm-guard: blocked a write containing an AWS access key ID. Put the value in an environment variable or secret store and reference it by name; for a test fixture, end the value in EXAMPLE or use a placeholder word (example, placeholder, changeme, dummy, xxxx). (file: /tmp/x.txt) CC_SECRET_SCAN=off turns this check off.' ]]; then pass=$((pass+1));
+if [[ "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$out")" == 'ccm-guard: blocked a write containing an AWS access key ID. Put the value where this repo keeps its secrets (no such place yet: ask the user which) and reference it by name; only a value you know is fake, such as a test fixture'\''s, may end in EXAMPLE or use a placeholder word (example, placeholder, changeme, dummy, xxxx); if unsure, ask the user. (file: /tmp/x.txt) CC_SECRET_SCAN=off turns this check off.' ]]; then pass=$((pass+1));
 else echo "FAIL deny reason: what was blocked, the fix, the file, one off switch — got: $out"; fail=$((fail+1)); fi
 deny "private key"      "$PKEY"
 deny "GitHub token"     "gh auth: $GH"
@@ -440,7 +440,7 @@ if command -v python3 >/dev/null 2>&1; then
   label=$(jq -r '.hookSpecificOutput.permissionDecisionReason // empty' <<<"$pre" | sed -n 's/.*blocked a write containing \(.*\)\. Put the value.*/\1/p')
   ok=0; [[ -n "$label" ]] && [[ "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$out")" == "ccm-guard: a Bash command just wrote what looks like a secret to disk:
 - app/creds.py: $label
-Move each value to an environment variable or secret store before it is committed; for a test fixture, end it in EXAMPLE or use a placeholder word. CC_SECRET_SCAN=off turns this check off." ]] \
+Move each value to where this repo keeps its secrets (no such place yet: ask the user which) before it is committed. Only a value you know is fake, such as a test fixture's, may end in EXAMPLE or use a placeholder word; if unsure, ask the user. CC_SECRET_SCAN=off turns this check off." ]] \
     && ! grep -q permissionDecision <<<"$out" && ok=1
   post_case "a python write warns with the label a Write of it is denied on, never denying" $ok "$out"
   out=$(post Bash '{"command":"python3 -c '"'"'print(1)'"'"'"}')
@@ -450,7 +450,7 @@ Move each value to an environment variable or secret store before it is committe
   out=$(pyrun "import os; os.makedirs('tests/fixtures'); open('tests/fixtures/key.pem', 'w').write('$PKEY\n$PKEY_END\n')")
   ok=0; [[ -z "$out" ]] && ok=1; post_case "a bodiless fixture key a python run wrote into tests/fixtures is silent" $ok "$out"
   out=$(pyrun "open('app/key.pem', 'w').write('$PKEY\n')")
-  ok=0; [[ "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$out")" == *"- app/key.pem: a private key block"*"placeholder word; a private key header passes only in a test or fixture path "* ]] && ok=1
+  ok=0; [[ "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$out")" == *"- app/key.pem: a private key block"*"placeholder word; if unsure, ask the user; a private key header passes only in a test or fixture path "* ]] && ok=1
   post_case "a key header a python run wrote outside a test path warns with the test-path way through" $ok "$out"
   printf 'k = "%s"\n' "$GH" > "$E/app/edited.py"
   post Edit "$(jq -cn --arg f "$E/app/edited.py" '{file_path:$f, old_string:"a", new_string:"b"}')" >/dev/null

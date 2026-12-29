@@ -1090,8 +1090,10 @@ if command -v git >/dev/null 2>&1; then
   qis "skipped: the payload's last_assistant_message is the closing report" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   T="$WS/qskipline.jsonl"
   printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
-  qis "skipped: the remedy is finish or park, a dropped card skipped, and names the index's skipped rows" \
-    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'Finish or park every card (a card the user dropped is skipped)' && printf '%s' "$err" | grep -qF 'the index has 1 skipped'; echo $?)"
+  qis "skipped: the remedy is finish or park, a skip only on the user's answer, which it says to ask for, and names the index's skipped rows" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "Finish or park every card; one is skipped only on the user's answer." \
+      && printf '%s' "$err" | grep -qF 'Skipping or reducing is for the user to choose, before it happens: ask with AskUserQuestion' \
+      && printf '%s' "$err" | grep -qF 'the index has 1 skipped'; echo $?)"
   # With no card table the index cannot check the count, so only the >= 0 rule can refuse a negative one.
   cp "$RQ/00-INDEX.md" "$WS/qskip-index.md"; printf '# Cards\nVerify: range\n' > "$RQ/00-INDEX.md"
   printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":2,"cards_parked":2,"cards_skipped":-1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"

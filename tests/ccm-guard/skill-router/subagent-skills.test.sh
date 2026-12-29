@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # subagent-skills.test.sh — runs hooks/subagent-skills.sh, and prime.sh's project-root read, against a fake versioned install holding the
-#   real agent files of web-dev, laravel, ui-ux and code-review with stub skills; each numbered case names what it asserts.
+#   real agent files of ccm-code and ccm-design with stub skills; each numbered case names what it asserts.
 # Why, limits, history: rationale/derivations/plugin-skill-router.md § plugins/skill-router/scripts/__tests__/subagent-skills.test.sh
 set -u
 # A live session exports it; cc_state_root takes it as the root of any non-git cwd beneath it.
@@ -21,8 +21,8 @@ bad() { echo "FAIL $1"; fail=$((fail+1)); }
 fake_plugin() { # $1 cache root, $2 plugin, $3 version — real agents, stub skills
   local d="$1/$2/$3" s
   mkdir -p "$d/agents" "$d/skills"
-  cp "$ROOT/plugins/$2/agents/"*.md "$d/agents/" 2>/dev/null
-  for s in "$ROOT/plugins/$2/skills/"*/; do
+  cp "${ROOT%/*}/$2/agents/"*.md "$d/agents/" 2>/dev/null
+  for s in "${ROOT%/*}/$2/skills/"*/; do
     [ -d "$s" ] || continue
     mkdir -p "$d/skills/$(basename "$s")"
     printf '# stub\n' > "$d/skills/$(basename "$s")/SKILL.md"
@@ -30,11 +30,8 @@ fake_plugin() { # $1 cache root, $2 plugin, $3 version — real agents, stub ski
 }
 MKT="$WS/cache/mkt"
 mkdir -p "$MKT/ccm-guard/0.20.0"
-fake_plugin "$MKT" web-dev 0.9.3
-fake_plugin "$MKT" laravel 0.12.0
-fake_plugin "$MKT" ui-ux 0.26.3
-fake_plugin "$MKT" code-review 0.23.0
-fake_plugin "$MKT" database 0.11.0
+fake_plugin "$MKT" ccm-code 0.12.0
+fake_plugin "$MKT" ccm-design 0.26.3
 # A synthetic agent that preloads one of its declared skills through `skills:`.
 mkdir -p "$MKT/fixture/1.0.0/agents"
 printf -- '---\nname: dual\ndescription: x\nskills:\n  - ccm-design:tailwind-best-practices\nbestpractices-skill: tailwind-best-practices,shadcn-best-practices\n---\nbody\n' \
@@ -93,8 +90,8 @@ has "$o" nextjs-best-practices       && bad "ccm-code: nextjs-best-practices inj
 [ "$(skills "$o")" = "inertia-best-practices vite-best-practices" ] && ok || bad "ccm-code: expected [inertia vite] in declared order; got [$(skills "$o")]"
 # each path is absolute, under the fake cache, owned by the RIGHT plugin, and exists
 paths=$(ctx "$o" | grep '^/')
-printf '%s\n' "$paths" | grep -qxF "$MKT/ccm-code/0.12.0/skills/inertia-best-practices/SKILL.md" && ok || bad "ccm-code: inertia path not under the laravel plugin: $paths"
-printf '%s\n' "$paths" | grep -qxF "$MKT/ccm-code/0.9.3/skills/vite-best-practices/SKILL.md"     && ok || bad "ccm-code: vite path not under ccm-code: $paths"
+printf '%s\n' "$paths" | grep -qxF "$MKT/ccm-code/0.12.0/skills/inertia-best-practices/SKILL.md" && ok || bad "ccm-code: inertia path not under ccm-code: $paths"
+printf '%s\n' "$paths" | grep -qxF "$MKT/ccm-code/0.12.0/skills/vite-best-practices/SKILL.md"     && ok || bad "ccm-code: vite path not under ccm-code: $paths"
 ctx "$o" | grep -qF 'Read these before working; a path the dispatcher already gave you needs no second Read' && ok || bad "ccm-code: instruction line missing: $(ctx "$o" | head -1)"
 
 # 1b. same repo without vite in package.json → inertia alone
@@ -121,7 +118,7 @@ o=$(spawn "$L" ccm-code:backend-engineer)
 o=$(spawn "$L" ccm-code:frontend-reviewer)
 [ "$(skills "$o")" = "inertia-best-practices" ] && ok || bad "vite gate: another agent type's record leaked; got [$(skills "$o")]"
 TP="$WS/t-1d3.jsonl"; mkdir -p "$L/.cc-artifacts/skill-router"
-printf '%s\tweb-dev:frontend-reviewer\tsrc vite \n' "$(( $(date +%s) - 600 ))" > "$L/.cc-artifacts/skill-router/dispatch-$(printf '%s' "$TP" | cksum | cut -d' ' -f1).tsv"
+printf '%s\tccm-code:frontend-reviewer\tsrc vite \n' "$(( $(date +%s) - 600 ))" > "$L/.cc-artifacts/skill-router/dispatch-$(printf '%s' "$TP" | cksum | cut -d' ' -f1).tsv"
 o=$(spawn "$L" ccm-code:frontend-reviewer)
 [ "$(skills "$o")" = "inertia-best-practices" ] && ok || bad "vite gate: a record older than the TTL counted; got [$(skills "$o")]"
 rm -rf "$L/.claude" "$L/.cc-artifacts"
@@ -135,12 +132,12 @@ TP="$WS/t-1e.jsonl"
 out=$(dispatch "$L" general-purpose 'Build the invoice export: app/Http/Controllers/InvoiceExportController.php and resources/js/pages/invoices.tsx')
 [ -z "$out" ] && ok || bad "PreToolUse: printed output: ${out:0:160}"
 o=$(spawn "$L" general-purpose)
-[ "$(skills "$o")" = "laravel-best-practices inertia-best-practices tailwind-best-practices" ] && ok || bad "general-purpose: expected [laravel inertia tailwind]; got [$(skills "$o")]"
-ctx "$o" | grep -qF "$MKT/ccm-code/0.12.0/skills/laravel-best-practices/SKILL.md" && ok || bad "general-purpose: laravel path not under the laravel plugin: $(ctx "$o")"
+[ "$(skills "$o")" = "a11y-audit laravel-best-practices inertia-best-practices tailwind-best-practices" ] && ok || bad "general-purpose: expected [a11y laravel inertia tailwind]; got [$(skills "$o")]"
+ctx "$o" | grep -qF "$MKT/ccm-code/0.12.0/skills/laravel-best-practices/SKILL.md" && ok || bad "general-purpose: laravel path not under ccm-code: $(ctx "$o")"
 ctx "$o" | grep -qF 'Read these before working' && ok || bad "general-purpose: instruction line missing: $(ctx "$o" | head -1)"
 TP="$WS/t-1e2.jsonl"; dispatch "$L" claude 'Add database/migrations/2026_02_01_000000_add_tier.php and the Pest test' >/dev/null
 o=$(spawn "$L" claude)
-[ "$(skills "$o")" = "sql-best-practices laravel-best-practices inertia-best-practices tailwind-best-practices" ] && ok || bad "claude agent + migration: expected [sql laravel inertia tailwind]; got [$(skills "$o")]"
+[ "$(skills "$o")" = "sql-best-practices a11y-audit laravel-best-practices inertia-best-practices tailwind-best-practices" ] && ok || bad "claude agent + migration: expected [sql a11y laravel inertia tailwind]; got [$(skills "$o")]"
 for p in 'Research how Node.js streams handle backpressure and report back' 'Summarise taskmaster-docs/retro/notes.py for me' \
          'Summarise .cc-artifacts/taskmaster/retro/notes.py for me' \
          "Read $WS/elsewhere/tool.py and reply" 'Reply with PONG'; do
@@ -175,13 +172,13 @@ for t in Bash Edit AgentX; do printf '%s' "$t" | grep -qE "$pm" && bad "PreToolU
 o=$(spawn "$N" ccm-code:frontend-reviewer)
 [ "$(skills "$o")" = "nextjs-best-practices" ] && ok || bad "next: expected [nextjs] alone; got [$(skills "$o")]"
 
-# 3. an owning plugin that is not installed drops its skill — inertia lives in laravel
-mv "$MKT/laravel" "$WS/laravel-away"
-TP="$WS/t-3.jsonl"; dispatch "$L" ccm-code:frontend-reviewer 'Review vite.config.ts' >/dev/null
-o=$(spawn "$L" ccm-code:frontend-reviewer)
+# 3. an owning plugin that is not installed drops its skill: tailwind, which 1e hands out, lives in ccm-design, as does a11y-audit
+mv "$MKT/ccm-design" "$WS/ccm-design-away"
+TP="$WS/t-3.jsonl"; dispatch "$L" general-purpose 'Build resources/js/pages/invoices.tsx' >/dev/null
+o=$(spawn "$L" general-purpose)
 unset TP; rm -rf "$L/.claude" "$L/.cc-artifacts"
-[ "$(skills "$o")" = "vite-best-practices" ] && ok || bad "laravel plugin absent: expected [vite] alone; got [$(skills "$o")]"
-mv "$WS/laravel-away" "$MKT/laravel"
+[ "$(skills "$o")" = "laravel-best-practices inertia-best-practices" ] && ok || bad "ccm-design absent: expected [laravel inertia]; got [$(skills "$o")]"
+mv "$WS/ccm-design-away" "$MKT/ccm-design"
 
 # 4. a skill the agent preloads through `skills:` is not handed out again
 printf '{"devDependencies":{"tailwindcss":"^4.0"}}\n' > "$WS/tw.json"
@@ -200,8 +197,8 @@ silent() { [ -z "$2" ] && ok || bad "$1: expected silence, got: ${2:0:160}"; }
 silent "agent without bestpractices-skill" "$(spawn "$L" ccm-code:code-reviewer)"
 silent "built-in agent type"               "$(spawn "$L" Explore)"
 silent "unknown plugin"                    "$(spawn "$L" other-marketplace:frontend-reviewer)"
-silent "unknown agent in a known plugin"   "$(spawn "$L" web-dev:no-such-agent)"
-silent "path-shaped agent name"            "$(spawn "$L" 'web-dev:../../ccm-code/0.12.0/agents/backend-engineer')"
+silent "unknown agent in a known plugin"   "$(spawn "$L" ccm-code:no-such-agent)"
+silent "path-shaped agent name"            "$(spawn "$L" 'ccm-code:../agents/backend-engineer')"
 silent "nothing declared matches (empty repo)" "$(mkdir -p "$WS/empty" && git -C "$WS/empty" init -q && spawn "$WS/empty" ccm-code:frontend-reviewer)"
 silent "CC_REMIND=off"                     "$(spawn "$L" ccm-code:frontend-reviewer CC_REMIND=off)"
 silent "CC_SUBAGENT_SKILLS=off"            "$(spawn "$L" ccm-code:frontend-reviewer CC_SUBAGENT_SKILLS=off)"
@@ -224,7 +221,7 @@ o=$(spawn "$L" ccm-code:frontend-reviewer)
 [ "$(ctx "$o" | wc -c | tr -d ' ')" -le 700 ] && ok || bad "cap: context over 700 chars"
 DEEP="$WS/$(printf 'd%.0s' $(seq 1 90))/cache/$(printf 'm%.0s' $(seq 1 60))"
 mkdir -p "$DEEP/ccm-guard/0.20.0"
-fake_plugin "$DEEP" web-dev 0.9.3; fake_plugin "$DEEP" laravel 0.12.0
+fake_plugin "$DEEP" ccm-code 0.12.0
 ALL="$WS/all"; mkdir -p "$ALL"; git -C "$ALL" init -q
 printf '{"require":{"laravel/framework":"^12.0"}}\n' > "$ALL/composer.json"
 printf '{"dependencies":{"next":"^16.0","react-native":"^0.81.0","vite":"^6.0"}}\n' > "$ALL/package.json"

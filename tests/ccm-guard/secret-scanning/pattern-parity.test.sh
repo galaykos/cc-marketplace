@@ -244,7 +244,7 @@ scan() { # scan <payload> [hook] -> allow, or deny TAB the label the deny names 
   r=$(jq -r '.hookSpecificOutput.permissionDecisionReason // empty' <<<"$out")
   case $r in
     *"is unusable ("*) r=${r#*is unusable (}; r=${r%%). Reinstall or update the plugin.*} ;;
-    *) r=${r#*blocked a write containing }; r=${r%%. Put the value in an environment variable*} ;;
+    *) r=${r#*blocked a write containing }; r=${r%%. Put the value where this repo keeps its secrets*} ;;
   esac
   printf 'deny\t%s' "$r"
 }
