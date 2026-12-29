@@ -68,7 +68,7 @@ the teeth table's own two copies), in three mutually unaware vocabularies:
 
 Best-stated, and the sharpest sentence in the repo on the subject — the header of
 `ccm-work/parts/taskmaster/scripts/goal-ledger-check.sh` as it stood before 2026-10-28
-(`rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/goal-ledger-check.sh`):
+(`rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/goal-ledger-check.sh`): <!-- removed-ok -->
 
 > …from silent to blocking; entry completeness stays a prose obligation.
 
