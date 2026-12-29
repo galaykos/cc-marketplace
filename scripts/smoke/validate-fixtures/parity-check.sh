@@ -3,38 +3,44 @@
 # validate.sh harness calls its pc_* function directly. One run proves the build exits
 # non-zero and each check's FAIL string survives validate.sh's call site to the build:
 # SKILL budget, doc-location, jargon and removed-artifact (a skill and a plugin-root
-# README), lane schema, deference, role-floor unclassified pin and exemption report, stray
-# dir (the only line naming it), both route-prompt checks, the renames ledger, and the
-# undefined-term WARN line.
-# Plants go into a git mirror, never the live tree: two of them edit shipped files (a
-# plugin.json, skill-router's route-prompt.sh), and live plants have both reached a commit
-# after a killed run and reverted a completed feature on restore. validate.sh cds to its
-# own root, so the mirror's copy validates the mirror. The direct pc_* cases after the run
-# only read live fixture files.
+# README), lane schema, role-floor unclassified pin and exemption report, stray dir (the
+# only line naming it), both route-prompt checks, the renames ledger, the undefined-term
+# WARN line, and one planted fault (reaches) for each check that is written in validate.sh
+# itself or whose call site no other harness proves. A small second mirror holds the lines
+# the first cannot show beside the rest.
+# Plants go into a git mirror, never the live tree: many of them edit shipped files, and
+# live plants have both reached a commit after a killed run and reverted a completed
+# feature on restore. validate.sh cds to its own root, so the mirror's copy validates the
+# mirror. The direct pc_* cases after the run only read live fixture files.
 set -u
 cd "$(dirname "$0")/../../.." || exit 2   # repo root
-P=plugins/debugging
+P=plugins/ccm-code
+PART="$P/parts/api-design"
 SK="$P/skills/_parity_scratch"
 DOC="$P/_parity_scratch.md"
 RM="$P/README.md"
-LT="$P/lane.tsv"
+LT="$PART/lane.tsv"
 RFA="$P/agents/_parity_rf.md"
 RFX="$P/agents/_parity_rf_exempt.md"
 RFX_REASON="parity fixture proving the exemption report is wired"
 FMA="$P/agents/_parity_fm.md"
-HK="$P/hooks/remind.sh"
-CA=plugins/code-architecture/.claude-plugin/plugin.json
-RP=plugins/skill-router/hooks/route-prompt.sh
+HK="$PART/hooks/remind.sh"
+SR=plugins/ccm-guard/parts/skill-router
+RP="$SR/hooks/route-prompt.sh"
 MPJ=.claude-plugin/marketplace.json
 STRAY=plugins/_parity_stray
-EDITED="$RM $LT $CA $RP $MPJ"
+HP=plugins/_parity_hooks
+DV="$P/skills/dataviz"
+CM="$P/commands/_parity.md"
+W=plugins/ccm-work
+EDITED="$RM $LT $RP $MPJ"
 EDITED_SUMS=$(cksum $EDITED) || exit 2
 MIRROR=$(mktemp -d) || exit 2
 cleanup() {
   rm -rf "$MIRROR"
   [ -n "${JTMP:-}" ] && rm -f "$JTMP"
   bad=0
-  for f in "$SK" "$DOC" "$P"/agents/_parity_* plugins/_parity_*; do
+  for f in "$DOC" "$DV" "$P"/*/_parity* plugins/_parity_* scripts/smoke/_parity.sh; do
     [ -e "$f" ] && { echo "FAIL: parity debris in the live tree: $f"; bad=1; }
   done
   if grep -qE '^Track cards 03 and 05 here\.$|^- \*\*typescript\*\* — planted stale member row$' "$RM" 2>/dev/null; then
@@ -72,9 +78,7 @@ echo "# stray" > "$MIRROR/$DOC"
   echo "Track cards 03 and 05 here."
   echo "- **typescript** — planted stale member row"
 } >> "$MIRROR/$RM"
-printf 'debugging:debugger\tagent\tverify\tno-yields-column\ta checkable condition\n' >> "$MIRROR/$LT"
-jq '.description = "Fixture: defers pipeline topology to the devops plugin."' "$MIRROR/$CA" > "$MIRROR/$CA.tmp" \
-  && mv "$MIRROR/$CA.tmp" "$MIRROR/$CA" || exit 2
+printf 'ccm-code:code-reviewer\tagent\tverify\tno-yields-column\ta checkable condition\n' >> "$MIRROR/$LT"
 mkagent() {  # mkagent <path> <name> [extra frontmatter lines]
   { printf -- '---\n'
     printf 'name: %s\n' "$2"
@@ -98,7 +102,7 @@ mkdir -p "$MIRROR/$STRAY/.claude/scratch" && : > "$MIRROR/$STRAY/.claude/scratch
 rp_n=$(grep -c 'printf .%s. "\$head" | grep' "$MIRROR/$RP")
 rp_n=${rp_n:-0}
 {
-  printf 'echo /taskmaster:task\n'
+  printf 'echo /ccm-work:task\n'
   i=$rp_n
   while [ "$i" -lt 5 ]; do
     printf '%s\n' 'printf '"'"'%s'"'"' "$head" | grep -qiE "landing page" && exit 0'
@@ -109,6 +113,75 @@ jq 'del(.renames.a11y)' "$MIRROR/$MPJ" > "$MIRROR/$MPJ.tmp" && mv "$MIRROR/$MPJ.
 printf 'zzparityterm\n' >> "$MIRROR/scripts/glossary-watchlist.txt"
 echo "A zzparityterm line." >> "$MIRROR/$RM"
 
+# One fault for each check the lines after "reaches" name.
+old=taskmaster  # spelled apart, so check-names.py does not read this file as a user of the old command
+(
+  cd "$MIRROR" || exit 1
+  swap() { sed "$2" "$1" > "$1.tmp" && mv "$1.tmp" "$1"; }  # swap <file> <sed script>
+  manifest() { mkdir -p "plugins/$1/.claude-plugin" && printf '%s\n' "$2" > "plugins/$1/.claude-plugin/plugin.json"; }
+
+  jq '.owner = "x" | .plugins += [("gone", "nojson", "badjson", "empty") | {name: "_parity_\(.)", source: "./plugins/_parity_\(.)"}]
+      + [{name: "_parity_name", source: "./plugins/_parity_name", description: "a"}]' "$MPJ" > mp.tmp && mv mp.tmp "$MPJ"
+  mkdir -p plugins/_parity_nojson && echo x > plugins/_parity_nojson/README.md
+  manifest _parity_badjson '{'
+  manifest _parity_empty '{"name": "_parity_empty", "author": "x"}'
+  manifest _parity_name '{"name": "other", "description": "b", "author": {"name": "x"}}'
+  manifest _parity_hooks '{"name": "_parity_hooks", "description": "Version-aware; defers to ccm-work:parity-none.", "author": {"name": "x"}, "dependencies": ["x"]}'
+
+  mkdir -p "$DV/references" && echo 'budget 34KB' > "$DV/references/r.md"
+  { printf -- '---\nname: dataviz\ndescription: Use when proving that a document fault reaches the build.\n---\n\n%s\n\n' "$(printf 'x%.0s' $(seq 1 301))"
+    printf '%s\n\n' 'Run /parity-none:x, then /ccm-code:parity-none, then ccm-work:parity-none.' \
+      'Run `bash ${CLAUDE_PLUGIN_ROOT}/x.sh` first.' 'Hand agent(prompt) to `ccm-work:verifier`.' \
+      'See `references/r.md` — SOURCE OF TRUTH for the budget of 77KB. No gate checks it.'
+  } > "$DV/SKILL.md"
+  printf -- '---\ndescription: x\n---\n\nReview $ARGUMENTS: critical → high → moderate.\n' > "$CM"
+  swap "$RFA" 's/^effort: low$/&\
+bestpractices-skill: _parity_none/'
+
+  T="$W/skills/task-execution"
+  swap "$W/skills/delegation-contracts/SKILL.md" 's/Skill priming/Priming/'
+  swap "$W/skills/task-cards/references/agent-tags.md" 's/^database /parity-tag &/'
+  swap "$T/references/reviewer-routing.md" 's/^generic .*/& + ccm-code:parity-none/'
+  echo ccm-work:parity-none >> "$T/references/crew.md"
+  swap "$T/SKILL.md" 's/crew\.md/crew/g'
+
+  printf '%s\t%s\t%s\tccm-code\t%s\n' glob '*.parity' parity-none high glob '*.parity' api-design high \
+    glob '**/routes/parity.php' api-design low content '\bclass\b' api-design high content '\bfunction\b' security-review high >> "$SR/rules.tsv"
+  echo 'echo laravel-best-practices' >> "$SR/hooks/route.sh"
+  echo 'add parity-none ccm-code' >> "$SR/hooks/prime.sh"
+
+  printf '## [0.0.0]\n' > CHANGELOG.md
+  printf '\n### Parity\n\n| Plugin | What |\n|---|---|\n\n' >> README.md
+  rm "$W/commands/brainstorm.md"
+  swap "$W/commands/coverage.md" '/boost-preamble:start/d'
+  swap "$W/commands/redteam.md" 's/Run-status line/Run status line/'
+  swap "$W/commands/task.md" 's/ultra-goal/ultra goal/g'
+  swap "$W/commands/taskmaster.md" 's/\$ARGUMENTS/the arguments/'
+  { echo boost-preamble:start; seq 1 25; } >> "$W/commands/taskmaster.md"
+
+  printf '%s:parity-none\tskill\tbuild\tparity-noun\ta checkable condition\t-\n' ccm-guard ccm-code >> "$LT"
+
+  mkdir -p "$HP/hooks" "$HP/parts/p/hooks"
+  jq -n '{hooks: {PostToolUse: [{hooks: [{type: "command",
+    command: "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/p\" \"${CLAUDE_PLUGIN_ROOT}/parts/p/hooks/ig.sh\""}]}]}}' > "$HP/hooks/hooks.json"
+  printf '_parity_hooks:ig\thook\tbuild\tparity-hook-noun\ta checkable condition\t-\n' > "$HP/parts/p/lane.tsv"
+  cat > "$HP/parts/p/hooks/ig.sh" <<'SH'
+#!/usr/bin/env bash
+# TWIN: reworded
+# once per context
+cwd=$(jq -r .cwd)
+mkdir -p "$cwd/.claude/x"
+tp=$(jq -r .transcript_path)
+marker="/tmp/parity-$tp"
+cc_state_root() { :; }
+SH
+  printf '%s\n' "HOOK=$HP/parts/p/hooks/ig.sh" 'echo "{\"session_id\": 1}" | bash "$HOOK" # "session_id"' > scripts/smoke/_parity.sh
+
+  printf 'gate\tccm-work:task-cards\tanimate a button on hover\n' >> scripts/trigger-corpus.tsv
+  echo "Type /$old:parity." >> CLAUDE.md
+  mkdir -p "$P/.claude" && : > "$P/.claude/_parity" && git add -f "$P/.claude/_parity"
+) || { echo "FAIL: a fault was not planted in the mirror"; exit 1; }
+
 out=$( cd "$MIRROR" && bash scripts/validate.sh 2>&1 ) && vrc=0 || vrc=$?
 rc=0
 [ "$vrc" -ne 0 ] \
@@ -118,7 +191,7 @@ printf '%s\n' "$out" | grep -F "$SK/SKILL.md: body is " | grep -qE ' [0-9]+ byte
   && echo "PASS: budget FAIL fires" || { echo "FAIL: budget check did not fire"; rc=1; }
 printf '%s\n' "$out" | grep -qF "$DOC: non-functional doc inside a plugin" \
   && echo "PASS: doc-location FAIL fires" || { echo "FAIL: doc-location check did not fire"; rc=1; }
-# validate.sh's own jargon wiring: the find path set, the taskmaster/task-runner
+# validate.sh's own jargon wiring: the find path set, the plugins/ccm-work/
 # skip arm, and the "[$hit]" interpolation. Calling pc_jargon directly (below)
 # cannot catch an empty bracket or a broken call site.
 printf '%s\n' "$out" | grep -qF "$SK/SKILL.md: leaked internal taskmaster jargon [card 07]" \
@@ -139,9 +212,6 @@ printf '%s\n' "$out" | grep -F "FAIL: lane-schema $LT:" \
   | grep -qF '5 fields (want 6) — a lane row is 6 tab-separated fields (artifact kind phase owns definite_trigger yields_to)' \
   && echo "PASS: e2e lane-schema FAIL reaches the build" \
   || { echo "FAIL: e2e lane-schema FAIL for the 5-field row in $LT did not reach the build"; rc=1; }
-printf '%s\n' "$out" | grep -qF 'FAIL: deference code-architecture -> devops — plugin.json promises deference to a plugin that no lane row yields to — add the yields_to edge or reword the description' \
-  && echo "PASS: e2e deference FAIL reaches the build" \
-  || { echo "FAIL: e2e deference FAIL did not reach the build"; rc=1; }
 printf '%s\n' "$out" | grep -qF "FAIL: $RFA: pins model 'sonnet' but has neither a role-floors row nor 'floor: none'" \
   && echo "PASS: e2e role-floor FAIL reaches the build" \
   || { echo "FAIL: e2e role-floor unclassified-pin FAIL for $RFA did not reach the build"; rc=1; }
@@ -155,7 +225,7 @@ if printf '%s\n' "$out" | grep -qxF "FAIL: stray directory $STRAY has no tracked
 else
   echo "FAIL: e2e stray-dir FAIL missing, or $STRAY named on $stray_lines lines (want exactly 1)"; rc=1
 fi
-printf '%s\n' "$out" | grep -qF 'FAIL: skill-router route-prompt.sh carries literal command token(s): /taskmaster:task — the catalog is built from installed plugins, never hardcoded' \
+printf '%s\n' "$out" | grep -qF 'FAIL: skill-router route-prompt.sh carries literal command token(s): /ccm-work:task — the catalog is built from installed plugins, never hardcoded' \
   && echo "PASS: e2e route-prompt literal-token FAIL reaches the build" \
   || { echo "FAIL: e2e route-prompt literal-token FAIL did not reach the build"; rc=1; }
 if [ "$rp_n" -ge 5 ]; then
@@ -181,6 +251,99 @@ printf '%s\n' "$out" | grep -qF 'FAIL: renames-missing a11y — ' \
 printf '%s\n' "$out" | grep -qxF "WARN: undefined-term $RM zzparityterm" \
   && echo "PASS: e2e undefined-term WARN reaches the build" \
   || { echo "FAIL: e2e undefined-term WARN for the planted zzparityterm did not reach the build"; rc=1; }
+
+reaches() { # reaches <the planted fault> <text of its FAIL line>
+  printf '%s\n' "$out" | grep '^FAIL: ' | grep -qF -- "$2" \
+    && echo "PASS: reaches the build: $1" || { echo "FAIL: did not reach the build: $1 ($2)"; rc=1; }
+}
+reaches "a listed plugin with no directory"      "plugin '_parity_gone': directory plugins/_parity_gone missing"
+reaches "a listed plugin with no plugin.json"    "plugin '_parity_nojson': plugins/_parity_nojson/.claude-plugin/plugin.json missing"
+reaches "an unreadable plugin.json"              "plugin '_parity_badjson': plugins/_parity_badjson/.claude-plugin/plugin.json invalid JSON"
+reaches "a plugin.json with another name"        "plugin '_parity_name': plugin.json name is 'other'"
+reaches "two descriptions of one plugin"         "plugin '_parity_name': marketplace.json .description != plugin.json .description"
+reaches "an empty description"                   "plugin '_parity_empty': empty .description"
+reaches "a string author"                        "plugins/_parity_empty/.claude-plugin/plugin.json: author must be an object with a string .name"
+reaches "a string owner"                         "$MPJ: owner must be an object with a string .name"
+reaches "a plugin nobody listed"                 "directory $HP not listed in marketplace.json"
+reaches "a dependencies key"                     "plugin-dependencies _parity_hooks x — no plugin may declare dependencies"
+reaches "a version claim with no stamp"          "plugin '_parity_hooks' claims version leverage with no"
+reaches "a dangling name in a description"       "$HP/.claude-plugin/plugin.json: description names an unresolved handoff [ccm-work:parity-none ]"
+reaches "a plugin with no README row"            "plugin '_parity_hooks' has no README.md plugin-table ROW"
+reaches "a plugin with no README.md"             "plugin(s) missing README.md: _parity_badjson _parity_empty _parity_hooks _parity_name"
+reaches "a README table with no rows"            "README.md section '### Parity' has a table header with no rows"
+reaches "a CHANGELOG.md of another version"      "CHANGELOG.md top version '0.0.0' != marketplace metadata.version"
+
+reaches "a 301-character line"                   "is 301 characters, over the 300-char ceiling"
+reaches "a skill named like a built-in"          "$DV/SKILL.md: skill or command name collides with a built-in Claude Code skill [dataviz]"
+reaches "a dangling handoff"                     "$DV/SKILL.md: unresolved cross-plugin handoff [ccm-work:parity-none ]"
+reaches "an agent() sample with no agentType"    "$DV/SKILL.md: Workflow agent() sample spawns [ccm-work:verifier ] without agentType"
+reaches "a command of an unknown plugin"         "$DV/SKILL.md: reference '/parity-none:x' names unknown plugin 'parity-none'"
+reaches "a command its plugin does not ship"     "$DV/SKILL.md: reference '/ccm-code:parity-none' resolves to neither plugins/ccm-code/commands/parity-none.md nor"
+reaches "an unquoted plugin root"                "plugin-root-unquoted ccm-code: skills/dataviz/SKILL.md:"
+reaches "a figure its source lacks"              "source-of-truth $DV/SKILL.md carries figures absent from its declared source references/r.md: 77KB"
+reaches "a false claim that nothing checks"      "false-standing $DV/SKILL.md engages pc_source_of_truth"
+reaches "a command with no argument-hint"        "command-arg-hint ccm-code:_parity"
+reaches "a second severity scale"                "$CM: divergent severity scale on a review surface"
+reaches "a rubric no plugin ships"               "$RFA: bestpractices-skill '_parity_none' has no matching plugins/*/skills/_parity_none"
+
+reaches "the priming doctrine gone"              "$W/skills/delegation-contracts/SKILL.md: skill-priming doctrine (resolve+inject) missing"
+reaches "an agent tag routing.md lacks"          "agent-tag vocab (task-cards) != resolution-map keys (routing.md); differ on [parity-tag ]"
+reaches "an agent tag reviewer-routing.md lacks" "agent-tag vocab (task-cards) != reviewer-routing map keys; differ on [parity-tag ]"
+reaches "a reviewer that does not exist"         "reviewer-routing.md references 'ccm-code:parity-none' which resolves to no agent or skill"
+reaches "crew.md linked from nowhere"            "crew.md exists but is not linked from task-execution SKILL.md"
+reaches "a crew member that does not exist"      "crew.md references 'ccm-work:parity-none' which resolves to no agent, skill, or command"
+reaches "a missing taskmaster command"           "boost-preamble: missing command file $W/commands/brainstorm.md"
+reaches "a command with no preamble"             "boost-preamble: $W/commands/coverage.md carries no boost-preamble marker block"
+reaches "a preamble that differs"                "boost-preamble: $W/commands/redteam.md block differs from $W/commands/task.md"
+reaches "a boost token the preamble lacks"       "boost-preamble: hook token 'ultra-goal'"
+reaches "an alias with a preamble"               "boost-preamble: $W/commands/taskmaster.md is an alias"
+reaches "an alias that drops its arguments"      "$W/commands/taskmaster.md: alias shape broken"
+reaches "an alias that grew into a copy"         "lines — an alias regressing into a copy (ceiling 25)"
+
+reaches "a routed skill nobody ships"            "skill-router references skill 'parity-none' with no matching"
+reaches "a skill name in route.sh"               "skill-router route.sh carries literal skill name(s): laravel-best-practices"
+reaches "two rows on one glob"                   "rules.tsv unresolved co-fire ("
+reaches "a glob that never matches"              "rules.tsv unreachable row ("
+reaches "a low-confidence row"                   "rules.tsv row not high-confidence ("
+reaches "a row with the wrong owner"             "rules.tsv owner missing (rules-owner parity-none ccm-code)"
+reaches "two content rows on one file"           "rules.tsv unblessed content co-fire ("
+reaches "a primed skill the map lacks"           "prime-unmapped parity-none"
+reaches "a prompt that no longer routes"         "trigger: \"animate a button on hover\" should rank ccm-work:task-cards"
+
+reaches "an agent with no lane row"              "lane-missing agent ccm-code:_parity_rf"
+reaches "a lane row for a foreign artifact"      "ccm-guard:parity-none not owned by ccm-code"
+reaches "a lane row naming nothing"              "ccm-code:parity-none names no skill in the tree"
+reaches "two artifacts on one territory"         "lane-territory parity-noun build ccm-guard:parity-none ccm-code:parity-none"
+reaches "an undeclared lane noun"                "lane-vocab $LT parity-noun"
+reaches "a hook with no timeout"                 "hook-timeout _parity_hooks:PostToolUse:ig.sh"
+reaches "a hook with an env shebang"             "hook-shebang _parity_hooks:ig.sh"
+reaches "a hook that revives a dead folder"      "cwd-unvalidated _parity_hooks:ig.sh"
+reaches "a hook with state under \$cwd"          "state-root-raw _parity_hooks:ig.sh"
+reaches "a hook with a raw key in a path"        "marker-key-unhashed _parity_hooks:ig.sh"
+reaches "a hook that ignores agent_id"           "context-keyed-on-session _parity_hooks:ig.sh"
+reaches "a hook deaf to its phase"               "phase-unguarded _parity_hooks:ig.sh"
+reaches "an edited shared block"                 "shared-block-drift $HP/parts/p/hooks/ig.sh state-root.md"
+reaches "a twin marker nobody can parse"         "twin $HP/parts/p/hooks/ig.sh (unparseable marker"
+reaches "a harness with no transcript_path"      "harness-payload-fallback-only scripts/smoke/_parity.sh:ig.sh"
+reaches "an old command"                         "/$old:parity: old-command: that plugin is gone"
+reaches "session state tracked in a plugin"      "$P/.claude/_parity: session tooling state tracked inside a plugin"
+
+# The small mirror: what stops validate.sh at once, and two faults the plants above rule out.
+SM="$MIRROR/small"
+mkdir -p "$SM/.claude-plugin" "$SM/bin" "$SM/$W/skills/task-cards/references" && cp -R scripts "$SM/" || exit 2
+for tool in awk dirname; do ln -s "$(command -v "$tool")" "$SM/bin/" || exit 2; done
+small() { out=$( cd "$SM" && PATH="$1" "$BASH" scripts/validate.sh 2>&1 ); }
+small "$SM/bin"; reaches "a machine without jq" "jq is required"
+small "$PATH"; reaches "no marketplace.json" "$MPJ missing"
+echo '{' > "$SM/$MPJ"; small "$PATH"; reaches "an unreadable marketplace.json" "$MPJ is not valid JSON"
+echo '{"plugins": []}' > "$SM/$MPJ"
+: > "$SM/$W/skills/task-cards/references/agent-tags.md"
+echo 'raise SystemExit(3)' > "$SM/scripts/check-names.py"
+small "$PATH"
+reaches "agent tags without their routing map"   "agent-routing: one of agent-tags.md / routing.md exists without the other"
+reaches "a name check that dies without a word"  "scripts/check-names.py failed (exit 3) and printed nothing"
+rm "$SM/scripts/lib/plugin-checks.sh"
+small "$PATH"; reaches "no check library" "scripts/lib/plugin-checks.sh missing"
 
 # ---------------------------------------------------------------------------
 # Jargon gate: both directions, plus the escape hatch.
@@ -289,6 +452,10 @@ printf 'See → zz-probe-both here.\n' > "$RR_PROBES/both-arrow.md"
 printf 'See `zz-probe-both:x` here.\n' > "$RR_PROBES/both-artifact.md"
 FIXD=$RR_PROBES rassert_hit both-arrow.md both-reaches-plug      # the arrow is a $plug-only shape
 FIXD=$RR_PROBES rassert_hit both-artifact.md both-reaches-moved  # `name:x` is a $moved-only shape
+printf 'Old state sits in ~/.claude/zz-probe-moved: one file per session.\n' > "$RR_PROBES/path-colon.md"
+printf 'Type /zz-probe-moved:run here.\n' > "$RR_PROBES/command-colon.md"
+FIXD=$RR_PROBES rassert_clean path-colon.md                      # a path before a colon is no command
+FIXD=$RR_PROBES rassert_hit command-colon.md command-colon
 rr_closed() { # $1 label; stdin is the ledger tsv-probe-off.md is checked against
   PC_REMOVED_PLUGINS_TSV=$(mktemp "$MIRROR/removed-plugins.XXXXXX") || exit 2
   cat > "$PC_REMOVED_PLUGINS_TSV"

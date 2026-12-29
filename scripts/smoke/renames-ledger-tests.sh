@@ -20,13 +20,13 @@ pass=0; fail=0
 ok()  { pass=$((pass+1)); printf 'PASS  %s\n' "$1"; }
 bad() { fail=$((fail+1)); printf 'FAIL  %s\n      %s\n' "$1" "$2"; }
 
-# mk <renames-json> <name:successor>… — a fake root listing ${LIVE:-web-dev security}, with
+# mk <renames-json> <name:successor>… — a fake root listing ${LIVE:-ccm-code ccm-guard}, with
 # the given renames object and one TSV row per pair.
 mk() {
   local renames="$1" pair plugins; shift
   rm -rf "$WORK/root"
   mkdir -p "$WORK/root/.claude-plugin" "$WORK/root/scripts"
-  plugins=$(printf '%s\n' ${LIVE:-web-dev security} | jq -R '{name: .}' | jq -s -c .)
+  plugins=$(printf '%s\n' ${LIVE:-ccm-code ccm-guard} | jq -R '{name: .}' | jq -s -c .)
   printf '{"name":"t","plugins":%s,"renames":%s}\n' "$plugins" "$renames" \
     > "$WORK/root/.claude-plugin/marketplace.json"
   printf '# name\tsuccessor\tremoved\tprose_match\treason\n' > "$WORK/root/scripts/removed-plugins.tsv"
@@ -42,14 +42,14 @@ expect() {
   [ "$rc" = "$1" ] && [ "$out" = "$2" ] && ok "$3" || bad "$3" "want rc=$1 '$2', got rc=$rc '$out'"
 }
 
-mk '{"nextjs":"web-dev"}' nextjs:web-dev old:null
+mk '{"nextjs":"ccm-code"}' nextjs:ccm-code old:null
 expect 1 "renames-missing old" "TSV row with no renames key fails"
 
-mk '{"nextjs":null}' nextjs:web-dev
-expect 1 "renames-mismatch nextjs web-dev null" "renames value differing from the TSV successor fails"
+mk '{"nextjs":null}' nextjs:ccm-code
+expect 1 "renames-mismatch nextjs ccm-code null" "renames value differing from the TSV successor fails"
 
-mk '{"security":null}' security:null
-expect 1 "renames-live-key security" "renames key that is a current plugin fails"
+mk '{"ccm-guard":null}' ccm-guard:null
+expect 1 "renames-live-key ccm-guard" "renames key that is a current plugin fails"
 
 mk '{"nextjs":"vite","vite":"gone"}' nextjs:vite vite:gone
 expect 1 "renames-dangling nextjs gone
@@ -67,17 +67,17 @@ expect 1 "renames-cycle c
 renames-cycle a
 renames-cycle b" "renames chain running into a cycle fails"
 
-mk '{"nextjs":"web-dev","vite":"web-dev"}' nextjs:web-dev
+mk '{"nextjs":"ccm-code","vite":"ccm-code"}' nextjs:ccm-code
 expect 1 "renames-orphan vite" "renames key with no TSV row fails"
 
-mk '{"nextjs":"web-dev","old":null}' nextjs:web-dev old:null
+mk '{"nextjs":"ccm-code","old":null}' nextjs:ccm-code old:null
 expect 0 "" "consistent TSV and renames pass"
 
-LIVE=security mk '{"nextjs":"web-dev","web-dev":"security","vite":"web-dev"}' nextjs:web-dev web-dev:security vite:web-dev
+mk '{"nextjs":"web-dev","web-dev":"ccm-code","vite":"web-dev"}' nextjs:web-dev web-dev:ccm-code vite:web-dev
 expect 0 "" "renames chain through a removed name passes"
 
-mk '{"nextjs":"web-dev","old":null}'
-printf '# c\r\nnextjs\tweb-dev\t2026-09-29\tno\tfixture\r\n\r\n \t \r\n\nold\tnull\t2026-09-29\tno\tfixture\r\n' \
+mk '{"nextjs":"ccm-code","old":null}'
+printf '# c\r\nnextjs\tccm-code\t2026-09-29\tno\tfixture\r\n\r\n \t \r\n\nold\tnull\t2026-09-29\tno\tfixture\r\n' \
   > "$WORK/root/scripts/removed-plugins.tsv"
 expect 0 "" "CRLF TSV with blank lines passes"
 
@@ -95,18 +95,18 @@ unreadable_mp() {
   printf '%s\n' "$1" > "$WORK/root/.claude-plugin/marketplace.json"
   expect 1 "renames-ledger-unreadable .claude-plugin/marketplace.json" "$2"
 }
-unreadable_mp '{"name":"t","plugins":[{"name":"web-dev"}]}' "marketplace.json without renames is a finding, not a pass"
+unreadable_mp '{"name":"t","plugins":[{"name":"ccm-code"}]}' "marketplace.json without renames is a finding, not a pass"
 unreadable_mp '{"name":"t","plugins":[' "non-JSON marketplace.json is a finding, not a pass"
-unreadable_mp '{"name":"t","plugins":[{"name":"web-dev"}],"renames":{"old":1}}' "non-string renames value is a finding, not a pass"
-unreadable_mp '{"name":"t","plugins":[{"name":"web-dev"}],"renames":{"old":"null"}}' 'string "null" renames value is a finding, not a pass'
-unreadable_mp '{"name":"t","plugins":["web-dev"],"renames":{"old":null}}' "non-object plugins entry is a finding, not a pass"
+unreadable_mp '{"name":"t","plugins":[{"name":"ccm-code"}],"renames":{"old":1}}' "non-string renames value is a finding, not a pass"
+unreadable_mp '{"name":"t","plugins":[{"name":"ccm-code"}],"renames":{"old":"null"}}' 'string "null" renames value is a finding, not a pass'
+unreadable_mp '{"name":"t","plugins":["ccm-code"],"renames":{"old":null}}' "non-object plugins entry is a finding, not a pass"
 
 mk '{"old":null,"bad":null}' old:null
 printf 'bad\tnull\n' >> "$WORK/root/scripts/removed-plugins.tsv"
 expect 1 "renames-ledger-unreadable scripts/removed-plugins.tsv:3
 renames-orphan bad" "malformed TSV row is a finding, not a pass"
 
-mk '{"nextjs":"web-dev","old":null}' nextjs:web-dev old:null
+mk '{"nextjs":"ccm-code","old":null}' nextjs:ccm-code old:null
 # The stub drains its operands: under an ignored SIGPIPE, jq writing to a closed pipe prints an error expect would capture.
 mkdir "$WORK/bin"; printf '#!/bin/sh\ncat -- "$@" >/dev/null 2>&1\nexit 2\n' > "$WORK/bin/awk"; chmod +x "$WORK/bin/awk"
 SAVED_PATH="$PATH"; PATH="$WORK/bin:$PATH"

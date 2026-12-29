@@ -9,8 +9,8 @@
 # gate in particular has no shipped violation to point at, so these fixtures ARE
 # its entire enforcement record.
 #
-# The two-file cases are the point of the design: collisions are cross-plugin
-# (the 8 reviewer-class agents live in 8 plugins with 8 distinct filenames), and
+# The two-file cases are the point of the design: collisions cross plugins and parts
+# (the 6 reviewer-class agents have 6 distinct filenames), and
 # a blessing must work from EITHER participant's file or the per-plugin
 # placement privileges whichever plugin happens to be read first.
 set -u
@@ -271,8 +271,32 @@ run pc_lanes_coverage "$DC"
 fails "[coverage] an exit-2 denier counts as a verdict channel too" "lane-missing hook foo:scan"
 rm -rf "$DC"
 
+# ---- lane.tsv under parts/ -----------------------------------------------------
+# A ccm-* plugin holds one lane.tsv per part, starts a part's hook with an assignment in front, and
+# reaches a part's module from hooks/ through another module.
+PT=$(mktemp -d) || exit 2
+mkdir -p "$PT/foo/hooks" "$PT/foo/parts/one/hooks" "$PT/foo/parts/two"
+: > "$PT/foo/parts/one/hooks/remind.sh"
+cat > "$PT/foo/hooks/hooks.json" <<'EOF'
+{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/one\" \"${CLAUDE_PLUGIN_ROOT}/parts/one/hooks/remind.sh\""}]}]}}
+EOF
+printf 'foo:remind\thook\tany\thook-territory\ta checkable condition\t-\n' > "$PT/foo/parts/two/lane.tsv"
+run pc_lanes_coverage "$PT"; fails "[parts] a hook's row in another part's lane.tsv leaves it uncovered" "lane-missing hook foo:remind"
+mv "$PT/foo/parts/two/lane.tsv" "$PT/foo/parts/one/lane.tsv"
+run pc_lanes_coverage "$PT"; clean "[parts] the same row in its own part's lane.tsv covers it"
+
+printf '{"modules":["./mods.ts"]}\n' > "$PT/foo/hooks/hooks.json"
+printf "import { register as one } from '../parts/one/hooks/entry'\nexport function register(h) { one(h) }\n" > "$PT/foo/hooks/mods.ts"
+printf "export { register } from './panel'\n" > "$PT/foo/parts/one/hooks/entry.ts"
+printf "export function register(on) { on('session.start', () => {}) }\n" > "$PT/foo/parts/one/hooks/panel.ts"
+run pc_lanes_coverage "$PT"; fails "[parts] a module reached through a second file needs a row" "lane-missing lane-uncovered-mod foo:panel"
+printf 'foo:panel\tmod\tany\tpanel-territory\ta checkable condition\t-\n' >> "$PT/foo/parts/one/lane.tsv"
+run pc_lanes_coverage "$PT"; clean "[parts] a mod row in the module's part covers it"
+rm -rf "$PT"
+
 # ---- the real tree -----------------------------------------------------------
-LANES=$(find plugins -maxdepth 2 -name lane.tsv | sort)
+LANES=$(_pc_lane_files plugins)
+[ -n "$LANES" ] || { echo "FAIL: [tree] no shipped lane.tsv was found"; exit 1; }
 lrc=0
 while IFS= read -r lf; do
   [ -n "$lf" ] || continue
@@ -294,14 +318,13 @@ clean "[tree] no two shipped artifacts claim one territory in one phase"
 # gate while conceding the thing the gate exists to establish. (system-design's
 # reviewer folded into architecture-reviewer 2026-09-14; terse-reviewer dropped with
 # the terse merge into candor the same day.)
-REVIEWERS="code-review:code-reviewer code-architecture:architecture-reviewer
-devops:devops-reviewer web-dev:frontend-reviewer
-ui-ux:ui-ux-reviewer craft-layer:craft-reviewer"
+REVIEWERS="ccm-code:code-reviewer ccm-work:architecture-reviewer
+ccm-code:devops-reviewer ccm-code:frontend-reviewer
+ccm-design:ui-ux-reviewer ccm-design:craft-reviewer"
 missing=""; blessed=""
 for r in $REVIEWERS; do
-  p=${r%%:*}
-  grep -q "^$r	agent	" "plugins/$p/lane.tsv" 2>/dev/null || missing="$missing $r"
-  grep -h '^#[[:space:]]*lane-cofire-ok:' plugins/*/lane.tsv 2>/dev/null \
+  grep -q "^$r	agent	" $LANES || missing="$missing $r"
+  grep -h '^#[[:space:]]*lane-cofire-ok:' $LANES \
     | grep -qw -- "$r" && blessed="$blessed $r"
 done
 [ -z "$missing" ] && pass "[tree] all 6 reviewer-class agents declare a lane row (S2c)" \
@@ -309,26 +332,20 @@ done
 [ -z "$blessed" ] && pass "[tree] no blessing rescues a reviewer-class agent — the territories are distinct or an explicit yields_to carries the pair (S2c)" \
                   || bad "[tree] a co-fire blessing covers reviewer-class agent(s):$blessed"
 
-# Coverage over the real tree. Scoped to the plugins this change owns: debugging
-# and skill-router are written by the card running beside it, so their gaps are
-# reported, not asserted. TIGHTEN THIS to a bare "no lane-missing" once that card
-# has landed. (fresh-take was in this list until it merged into approaches, 2026-09-14.)
-PENDING='^lane-missing [a-z]* \(debugging\|skill-router\):'
 cov=$(pc_lanes_coverage plugins) || true
-gaps=$(printf '%s\n' "$cov" | grep '^lane-missing ' | grep -v "$PENDING" || true)
-[ -z "$gaps" ] && pass "[tree] every agent and prompt/Stop hook outside the sibling card's plugins has a row" \
+gaps=$(printf '%s\n' "$cov" | grep '^lane-missing ' || true)
+[ -z "$gaps" ] && pass "[tree] every agent, prompt/Stop hook, deny-capable hook and mod has a row" \
                || bad "[tree] uncovered gate-tier artifacts: $(printf '%s' "$gaps" | tr '\n' ' ')"
-printf '%s\n' "$cov" | grep "$PENDING" | sed 's/^/  pending (sibling card): /'
 
 # ---- validate.sh wiring ------------------------------------------------------
 # The planted-row run through validate.sh itself lives in
 # scripts/smoke/validate-fixtures/parity-check.sh, the one harness that pays for a
 # full validate.sh run (~50 s in CI). Here: the gate fails a planted copy of a
 # live file, and the call site hands that output to lane_err with its hint.
-VT=plugins/testing/lane.tsv
+VT=plugins/ccm-work/parts/testing/lane.tsv
 VCOPY="$FIX/planted-lane.tsv"
 cp "$VT" "$VCOPY" || exit 2
-printf '\ntesting:test-engineer\tagent\tverify\tno-yields-column\ta checkable condition\n' >> "$VCOPY"
+printf '\nccm-work:test-engineer\tagent\tverify\tno-yields-column\ta checkable condition\n' >> "$VCOPY"
 run pc_lanes_schema "$VCOPY"
 if [ "$grc" -eq 1 ] && printf '%s\n' "$out" | grep -F "lane-schema $VCOPY:" | grep -qF '5 fields (want 6)'; then
   pass "[wiring] a five-field row planted in a copy of the live $VT fails the schema gate"
@@ -464,6 +481,19 @@ printf '#!/bin/sh\n# TWIN: %s/a/hooks/g.sh is an identical copy save this line.\
 printf '#!/bin/sh\n# TWIN: %s is an identical copy save this line.\necho hi\n' "$TW/a/hooks/g.sh" > "$TW/a/hooks/g.sh"
 run pc_twin_files "$TW"
 fails "[twin] a file declaring itself its own twin fails" "declares itself"
+rm -rf "$TW"
+
+# A partner under parts/ is named from the file's own plugin (parts/…) or by its part alone (plugins/<part>/…).
+TW=$(mktemp -d) || exit 2
+mkdir -p "$TW/p/parts/a" "$TW/p/parts/b" "$TW/q/parts/c"
+twin() { printf '#!/bin/sh\n# TWIN: %s is an identical copy save this line.\necho hi\n' "$2" > "$TW/$1"; }
+twin p/parts/a/g.sh parts/b/g.sh; twin p/parts/b/g.sh parts/a/g.sh
+twin p/parts/a/h.sh plugins/c/h.sh; twin q/parts/c/h.sh plugins/a/h.sh
+run pc_twin_files "$TW"; clean "[twin] partners under parts/ are found by both forms"
+echo 'echo drift' | tee -a "$TW/p/parts/b/g.sh" >> "$TW/q/parts/c/h.sh"
+run pc_twin_files "$TW"
+fails "[twin] a drifted partner named parts/… fails" "twin $TW/p/parts/a/g.sh $TW/p/parts/b/g.sh"
+fails "[twin] a drifted partner named plugins/<part>/… fails" "twin $TW/p/parts/a/h.sh $TW/q/parts/c/h.sh"
 rm -rf "$TW"
 
 # ---------------------------------------------------------------- pc_lanes_adjacency

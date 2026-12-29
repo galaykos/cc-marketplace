@@ -21,7 +21,7 @@ LIVE="$(cd "$(dirname "$0")/../../.." && pwd)" || exit 2
 # agent files into a REAL shipped plugin directory, relying on a trap to undo it.
 # A trap does not survive SIGKILL, a harness timeout, or two runs overlapping, and
 # all three happened while the lane gates were being built — leaving _rf_scratch_*.md
-# inside plugins/debugging/agents/. That is worse now than it used to be: since
+# inside a shipped agents/ folder. That is worse now than it used to be: since
 # pc_lanes_coverage gates agents, a leaked scratch agent demands a lane row that will
 # never exist, so an interrupted test run turns into a build failure in a file nobody
 # edited. Copying first makes the blast radius a temp directory.
@@ -32,9 +32,9 @@ done
 cd "$MIRROR" || exit 2
 . scripts/lib/plugin-checks.sh || exit 2
 
-RF=plugins/task-runner/skills/delegation-contracts/references/role-floors.md
-CR=plugins/code-review/agents/code-reviewer.md
-HOST=plugins/debugging/agents
+RF=plugins/ccm-work/skills/delegation-contracts/references/role-floors.md
+CR=plugins/ccm-code/agents/code-reviewer.md
+HOST=plugins/ccm-work/agents
 SX="$HOST/_rf_scratch_x.md"
 SY="$HOST/_rf_scratch_y.md"
 SZ="$HOST/_rf_scratch_z.md"
@@ -51,7 +51,7 @@ cleanup() {
   # agents that motivated it.
   bad=0
   for f in _rf_scratch_x _rf_scratch_y _rf_scratch_z; do
-    [ -e "$LIVE/plugins/debugging/agents/$f.md" ] && {
+    [ -e "$LIVE/$HOST/$f.md" ] && {
       echo "FAIL: scratch $f.md leaked into the live tree"; bad=1; }
   done
   cd / 2>/dev/null || true
@@ -92,19 +92,19 @@ want "8 bad model value"   "$SZ: frontmatter model 'auto' is not inherit or one 
 rm -f "$SX" "$SY" "$SZ"
 
 # ---- Run B: strings 1, 2, 3, 4 (registry side) -------------------------------
-{ printf 'code-review:code-reviewer                 sonnet\n'
+{ printf 'ccm-code:code-reviewer                    sonnet\n'
   printf 'nosuch:agent                              opus\n'
-  printf 'code-architecture:architecture-reviewer   banana\n'
-  printf 'code-architecture:architecture-reviewer   opus\n'
+  printf 'ccm-work:architecture-reviewer            banana\n'
+  printf 'ccm-work:architecture-reviewer            opus\n'
 } > "$BAK/rows"
 awk -v rows="$BAK/rows" '
   /^```/ { n++; print; if (n==1) { while ((getline l < rows) > 0) print l; skip=1 } else skip=0; next }
   skip { next } { print }' "$BAK/rf" > "$RF"
 out=$(pc_role_floors "$RF" plugins 2>&1)
-want "1 tier mismatch"     "role-floors registry: code-review:code-reviewer tier 'sonnet' != $CR frontmatter model 'opus'"
+want "1 tier mismatch"     "role-floors registry: ccm-code:code-reviewer tier 'sonnet' != $CR frontmatter model 'opus'"
 want "2 unresolvable key"  "role-floors registry: nosuch:agent resolves to no agent file (plugins/nosuch/agents/agent.md)"
-want "3 duplicate key"     "role-floors registry: code-architecture:architecture-reviewer appears more than once"
-want "4 tier off ladder"   "role-floors registry: code-architecture:architecture-reviewer tier 'banana' is not one of haiku|sonnet|opus|fable"
+want "3 duplicate key"     "role-floors registry: ccm-work:architecture-reviewer appears more than once"
+want "4 tier off ladder"   "role-floors registry: ccm-work:architecture-reviewer tier 'banana' is not one of haiku|sonnet|opus|fable"
 cp "$BAK/rf" "$RF"
 
 # ---- Run C: string 9 (row AND floor: none) -----------------------------------
