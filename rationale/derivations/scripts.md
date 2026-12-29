@@ -2496,3 +2496,15 @@ written by this session, not mined from user transcripts, so they encode its gue
 Skills with `disable-model-invocation: true` are skipped since 2026-11-08 (asset-forge 0.4.0): they are not in the
 model's skill listing, so ranking them modelled nothing; asset-forge's five path-reached skills outranked its one
 listed skill on "make a low-poly stylized treasure chest". A corpus row that names a hidden skill now fails.
+
+## scripts/smoke/ccm-install-tests.sh
+
+Grew out of `ccm-build-tests.sh` (until commit 6179f67c), whose build half went with `scripts/build-ccm.py` when the
+ccm-* plugins became source on 2026-12-29. The install arm keeps its text checks, the scratch install and the driven hooks.
+
+The move arm holds what was measured on CLI 2.1.358 that day: `renames` with several old names for one new one work at
+local and at account-wide scope, after `claude plugin marketplace update` and one session start. A session without a login
+(`claude -p` answers "Not logged in") is enough, so the arm costs no model call. An old plugin that is switched off keeps
+its old entry and does not switch its successor off. When two merged plugins both had saved options, only the first one's
+survived. At project scope the key in `.claude/settings.json` was rewritten but nothing was installed, so that case is
+documented (`ARCHIVE.md`) and not tested. The old side comes from `git archive 6179f67c`: a shallow clone fails the arm.
