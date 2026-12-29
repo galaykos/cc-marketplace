@@ -764,6 +764,11 @@ P11 milestone set --id m1 --status briefed >/dev/null; R11; five "briefed"
 P11 milestone set --id m1 --status building >/dev/null; R11; five "building"
 [ "$(L 2)" = "Now: m1 Skeleton — being built, branch ov/m1" ] && [ "$(L 3)" = "Next: check the workers or dispatch the brief for m1" ] && ok || bad "building: $(L 2) / $(L 3)"
 grep -q "start m1" "$WS/out" && bad "control: a building milestone is told to start" || ok
+# resume-prints: a brief written for the old plugins draws one line per old command on stderr; the five lines and the brief stay as they were
+mkdir -p "$S11/milestones/m1"; printf 'Then run /taskmaster:task on it.\n' > "$S11/milestones/m1/brief.md"; cp "$S11/milestones/m1/brief.md" "$WS/brief"; cp "$WS/out" "$WS/plain"; R11
+[ "$(cat "$WS/err")" = "program.sh: this program was written for the old plugins: /taskmaster:task is now /ccm-work:task" ] && cmp -s "$WS/plain" "$WS/out" && cmp -s "$WS/brief" "$S11/milestones/m1/brief.md" \
+  && ok || bad "resume names the new command: $(cat "$WS/err")"
+rm -rf "$S11/milestones/m1"; R11; five "control: with no old command, resume says nothing more"
 P11 milestone set --id m1 --status accepting >/dev/null; R11; five "accepting"
 [ "$(L 2)" = "Now: m1 Skeleton — being checked for acceptance, branch ov/m1" ] && [ "$(L 3)" = "Next: run accept for m1 — program.sh accept --id m1" ] && ok || bad "accepting: $(L 2) / $(L 3)"
 grep -q "check the workers" "$WS/out" && bad "control: an accepting milestone is told to check the workers" || ok

@@ -287,3 +287,5 @@ else
   printf 'registered %s on %s start_sha=%s\n' "$SLUG" "${BRANCH:-an unknown branch}" "${HEAD:0:12}"
 fi
 [ "$resumed$moved" = 10 ] || no_gate_line || :
+# A card set written before 2026-12-29 names commands of plugins that are gone; the run goes on, and the file is not touched.
+[ -z "$INDEX" ] || bash "$here/old-names.sh" "$INDEX" "$(dirname "$INDEX")"/[0-9]*.md 2>/dev/null | sed "s/^/$PROG: these cards were written for the old plugins: /" >&2 || :

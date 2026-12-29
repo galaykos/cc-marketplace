@@ -2895,3 +2895,14 @@ deny: a written file can be revised after the note, unlike a sent prompt. Skippe
 a reference about briefs) and the consult, overseer and taskmaster brief paths under `.cc-artifacts/`, which have their
 own contracts and checks. A clean brief does not spend the session's note.
 
+
+## plugins/ccm-work/parts/task-runner/scripts/old-names.sh
+
+The 31 small plugins became five on 2026-12-29 (`ARCHIVE.md`). Card sets, specs and overseer briefs written before that sit in
+other projects and say `/task-runner:run` or stamp `laravel:laravel-best-practices`. The user chose a line that names the
+new command, printed when such a list is opened (`register-run.sh`) or a program is resumed (`program.sh resume`), and against
+rewriting the files, which may be tracked. A hint for an old command typed into the prompt was offered and left out.
+
+`old-names.tsv` was generated once from the plugins at 6179f67c and the build's own tables (renamed, folded and dropped names),
+so it is complete for commands and skills; agents are not in it. A target that is later renamed is changed in the last column;
+`tests/ccm-work/task-runner/old-names.test.sh` fails when a target does not exist.

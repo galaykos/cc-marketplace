@@ -415,7 +415,9 @@ case "$cmd" in
             fit("Last decision: "; $dec; ""),
             "Open: \($s), \(plural($parked; "parked milestone")) — \($where)"
         end
-      | clean | short(100)' "${in[@]}" 2>/dev/null || echo "program.sh: resume could not read $state";;
+      | clean | short(100)' "${in[@]}" 2>/dev/null || echo "program.sh: resume could not read $state"
+    open=$(jq -r '[.milestones[]? | select(.status == "briefed" or .status == "building" or .status == "accepting") | .id][0] // empty' "$state" 2>/dev/null)
+    bash "$(dirname "$0")/../../task-runner/scripts/old-names.sh" "$state" "$dir/milestones/${open:-none}/brief.md" | sed 's/^/program.sh: this program was written for the old plugins: /' >&2;;
 
   milestone)
     need_state

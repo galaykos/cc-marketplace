@@ -470,4 +470,14 @@ dg branch -m main master; dg checkout -q --detach master; dcommit upstream; dg u
 dnew trunk; dreg --slug four
 [ "$r|$on" = "0|trunk" ] && ok "no origin/HEAD, main or master: the branch is left alone" || bad "trunk" "$(dsay)"
 
+# start-prints: cards written for the old plugins draw one line per old command on stderr; the run is registered and the files stay as they were
+OLDSET="$WS/oldset"; mkdir -p "$OLDSET"; git init -q -b work "$OLDSET"; git -C "$OLDSET" config user.email t@t.t; git -C "$OLDSET" config user.name t
+printf '| 01 | x | pending |\n' > "$OLDSET/00-INDEX.md"; printf 'Run it with /task-runner:run.\n' > "$OLDSET/01-x.md"; git -C "$OLDSET" add -A; git -C "$OLDSET" commit -qm i
+sum=$(cat "$OLDSET"/*.md | cksum); (cd "$OLDSET" && bash "$RR" --index 00-INDEX.md >"$WS/out" 2>"$WS/err"); r=$?
+[ "$r" = 0 ] && grep -q '^registered ' "$WS/out" && [ "$(grep -c 'old plugins' "$WS/err")" = 1 ] && [ "$sum" = "$(cat "$OLDSET"/*.md | cksum)" ] \
+  && grep -qF 'these cards were written for the old plugins: /task-runner:run is now /ccm-work:run' "$WS/err" \
+  && ok "start-prints: an old command in a card is named with its new one" || bad "start-prints" "rc=$r out=<$(cat "$WS/out")> err=<$(cat "$WS/err")>"
+printf 'Run it with /ccm-work:run.\n' > "$OLDSET/01-x.md"; (cd "$OLDSET" && bash "$RR" --index 00-INDEX.md >/dev/null 2>"$WS/err")
+grep -q 'old plugins' "$WS/err" && bad "control: new names draw no line" "$(cat "$WS/err")" || ok "control: new names draw no line"
+
 exit $rc
