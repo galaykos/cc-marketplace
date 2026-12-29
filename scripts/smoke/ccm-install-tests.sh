@@ -21,16 +21,17 @@ move_arm() {
   local C home p want old_json i v
   git cat-file -e "$OLD^{commit}" 2>/dev/null || { bad "commit $OLD" "not in this clone: fetch the whole history (fetch-depth: 0)"; return; }
   mkdir -p "$T/old" && git archive "$OLD" .claude-plugin plugins | tar -x -C "$T/old" || { bad "the old marketplace" "git archive failed"; return; }
-  # A ccm-guard of the ccm branch, recorded at the last built version.
-  cp -R plugins/ccm-guard "$T/old/plugins/ccm-guard"
-  jq '.version = "0.1.2185"' plugins/ccm-guard/.claude-plugin/plugin.json > "$T/old/plugins/ccm-guard/.claude-plugin/plugin.json"
-  old_json=$(jq '.plugins |= map(if .name == "ccm-guard" then .source = "./plugins/ccm-guard" else . end)' "$T/old/.claude-plugin/marketplace.json") && printf '%s\n' "$old_json" > "$T/old/.claude-plugin/marketplace.json"
+  # ccm-guard as it was published until then: from a branch ccm, at the last built version.
+  git init -q -b ccm "$T/branch" && cp -R plugins/ccm-guard "$T/branch/ccm-guard"
+  jq '.version = "0.1.2185"' plugins/ccm-guard/.claude-plugin/plugin.json > "$T/branch/ccm-guard/.claude-plugin/plugin.json"
+  git -C "$T/branch" add -A && git -C "$T/branch" -c user.name=t -c user.email=t@example.org commit -qm built || { bad "the ccm branch" "no commit"; return; }
+  old_json=$(jq --arg u "file://$T/branch" '.plugins |= map(if .name == "ccm-guard" then .source.url = $u else . end)' "$T/old/.claude-plugin/marketplace.json") && printf '%s\n' "$old_json" > "$T/old/.claude-plugin/marketplace.json"
   v=$(jq -r .version plugins/ccm-work/.claude-plugin/plugin.json)
 
   cl() { env -i PATH="$PATH" HOME="$C/home" CLAUDE_CONFIG_DIR="$C/home/.claude" DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 CC_PLUGIN_UPDATER_AUTO=off claude "$@" </dev/null 2>&1; }
   # start <case> <scope> <plugin>...: a profile with these old plugins; turn: the new marketplace, its update, one session.
   start() { C="$T/$1"; mkdir -p "$C/home/.claude" "$C/p"; cp -R "$T/old" "$C/mp"; cd "$C/p" && git init -q . || return 1; cl plugin marketplace add "$C/mp" >/dev/null; local s=$2; shift 2; for p in "$@"; do cl plugin install "$p@cc-plugins-marketplace" --scope "$s" >/dev/null || return 1; done; }
-  turn() { (cd "$R" && new_market "$C/mp"); cl plugin marketplace update cc-plugins-marketplace >/dev/null; cl -p ok --max-turns 1 >/dev/null; }
+  turn() { (cd "$R" && new_market "$C/mp"); cl plugin marketplace update cc-plugins-marketplace >/dev/null; cl -p ok --max-turns 1 >/dev/null || :; }
   on() { jq -r '.enabledPlugins | to_entries[] | "\(.key | split("@")[0])=\(.value)"' "$1" | sort | paste -sd ' ' -; }
   have() { jq -r '.plugins | to_entries[] | select(.value | length > 0) | "\(.key | split("@")[0]):\(.value[0].scope):\(.value[0].version)"' "$C/home/.claude/plugins/installed_plugins.json" | sort | paste -sd ' ' -; }
   verdict() { if [ "$2" = "$3" ]; then ok; echo "PASS case $1"; else bad "case $1" "want [$3] got [$2]"; fi; }
