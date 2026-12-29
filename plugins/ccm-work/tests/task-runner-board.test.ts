@@ -162,7 +162,7 @@ function seat(on: On, live: { env?: Record<string, string>; isNarrow?: boolean }
 
 const start = ($: Engine) => $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
 
-const mount = ($: Engine) => $.ui.mount({ plugin: 'task-runner', surface: 'terminal', component: 'Pane', requestId: 'task-board', props: PANE })
+const mount = ($: Engine) => $.ui.mount({ plugin: 'ccm-work', surface: 'terminal', component: 'Pane', requestId: 'task-board', props: PANE })
 
 const endTurn = ($: Engine) => $.turn.complete({ answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' })
 

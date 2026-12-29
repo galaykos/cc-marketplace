@@ -15,7 +15,7 @@
 # Arm (d) drives the REAL CLI, and only when one is on PATH: `--max-cost-usd 0` under a
 # throwaway HOME with no API key or OAuth token, the zero-cost load scripts/eval-cases.sh already runs on every validate
 # pass — measured 2026-09-30 on CLI 2.1.285: exit 2, `partialReason: "cost_ceiling"`,
-# `costUsd: 0`, no run launched. It loads resilience, not candor: candor's scaffolded cases
+# `costUsd: 0`, no run launched. It loads ccm-design, not ccm-guard: ccm-guard's scaffolded cases
 # are refused before any call. It spends nothing, so it needs no opt-in; with no `claude`
 # it prints a SKIP, never a PASS.
 #
@@ -99,10 +99,10 @@ cat > "$T/doc.json" <<'JSON'
   "durationSeconds": 60,
   "costUsd": 1.25,
   "partial": false,
-  "suite": {"root": "/Users/example/cc-marketplace/plugins/candor", "ablation": "with-without",
-            "plugins": [{"name": "candor", "version": "0.0.0", "path": "/home/runner/work/plugins/candor"}]},
+  "suite": {"root": "/Users/example/cc-marketplace/plugins/ccm-guard", "ablation": "with-without",
+            "plugins": [{"name": "ccm-guard", "version": "0.0.0", "path": "/home/runner/work/plugins/ccm-guard"}]},
   "cases": [
-    {"name": "alpha", "dir": "/Users/example/cc-marketplace/plugins/candor/evals/alpha",
+    {"name": "alpha", "dir": "/Users/example/cc-marketplace/plugins/ccm-guard/evals/alpha",
      "promptMarkdown": "Please fix the login bug.", "runsPerCase": 3,
      "arms": {
        "with": [
@@ -151,7 +151,7 @@ PY
 }
 
 # (a) no opt-in: refused before any claude call
-err=$(stub RUN_EVALS_OUT_DIR="$T/out-a" STUB_ARGV="$T/argv-a" bash scripts/run-evals.sh candor 2>&1 >/dev/null); st=$?
+err=$(stub RUN_EVALS_OUT_DIR="$T/out-a" STUB_ARGV="$T/argv-a" bash scripts/run-evals.sh ccm-guard 2>&1 >/dev/null); st=$?
 if [ "$st" -eq 3 ] && [ ! -e "$T/argv-a" ] && case "$err" in *"RUN_EVALS=1"*) true ;; *) false ;; esac; then
   ok "refuses without RUN_EVALS=1"
 else
@@ -474,8 +474,8 @@ if [ -n "$real_claude" ]; then
   env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN \
     RUN_EVALS=1 RUN_EVALS_MAX_COST_USD=0 RUN_EVALS_OUT_DIR="$T/out-d" HOME="$T/home-d" \
     DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 PATH="$real_path" \
-    bash scripts/run-evals.sh resilience </dev/null >"$T/d.out" 2>&1; st=$?
-  sd=$(only_summary "$T/out-d" resilience)
+    bash scripts/run-evals.sh ccm-design </dev/null >"$T/d.out" 2>&1; st=$?
+  sd=$(only_summary "$T/out-d" ccm-design)
   if [ "$st" -ne 2 ] || [ -z "$sd" ]; then
     bad "real CLI free load writes a partial summary" "exit=$st (want 2) summary=${sd:-none} output=$(tail -3 "$T/d.out")"
   else

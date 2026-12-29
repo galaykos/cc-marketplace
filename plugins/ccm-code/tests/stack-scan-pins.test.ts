@@ -19,7 +19,7 @@ const MANY = [
   'Last verified: 2026-09-26 — https://ui.shadcn.com/docs/changelog — npm:shadcn@4',
 ].join('\n')
 
-const HEAD = 'Installed in this project, read by stack-scan when this skill loaded:'
+const HEAD = 'Installed in this project, read by ccm-code when this skill loaded:'
 
 type Live = { version?: string; env?: Record<string, string>; files?: Record<string, string>; failCwd?: boolean; cwd?: string; cdup?: string }
 

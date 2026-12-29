@@ -231,3 +231,14 @@ creativity by design, and substance is scored at all. The agent cites this note 
 source; when the rubric moves, fix and re-date it here first.
 
 > Last verified: 2026-08-11 — https://www.awwwards.com/about-evaluation/
+
+## Evals
+
+`evals/` holds paid test prompts for whoever maintains this plugin; nothing runs them by itself. The first command only checks, for free, that they load. The second runs each case with and without the plugin:
+
+```bash
+claude plugin eval ./plugins/ccm-design --max-cost-usd 0 --no-publish --trust-plugin
+claude plugin eval ./plugins/ccm-design --ablation with-without --runs 5 --allow-tools Write Edit --no-publish --trust-plugin
+```
+
+`--allow-tools` grants the tools a case asks for; without it such a case measures nothing. Results of earlier runs are in the README of the older plugin a case came from: `git show old-plugins:plugins/<name>/README.md`.

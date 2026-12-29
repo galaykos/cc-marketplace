@@ -79,7 +79,7 @@ function seat(on: On, live: Live = {}) {
   })
 
   on('fs.read', ($, e) =>
-    e.path === '/home/u/.claude/plugins/session-hud-root' && world.pointer !== undefined ? { value: world.pointer } : { deny: `ENOENT: ${e.path}` },
+    e.path === '/home/u/.claude/plugins/ccm-guard-hud-root' && world.pointer !== undefined ? { value: world.pointer } : { deny: `ENOENT: ${e.path}` },
   )
 
   on('fs.write', ($, e) => {
@@ -138,7 +138,7 @@ const texts = async <C extends 'PromptHint' | 'TurnDuration' | 'Pane'>(drawing: 
 const hint = async ($: Engine, tail?: string) =>
   texts(
     await $.ui.mount({
-      plugin: 'session-hud',
+      plugin: 'ccm-guard',
       surface: 'terminal',
       component: 'PromptHint',
       requestId: 'prompt-hint',
@@ -147,9 +147,9 @@ const hint = async ($: Engine, tail?: string) =>
   )
 
 const footer = async ($: Engine, requestId: string, durationMs: number) =>
-  texts(await $.ui.mount({ plugin: 'session-hud', surface: 'terminal', component: 'TurnDuration', requestId, props: { word: 'Baked', durationMs } }))
+  texts(await $.ui.mount({ plugin: 'ccm-guard', surface: 'terminal', component: 'TurnDuration', requestId, props: { word: 'Baked', durationMs } }))
 
-const pane = async ($: Engine) => texts(await $.ui.mount({ plugin: 'session-hud', surface: 'terminal', component: 'Pane', requestId: 'hud', props: PANE }))
+const pane = async ($: Engine) => texts(await $.ui.mount({ plugin: 'ccm-guard', surface: 'terminal', component: 'Pane', requestId: 'hud', props: PANE }))
 
 const LINE = 'ctx 43% · 5h 61% ↻2h05m · $1.20 · 42m · main*'
 
@@ -283,7 +283,7 @@ describe('session-hud', () => {
       usage: { model: 'claude-opus-5-5', input_tokens: 10, output_tokens: 3_200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
     })
 
-    const drawn = await $.ui.mount({ plugin: 'session-hud', surface: 'terminal', component: 'TurnDuration', requestId: 'm1', props: { word: 'Baked', durationMs: 64_000 } })
+    const drawn = await $.ui.mount({ plugin: 'ccm-guard', surface: 'terminal', component: 'TurnDuration', requestId: 'm1', props: { word: 'Baked', durationMs: 64_000 } })
 
     expect(await texts(drawn)).toEqual(['Baked for 64s', '  3.2k out · $0.08 · ctx +6%'])
 
@@ -351,7 +351,7 @@ describe('session-hud', () => {
     await start($)
 
     expect(world.writes.length).toBe(1)
-    expect(world.writes[0]?.[0]).toBe('/home/u/.claude/plugins/session-hud-root')
+    expect(world.writes[0]?.[0]).toBe('/home/u/.claude/plugins/ccm-guard-hud-root')
     expect(world.writes[0]?.[1].trim().length).toBeGreaterThan(0)
   })
 
@@ -360,12 +360,12 @@ describe('session-hud', () => {
 
     await start($)
 
-    expect(world.writes.map(([path]) => path)).toEqual(['/cfg/plugins/session-hud-root'])
+    expect(world.writes.map(([path]) => path)).toEqual(['/cfg/plugins/ccm-guard-hud-root'])
   })
 
   test('starts after a reload that raises no session.start', { options: { cc_hud_hint: true } }, async ($, on) => {
     const world = seat(on)
-    const drawn = await $.ui.mount({ plugin: 'session-hud', surface: 'terminal', component: 'PromptHint', requestId: 'prompt-hint', props: HINT })
+    const drawn = await $.ui.mount({ plugin: 'ccm-guard', surface: 'terminal', component: 'PromptHint', requestId: 'prompt-hint', props: HINT })
 
     await world.clock.advance(0)
 
@@ -405,7 +405,7 @@ describe('session-hud', () => {
     seat(on)
     await start($)
 
-    const old = await $.ui.mount({ plugin: 'session-hud', surface: 'terminal', component: 'TurnDuration', requestId: 'old', props: { word: 'Baked', durationMs: 3_000 } })
+    const old = await $.ui.mount({ plugin: 'ccm-guard', surface: 'terminal', component: 'TurnDuration', requestId: 'old', props: { word: 'Baked', durationMs: 3_000 } })
 
     await $.turn.start({ text: 'fix it', turnId: 't1' })
     await $.turn.complete({

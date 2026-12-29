@@ -113,7 +113,7 @@ describe('@-mentions', () => {
 
     expect(await $.prompt.mention(mention(ENV))).toEqual({ deny: 'holds an AWS access key ID' })
     expect(world.attached, 'nothing of the file is read for the prompt').toEqual([])
-    expect(world.toasts).toEqual(['secret-scanning kept @.env out of your prompt: it holds an AWS access key ID. Claude can still Read it, unmasked; secret-scanning then flags the secret by its label.'])
+    expect(world.toasts).toEqual(['ccm-guard kept @.env out of your prompt: it holds an AWS access key ID. Claude can still Read it, unmasked; ccm-guard then flags the secret by its label.'])
   })
 
   test('attaches a file with no secret, or only a placeholder', async ($, on) => {
@@ -202,7 +202,7 @@ describe('attached files', () => {
     })
 
     expect((await $.prompt.attachment(attach(`KEY=${AWS}`))).text).toBeNull()
-    expect(world.toasts).toEqual(['secret-scanning left an attached file out: its redaction failed. CC_SECRET_PROMPT=off turns this off.'])
+    expect(world.toasts).toEqual(['ccm-guard left an attached file out: its redaction failed. CC_SECRET_PROMPT=off turns this off.'])
   })
 
   test('passes attachments through under CC_SECRET_PROMPT=off', async ($, on) => {
@@ -214,7 +214,7 @@ describe('attached files', () => {
 
 
 const MASK_AND_SEND = 'Mask and send'
-const KEPT_BACK = 'secret-scanning kept your prompt back: it holds a GitHub token. Press Up to edit it.'
+const KEPT_BACK = 'ccm-guard kept your prompt back: it holds a GitHub token. Press Up to edit it.'
 const STYLE = { color: 'error', underline: true }
 
 type Asked = { question: string; options: string[] }
@@ -335,22 +335,22 @@ describe('prompt box', () => {
     expect(world.sent).toEqual([])
   })
 
-  test('a dismissed question, free text, or a -p run with nobody to ask sends the masked text', async ($, on) => {
+  test('a dismissed question, or a -p run with nobody to ask, keeps the prompt back', async ($, on) => {
     const world = seatPrompt(on, null)
 
     await $.prompt.submit(typed(`token ${GH}`))
     await $.prompt.submit(typed(`token ${GH}`, 'sdk'))
 
     expect(world.asked, 'both were asked').toHaveLength(2)
-    expect(world.sent.map(e => e.text)).toEqual([`token ${GH_MASK}`, `token ${GH_MASK}`])
+    expect(world.sent, 'neither masked nor as typed').toEqual([])
   })
 
-  test('an answer typed under Other is not a label, so the mask stands', async ($, on) => {
+  test('an answer typed under Other is not a label, so the prompt is kept back', async ($, on) => {
     const world = seatPrompt(on, 'just send it')
 
     await $.prompt.submit(typed(`token ${GH}`))
 
-    expect(world.sent.map(e => e.text)).toEqual([`token ${GH_MASK}`])
+    expect(world.sent).toEqual([])
   })
 
   test('a command holding a secret is offered only Send as typed or Cancel, and sent unchanged on Send', async ($, on) => {

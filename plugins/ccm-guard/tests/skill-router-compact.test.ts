@@ -10,7 +10,7 @@ const NOW = Date.UTC(2026, 9, 9, 12)
 
 const TTL_MS = 120 * 60 * 1000
 
-const ASK = 'Pipeline state is open on disk (skill-router read it).'
+const ASK = 'Pipeline state is open on disk (ccm-guard read it).'
 
 const SENTINEL = JSON.stringify({ phase: 'build', owner: 'task-runner', session_id: 's1', started_at: '2026-10-08T10:00:00Z' })
 

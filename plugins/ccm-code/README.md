@@ -130,3 +130,14 @@ Set one under `/config`, or with its environment variable, which wins. When an o
 | `cc_security_scan` | `CC_SECURITY_SCAN` | `on` | Warn when a write introduces a known-dangerous sink such as eval or shell-string exec: on or off. |
 | `cc_version_pins` | `CC_VERSION_PINS` | `on` | Prepend the installed npm or composer version to a skill whose Last verified stamp names that package: on or off. |
 | `cc_workflow_guard` | `CC_WORKFLOW_GUARD` | `on` | Refuse a GitHub workflow write that hands secrets or a write token to untrusted code: on or off. |
+
+## Evals
+
+`evals/` holds paid test prompts for whoever maintains this plugin; nothing runs them by itself. The first command only checks, for free, that they load. The second runs each case with and without the plugin:
+
+```bash
+claude plugin eval ./plugins/ccm-code --max-cost-usd 0 --no-publish --trust-plugin
+claude plugin eval ./plugins/ccm-code --ablation with-without --runs 5 --allow-tools Write Edit Bash --scaffold --no-publish --trust-plugin
+```
+
+`--allow-tools` grants the tools a case asks for; without it such a case measures nothing. `--scaffold` builds the folder a case works in; without it the case runs on the folder you are in. Results of earlier runs are in the README of the older plugin a case came from: `git show old-plugins:plugins/<name>/README.md`.

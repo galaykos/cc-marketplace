@@ -174,3 +174,14 @@ Set one under `/config`, or with its environment variable, which wins. When an o
 | `orchestration_boost` | `ORCHESTRATION_BOOST` | `on` | The ultra-assess prompt boost that raises model and effort: on or off. |
 | `taskmaster_boost` | `TASKMASTER_BOOST` | `on` | The ultra-task and ultra-goal prompt boosts that raise model and effort: on or off. |
 | (variable only) | `CLAUDE_AI_TRAILER` | `unset` | `allow` lets a commit or PR carry a Claude trailer. |
+
+## Evals
+
+`evals/` holds paid test prompts for whoever maintains this plugin; nothing runs them by itself. The first command only checks, for free, that they load. The second runs each case with and without the plugin:
+
+```bash
+claude plugin eval ./plugins/ccm-work --max-cost-usd 0 --no-publish --trust-plugin
+claude plugin eval ./plugins/ccm-work --ablation with-without --runs 5 --allow-tools Write Edit Bash --scaffold --no-publish --trust-plugin
+```
+
+`--allow-tools` grants the tools a case asks for; without it such a case measures nothing. `--scaffold` builds the folder a case works in; without it the case runs on the folder you are in. Results of earlier runs are in the README of the older plugin a case came from: `git show old-plugins:plugins/<name>/README.md`.

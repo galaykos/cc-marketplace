@@ -91,3 +91,14 @@ Set one under `/config`, or with its environment variable, which wins. When an o
 | `cc_unicode_scan` | `CC_UNICODE_SCAN` | `on` | Warn when written or read text carries zero-width or bidirectional-override characters: on or off. |
 | `task_runner_stop_gate` | `TASK_RUNNER_STOP_GATE` | `block` | Stop-gate clause for a task-runner run stopping without its recorded gate pass: block, warn or off. |
 | (variable only) | `CC_COVERAGE_GATE` | `block` | Stop-gate clause for a reply that claims a whole set was read when part was never opened: block, warn or off. |
+
+## Evals
+
+`evals/` holds paid test prompts for whoever maintains this plugin; nothing runs them by itself. The first command only checks, for free, that they load. The second runs each case with and without the plugin:
+
+```bash
+claude plugin eval ./plugins/ccm-guard --max-cost-usd 0 --no-publish --trust-plugin
+claude plugin eval ./plugins/ccm-guard --ablation with-without --runs 5 --allow-tools Write Edit Bash --scaffold --no-publish --trust-plugin
+```
+
+`--allow-tools` grants the tools a case asks for; without it such a case measures nothing. `--scaffold` builds the folder a case works in; without it the case runs on the folder you are in. Results of earlier runs are in the README of the older plugin a case came from: `git show old-plugins:plugins/<name>/README.md`.
