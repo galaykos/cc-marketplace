@@ -1,6 +1,6 @@
 # Shared block templates/blocks/phase-writer.md — edit there, re-paste byte-for-byte.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/phase-writer.md
-# cc_phase_writer <root> <plugin_root> [<cwd>] prints taskmaster's scripts/phase-sentinel.sh, status 0, from the first step that has one:
+# cc_phase_writer <root> <plugin_root> [<cwd>] prints ccm-work's parts/taskmaster/scripts/phase-sentinel.sh, status 0, from the first step that has one:
 # the source-checkout sibling <plugin_root>/../taskmaster; the registry's taskmaster for this project (`claude plugin list --json` under a
 # 10 s timeout, else installed_plugins.json; needs jq), local, then project, then user scope, the higher version directory name on a tie,
 # a missing installPath skipped; <plugin_root>'s own marketplace's newest; the plugin cache's newest (said on stderr). This project is
@@ -51,9 +51,9 @@ cc_phase_writer() {
              else empty end) as $k
           | ((.installPath // "") | tostring) | select(. != "" and index("\t") == null and index("\n") == null)
           | "\($k)\t\(.)");
-      if type == "array" then "ok", (.[] | select(type == "object" and ((.id // "") | tostring | startswith("taskmaster@"))) | row)
+      if type == "array" then "ok", (.[] | select(type == "object" and ((.id // "") | tostring | startswith("ccm-work@"))) | row)
       elif type == "object" and (.plugins | type) == "object" then
-        "ok", (.plugins | to_entries[] | select(.key | startswith("taskmaster@")) | .value
+        "ok", (.plugins | to_entries[] | select(.key | startswith("ccm-work@")) | .value
           | if type == "array" then .[] elif type == "object" then . else empty end | row)
       else empty end'
     if command -v claude >/dev/null 2>&1; then
@@ -125,7 +125,7 @@ cc_phase_run() {
     if [ -n "$after" ] && [ "$after" != "$before" ]; then
       case "$after" in "{\"phase\":\"$phase\",\"owner\":\"$o\",\"session_id\":\"$s\""*) return 0 ;; esac
     fi
-    printf 'cc_phase_run: %s wrote no per-session sentinel (a taskmaster before 0.56.0?); writing it here\n' "$w" >&2
+    printf 'cc_phase_run: %s wrote no per-session sentinel; writing it here\n' "$w" >&2
   fi
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || now=""
   if { mkdir -p "${pf%/*}" && { [ -e "${pf%/*}/.gitignore" ] || printf '*\n' > "${pf%/*}/.gitignore"; } \

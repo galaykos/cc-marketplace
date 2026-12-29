@@ -9,7 +9,7 @@
 # Misses: a bare prompt writes no phase, so nothing stands down outside a run a command declared; without jq, cc_state_root or cc_phase_file it proceeds.
 cc_phase_ttl_min=120
 cc_phase_now=""
-cc_phase_guard() { # $1 = this artifact's id, e.g. taskmaster:remind. 0 = proceed.
+cc_phase_guard() { # $1 = this artifact's id, e.g. ccm-work:remind. 0 = proceed.
   local sentinel lane want have root d
   command -v jq >/dev/null 2>&1 || return 0
   [ -n "${cwd:-}" ] || cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)

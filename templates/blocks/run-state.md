@@ -12,6 +12,8 @@ cc_run_state() {
   pd="${pd%/}"
   if [ -f "$1/../task-runner/$f" ]; then
     at="$1/../task-runner/$f"
+  elif [ -f "$1/../../../ccm-work/parts/task-runner/$f" ]; then
+    at="$1/../../../ccm-work/parts/task-runner/$f"
   else
     command -v jq >/dev/null 2>&1 && [ -r "$cfg/plugins/installed_plugins.json" ] || return 1
     for d in "$2" "$3" "$pd"; do
@@ -24,12 +26,12 @@ $p
     d="${pd:-$2}"
     for p in "$d/.claude/settings.local.json" "$d/.claude/settings.json" "$cfg/settings.json"; do [ -r "$p" ] && sets+=("$p"); done
     while IFS= read -r p; do
-      [ -n "$p" ] && [ -f "$p/$f" ] && { at="$p/$f"; break; }
+      [ -n "$p" ] && [ -f "$p/parts/task-runner/$f" ] && { at="$p/parts/task-runner/$f"; break; }
     done <<CC_RUN_STATE_ROWS
 $(jq -rs --arg here "$here" --arg main "$main" '
   def lines: split("\n") | map(select(. != ""));
   [.[1:][] | .enabledPlugins? | select(type == "object")] as $sets
-  | [ .[0].plugins | to_entries[] | select(.key | startswith("task-runner@")) | .key as $k
+  | [ .[0].plugins | to_entries[] | select(.key | startswith("ccm-work@")) | .key as $k
       | select(([$sets[][$k] | select(type == "boolean")] | first) != false)
       | .value | (if type == "array" then .[] else . end) | select(type == "object" and (.installPath | type) == "string")
       | (.projectPath // "") as $pp | (.scope // "user") as $s

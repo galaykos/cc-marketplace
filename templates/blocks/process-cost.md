@@ -10,7 +10,7 @@ cc_process_cost() {
   local since="${1:-}" sid="${CLAUDE_CODE_SESSION_ID:-}" t="" f out
   command -v jq >/dev/null 2>&1 || { echo "Process cost: unknown — jq not found"; return 0; }
   case "$sid" in '' | *[!A-Za-z0-9_-]*) echo "Process cost: unknown — no session id (CLAUDE_CODE_SESSION_ID)"; return 0 ;; esac
-  for f in "${HOME:-}"/.claude/projects/*/"$sid".jsonl; do [ -f "$f" ] && { t=$f; break; }; done
+  for f in "${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}"/projects/*/"$sid".jsonl; do [ -f "$f" ] && { t=$f; break; }; done
   [ -n "$t" ] || { echo "Process cost: unknown — no transcript for session $sid"; return 0; }
   out=$(set -- "$t"
     for f in "${t%.jsonl}"/subagents/agent-*.jsonl "${t%.jsonl}"/subagents/workflows/*/agent-*.jsonl; do [ -f "$f" ] && set -- "$@" "$f"; done
