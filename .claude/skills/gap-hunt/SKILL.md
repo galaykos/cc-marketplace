@@ -66,7 +66,7 @@ probes as `benign` lines. Do not show them your ranking.
 plugin, probe file), the decided list with citations, and what nobody checked. The next hunt
 starts from this file.
 
-**6. Plan.** Hand high and medium survivors to `/taskmaster:task`, one milestone per theme. Each
+**6. Plan.** Hand high and medium survivors to `/ccm-work:task`, one milestone per theme. Each
 card's `<verify>` runs `gap-probe.py <file> --ids <ID> --expect closed` and the plugin's own
 harness, and the card moves the probe's inputs into that harness. A probe that only ever lived
 in `.cc-artifacts/` protects nobody.

@@ -82,7 +82,7 @@ stays either way: each event maps to groups, each group to a "hooks" array.
 
 ## A real example
 
-`plugins/api-design/hooks/hooks.json`, whole:
+The entry of one reminder in `plugins/ccm-code/hooks/hooks.json`, the rest left out:
 
     {
       "hooks": {
@@ -90,7 +90,7 @@ stays either way: each event maps to groups, each group to a "hooks" array.
           {
             "hooks": [
               { "type": "command",
-                "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/remind.sh\"",
+                "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/api-design\" \"${CLAUDE_PLUGIN_ROOT}/parts/api-design/hooks/remind.sh\"",
                 "timeout": 10 }
             ]
           }
@@ -98,7 +98,8 @@ stays either way: each event maps to groups, each group to a "hooks" array.
       }
     }
 
-`timeout` is required — `pc_hook_timeout` fails the build without it
+Each part of a plugin keeps its hooks and scripts in `parts/<part>/`, and the command points the
+script's own `${CLAUDE_PLUGIN_ROOT}` there. `timeout` is required — `pc_hook_timeout` fails the build without it
 (**gate**). Size it to what the script does rather than to a house
 default: 5s for a jq-only classifier, 10s for git or find work, 15s
 where it shells out to the network, a package manager or node. A hook
@@ -137,7 +138,7 @@ event and your script. Design for that:
   hook is latency added to everything, forever.
 - Keep it deterministic. Same input, same output — no network calls, nothing
   that makes firings unreproducible. One clock-dependent branch is allowed and
-  shipped: a TTL expiring a LEAKED marker (every chassis reminder hook sweeps
+  shipped: a TTL expiring a LEAKED marker (every reminder hook sweeps
   `-mmin +1440`, and expires its phase sentinel at `-mmin +120`), because the
   alternative to a stale marker is a permanent gag. The rule is about the
   VERDICT, not wall time: a branch whose outcomes are "speak" and "speak later"

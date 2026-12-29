@@ -4,12 +4,12 @@ Read on demand from `../SKILL.md`. Was the `orchestration:agent-conventions` ski
 until 2026-07-27: it fired on the same moments as `authoring-agents` (both matched
 "write me a new reviewer agent"), restated the same tool lists, the same hybrid-agent
 ban and the same PROACTIVELY rule, and neither body referenced the other. The seam
-existed only in the README of orchestration (task-runner's since the plugin was merged in, 2026-09-14), which is not loaded when either skill fires
+existed only in the README of an older plugin, orchestration, which is not loaded when either skill fires
 — the coin-flip dispatch `../SKILL.md` warns about, committed by the two skills that
 warn about it.
 
 Merged here because writing an agent file is an authoring act. What stayed in
-`task-runner` (orchestration until 2026-09-14) is the runtime side: which fleet gaps exist, how to retrofit
+`ccm-work:delegation-contracts` is the runtime side: which fleet gaps exist, how to retrofit
 delegation onto a review-only plugin, and the shared apply-fixes contract.
 
 ---
@@ -44,7 +44,7 @@ code-reviewer. The fix is at authoring time, in the description:
   editing a migration or schema", not "after writing code".
 - **One surface, one owner.** Two agents that would fire on the same surface must
   differentiate by specificity: the more specific claim wins, the general one steps
-  back. `/ui-ux:audit` owns accessibility on markup; `ui-ux-reviewer` owns everything else
+  back. `/ccm-design:audit` owns accessibility on markup; `ui-ux-reviewer` owns everything else
   on the same file — the descriptions say so, so both know when to defer.
 - **Most-specific-wins at dispatch.** When surfaces still overlap, the main thread
   runs the single most-specific reviewer for that edit, not the whole set. Breadth

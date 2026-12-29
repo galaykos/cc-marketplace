@@ -24,14 +24,14 @@ own vocabulary — "scaled to blast radius", "earns", "trigger threshold", "not
 padded", "sized to", "CEILING". A literal search for "proportional" finds two
 hits, one of them about typefaces; the law was invisible to its own name.
 
-Best-stated: `taskmaster/skills/grill/SKILL.md` —
+Best-stated: `ccm-work/skills/grill/SKILL.md` —
 
 > Scale to blast radius: a one-file bugfix earns zero to two questions; a feature that…
 
 Its corollary was, as of the sweep, written **verbatim at three unlifted
 sites**:
-*"counts are ceilings, not quotas"* — `taskmaster/skills/spec-redteam/SKILL.md`,
-`taskmaster/skills/ultra/references/dispatch-tiers.md`,
+*"counts are ceilings, not quotas"* — `ccm-work/skills/spec-redteam/SKILL.md`,
+`ccm-work/skills/ultra/references/dispatch-tiers.md`,
 `orchestration/commands/review.md` (retired 2026-09-14 with the merge into task-runner). <!-- removed-ok -->
 
 The local numbers stay local. Proportionality is the law; the thresholds in
@@ -50,24 +50,24 @@ fix, and a one-question interrogation of a twelve-file migration.
 prose obligation.**
 
 Re-derived at **11 sites** (the frozen table's count, which includes
-`candor/hooks/gate.sh` clause 4 (task-runner's completion-gate.sh at the time) and `agents/task-executor.md` and excludes
+`ccm-guard/parts/candor/hooks/gate.sh` clause 4 (task-runner's completion-gate.sh at the time) and `agents/task-executor.md` and excludes
 the teeth table's own two copies), in three mutually unaware vocabularies:
 
 - the declarative teeth table (the body of this skill; `CLAUDE.md` names the four
   standings and points here);
 - an operational gate-script header, whose exact wording varies —
-  the `Misses:` header line in `taskmaster/scripts/spec-ledger-lint.sh`,
+  the `Misses:` header line in `ccm-work/parts/taskmaster/scripts/spec-ledger-lint.sh`,
   `goal-ledger-check.sh` and `verify-teeth-lint.sh` (each its own `LIMITATION` paragraph
   until 2026-10-28, kept in `rationale/derivations/plugin-taskmaster.md`), and
-  the `Misses:` header line in `task-runner/hooks/scope.sh`;
+  the `Misses:` header line in `ccm-work/parts/task-runner/hooks/scope.sh`;
 - a named-residual heading — `Residual (named)` in
-  `task-runner/skills/task-execution/references/negative-control.md`,
-  "The residual is named, not hidden" in `task-runner/skills/behavioral-gate/`
+  `ccm-work/skills/task-execution/references/negative-control.md`,
+  "The residual is named, not hidden" in `ccm-work/skills/behavioral-gate/`
   `SKILL.md`, `Residual —` in
-  `task-runner/skills/delegation-contracts/references/role-floors.md`.
+  `ccm-work/skills/delegation-contracts/references/role-floors.md`.
 
 Best-stated, and the sharpest sentence in the repo on the subject — the header of
-`taskmaster/scripts/goal-ledger-check.sh` as it stood before 2026-10-28
+`ccm-work/parts/taskmaster/scripts/goal-ledger-check.sh` as it stood before 2026-10-28
 (`rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/goal-ledger-check.sh`):
 
 > …from silent to blocking; entry completeness stays a prose obligation.
@@ -89,13 +89,13 @@ unflattering.
 **Ceremony whose mechanism is absent is waste, however thorough it looks.**
 
 Named 16 times across 13 files, always with the same meaning. Best-stated,
-`task-runner/skills/verification-panels/SKILL.md`:
+`ccm-work/skills/verification-panels/SKILL.md`:
 
 > …five-agent panel voting on a typo fix is theater: it costs real tokens,
 
 Related namings: *"variant theater spends the user's attention on a
-non-decision"* (`taskmaster/skills/erd`), *"No status theater"*
-(`task-runner/skills/task-execution`), *"Verification is proportional, not
+non-decision"* (`ccm-work/skills/erd`), *"No status theater"*
+(`ccm-work/skills/task-execution`), *"Verification is proportional, not
 theatrical"* (`code-architecture/skills/work-verification`).
 
 The test is mechanical: **name what the ceremony would catch that nothing else

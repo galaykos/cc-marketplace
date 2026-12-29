@@ -65,19 +65,14 @@ atomic step.
 
 ## Companions and install paths (the rider validation cannot catch)
 
-There are no bundles. Users install through `all-plugins` (every plugin, at the time they run
-it) or `/stack-scan:suggest` (a picked set from repo evidence). So a new plugin is
-not done when its files pass validation:
+There are five plugins and no bundles; the README's Install section lists the commands. A new
+plugin is rarely the answer: a new skill, command or hook goes into the ccm-* plugin whose work it
+is. When it is one after all, it is not done when its files pass validation:
 
-- **The README leaf count** is gated (`validate.sh`); keep it in step.
+- **The README** needs its row in "The five plugins" and its install command.
 - **A companion is prose, never a manifest key.** If the plugin needs another to
-  work (craft-layer needs ui-ux and ui-libraries), say so near the top of its README
-  with the exact `claude plugin install <name>@cc-plugins-marketplace` line, and add
-  the pair to plugin-scout's companion rows
-  (`plugins/stack-scan/skills/plugin-scout/references/signals.md`). Nothing checks
-  the prose is true; `pc_scout_names` checks only that the names are live.
-- **Scout reachability.** A plugin earned by a manifest signal needs a
-  `signals.md` row, or it only ever appears in tier 3.
+  work, say so near the top of its README with the exact
+  `claude plugin install <name>@cc-plugins-marketplace` line. Nothing checks the prose is true.
 
 Do this in the same change as the addition. "Add the companion notice later" is the
 same broken-tree trap as skipping marketplace registration.

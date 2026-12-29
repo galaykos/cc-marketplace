@@ -51,9 +51,9 @@ each rule is in brackets.
    the command holds a `cd`/`pushd` OUTSIDE heredoc bodies, skip relative targets — a
    miss, never a wrong file. Drop bodies with `cc_strip_heredoc_bodies all` (paste
    `templates/blocks/heredoc-bodies.md`); a `cd` inside a body moves nothing.
-   Reference: `plugins/security/hooks/write-scan.sh`, the Bash branch.
+   Reference: `plugins/ccm-code/parts/security/hooks/write-scan.sh`, the Bash branch.
 6. Content guards read chunks with the canonical loop from
-   `plugins/secret-scanning/hooks/scan.sh` (its `if [ "$tool" = Bash ]` branch):
+   `plugins/ccm-guard/parts/secret-scanning/hooks/scan.sh` (its `if [ "$tool" = Bash ]` branch):
 
 ```bash
 sep=$(printf '\036'); n=0; keep=0
@@ -81,7 +81,7 @@ EOF_C
    echo the payload's event as `hookEventName`: the host rejects a mismatch. Feed each
    printed path to the Write branch's per-file logic (it reads the file from disk), deduped
    against the targets, capped by a named constant (`MAX_BASH_EFFECTS=8`). Reference:
-   `plugins/skill-router/hooks/route.sh`. A match costs a config read, one `git status` and
+   `plugins/ccm-guard/parts/skill-router/hooks/route.sh`. A match costs a config read, one `git status` and
    one `find`: 23 ms median on a 2,786-file repo, 52 ms with 30,000 untracked files,
    110–200 ms right after a clone until any git command refreshes the index. Measured
    numbers and the design:

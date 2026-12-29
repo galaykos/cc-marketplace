@@ -1,6 +1,6 @@
 # Practice: prompts and plugins
 
-This file is for people who installed the four `ccm-*` plugins and want to know what to type. It
+This file is for people who installed the `ccm-*` plugins and want to know what to type. It
 shows example prompts and slash commands, says which command to reach for when, and walks through
 [creating tasks](#creating-tasks) and the [common workflows](#workflows). The examples assume a web
 app built with Claude Code: Laravel with Inertia, React or Vue, and the CRM and SaaS screens that
@@ -586,8 +586,8 @@ claude plugin install ccm-updater@cc-plugins-marketplace --scope user
 ```
 
 `--scope local` means this folder only; `--scope user` means every project on this machine. Before
-Claude Code 2.1.339, run `/reload-plugins` in open sessions. Turn the old plugins off in the same
-folder first, or every hook runs twice: `README.md`, "The four `ccm-*` plugins", has the command.
+Claude Code 2.1.339, run `/reload-plugins` in open sessions. Older plugins of this marketplace move to
+these by themselves: `README.md`, "Moving from the older plugins".
 
 Two settings can matter, both in `~/.claude/settings.json`:
 
@@ -741,4 +741,4 @@ These changed more than that:
 | `/code-architecture:solid`, `/code-architecture:yagni` | Ask in words: "check this against SOLID", "is this over-engineered" |
 | `/testing:tdd`, `/git-workflow:worktree-isolation`, `/security:data-privacy`, `/ui-libraries:mui-best-practices` and 13 more old skills | Guides now. Ask in words, or type the skill that holds them, such as `/ccm-work:testing-best-practices`: "Guides" in each plugin's `README.md` |
 | `/stack-scan:plugin-scout` | `/ccm-code:vercel-skills-scout` |
-| `/stack-scan:suggest`, `/all-plugins:install`, `/all-plugins:uninstall` | Gone: there are only four to install |
+| `/stack-scan:suggest`, `/all-plugins:install`, `/all-plugins:uninstall` | Gone: there are only five to install |

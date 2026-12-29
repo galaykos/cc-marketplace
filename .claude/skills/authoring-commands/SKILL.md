@@ -32,7 +32,7 @@ Two keys make the house shape, one required; a third is a deliberate choice:
   the `[placeholder]` the UI shows after the command name.
 - A command accepts the shared skill fields — `disable-model-invocation`,
   `allowed-tools`, `context: fork`, `when_to_use`, `argument-hint` — because on the
-  host it is one (`git-workflow:clean-gone` ships `allowed-tools:`). The host ignores
+  host it is one (`ccm-work:clean-gone` ships `allowed-tools:`). The host ignores
   `name` on a command, and `tools` belongs to agents. House rule: no `model` or
   `effort` either, although the host reads both.
 - **`disable-model-invocation: true`** drops the description from the listing; only
@@ -55,7 +55,7 @@ Two keys make the house shape, one required; a third is a deliberate choice:
 Wording follows `.claude/skills/authoring-skills/SKILL.md` § Body structure, "Write for the current models".
 
 The house pattern, seen across this marketplace's `/…:review`, `/…:check`,
-`/taskmaster:*` commands:
+`/ccm-work:*` commands:
 
 1. **Open by naming the skill** the command loads and the goal, then hand off:
    "Invoke the `<skill>` skill from this plugin and respond to $ARGUMENTS with:".

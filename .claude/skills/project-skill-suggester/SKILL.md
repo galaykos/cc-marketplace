@@ -17,7 +17,7 @@ reads the repetition already present inside one task's card set.
 
 ## Where it fires in the pipeline
 
-After task-cards writes `00-INDEX.md`, and before the task-runner handoff. The
+After task-cards writes `00-INDEX.md`, and before the hand-off to the run. The
 card set is the evidence, so the check runs once the cards exist and is silent
 unless it finds a candidate. It complements — never replaces — routine-detector
 (repetition over time) and hindsight (cross-session mining); those stay the home
@@ -50,7 +50,7 @@ Before offering anything, confirm nothing already captures the knowledge:
 - Read any project skills already present under `.claude/skills/*/SKILL.md`.
 
 If an existing skill covers the subject, stay silent — surfacing the right
-existing skill at the right moment is skill-router's job, not this skill's.
+existing skill at the right moment is ccm-guard's file nudge, not this skill's.
 Only genuinely uncovered knowledge is worth a new artifact.
 
 ## Protocol: after the cards, then propose

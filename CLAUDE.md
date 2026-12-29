@@ -20,7 +20,7 @@ This is a Claude Code plugin marketplace. Each `plugins/<name>/` directory is a 
 - **Load the authoring skill before the edit**, in the thread that edits, and name its path in a
   dispatch so a worker reads it. A hook → `authoring-hooks` (plus `hook-bash-writes` when it must see
   Bash writes); a SKILL.md → `authoring-skills`; an agent → `authoring-agents`; a command →
-  `authoring-commands`; a file with a "generated from templates/" header → `chassis-workflow`.
+  `authoring-commands`.
 
 **Standing: `recorded`** — no script reads intent.
 
@@ -32,7 +32,8 @@ This is a Claude Code plugin marketplace. Each `plugins/<name>/` directory is a 
   Moving one to `.cc-artifacts/`, `taskmaster-docs/` or `docs/` deletes it for everyone else.
 - **A plugin ships only functional files:** `.claude-plugin/plugin.json`, `README.md` (optionally
   `CHANGELOG.md`, `ROADMAP.md`), `skills/<name>/SKILL.md` with `references/`, `commands/`, `agents/`,
-  `hooks/`, `evals/`, and code the plugin runs. Mod modules and evals have their own rules in
+  `hooks/`, `parts/<part>/` (that part's hooks and scripts), `evals/`, `tests/*.test.ts`, and code the
+  plugin runs. Mod modules and evals have their own rules in
   `.claude/rules/`, loaded when you open one.
 - **Doctrine only this repository uses is a project skill**, `.claude/skills/<name>/SKILL.md`, held to
   the same gates as a shipped skill.
@@ -78,23 +79,23 @@ impact, and include `openai/impact.json` in the source PR
 bash scripts/validate.sh
 bash scripts/check-version-bumps.sh master   # reads HEAD, not the working tree: run it after committing
 bash scripts/context-budget.sh               # run alone; it shares scratch state with the smoke suite
-bash scripts/generate.sh --check
+python3 scripts/check-names.py               # no old plugin or deleted script named as if it existed
 OFFICIAL_VALIDATE_ANY_VERSION=1 bash scripts/official-validate.sh   # the host's validator; the env var skips only the CLI pin check
 ```
 
 Then the harness for what you touched. `bash scripts/gate-coverage.sh` maps checks to the harnesses
 that mention them, which is not proof that they exercise them.
 
-- `templates/` or a `.chassis.json`: `bash scripts/generate.sh --write`, then
-  `bash scripts/smoke/chassis-template-tests.sh`, which feeds the frozen `templates/samples/*.json` to
-  the engine raw, so those must carry every key.
+- A plugin: its harnesses, `bash scripts/plugin-tests.sh tests/<plugin>/<part>`. They live in `tests/`,
+  not in the plugin, because an install copies the whole plugin folder.
+- A helper in `templates/blocks/`: every copy of it, byte for byte (`validate.sh` checks).
 - A gate's error string: the smoke set, since several harnesses assert exact messages.
 - Several plugins, or not sure: everything, once. CI turning red after a green partial run is the
   failure this prevents.
 
 ```bash
 for t in scripts/smoke/*.sh scripts/smoke/validate-fixtures/*.sh; do [ "$(basename "$t")" = canary.sh ] && continue; bash "$t" >/dev/null || echo "FAIL $t"; done
-for t in plugins/*/scripts/__tests__/*.test.sh; do bash "$t" >/dev/null || echo "FAIL $t"; done
+bash scripts/plugin-tests.sh | grep -E '^  tests/|^plugin-tests'
 bash scripts/mod-tests.sh
 ```
 
