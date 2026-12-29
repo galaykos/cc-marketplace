@@ -2508,3 +2508,11 @@ local and at account-wide scope, after `claude plugin marketplace update` and on
 its old entry and does not switch its successor off. When two merged plugins both had saved options, only the first one's
 survived. At project scope the key in `.claude/settings.json` was rewritten but nothing was installed, so that case is
 documented (`ARCHIVE.md`) and not tested. The old side comes from `git archive 6179f67c`: a shallow clone fails the arm.
+
+## tests/all/fixes/setup.sh
+
+Until 2026-12-29 the ccm-* plugins were built from the older ones, and fixes made only for them were find-and-replace blocks
+in `scripts/ccm-edits/*.txt`, with one check per script or hook fix in `scripts/ccm-edits/tests/`. The blocks are part of
+the plugin files now; the checks are the harnesses in this folder, one per old file under its old number, and
+`00-router.test.sh` for the checks that sat in the caller. What went with the build: the cases about how a block or a new
+file is applied. The blocks themselves are at `git show old-plugins:scripts/ccm-edits/<file>`.
