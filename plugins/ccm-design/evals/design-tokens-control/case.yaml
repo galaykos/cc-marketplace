@@ -13,7 +13,7 @@ description: >
   If the with-plugin and without-plugin arms both pass, the control ceiling is
   confirmed on this skill and the delta is zero. Read the vote spread and the run
   count with the delta or do not read the delta; the disposition the number decides
-  is in the README of the older ui-ux plugin: git show old-plugins:plugins/<name>/README.md.
+  is in the README of the older ui-ux plugin: git show old-plugins:plugins/ui-ux/README.md.
 execution:
   timeout_seconds: 900
   max_turns: 25

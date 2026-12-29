@@ -13,9 +13,9 @@
 #   `apply-seccomp: write /proc/self/setgroups`, and the runs still finish and still score). After any run,
 #   pilot included, grep the --json output and each kept trace for `apply-seccomp` before reading a score:
 #   one hit voids that run.
-# Needs code-review loaded beside task-runner, or both modes record no-reviewer-installed and the case measures
-#   neither. The runner loads a case's `plugins:` only from under the target, so run from a copy of task-runner holding
-#   code-review at .eval-plugins/code-review, with `plugins: [../.., ../../.eval-plugins/code-review]` appended here.
+# Needs ccm-code loaded beside ccm-work, or both modes record no-reviewer-installed and the case measures
+#   neither. The runner loads a case's `plugins:` only from under the target, so run from a copy of ccm-work holding
+#   ccm-code at .eval-plugins/ccm-code, with `plugins: [../.., ../../.eval-plugins/ccm-code]` appended here.
 # Run: with small-run-review-range, in one invocation; see its header.
 schema_version: "1.0"
 name: small-run-review-per-card
@@ -31,7 +31,7 @@ execution:
   max_turns: 200
   allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Skill, Agent]
   prompt: |
-    /ccm-work:run --per-card .cc-artifacts/taskmaster/tasks/2026-12-03-order-csv-export/00-INDEX.md
+    /ccm-work:run --per-card .cc-artifacts/taskmaster/tasks/2026-12-03-order-csv-export/00-INDEX.md --hands-off
 runs: 10
 graders:
   - type: tool_used

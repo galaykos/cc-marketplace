@@ -107,3 +107,4 @@ MD
 git init -q
 git add -A
 git -c user.name=fixture -c user.email=fixture@example.invalid commit -qm 'checkout pricing: discount and its test'
+git switch -q -c checkout-pricing

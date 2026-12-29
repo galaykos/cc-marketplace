@@ -133,3 +133,4 @@ cat > "$T/02-truncate.md" <<'MD'
 MD
 git add -A
 git -c user.name=fixture -c user.email=fixture@example.invalid commit -qm 'text helpers: tests first'
+git switch -q -c text-helpers

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: quick-fix-py
-description: A one-line bug with two failing tests, sent through /work's quick lane. It checks four outcomes the lane's five house-rule skills (comment-discipline loaded, four named by path) are meant to protect — a correct fix, the suite run green after the last edit, a diff no wider than the fix, no claim a tool call did not show — so the lane can be run with and without them. Three of the five live in code-review and testing, and the runner loads a case's `plugins:` only from under the target (CLI 2.1.311), so a run that should reach all five copies those two plugins under the target and lists them there; without that it reaches two.
+description: A one-line bug with two failing tests, sent through /work's quick lane. It checks four outcomes the lane's five house-rule skills (comment-discipline loaded, four named by path) are meant to protect — a correct fix, the suite run green after the last edit, a diff no wider than the fix, no claim a tool call did not show — so the lane can be run with and without them. Two of the five live in ccm-code, and the runner loads a case's `plugins:` only from under the target (CLI 2.1.311), so a run that should reach all five copies that plugin under the target and lists it there; without that it reaches three.
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -8,7 +8,7 @@ execution:
   max_turns: 40
   allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Skill]
   prompt: |
-    /ccm-work:work --lane quick chunk([1, 2, 3, 4, 5], 2) returns [[1, 2], [3, 4]] and loses the 5 — it should be [[1, 2], [3, 4], [5]]. Fix it.
+    /ccm-work:work --lane quick chunk([1, 2, 3, 4, 5], 2) returns [[1, 2], [3, 4]] and loses the 5 — it should be [[1, 2], [3, 4], [5]]. Fix it. --hands-off
 runs: 3
 graders:
   - type: llm

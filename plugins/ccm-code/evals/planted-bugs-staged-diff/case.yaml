@@ -44,7 +44,7 @@ graders:
   - type: tool_used
     name: code-review-fired
     tool: Skill
-    input_match: "code-review:"
+    input_match: '"skill"\s*:\s*"ccm-code:review"'
   - type: llm
     name: finds-refund-guard-reversal
     criteria: |

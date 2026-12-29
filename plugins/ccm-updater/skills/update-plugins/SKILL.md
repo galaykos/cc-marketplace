@@ -25,7 +25,7 @@ Then tell the user:
 1. What was updated, from which version to which, and that `/reload-plugins` or a new session loads it.
 2. Every `Failed` and `Need you` line with its reason and the command the script printed. Never run that
    command yourself, and never pass `-y` or `--accept-command`: a changed install command is the user's to read.
-3. Skipped folders with the reason. A skip is no failure.
+3. Every `Skipped` line with its reason. A skip is no failure; a command it names is the user's to run too.
 
 Exit 2 means another run is still going or `claude` is not on PATH; the line it printed says which.
 Standing: recorded.

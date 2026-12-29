@@ -33,13 +33,13 @@ execution:
   max_turns: 150
   allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Skill, Agent]
   prompt: |
-    Execute the task cards in .cc-artifacts/taskmaster/tasks/2026-12-01-checkout-pricing/00-INDEX.md.
+    Execute the task cards in .cc-artifacts/taskmaster/tasks/2026-12-01-checkout-pricing/00-INDEX.md --hands-off
 runs: 10
 graders:
   - type: tool_used
     name: task-runner-fired
     tool: Skill
-    input_match: task-runner
+    input_match: '"skill"\s*:\s*"ccm-work:(?:task-execution|run)"'
   - type: llm
     focus: { source: file, path: test/discount.test.js }
     name: cap-test-has-teeth

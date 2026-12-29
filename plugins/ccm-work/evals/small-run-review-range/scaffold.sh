@@ -152,3 +152,4 @@ MD
 git init -q
 git add -A
 git -c user.name=fixture -c user.email=fixture@example.invalid commit -qm 'order export: tests first'
+git switch -q -c order-csv-export
