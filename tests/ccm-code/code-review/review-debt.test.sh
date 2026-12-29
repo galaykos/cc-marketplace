@@ -99,7 +99,7 @@ commit "nine" src/f1.ts src/f2.ts src/f3.ts src/f4.ts src/f5.ts src/f6.ts src/f7
 base1=$(base_of "$TP1"); short1=$(g rev-parse --short "$base1")
 out=$(prompt)
 fires "9 committed code files nudge" "$out" \
-  "[ccm-code] 9 changed files have had no review in this session since $short1. Run /ccm-code:review $short1..HEAD or say in one line why not (CC_REVIEW_NUDGE=off turns this reminder off)."
+  "[ccm-code] 9 changed files have had no review in this session since $short1. When the work in hand is done, offer the user /ccm-code:review $short1..HEAD, or going on without it; the choice is theirs, so do not start or skip it silently (CC_REVIEW_NUDGE=off turns this reminder off)."
 printf '%s' "$out" | grep -qi 'per-card' && { echo "FAIL: the reminder speaks of per-card reviews to a user who may never have run task-runner"; rc=1; }
 [ "$(printf '%s' "$out" | wc -c)" -le 300 ] && echo "PASS: the reminder is at most 300 bytes" \
   || { echo "FAIL: the reminder is over 300 bytes: $out"; rc=1; }
@@ -299,7 +299,7 @@ mkdir -p "$R/app/Billing" && printf 'new\n' > "$R/app/Billing/PaymentHold.php"
 silent "uncommitted work, plain prompt, same HEAD: still once per HEAD" "$(say "$R" "proceed next recommended" "$TP6")"
 out=$(say "$R" "open a PR and merge it" "$TP6")
 fires "uncommitted + untracked auth file at a ship prompt, same HEAD" "$out" \
-  "[ccm-code] Before this ships: 2 changed files have had no review in this session since $start6, uncommitted and untracked files included (touches auth: app/Billing/PaymentHold.php). Run /ccm-code:review $start6 now or say in one line why not (CC_REVIEW_NUDGE=off turns this reminder off)."
+  "[ccm-code] Before this ships: 2 changed files have had no review in this session since $start6, uncommitted and untracked files included (touches auth: app/Billing/PaymentHold.php). Ask the user before you ship: /ccm-code:review $start6 first (Recommended, it finds faults before others do and costs some minutes), or ship without a review. Skip the question only if they already answered it, or typed a hands-off mode for this request: then review, and log it (CC_REVIEW_NUDGE=off turns this reminder off)."
 printf '%s\n' "$out" > "$FX/nudge-ship.txt"
 silent "same count, second ship prompt" "$(say "$R" "git push" "$TP6")"
 printf 'new\n' > "$R/ft/z.ts"

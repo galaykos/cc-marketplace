@@ -118,8 +118,8 @@ fi
 # --- --list-types is the user-visible list ----------------------------------
 out=$(bash "$AUDIT" --list-types); got=$?
 n=$(printf '%s\n' "$out" | grep -c '^[a-z]')
-if [ "$got" -eq 0 ] && [ "$n" -eq 15 ] && printf '%s' "$out" | grep -q 'kubernetes_persistent_volume_claim'; then
-  echo "PASS: --list-types prints 15 types and exits 0"
+if [ "$got" -eq 0 ] && [ "$n" -eq 26 ] && printf '%s' "$out" | grep -q 'kubernetes_persistent_volume_claim'; then
+  echo "PASS: --list-types prints 26 types and exits 0"
 else
   echo "FAIL: --list-types printed $n row(s), rc=$got"; rc=1
 fi

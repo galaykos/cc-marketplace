@@ -42,7 +42,7 @@ pass() { echo "PASS: $1"; }
 fail() { echo "FAIL: $1 — $2"; rc=1; }
 denies() { # label output placeholder [suffix]
   case "$(reason "$2")" in
-    "elision-guard:"*"$3"*"Blocked at most twice per file."*"CC_ELISION_GUARD=off disables this block for the session.${4:-}") pass "$1" ;;
+    "ccm-code elision-guard:"*"$3"*"Blocked at most twice per file."*"CC_ELISION_GUARD=off disables this block for the session.${4:-}") pass "$1" ;;
     *) fail "$1" "want an elision deny naming '$3', got: ${2:-<silent>}" ;;
   esac
 }
@@ -52,7 +52,7 @@ silent() { # label output
 warns() { # label pre-output post-output placeholder
   local w; w=$(printf '%s' "$3" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null)
   case "$2|$w" in
-    "|elision-guard:"*"\"$4\""*"Restore the omitted code"*) pass "$1" ;;
+    "|ccm-code elision-guard:"*"\"$4\""*"Restore the omitted code"*) pass "$1" ;;
     *) fail "$1" "want no deny then a warning naming '$4', got [${2:-<silent>}] then [${3:-<silent>}]" ;;
   esac
 }
@@ -229,7 +229,7 @@ case "$(reason "$(write src/calc.ts '/**
 export function calc(x: number): number {
   return x * 2;
 }')")" in
-  comment-discipline:*) pass "comment-discipline still denies commented-out code in a doc block" ;;
+  "ccm-code comment-discipline:"*) pass "comment-discipline still denies commented-out code in a doc block" ;;
   *) fail "comment-discipline still denies commented-out code in a doc block" "no comment deny" ;;
 esac
 put src/strip.py 'def strip(reply):
@@ -474,14 +474,14 @@ else
   fail "both denies: elision alone: only the elision marker is spent" "$(find "$R/.cc-artifacts" 2>/dev/null | tr '\n' ' ')"
 fi
 case "$(reason "$(export CC_ELISION_GUARD=off; write src/stats.ts "$NOISY")")" in
-  comment-discipline:*) pass "both denies: elision alone: the same write draws the comment deny once elision is off" ;;
+  "ccm-code comment-discipline:"*) pass "both denies: elision alone: the same write draws the comment deny once elision is off" ;;
   *) fail "both denies: elision alone: the same write draws the comment deny once elision is off" "no comment deny" ;;
 esac
 
 fresh; put src/stats.ts "$BASE"
 d1=$(write src/stats.ts "$ELIDED"); d2=$(write src/stats.ts "$ELIDED"); d3=$(write src/stats.ts "$ELIDED")
 case "$(reason "$d1")|$(reason "$d2")|$d3" in
-  elision-guard:*"|elision-guard:"*"|") pass "two elision denies then pass" ;;
+  "ccm-code elision-guard:"*"|ccm-code elision-guard:"*"|") pass "two elision denies then pass" ;;
   *) fail "two elision denies then pass" "want deny, deny, silence; got [$d1] [$d2] [$d3]" ;;
 esac
 
@@ -522,7 +522,7 @@ fresh; put src/stats.ts "$BASE"
 d1=$(write src/stats.ts "$ELIDED"); d2=$(write src/stats.ts "$ELIDED"); d3=$(write src/stats.ts "$ELIDED")
 put src/stats.ts "$ELIDED"
 case "$(reason "$d1")|$(reason "$d2")" in
-  elision-guard:*"|elision-guard:"*) warns "third attempt passes and warns" "$d3" "$(post_write src/stats.ts "$ELIDED")" "$PH" ;;
+  "ccm-code elision-guard:"*"|ccm-code elision-guard:"*) warns "third attempt passes and warns" "$d3" "$(post_write src/stats.ts "$ELIDED")" "$PH" ;;
   *) fail "third attempt passes and warns" "want two denies first, got [$d1] [$d2]" ;;
 esac
 put src/stats.ts "$BASE"
@@ -536,7 +536,7 @@ printf '#!/bin/sh\ncase "$1" in -p) exec %s "$@" ;; esac\nexit 0\n' "$(command -
 chmod +x "$FAKE/mkdir"
 fresh; put src/stats.ts "$BASE"; fk_n=0
 for _ in 1 2 3; do
-  case "$(reason "$(PATH="$FAKE:$PATH" write src/stats.ts "$ELIDED")")" in elision-guard:*) fk_n=$((fk_n + 1)) ;; esac
+  case "$(reason "$(PATH="$FAKE:$PATH" write src/stats.ts "$ELIDED")")" in "ccm-code elision-guard:"*) fk_n=$((fk_n + 1)) ;; esac
 done
 if [ "$fk_n" = 2 ]; then pass "a mkdir(1) that reports success without creating cannot unbound the cap"
 else fail "a mkdir(1) that reports success without creating cannot unbound the cap" "three writes denied $fk_n times (want 2)"; fi
@@ -562,7 +562,7 @@ fresh; put src/stats.ts "$BASE"
 silent "userConfig off -> no elision deny" \
   "$(export CLAUDE_PLUGIN_OPTION_CC_ELISION_GUARD=false; write src/stats.ts "$ELIDED")"
 case "$(reason "$(export CLAUDE_PLUGIN_OPTION_CC_ELISION_GUARD=false; write src/stats.ts "$NOISY")")" in
-  comment-discipline:*) pass "userConfig off -> no elision deny: the comment deny stays on" ;;
+  "ccm-code comment-discipline:"*) pass "userConfig off -> no elision deny: the comment deny stays on" ;;
   *) fail "userConfig off -> no elision deny: the comment deny stays on" "no comment deny" ;;
 esac
 
@@ -806,7 +806,7 @@ export function bump() {
 case "$(reason "$(edit src/count.ts '  counter += 1;' '  // ...
   // increment the counter
   counter++;')")" in
-  comment-discipline:*) ;;
+  "ccm-code comment-discipline:"*) ;;
   *) fail "marker from a denied call never warns later" "want the comment deny on the first edit" ;;
 esac
 left=$(find "$R/.cc-artifacts" -name 'elision-warn-*' 2>/dev/null)
@@ -848,7 +848,7 @@ d=$(run_bash "$TWO"); put src/one.ts "$ELIDED"; put src/two.ts "$ELIDED"
 w=$(post_bash "$TWO" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null)
 left=$(find "$R/.cc-artifacts" -name 'elision-warn-*' 2>/dev/null)
 case "$d|$w|$left" in
-  "|elision-guard: one.ts"*"elision-guard: two.ts"*"|") pass "two heredoc files both warn, no marker left" ;;
+  "|ccm-code elision-guard: one.ts"*"ccm-code elision-guard: two.ts"*"|") pass "two heredoc files both warn, no marker left" ;;
   *) fail "two heredoc files both warn, no marker left" "got [$d] [$w], markers left: [$left]" ;;
 esac
 
@@ -862,7 +862,7 @@ fresh; put src/stats.ts "$BASE"
 d=$(export CC_COMMENT_GUARD=off CC_ELISION_GUARD=off; write src/stats.ts "$ELIDED"); put src/stats.ts "$ELIDED"
 warns "both guards off, CC_REMIND on -> still warns" "$d" "$(post_write src/stats.ts "$ELIDED")" "$PH"
 
-cd_denies() { case "$(reason "$2")" in comment-discipline:*) pass "$1" ;; *) fail "$1" "want the comment deny, got: ${2:-<silent>}" ;; esac; }
+cd_denies() { case "$(reason "$2")" in "ccm-code comment-discipline:"*) pass "$1" ;; *) fail "$1" "want the comment deny, got: ${2:-<silent>}" ;; esac; }
 fresh
 silent "a {@code example ends where its braces balance" "$(write src/Rows.java '/**
  * Reads every row.

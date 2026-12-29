@@ -11,6 +11,8 @@ cd "$(dirname "$0")/../../../.." || exit 1
 HOOK=plugins/database/hooks/guard.sh
 rc=0
 unset CLAUDE_PROJECT_DIR
+# The runner's copy of the plugins is in the temp dir, where the hook skips a relative target as scratch: its TMPDIR is a folder beside that copy.
+export TMPDIR="$(mktemp -d)"; trap 'rm -rf "$TMPDIR"' EXIT
 
 command -v jq >/dev/null 2>&1 || { echo "SKIP: jq not found"; exit 0; }
 
@@ -281,7 +283,7 @@ check_bash "relative doc: another plugin's .cc-artifacts dir is no doc surface" 
 # --- 0.11.4: scratch is not the project, and SQLite gets no CONCURRENTLY ask. Fixture projects sit
 #     in $WS (no git: the root is the payload cwd) and the hook's TMPDIR is $WS/tmp, so the
 #     out-of-root rule and the temp-dir rule can each be shown alone.
-WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
+WS=$(mktemp -d); trap 'rm -rf "$WS" "$TMPDIR"' EXIT
 mkdir -p "$WS/tmp/probe" "$WS/proj/db" "$WS/elsewhere" "$WS/tmp/inproj/db"
 check_at() { # label want file content cwd [tool]
   local out got
@@ -391,18 +393,18 @@ reason_is() { # label want-reason file content
   if [ "$r" = "$2" ]; then echo "PASS: $1"; else echo "FAIL: $1 — got: ${r:-<silent>}"; rc=1; fi
 }
 reason_is "data-loss reason" \
-  "destructive-SQL guard: noted, not asked — this change adds DROP TABLE/DATABASE/SCHEMA. Confirm a backup or tested rollback exists and that it touches only the rows you mean. (file: db/migrate.sql) CC_DB_GUARD=off turns this note off." \
+  "ccm-code destructive-SQL guard: this change adds DROP TABLE/DATABASE/SCHEMA. The guard does not stop the write. Unless the user already said yes to exactly this, ask them now, before you build on it and before anything runs it: name the data it destroys, the rows it touches and whether a backup or a tested rollback exists, and give 2-4 options with what each costs, one marked (Recommended). Without a yes, take it back out and leave the question open; a subagent returns it under QUESTIONS. In a hands-off run the user typed in this request, decide and log it. (file: db/migrate.sql) CC_DB_GUARD=off turns this note off." \
   db/migrate.sql 'DROP TABLE users;'
 reason_is "lock reason" \
-  "destructive-SQL guard: noted, not asked — this change adds a table-rewriting ALTER (column TYPE change or SET NOT NULL), which is slow on a large table and can block other queries. Use the non-blocking form (CREATE INDEX CONCURRENTLY; for a type change add a column and copy; for NOT NULL backfill, then validate) unless the table is small or a maintenance window is planned. (file: db/migrate.sql) CC_DB_GUARD=off turns this note off." \
+  "ccm-code destructive-SQL guard: this change adds a table-rewriting ALTER (column TYPE change or SET NOT NULL), which is slow on a large table and can block other queries. Use the non-blocking form (CREATE INDEX CONCURRENTLY; for a type change add a column and copy; for NOT NULL backfill, then validate). Keeping the blocking form is the user's choice: ask first, with the table's size and any maintenance window. A subagent returns the question under QUESTIONS. In a hands-off run the user typed in this request, decide and log it. (file: db/migrate.sql) CC_DB_GUARD=off turns this note off." \
   db/migrate.sql 'ALTER TABLE users ALTER COLUMN age TYPE bigint;'
 # 0.11.8: no engine detected (no payload cwd, so no root to read config under), so both engines' forms are named.
 reason_is "lock reason, CREATE INDEX, engine not detected" \
-  "destructive-SQL guard: noted, not asked — this change adds a CREATE INDEX without CONCURRENTLY (engine not detected), which is slow on a large table and can block other queries. On PostgreSQL use CREATE INDEX CONCURRENTLY. On MySQL or MariaDB, InnoDB builds it online by default: append ALGORITHM=INPLACE LOCK=NONE so a locking fallback fails instead, and expect Galera's default TOI to stall writes cluster-wide while it builds. Skip this if the table is small or a maintenance window is planned. (file: db/migrate.sql) CC_DB_GUARD=off turns this note off." \
+  "ccm-code destructive-SQL guard: this change adds a CREATE INDEX without CONCURRENTLY (engine not detected), which is slow on a large table and can block other queries. On PostgreSQL use CREATE INDEX CONCURRENTLY. On MySQL or MariaDB, InnoDB builds it online by default: append ALGORITHM=INPLACE LOCK=NONE so a locking fallback fails instead, and expect Galera's default TOI to stall writes cluster-wide while it builds. Keeping the blocking form is the user's choice: ask first, with the table's size and any maintenance window. A subagent returns the question under QUESTIONS. In a hands-off run the user typed in this request, decide and log it. (file: db/migrate.sql) CC_DB_GUARD=off turns this note off." \
   db/migrate.sql 'CREATE INDEX idx_a ON t (a);'
 r=$(jq -nc --arg f "$WS/pgc/db/0001.sql" --arg c "$IDX" --arg d "$WS/pgc" '{tool_name:"Write",cwd:$d,tool_input:{file_path:$f,content:$c}}' \
       | TMPDIR="$WS/tmp" bash "$HOOK" 2>/dev/null | jq -r '.systemMessage // empty')
-want="destructive-SQL guard: noted, not asked — this change adds a CREATE INDEX without CONCURRENTLY (PostgreSQL), which is slow on a large table and can block other queries. Use the non-blocking form (CREATE INDEX CONCURRENTLY; for a type change add a column and copy; for NOT NULL backfill, then validate) unless the table is small or a maintenance window is planned. (file: $WS/pgc/db/0001.sql) CC_DB_GUARD=off turns this note off."
+want="ccm-code destructive-SQL guard: this change adds a CREATE INDEX without CONCURRENTLY (PostgreSQL), which is slow on a large table and can block other queries. Use the non-blocking form (CREATE INDEX CONCURRENTLY; for a type change add a column and copy; for NOT NULL backfill, then validate). Keeping the blocking form is the user's choice: ask first, with the table's size and any maintenance window. A subagent returns the question under QUESTIONS. In a hands-off run the user typed in this request, decide and log it. (file: $WS/pgc/db/0001.sql) CC_DB_GUARD=off turns this note off."
 if [ "$r" = "$want" ]; then echo "PASS: lock reason, CREATE INDEX, PostgreSQL"; else echo "FAIL: lock reason, CREATE INDEX, PostgreSQL — got: ${r:-<silent>}"; rc=1; fi
 
 # --- fail-open contract

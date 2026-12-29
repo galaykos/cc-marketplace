@@ -27,7 +27,7 @@ silent() { # silent <name> <session> <tool> <content>
 
 warns "empty guarded"      'protected $guarded = [];'                        "mass-assignment-open"
 if [[ "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$out")" == '[ccm-code] mass-assignment-open: empty $guarded disables mass-assignment protection — list guarded fields or use $fillable
-[ccm-code] Fix the lines above in /tmp/f.php, or say why each is safe; /ccm-code:security-audit checks what these patterns cannot. CC_SECURITY_SCAN=off turns these warnings off.' ]]; then pass=$((pass+1));
+[ccm-code] Fix the lines above in /tmp/f.php where the fix keeps what the user asked for. A fix that changes what people see, or leaving a line as it is, is the user'\''s choice: ask, naming the risk and what each option costs; a subagent returns it under QUESTIONS, and a hands-off run the user typed in this request decides and logs it. A line that is no fault (the value cannot come from outside) needs one sentence saying why. /ccm-code:security-audit checks what these patterns cannot. CC_SECURITY_SCAN=off turns these warnings off.' ]]; then pass=$((pass+1));
 else echo "FAIL the warning: each finding, then the file, the next step and one off switch — got: ${out:-<empty>}"; fail=$((fail+1)); fi
 warns "blade unescaped"    '<div>{!! $user->bio !!}</div>'                   "blade-unescaped"
 warns "vite secret"        'VITE_STRIPE_SECRET=sk_test_x'                    "client-bundle-secret"

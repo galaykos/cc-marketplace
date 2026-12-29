@@ -116,19 +116,14 @@ touch "$T/f/bun.lock"; touch -t 202601010000 "$T/f/package.json"; OUT=$(bash "$S
 expect "both bun locks: bun.lock, the one bun reads" "| js lockfile | — | bun.lock |"
 refute "both bun locks: one resolver, no multiple flag" "MULTIPLE js lockfiles"
 
-# Fixture 6: the plugin-scout texts that tell when to print a companion line name every first-column plugin of signals.md's Companions table.
-P="${SCAN%/scripts/scan.sh}"; S="$P/skills/plugin-scout"
-firsts=$(awk '/^## Companions/ { on = 1; next } /^## / { on = 0 } on && /^\| `/ { split($0, c, "`"); print c[2] }' "$S/references/signals.md" | sort -u)
-if [[ $(grep -c . <<<"$firsts") -ge 4 ]]; then pass=$((pass+1)); else echo "FAIL companions: read [$firsts] from signals.md, want 4 or more"; fail=$((fail+1)); fi
-for f in "$S/SKILL.md:installed" "$S/references/picker.md:A pair that must travel together"; do
-  text=$(tr '\n' ' ' < "${f%%:*}" | tr -s ' ' | grep -oE "${f#*:}[^()]*(whose partner|companion line)")
-  for p in $firsts; do
-    if grep -qF "\`$p\`" <<<"$text"; then pass=$((pass+1)); else echo "FAIL companions: ${f%%:*} does not name $p"; fail=$((fail+1)); fi
-  done
-done
+# Fixture 6: plugin-scout, which printed a companion line for a plugin whose partner was missing, is not in ccm-code. Its design trio is one plugin now;
+# the pair left, task-runner and candor, is register-run.sh's to tell (tests/ccm-work/task-runner/register-run.test.sh).
+P="${SCAN%/parts/stack-scan/scripts/scan.sh}"; D="$P/../ccm-design/parts"
+if [[ ! -e "$P/skills/plugin-scout" && -d "$D/ui-ux" && -d "$D/ui-libraries" && -d "$D/craft-layer" ]]; then pass=$((pass+1)); else echo "FAIL companions: plugin-scout is back in ccm-code, or ui-ux, ui-libraries and craft-layer are not all in ccm-design, so a missing partner goes untold"; fail=$((fail+1)); fi
 
-# Fixture 7: /ccm-code:vercel-skills-scout installs plugins, so only a typed command may start it.
-if awk 'NR > 1 && /^---$/ { exit } NR > 1' "$P/commands/suggest.md" | grep -qx 'disable-model-invocation: true'; then pass=$((pass+1)); else echo "FAIL suggest.md: frontmatter lacks disable-model-invocation: true"; fail=$((fail+1)); fi
+# Fixture 7: the suggest command, which installed plugins and so started only when typed, is not in ccm-code. The one text there that still holds the install command says it is printed, never run.
+holds=$(grep -rlF 'claude plugin install' "$P/commands" "$P/skills")
+if [[ ! -e "$P/commands/suggest.md" && "$holds" == "$P/skills/vercel-skills-scout/references/official-complements.md" ]] && grep -qF 'Installs are **printed, never run**' "$holds"; then pass=$((pass+1)); else echo "FAIL plugin install: want it only in vercel-skills-scout's official-complements.md, printed and never run; held by [$holds]"; fail=$((fail+1)); fi
 
 echo "stack-scan tests: $pass passed, $fail failed"
 exit $((fail > 0))

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # review-trigger-parity.test.sh — fails when commands/review.md's structural row quotes a trigger other than the definite_trigger of
-#   ccm-work:architecture-reviewer in code-architecture/lane.tsv, both read from disk and compared as exact strings.
+#   ccm-work:architecture-reviewer in ccm-work's parts/code-architecture/lane.tsv, both read from disk and compared as exact strings.
 #   Misses whether the two still mean what the dispatch needs; it compares text only, and needs both plugins in one checkout.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/scripts/__tests__/review-trigger-parity.test.sh
 set -u
 here="$(cd "$(dirname "$0")/../.." && pwd)"
 review="$here/commands/review.md"
-lane="$here/../code-architecture/lane.tsv"
+lane="$here/../../../ccm-work/parts/code-architecture/lane.tsv"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 pass=0; fail=0
 ok()  { pass=$((pass+1)); printf 'PASS  %s\n' "$1"; }
@@ -20,7 +20,7 @@ trigger() { # lane.tsv -> the architecture-reviewer row's definite_trigger
   awk -F'\t' '$1 == "ccm-work:architecture-reviewer" { print $5; exit }' "$1"
 }
 
-[ -f "$lane" ] || { echo "FAIL  code-architecture/lane.tsv is missing beside this plugin: $lane"; exit 1; }
+[ -f "$lane" ] || { echo "FAIL  ccm-work's code-architecture/lane.tsv is missing beside ccm-code: $lane"; exit 1; }
 q=$(quoted "$review"); t=$(trigger "$lane")
 [ -n "$q" ] && ok "review.md quotes ccm-work's lane trigger for its reviewer" \
   || bad "review.md quotes ccm-work's lane trigger for its reviewer" "no quote after 'lane trigger for its reviewer, \"' in $review"

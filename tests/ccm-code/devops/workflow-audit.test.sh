@@ -468,8 +468,8 @@ jobs:
       | CLAUDE_PLUGIN_ROOT=/opt/plugins/devops bash "$HOOK" 2>/dev/null)
 r=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty')
 case "$r" in
-  "ccm-code blocked this write: the workflow checks out the pull request's code under pull_request_target or workflow_run, which runs it with the repository's secrets and a write token. Build the PR under pull_request with no secrets, or check out the base ref and treat the PR tree as data. (file: .github/workflows/ci.yml)"*)
-    echo "PASS[hook]: privileged-checkout reason: what was blocked and the fix" ;;
+  "ccm-code blocked this write: the workflow checks out the pull request's code under pull_request_target or workflow_run, which runs it with the repository's secrets and a write token. Two ways out, and the user picks: build the PR under pull_request, where a fork's job gets no secrets, or keep the trigger, check out the base ref and treat the PR tree as data, so the PR's code never runs. Ask them. (file: .github/workflows/ci.yml)"*)
+    echo "PASS[hook]: privileged-checkout reason: what was blocked, the two fixes and whose choice" ;;
   *) echo "FAIL[hook]: privileged-checkout reason text — got: $r"; rc=1 ;;
 esac
 
