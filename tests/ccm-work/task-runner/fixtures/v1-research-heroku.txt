@@ -1,0 +1,13 @@
+Research current public facts about Heroku for a neutral product comparison page. Report only what you can read today on Heroku's own pages (heroku.com/pricing, devcenter.heroku.com, heroku.com/blog) or, for the status question, a reputable news source. Give the source URL after each fact. If you can't find something, write "not found" rather than guessing. Do not put any private or project names in searches. Do not write files.
+
+Questions:
+1. Current dyno types and monthly prices (Eco, Basic, Standard-1X/2X, Performance). Is pricing per dyno, per app?
+2. Cheapest paid Heroku Postgres and Key-Value/Redis plans and prices. Are databases billed separately as add-ons?
+3. Is there a free tier?
+4. Are custom domains and automatic TLS certificates included, and on which dyno types?
+5. How do rollbacks work (releases:rollback)?
+6. Can you deploy Docker images / Dockerfiles (container registry, heroku.yml)?
+7. Where do apps physically run (Heroku-managed infrastructure on AWS)? Can a customer bring their own server?
+8. In 2026, did Heroku/Salesforce announce any change in product status (e.g. "sustaining engineering", no new features, stopping new enterprise contracts)? Quote the key sentence exactly (under 15 words) and give the URL and date.
+
+Return a bullet list under 300 words.

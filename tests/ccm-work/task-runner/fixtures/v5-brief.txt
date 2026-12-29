@@ -1,0 +1,93 @@
+# Acme home page, version 5: brief for the design canvas
+
+Paste everything below the line into the design tool. Attach `packages/tokens/logo/wordmark.svg` and `packages/tokens/logo/mark.svg`. Optionally attach a screenshot of the current home page as the version to move away from.
+
+---
+
+Design a new home page for acme.example. Show the full page at 1440 wide and a phone view at 390. Give me three directions that differ in structure, not in colour or corner radius.
+
+## The product
+
+Acme is a control panel that turns a VPS you rent from any provider into your own app platform. You connect a fresh server, connect GitHub, and push. The app goes live behind HTTPS, and you can roll back with one click. Your apps keep running on your server if you stop using Acme.
+
+It is in early access. The page has one action: join the waitlist (an email field and a "Get early access" button). There is also a "Sign in" link.
+
+## Who it is for
+
+Founders and small teams whose app has outgrown its Heroku or Vercel bill, or who built with Lovable, Bolt or Replit and now want to own their hosting. They do not want to hire or become DevOps.
+
+## What they get, in this order
+
+1. Their own server, from any provider, in any region.
+2. One server bill that does not grow with each app, seat or preview.
+3. No DevOps work: server setup, HTTPS, deploys and rollbacks are handled.
+4. No lock-in: leave any time and the apps keep running.
+
+## Fixed
+
+- The logo (attached) and its two colours: navy `#0D1B2A` and orange `#FF6A2B`.
+- Supporting colours: `#F8FAFD`, `#EEF3F9`, `#C3D1E0`, `#7B8DA0`, `#445466`, `#1B2A3B`, and green `#40C786` for "live".
+- IBM Plex Sans for text, IBM Plex Mono for code and commands only.
+- Orange is never text on a light background (2.7:1 contrast). Orange buttons carry a navy label.
+
+## Open
+
+Everything else. That includes the layout, whether the page is light or dark, the type scale and weights, the style of the graphics, and the motion.
+
+## Already tried and rejected
+
+Do not return to any of these.
+
+- A dark navy hero with a harbour scene and a grid background. Verdict: empty and generic.
+- An isometric line drawing of a server that comes apart into layers as you scroll, on a light paper page. It was built in full and still judged not good enough on layout, graphics, type and colour, and copy.
+- Wide, heavy display type (Archivo at 118% width, weight 800). Verdict: ugly.
+- Anything that looks generated:
+  - a small label above every heading
+  - three identical feature cards, or a grid of icon cards
+  - one coloured word in a headline
+  - monospace captions used as decoration
+  - arrows on links
+  - blueprint title blocks
+  - "scroll to" hints
+  - gradient washes
+  - a fade-up on every section
+
+## What the page needs
+
+- Graphics made for this product. No stock illustration and no icon grids. The site owner liked the graphic ambition of forge.laravel.com.
+- One strong motion moment on load or on the first scroll, and very little motion elsewhere. With reduced motion on, show the finished state.
+- Copy that sells the benefit first in plain words. Technical detail is supporting text only.
+
+## Content you can use
+
+Reorder, merge or cut these.
+
+- Hero with the waitlist form.
+- How it works: connect a server, connect GitHub, push, live.
+- What is handled for you: server setup, HTTPS, health-checked deploys, one-click rollback, domains, databases (PostgreSQL, MySQL, MariaDB, Redis), environment settings.
+- The bill: platform bills that grow per app and per seat, against one server bill.
+- Works with: Laravel, plain PHP, Next.js, Nuxt, Node, Django, FastAPI, Flask, static sites, or your own Dockerfile.
+- Ownership: the server is yours, and leaving costs nothing.
+- Migration guides (Lovable, Bolt, Replit, Heroku, Vercel) and comparisons (Heroku, Vercel, Laravel Forge, Coolify).
+- Questions and answers.
+- A closing waitlist form.
+
+## Claims to avoid
+
+- Any Acme price. Pricing is not announced.
+- Built-in backups, pull-request previews, metrics history or uptime checks.
+- Background workers or cron for anything except Laravel's queue and scheduler.
+- Deploying Docker Compose files.
+- "Runs as a non-root user", "GitHub tokens are not stored", "password SSH login is disabled".
+
+## Three starting points
+
+Take, change or ignore these.
+
+1. **The product is the picture.** The panel's own screens carry the page: a deploy going live, the server setup checklist, a domain getting HTTPS. They are drawn large and play once.
+2. **The bill.** An editorial, typographic page that opens on money and ownership. Two invoices side by side are the hero.
+3. **One push.** A single continuous sequence, from `git push` to a live URL, that the whole page hangs on.
+
+## Deliver
+
+For each direction: the full page with real copy, the phone view, hover and focus states, and the reduced-motion state.

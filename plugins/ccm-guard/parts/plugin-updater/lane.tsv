@@ -1,0 +1,1 @@
+ccm-guard:accept-guard	hook	any	installed-plugin-update	PreToolUse Bash: a claude plugin update or install (plugins, i) with -y, --yes or --accept-command is denied, read through quotes, wrappers, a shell's -c string, eval and a heredoc a shell reads	ccm-updater:update-plugins

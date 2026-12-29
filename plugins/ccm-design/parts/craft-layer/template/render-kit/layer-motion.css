@@ -1,0 +1,65 @@
+/* layer-motion.css — stacks render-kit layers rendered through one camera in one box, docks the .rk-dock layer on a loop, and shifts each layer by its --rk-depth toward the pointer (layer-motion.js writes --rk-x, --rk-y); still under prefers-reduced-motion or the motion kit's <html data-motion="reduce"> (its "full" overrides the OS), paused under a root .paused.
+   Misses: layers rendered through different cameras (they will not line up) and the pause control itself: the page owns the button that toggles .paused on <html>.
+   Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/template/render-kit/layer-motion.css */
+.rk-stage {
+  --rk-x: 0;
+  --rk-y: 0;
+  --rk-shift: 12px;
+  --rk-lift: 4%;
+  --rk-dock-duration: 7.5s;
+  position: relative;
+  aspect-ratio: var(--rk-aspect, 1);
+  isolation: isolate;
+}
+
+.rk-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  translate: calc(var(--rk-x) * var(--rk-depth, 0) * var(--rk-shift)) calc(var(--rk-y) * var(--rk-depth, 0) * var(--rk-shift));
+  transition: translate 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.rk-dock {
+  animation: rk-dock var(--rk-dock-duration) cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+/* The rendered pose is the docked one, so every frame that is not mid-lift shows the render as composed. */
+@keyframes rk-dock {
+  0%, 14% { transform: translateY(0); }
+  38% { transform: translateY(calc(var(--rk-lift) * -1)); }
+  56% { transform: translateY(calc(var(--rk-lift) * -1.15)); }
+  80%, 100% { transform: translateY(0); }
+}
+
+:root.paused .rk-dock {
+  animation-play-state: paused;
+}
+
+:root.paused .rk-layer {
+  translate: none;
+}
+
+:root[data-motion="reduce"] .rk-dock {
+  animation: none;
+}
+
+:root[data-motion="reduce"] .rk-layer {
+  translate: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .rk-dock {
+    animation: none;
+  }
+
+  :root:not([data-motion="full"]) .rk-layer {
+    translate: none;
+    transition: none;
+  }
+}

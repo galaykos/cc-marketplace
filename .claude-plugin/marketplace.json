@@ -166,52 +166,27 @@
     },
     {
       "name": "ccm-work",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/galaykos/cc-marketplace.git",
-        "path": "ccm-work",
-        "ref": "ccm"
-      },
+      "source": "./plugins/ccm-work",
       "description": "Plan, run and finish work: clarify a task, write a spec and task cards, run them with checks, debug, test, research, and finish the branch. Also runs whole products milestone by milestone."
     },
     {
       "name": "ccm-code",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/galaykos/cc-marketplace.git",
-        "path": "ccm-code",
-        "ref": "ccm"
-      },
+      "source": "./plugins/ccm-code",
       "description": "Code review and stack rules: reviews any diff, and carries the security, resilience, API, database, DevOps, Laravel, React, Next.js and React Native rules a review or an edit needs, plus installed-version and dependency checks."
     },
     {
       "name": "ccm-design",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/galaykos/cc-marketplace.git",
-        "path": "ccm-design",
-        "ref": "ccm"
-      },
+      "source": "./plugins/ccm-design",
       "description": "Design and build interfaces: themes, components, accessibility, component libraries, crafted landing pages with motion and rendered art, and local design boards, decks, films and artifacts."
     },
     {
       "name": "ccm-guard",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/galaykos/cc-marketplace.git",
-        "path": "ccm-guard",
-        "ref": "ccm"
-      },
+      "source": "./plugins/ccm-guard",
       "description": "Session guards: blocks secrets, checks claims before a turn ends, tracks what was asked, points at the skill a file needs and shows a status display."
     },
     {
       "name": "ccm-updater",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/galaykos/cc-marketplace.git",
-        "path": "ccm-updater",
-        "ref": "ccm"
-      },
+      "source": "./plugins/ccm-updater",
       "description": "Updates the local-scope plugins of the project you open, at every session start and when you ask. Nothing else."
     }
   ],

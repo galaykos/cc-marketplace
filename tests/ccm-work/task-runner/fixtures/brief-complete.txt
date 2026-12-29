@@ -1,0 +1,33 @@
+# Home page for the hosting panel: brief for the design canvas
+
+## Who it is for
+Founders and small teams whose app outgrew a platform bill and who do not want to do DevOps.
+Confirmed by the user: they picked this over "developers who already run servers" when asked.
+
+## The job
+One message: the server you already rent becomes your own app platform, and leaving costs nothing.
+
+## References
+- https://forge.laravel.com: take the graphic ambition, graphics made from the product; leave the colours.
+- https://linear.app: take the calm type scale and the one strong motion moment.
+- Disliked: https://example-hosting.dev, because its hero is a stock photo of a server rack.
+
+## Assets
+Attached: wordmark.svg, mark.svg and three product screenshots (deploy, server checklist, domains).
+
+## Constraints, in the user's own words
+> "the font is ugly, some of it screams AI" (the user, on the last version)
+> "the content should be more marketable, less technical" (the user)
+
+## Open
+Typeface, layout, the medium of the graphics, light or dark.
+
+## Acceptance bar
+The user judges it at 1440 and 390 wide: "as good as forge.laravel.com", and a founder gets the one
+message from the first screen in five seconds.
+
+## Deliver
+Three directions, each a full page at 1440 wide plus a phone view at 390, with hover, focus and
+reduced-motion states.
+
+Ask me questions before you start if anything is unclear.
