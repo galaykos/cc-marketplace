@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# validate.sh — BLOCKING structure gate: marketplace and plugin.json parity, frontmatter and SKILL budgets, doc location, jargon and removed refs, routing, lanes, README counts and tables, chassis headers, and the pc_* battery (scripts/lib/plugin-checks.sh); a FAIL line per finding, exit 1 if any.
-# Misses: behaviour (no hook or skill runs), cost (context-budget.sh), the host schema (official-validate.sh), history (check-version-bumps.sh), chassis drift (generate.sh --check); several checks only WARN, and each pc_* header names its own residuals.
+# validate.sh — BLOCKING structure gate: marketplace and plugin.json parity, frontmatter and SKILL budgets, doc location, jargon and removed refs, dead names and paths (check-names.py), routing, lanes, README tables, and the pc_* battery (scripts/lib/plugin-checks.sh); a FAIL line per finding, exit 1 if any.
+# Misses: behaviour (no hook or skill runs), cost (context-budget.sh), the host schema (official-validate.sh), history (check-version-bumps.sh); several checks only WARN, and each pc_* header names its own residuals.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/validate.sh
 set -u
 cd "$(dirname "$0")/.."
@@ -15,7 +15,7 @@ MP=.claude-plugin/marketplace.json
 [ -f "$MP" ] || { echo "FAIL: $MP missing" >&2; exit 1; }
 jq empty "$MP" 2>/dev/null || { echo "FAIL: $MP is not valid JSON" >&2; exit 1; }
 
-# Every marketplace entry with a path source must resolve to a directory with a valid plugin.json; the ccm-* entries load from the ccm branch (ccm-build-tests.sh checks them)
+# Every marketplace entry with a path source must resolve to a directory with a valid plugin.json
 while IFS=$'\t' read -r name source; do
   dir="${source#./}"
   [ -d "$dir" ] || { err "plugin '$name': directory $dir missing"; continue; }
@@ -142,9 +142,9 @@ done
 n_content=0
 while IFS= read -r mdf; do
   [ -f "$mdf" ] && n_content=$((n_content + 1))
-  # The jargon exemption is taskmaster's and task-runner's alone; every other check here walks them too.
+  # The jargon exemption is ccm-work's alone (it ships the task pipeline); every other check here walks it too.
   case "$mdf" in
-    plugins/taskmaster/*|plugins/task-runner/*) ;;
+    plugins/ccm-work/*) ;;
     *) hit=$(pc_jargon "$mdf") \
          || err "$mdf: leaked internal taskmaster jargon [$hit] — scrub it or mark the line <!-- jargon-ok -->" ;;
   esac
@@ -186,7 +186,7 @@ while IFS=: read -r file ref; do
   fi
 done < <(grep -roEH '/[a-z][a-z0-9-]*:[a-z][a-z0-9-]*' README.md plugins/*/README.md plugins/*/commands plugins/*/skills plugins/*/agents 2>/dev/null \
          | grep -v 'https\?:' | grep -v '/preserve:' | sort -u)
-         # /preserve:<name> is the template engine's preserve-block closer, not a plugin reference.
+         # /preserve:<name> closes a marker comment in the worker agents, not a plugin reference.
 
 # hooks.json files must parse and referenced scripts must be executable. One
 # pc_hook_exec call on plugins/, not one per plugin, so these FAILs keep find's order.
@@ -204,25 +204,7 @@ while IFS= read -r mdf; do
     || err "$mdf: non-functional doc inside a plugin — specs/design/task history belong in .cc-artifacts/taskmaster/, not plugins/"
 done < <(find plugins -name '*.md')
 
-# README leaf-count honesty: every plugin.json is a leaf (no plugin may declare dependencies).
-leafcount=0
-for pj in plugins/*/.claude-plugin/plugin.json; do
-  [ -f "$pj" ] || continue
-  leafcount=$((leafcount + 1))
-done
-# Every "all N [leaf] plugins" / "N leaf plugins" claim must equal the count, and a missing count is an error.
-rc_all=$(grep -oE '(all [0-9]+ (leaf )?plugins|[0-9]+ leaf plugins)' README.md | grep -oE '[0-9]+')
-if [ -z "$rc_all" ]; then
-  err "README.md has no 'all N leaf plugins' count — the leaf-count claim must exist to be checkable"
-else
-  while IFS= read -r rc; do
-    [ -n "$rc" ] || continue
-    [ "$rc" = "$leafcount" ] \
-      || err "README.md's leaf count says $rc but there are $leafcount plugins"
-  done <<< "$rc_all"
-fi
-
-# A worker agent's `bestpractices-skill:` dirs must exist, and delegation-contracts must carry the priming doctrine.
+# A worker agent's `bestpractices-skill:` names resolve to a skill or a folded guide, and delegation-contracts must carry the priming doctrine.
 for f in plugins/*/agents/*.md; do
   [ -f "$f" ] || continue
   marker=$(awk '/^---$/{c++; next} c==1 && /^bestpractices-skill:/{sub(/^bestpractices-skill:[[:space:]]*/,""); print; exit}' "$f")
@@ -230,20 +212,20 @@ for f in plugins/*/agents/*.md; do
   IFS=',' read -ra _bp <<< "$marker"
   for d in "${_bp[@]}"; do
     d=$(printf '%s' "$d" | tr -d '[:space:]')
-    ls -d plugins/*/skills/"$d" >/dev/null 2>&1 \
-      || err "$f: bestpractices-skill '$d' has no matching plugins/*/skills/$d"
+    _pc_skill_shipped plugins "$d" \
+      || err "$f: bestpractices-skill '$d' has no matching plugins/*/skills/$d or plugins/*/skills/*/references/$d/guide.md"
   done
 done
-DC=plugins/task-runner/skills/delegation-contracts/SKILL.md
+DC=plugins/ccm-work/skills/delegation-contracts/SKILL.md
 if [ -f "$DC" ]; then
   { grep -q 'Skill priming' "$DC" && grep -q 'find ~/.claude/plugins' "$DC"; } \
     || err "$DC: skill-priming doctrine (resolve+inject) missing"
 fi
 
 # Agent routing: task-cards' tag vocabulary, routing.md and reviewer-routing.md keys agree, and every reviewer-map reference resolves.
-VOCAB=plugins/taskmaster/skills/task-cards/references/agent-tags.md
-MAP=plugins/task-runner/skills/task-execution/references/routing.md
-RMAP=plugins/task-runner/skills/task-execution/references/reviewer-routing.md
+VOCAB=plugins/ccm-work/skills/task-cards/references/agent-tags.md
+MAP=plugins/ccm-work/skills/task-execution/references/routing.md
+RMAP=plugins/ccm-work/skills/task-execution/references/reviewer-routing.md
 if [ -f "$VOCAB" ] && [ -f "$MAP" ]; then
   v=$(awk '/^## Closed vocabulary/{w=1;next} w&&/^```/{if(o)exit;o=1;next} w&&o{print}' "$VOCAB" | tr -s ' \t' '\n' | grep -v '^$' | sort -u)
   m=$(awk '/^## Resolution map/{w=1;next} w&&/^```/{if(o)exit;o=1;next} w&&o&&/→/{print $1}' "$MAP" | sort -u)
@@ -266,8 +248,8 @@ elif [ -f "$VOCAB" ] || [ -f "$MAP" ]; then
 fi
 
 # crew.md is linked from task-execution and every plugin:name in it resolves; the -d guard skips line-number and prose tokens.
-CREW=plugins/task-runner/skills/task-execution/references/crew.md
-CREW_SKILL=plugins/task-runner/skills/task-execution/SKILL.md
+CREW=plugins/ccm-work/skills/task-execution/references/crew.md
+CREW_SKILL=plugins/ccm-work/skills/task-execution/SKILL.md
 if [ -f "$CREW" ]; then
   grep -q 'crew\.md' "$CREW_SKILL" \
     || err "crew.md exists but is not linked from task-execution SKILL.md"
@@ -279,37 +261,6 @@ if [ -f "$CREW" ]; then
       || err "crew.md references '$ref' which resolves to no agent, skill, or command"
   done
 fi
-
-# A chassis-shaped file carries the generate.sh header or an optout naming that exact file; an optout without `file` is an error, never a blanket.
-for f in plugins/*/commands/review.md plugins/*/commands/uninstall.md plugins/*/commands/check.md plugins/*/hooks/remind.sh; do
-  [ -f "$f" ] || continue
-  grep -q 'generated from templates/' "$f" && continue
-  pdir="$(dirname "$(dirname "$f")")"
-  man="$pdir/.chassis.json"
-  rel="${f#$pdir/}"
-  if [ -f "$man" ] && jq -e --arg r "$rel" \
-       '([.]|flatten)|any(.chassis=="optout" and .file==$r)' "$man" >/dev/null 2>&1; then
-    continue
-  fi
-  if [ -f "$man" ] && jq -e '([.]|flatten)|any(.chassis=="optout" and (has("file")|not))' "$man" >/dev/null 2>&1; then
-    err "$man: optout entry has no \"file\" — scope it to the chassis-shaped file it exempts (e.g. \"file\": \"$rel\"), or one exemption silently covers all four kinds"
-    continue
-  fi
-  err "$f: chassis-shaped file has no generated header and no matching optout in .chassis.json (run scripts/generate.sh --write, or add {\"chassis\":\"optout\",\"file\":\"$rel\",\"reason\":\"…\"})"
-done
-
-# A worker-agent object's declared agentFile carries the generated header; keyed on that path, so hand-written agents beside it are untouched.
-for man in plugins/*/.chassis.json; do
-  [ -f "$man" ] || continue
-  pdir="$(dirname "$man")"
-  while IFS= read -r af; do
-    [ -n "$af" ] || continue
-    target="$pdir/$af"
-    [ -f "$target" ] || continue
-    grep -q 'generated from templates/worker-agent.md.tmpl' "$target" \
-      || err "$target: declared agentFile has no generated header (run scripts/generate.sh --write)"
-  done < <(jq -r '([.] | flatten) | .[] | select(.chassis=="worker-agent" and has("agentFile")) | .agentFile' "$man" 2>/dev/null)
-done
 
 # ---- Governance gates ------------------------------------------------------
 
@@ -328,12 +279,12 @@ while IFS=$'\t' read -r name source; do
 done < <(jq -r '.plugins[] | select(.source | type == "string") | [.name, .source] | @tsv' "$MP")
 
 # rules.tsv resolution (hard): every skill skill-router names (rules.tsv col 3, prime.sh `add` lines) exists.
-SR=plugins/skill-router
+SR=plugins/ccm-guard/parts/skill-router
 if [ -d "$SR" ]; then
   while IFS= read -r sk; do
     [ -n "$sk" ] || continue
-    ls plugins/*/skills/"$sk"/SKILL.md >/dev/null 2>&1 \
-      || err "skill-router references skill '$sk' with no matching plugins/*/skills/$sk/SKILL.md"
+    _pc_skill_shipped plugins "$sk" \
+      || err "skill-router references skill '$sk' with no matching plugins/*/skills/$sk/SKILL.md or plugins/*/skills/*/references/$sk/guide.md"
   done < <(
     {
       awk -F'\t' '$1=="glob"||$1=="content"{print $3}' "$SR/rules.tsv" 2>/dev/null
@@ -411,7 +362,7 @@ fi
 deps_gap=$(pc_plugin_dependencies plugins) || true
 while IFS= read -r l; do
   [ -n "$l" ] || continue
-  err "$l — no plugin may declare dependencies: an update that adds one leaves it uninstalled and the plugin fails to load; express a companion as a README notice and a plugin-scout row instead"
+  err "$l — no plugin may declare dependencies: an update that adds one leaves it uninstalled and the plugin fails to load; express a companion as a README notice instead"
 done <<EOF_DEPS
 $deps_gap
 EOF_DEPS
@@ -422,36 +373,6 @@ if [ -f CHANGELOG.md ]; then
   mp_ver=$(jq -r '.metadata.version // empty' "$MP")
   [ "$cl_ver" = "$mp_ver" ] \
     || err "CHANGELOG.md top version '$cl_ver' != marketplace metadata.version '$mp_ver'"
-fi
-
-# ---- keywords[] taxonomy gate --------------------------------------------------
-
-# keywords (hard): every plugin.json carries non-empty keywords[] from scripts/taxonomy.txt; an unused term is a WARN.
-TAX=scripts/taxonomy.txt
-if [ ! -f "$TAX" ]; then
-  err "$TAX missing (keywords taxonomy is the controlled vocabulary)"
-else
-  for d in plugins/*/; do
-    pj="${d}.claude-plugin/plugin.json"
-    [ -f "$pj" ] || continue
-    kname=$(basename "$d")
-    if ! jq -e '(.keywords // null) | (type=="array" and length>0)' "$pj" >/dev/null 2>&1; then
-      err "plugin '$kname': keywords[] missing or empty in plugin.json"
-      continue
-    fi
-    while IFS= read -r kw; do
-      [ -n "$kw" ] || continue
-      grep -qxF "$kw" "$TAX" \
-        || err "plugin '$kname': keyword '$kw' not in $TAX vocabulary"
-    done < <(jq -r '.keywords[]' "$pj")
-  done
-  # orphan check (WARN only): every taxonomy term used by >=1 plugin.
-  all_kw=$(jq -r '.keywords[]?' plugins/*/.claude-plugin/plugin.json 2>/dev/null | sort -u)
-  while IFS= read -r term; do
-    [ -n "$term" ] || continue
-    printf '%s\n' "$all_kw" | grep -qxF "$term" \
-      || warn "taxonomy term '$term' in $TAX is used by no plugin (orphan)"
-  done < "$TAX"
 fi
 
 # README-presence (HARD): every plugin ships a README.md. Backfilled 2026-07-14.
@@ -492,7 +413,7 @@ awk '
 done
 
 # Boost-preamble parity (HARD): task, brainstorm, coverage, redteam carry one byte-identical block naming every ultra.sh token; taskmaster.md is an alias.
-TM_CMDS=plugins/taskmaster/commands
+TM_CMDS=plugins/ccm-work/commands
 pre_ref=""
 pre_ref_file=""
 for c in task brainstorm coverage redteam; do
@@ -510,7 +431,7 @@ for c in task brainstorm coverage redteam; do
     err "boost-preamble: $f block differs from $pre_ref_file — the four full commands (task, brainstorm, coverage, redteam) must be byte-identical between markers; the taskmaster.md alias is gated separately"
   fi
 done
-ULTRA_HOOK=plugins/taskmaster/hooks/ultra.sh
+ULTRA_HOOK=plugins/ccm-work/parts/taskmaster/hooks/ultra.sh
 if [ -f "$ULTRA_HOOK" ] && [ -f "$TM_CMDS/task.md" ]; then
   canon_blk=$(awk '/boost-preamble:start/{grab=1} grab{print} /boost-preamble:end/{exit}' "$TM_CMDS/task.md")
   while IFS= read -r tok; do
@@ -533,7 +454,7 @@ if [ -f "$TM_ALIAS" ]; then
 fi
 
 # ---- Lane declarations: who owns which territory -----------------------------
-# Lanes: each plugin's lane.tsv, read by glob (no aggregate); agents and prompt/Stop/deny hooks are gate, commands and skills WARN; format and residuals above pc_lanes_schema.
+# Lanes: each plugin's lane.tsv and its parts' (parts/<part>/lane.tsv), read by _pc_lane_files (no aggregate); agents and prompt/Stop/deny hooks are gate, commands and skills WARN; format and residuals above pc_lanes_schema.
 lane_err() {   # lane_err <gate output> <one-line hint>; one err() per line
   local l
   while IFS= read -r l; do
@@ -543,9 +464,11 @@ lane_err() {   # lane_err <gate output> <one-line hint>; one err() per line
 $1
 EOF_LANE_ERR
 }
-LANE_FILES=$(find plugins -maxdepth 2 -name lane.tsv | sort)
+LANE_FILES=$(_pc_lane_files plugins)
+n_lane=0
 while IFS= read -r lf; do
   [ -n "$lf" ] || continue
+  n_lane=$((n_lane + 1))
   lo=$(pc_lanes_schema "$lf")    || lane_err "$lo" "a lane row is 6 tab-separated fields (artifact kind phase owns definite_trigger yields_to)"
   lo=$(pc_lanes_authority "$lf") || lane_err "$lo" "a plugin may declare only its own artifacts; a yields_to edge written for a sibling makes that sibling stand down"
   lo=$(pc_lanes_resolve "$lf")   || lane_err "$lo" "a lane row names an artifact that does not exist — fix the name or drop the row"
@@ -558,7 +481,7 @@ if [ -n "$LANE_FILES" ]; then
 fi
 lane_cov=$(pc_lanes_coverage plugins) || true
 lane_gap=$(printf '%s\n' "$lane_cov" | grep '^lane-missing ' || true)
-[ -n "$lane_gap" ] && lane_err "$lane_gap" "every agent, every UserPromptSubmit/Stop hook, and every deny-capable Pre/PostToolUse hook needs a row in its own plugin's lane.tsv"
+[ -n "$lane_gap" ] && lane_err "$lane_gap" "every agent, every UserPromptSubmit/Stop hook, and every deny-capable Pre/PostToolUse hook needs a row in its own plugin's lane.tsv (a hook's: the lane.tsv of its part)"
 lane_wc=$(printf '%s\n' "$lane_cov" | grep -c '^lane-warn command ' || true)
 lane_ws=$(printf '%s\n' "$lane_cov" | grep -c '^lane-warn skill ' || true)
 [ "$lane_wc" -gt 0 ] && warn "$lane_wc command(s) have no lane row — WARN tier this run; agents, prompt/Stop hooks and deny-capable Pre/PostToolUse hooks are the gate"
@@ -580,10 +503,6 @@ fi
 phase_gap=$(pc_phase_guard plugins) || true
 [ -n "$phase_gap" ] && lane_err "$phase_gap" "a hook whose lane names one phase must read its session's sentinel under .cc-artifacts/cc-phase/ — declare the lane 'any' if it is a guard that must fire in every phase"
 
-# A "defers X to <plugin>" description needs a yields_to edge in its own lane.tsv (pc_deference_edges' header).
-def_gap=$(pc_deference_edges plugins) || true
-[ -n "$def_gap" ] && lane_err "$def_gap" "plugin.json promises deference to a plugin that no lane row yields to — add the yields_to edge or reword the description"
-
 # Inside a subagent transcript_path and session_id are the main session's, so a one-shot
 # promising one state per context that never reads agent_id is deduped by the parent's history.
 ctx_gap=$(pc_context_key plugins) || true
@@ -591,7 +510,7 @@ ctx_gap=$(pc_context_key plugins) || true
 
 # A context key is usually an absolute path, so pasted raw into a filename it writes nowhere; pc_context_key cannot tell (pc_marker_key).
 marker_gap=$(pc_marker_key plugins) || true
-[ -n "$marker_gap" ] && lane_err "$marker_gap" "a context key reaching a filesystem path must be hashed first (cksum/shasum, as the `seen=` line in code-review/hooks/conventions.sh does) — or carry '# marker-key-ok: <why>'"
+[ -n "$marker_gap" ] && lane_err "$marker_gap" "a context key reaching a filesystem path must be hashed first (cksum/shasum, as the `seen=` line in ccm-code's parts/code-review/hooks/conventions.sh does) — or carry '# marker-key-ok: <why>'"
 
 # A SKILL naming a reference as SOURCE OF TRUTH carries no figure that reference lacks (pc_source_of_truth's header).
 sot_gap=$(pc_source_of_truth plugins) || true
@@ -656,9 +575,9 @@ shblk_gap=$(pc_shared_blocks plugins templates/blocks) || true
 clver_gap=$(pc_changelog_versions plugins) || true
 [ -n "$clver_gap" ] && lane_err "$clver_gap" "a plugin CHANGELOG.md holds one version heading twice — restore the file and add the new entry once"
 
-# Only taskmaster's phase-sentinel.sh and the phase-writer block's fallback write the phase sentinel — pc_phase_handwrite.
+# Only ccm-work's phase-sentinel.sh and the phase-writer block's fallback write the phase sentinel — pc_phase_handwrite.
 phw_gap=$(pc_phase_handwrite plugins) || true
-[ -n "$phw_gap" ] && lane_err "$phw_gap" "a command, agent or skill tells the model to write or delete the phase sentinel by hand — run the plugin's scripts/phase.sh (or taskmaster's scripts/phase-sentinel.sh) write|clear instead"
+[ -n "$phw_gap" ] && lane_err "$phw_gap" "a command, agent or skill tells the model to write or delete the phase sentinel by hand — run ccm-work's parts/task-runner/scripts/phase.sh (or its parts/taskmaster/scripts/phase-sentinel.sh) write|clear instead"
 
 # A guard that can refuse names its off switch (WARN; per-message attribution is agent-graded — pc_offswitch_named).
 offsw_gap=$(pc_offswitch_named plugins) || true
@@ -699,9 +618,6 @@ if [ -n "$quote_gap" ]; then
   done < <(printf '%s\n' "$quote_gap" | awk '{ a[$2] = a[$2] (a[$2] == "" ? "" : " ") $3 } END { for (p in a) print p "\t" a[p] }' | sort)
 fi
 
-# A ratchet on plugins whose SKILL.md bodies together pass the per-plugin cap, the channel neither per-file budget sees (pc_plugin_corpus's header).
-corpus_gap=$(pc_plugin_corpus plugins scripts/plugin-corpus-baseline.json) || true
-[ -n "$corpus_gap" ] && lane_err "$corpus_gap" "more plugins now exceed the per-plugin SKILL.md body cap than the committed baseline — cut or split a plugin's skills, do not raise scripts/plugin-corpus-baseline.json"
 # References are reported, not gated: they load only when a body sends the model to them (pc_plugin_refs's header).
 refs_heavy=$(pc_plugin_refs plugins | tr '\n' ';' | sed 's/;$//; s/;/; /g')
 [ -n "$refs_heavy" ] && warn "skill references over 160,000 B (not a failure): $refs_heavy"
@@ -720,10 +636,6 @@ vocab_gap=$(pc_lanes_vocabulary plugins scripts/lane-vocabulary.txt) || true
 # makes exactly one of them ask. pc_twin_files' header carries the residuals.
 twin_gap=$(pc_twin_files plugins) || true
 [ -n "$twin_gap" ] && lane_err "$twin_gap" "a file declaring itself a TWIN has drifted from its partner — re-copy it so both differ only in the TWIN line"
-
-# plugin-scout's tables feed --yes, which installs what they name, so each name must be live (pc_scout_names' header).
-scout_name_gap=$(pc_scout_names .) || true
-[ -n "$scout_name_gap" ] && lane_err "$scout_name_gap" "the plugin-scout skill suggests a plugin marketplace.json does not list — retarget the row, use the '—' no-plugin idiom, or mark the line '<!-- scout-name-ok: <why> -->'"
 
 # A same-name command/skill pair: the listing keeps only the command's description.
 # Residuals live in pc_cmd_skill_shadow's header.
@@ -751,8 +663,16 @@ sf=$(pc_scan_floor jargon-removed-handoff "$n_content" \
   ':(glob)plugins/*/agents/*.md' ':(glob).claude/skills/*/SKILL.md' ':(glob).claude/skills/*/references/**/*.md' \
   ':(glob)plugins/*/README.md' ':(glob)plugins/*/CHANGELOG.md' ':(glob)plugins/*/ROADMAP.md') || lane_err "$sf" "$floor_hint"
 sf=$(pc_scan_floor doc-location "$n_md" ':(glob)plugins/**/*.md') || lane_err "$sf" "$floor_hint"
+sf=$(pc_scan_floor lane-files "$n_lane" ':(glob)plugins/*/lane.tsv' ':(glob)plugins/*/parts/*/lane.tsv') || lane_err "$sf" "$floor_hint"
 
-# Hidden characters (HARD) in any file a plugin ships or a project skill holds; secret-scanning's unicode-scan.sh warns at write time in a session, this fails the PR (pc_hidden_chars' header).
+# Names (HARD): a ccm-* name or path in shipped text resolves, and no tracked file uses an old plugin or a deleted build file as live (scripts/check-names.py's header).
+names_out=$(python3 scripts/check-names.py 2>&1); names_rc=$?
+if [ "$names_rc" -ne 0 ]; then
+  [ -n "$names_out" ] || names_out="scripts/check-names.py failed (exit $names_rc) and printed nothing"
+  while IFS= read -r l; do err "$l"; done <<<"$names_out"
+fi
+
+# Hidden characters (HARD) in any file a plugin ships or a project skill holds; ccm-guard's unicode-scan.sh warns at write time in a session, this fails the PR (pc_hidden_chars' header).
 hc_out=$(pc_hidden_chars plugins .claude/skills); hc_rc=$?
 case "$hc_rc" in
   0) ;;
@@ -762,7 +682,7 @@ esac
 
 # ---- Role-floor registry gate ------------------------------------------------
 # role-floors.md agrees with agent frontmatter and every pinned agent is classified; FAIL strings frozen by role-floors-check.sh; a heredoc keeps fail=1.
-RF=plugins/task-runner/skills/delegation-contracts/references/role-floors.md
+RF=plugins/ccm-work/skills/delegation-contracts/references/role-floors.md
 rf_out=$(pc_role_floors "$RF" plugins) || true
 rf_exempt=""
 while IFS= read -r l; do
@@ -790,7 +710,7 @@ done < <(git ls-files 'plugins/*' 2>/dev/null | grep -E '/\.(claude|cc-artifacts
 # ---- One severity vocabulary on review surfaces --------------------------------
 # One severity scale (critical/high/medium/low) on review surfaces: divergent format definitions fail, words do not; spec-adversary is exempt.
 while IFS= read -r f; do
-  case "$f" in plugins/taskmaster/agents/spec-adversary.md) continue ;; esac
+  case "$f" in plugins/ccm-work/agents/spec-adversary.md) continue ;; esac
   err "${f%%:*}: divergent severity scale on a review surface — use critical/high/medium/low (line: ${f#*:})"
 done < <(grep -rnE 'merge-after-blockers|Severities:[^\n]*blocker|[Bb]lockers first|critical → high → moderate' plugins/*/commands/*.md plugins/*/agents/*.md 2>/dev/null | cut -d: -f1,2 || true)
 

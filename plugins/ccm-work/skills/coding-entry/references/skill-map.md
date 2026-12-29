@@ -25,7 +25,7 @@ body load; the skill body's § Load, then prime has the form.
 | `package.json` ~ `"vite"` | `ccm-code:vite-best-practices` |
 | `package.json` ~ `"tailwindcss"` | `ccm-design:tailwind-best-practices` |
 | `components.json` present (shadcn/ReUI registry) | `ccm-design:shadcn-best-practices` |
-| any `*.tsx` / `*.jsx` / `*.vue` / `*.svelte` / `*.astro`, a `resources/views/` or `app/views/` directory, or `package.json` ~ `react`, `vue`, `svelte` or `astro` | `ccm-design:a11y-audit` |
+| any `*.tsx` / `*.jsx` / `*.vue` / `*.svelte` / `*.astro`, a `resources/views/` or `app/views/` directory, or `package.json` ~ `"react"`, `"vue"`, `"svelte"` or `"astro"` | `ccm-design:a11y-audit` |
 | `package.json` ~ `"@mui/material"` | `ccm-design:component-libraries (mui-best-practices guide)` |
 | `package.json` ~ `"primereact"` or `@primereact/` | `ccm-design:component-libraries (primereact-best-practices guide)` |
 | `package.json` ~ `"@astryxdesign/` | `ccm-design:component-libraries (astryx-best-practices guide)` |

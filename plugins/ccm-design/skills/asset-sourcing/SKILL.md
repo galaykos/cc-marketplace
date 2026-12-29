@@ -109,7 +109,7 @@ script, Cycles to transparent PNG, WebP out. The options to put beside each othe
 Once the user picks the render:
 
 - **Model from the brand.** The accent hex and logo SVG are scene arguments; start from
-  `${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/render-kit/examples/hero-dock.py`. The kit ships code, never art.
+  `"${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/render-kit/examples/hero-dock.py"`. The kit ships code, never art.
 - **Layer what moves.** `kit.render_layers()` renders each moving group through one camera, the
   back layer carrying the front layers' shadows; `layer-motion.css` stacks and moves them.
 - **Look before it ships.** Draft at `--size 400 --samples 32`, Read every PNG, fix light and
@@ -139,7 +139,7 @@ file states rather than papers over.
 
 ## Cross-cutting checks (agent-graded, two slices gated)
 
-**Standing: `agent-graded`**, except two slices `${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/craft-gates/divergence.mjs` reads (`gate`
+**Standing: `agent-graded`**, except two slices `"${CLAUDE_PLUGIN_ROOT}/parts/craft-layer/template/craft-gates/divergence.mjs"` reads (`gate`
 where run): `asset-manifest` (every HEAVY asset has a record with a source and licence-class) and
 `poster-first` (hero video, canvas or 3D arrives on a poster or still). The rest is the reviewer's,
 and a run that never dispatches the audit ships it unchecked. Both apply on top of the routed kind:
