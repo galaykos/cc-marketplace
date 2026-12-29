@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the step-1 line of skills/plan-before-code/SKILL.md § Decision records, from that file, in scratch repos: it prints the absolute path of .adr-dir's directory, else of
-#   the first of docs/adr, docs/decisions, doc/adr, adr that exists, else "none <absolute root>"; exits 0; finds the root from a subdirectory; leaves the cwd. Also: system-architect's cited section exists.
+#   the first of docs/adr, docs/decisions, doc/adr, adr that exists, else "none <absolute root>"; exits 0; finds the root from a subdirectory; leaves the cwd. Also: system-design's cited section exists.
 #   Misses whether a session runs the line, judges a boundary move, or asks before writing (all recorded), and records kept anywhere else.
 # Why, limits, history: rationale/derivations/plugin-code-architecture.md § plugins/code-architecture/scripts/__tests__/decision-record.test.sh
 set -u
@@ -21,9 +21,9 @@ at_dir() { # label repo-relative-dir output -> PASS when the output is an absolu
 
 line=$(grep -m1 -F 'docs/adr docs/decisions doc/adr adr' "$skill" | sed 's/^[[:space:]]*//')
 [ -n "$line" ] || { echo "FAIL  skills/plan-before-code/SKILL.md carries no decision-record directory line"; exit 1; }
-grep -q '^## Decision records' "$skill" && grep -qF 'plan-before-code/SKILL.md` § Decision' "$plugin/agents/system-architect.md" \
-  && ok "system-architect cites plan-before-code § Decision records, and the section exists" \
-  || bad "system-architect cites plan-before-code § Decision records, and the section exists" "the citation or the heading is missing"
+grep -q '^## Decision records' "$skill" && grep -qF '`plan-before-code` § Decision records' "$plugin/skills/system-design/SKILL.md" \
+  && ok "system-design cites plan-before-code § Decision records, and the section exists" \
+  || bad "system-design cites plan-before-code § Decision records, and the section exists" "the citation or the heading is missing"
 has_git=0; command -v git >/dev/null 2>&1 && has_git=1
 repo() { # repo <name> <dir>... -> a scratch repo holding those directories; prints its path
   local r="$T/$1"; shift; mkdir -p "$r"

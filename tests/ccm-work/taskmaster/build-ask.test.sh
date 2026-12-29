@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# build-ask.test.sh — every pasted copy of templates/blocks/build-ask.md (taskmaster intake.sh, craft-layer look-first.sh and render-nudge.sh,
-# all-plugins notice.sh) run on one prompt set: the build asks are asks and the near misses are not, in every copy, as text and as a transcript.
-# Misses: each hook's wrapper around the test (intake's question filter, notice's slash-command case, the hooks' markers); their own harnesses hold those.
+# build-ask.test.sh — every pasted copy of templates/blocks/build-ask.md (ccm-work's intake.sh, ccm-design's look-first.sh and
+# render-nudge.sh) run on one prompt set: the build asks are asks and the near misses are not, in every copy, as text and as a transcript.
+# Misses: each hook's wrapper around the test (intake's question filter, the hooks' markers); their own harnesses hold those.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$here/../../../.." && pwd)
-BLOCK="$ROOT/templates/blocks/build-ask.md"
-[ -f "$BLOCK" ] || { echo "FAIL: $BLOCK not found"; exit 1; }
 WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 pass=0 fail=0
 ok() { pass=$((pass + 1)); printf 'PASS: %s\n' "$1"; }
@@ -30,21 +28,22 @@ NEG=("fix the CI build of the site" "build the admin dashboard filters" "create 
   "create a backup, restart app" "make a site backup before you start")
 WANT="AAAAAAAAAAA-----------------"
 
-copies=$(grep -rlE '^cc_build_ask_lines\(\) \{' "$ROOT/plugins" --include='*.sh' 2>/dev/null | sort)
-for f in taskmaster/hooks/intake.sh craft-layer/hooks/look-first.sh craft-layer/hooks/render-nudge.sh all-plugins/hooks/notice.sh; do
+HOOKS="taskmaster/hooks/intake.sh craft-layer/hooks/look-first.sh craft-layer/hooks/render-nudge.sh"
+# find -L: $ROOT/plugins holds one link per part, which grep -r passes over.
+copies=$(find -L "$ROOT/plugins" -name '*.sh' -exec grep -lE '^cc_build_ask_lines\(\) \{' {} + 2>/dev/null | sort)
+for f in $HOOKS; do
   printf '%s\n' "$copies" | grep -qxF "$ROOT/plugins/$f" && ok "$f carries the block" || bad "$f carries the block" "copies: $copies"
 done
-for f in taskmaster/hooks/intake.sh craft-layer/hooks/look-first.sh craft-layer/hooks/render-nudge.sh all-plugins/hooks/notice.sh; do
+[ "$(printf '%s\n' "$copies" | grep -c .)" = 3 ] && ok "no other hook carries a copy" || bad "no other hook carries a copy" "copies: $copies"
+for f in $HOOKS; do
   grep -qE '^[[:space:]]*(intake_surface_ask|build_ask)\(\)' "$ROOT/plugins/$f" && bad "$f keeps no classifier of its own" "$(grep -nE '^[[:space:]]*(intake_surface_ask|build_ask)\(\)' "$ROOT/plugins/$f")" || ok "$f keeps no classifier of its own"
 done
 
-n=$(awk 'END { print NR }' "$BLOCK")
 i=0
 for f in $copies; do
   i=$((i + 1)); rel=${f#"$ROOT"/}
-  start=$(grep -nF '# Shared block templates/blocks/build-ask.md' "$f" | head -n 1 | cut -d: -f1)
-  [ -n "$start" ] || { bad "$rel: the block's first line" "not found"; continue; }
-  sed -n "${start},$((start + n - 1))p" "$f" > "$WS/copy$i.sh"
+  awk '/^# Shared block templates\/blocks\/build-ask\.md/ { p = 1 } p; p && /^cc_build_ask_seen\(\) \{/ { last = 1 } last && /^\}$/ { exit }' "$f" > "$WS/copy$i.sh"
+  [ -s "$WS/copy$i.sh" ] || { bad "$rel: the block's first line" "not found"; continue; }
   text=$( . "$WS/copy$i.sh"; for p in "${POS[@]}" "${NEG[@]}"; do if cc_build_ask "$p"; then printf A; else printf -; fi; done )
   [ "$text" = "$WANT" ] && ok "$rel: cc_build_ask reads the shared set as $WANT" || bad "$rel: cc_build_ask on the shared set" "got $text, want $WANT"
   seen=$( . "$WS/copy$i.sh"; k=0; for p in "${POS[@]}" "${NEG[@]}"; do k=$((k + 1))

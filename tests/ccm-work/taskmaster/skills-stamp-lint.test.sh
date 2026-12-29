@@ -81,12 +81,12 @@ run_case "usage: no args" 3 "usage"
 
 # --- reachability probe (WARN-only, CLAUDE_PLUGIN_ROOT-gated) ---
 cache=$(mktemp -d)
-mkdir -p "$cache/taskmaster" "$cache/laravel/skills/laravel-best-practices"
-printf -- '---\nname: laravel-best-practices\n---\n' > "$cache/laravel/skills/laravel-best-practices/SKILL.md"
+mkdir -p "$cache/ccm-work/parts/taskmaster" "$cache/ccm-code/skills/laravel-best-practices"
+printf -- '---\nname: laravel-best-practices\n---\n' > "$cache/ccm-code/skills/laravel-best-practices/SKILL.md"
 
 # reachable skill: no warning, exit 0
 set +e
-out=$(CLAUDE_PLUGIN_ROOT="$cache/taskmaster" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php' 2>&1); rc=$?
+out=$(CLAUDE_PLUGIN_ROOT="$cache/ccm-work/parts/taskmaster" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php' 2>&1); rc=$?
 set -e
 if [ "$rc" = 0 ] && ! grep -q unreachable-skill <<< "$out"; then
   printf 'PASS: reachable skill emits no warning (rc=%s)\n' "$rc"; pass=$((pass+1))
@@ -96,7 +96,7 @@ fi
 
 # unreachable skill: warning on stderr, exit STILL 0 (warn-only)
 set +e
-out=$(CLAUDE_PLUGIN_ROOT="$cache/taskmaster" "$lint" --line 'vue3-best-practices' --files 'resources/js/App.vue' 2>&1); rc=$?
+out=$(CLAUDE_PLUGIN_ROOT="$cache/ccm-work/parts/taskmaster" "$lint" --line 'vue3-best-practices' --files 'resources/js/App.vue' 2>&1); rc=$?
 set -e
 if [ "$rc" = 0 ] && grep -q 'unreachable-skill: "vue3-best-practices"' <<< "$out"; then
   printf 'PASS: unreachable skill warns but exits 0 (rc=%s)\n' "$rc"; pass=$((pass+1))
@@ -106,9 +106,9 @@ fi
 
 # no CLAUDE_PLUGIN_ROOT (a Bash call by path): the probe resolves from the script's own
 # plugin. A copy of the lint inside the fixture cache, so its siblings are the fixture's.
-mkdir -p "$cache/taskmaster/scripts"
-cp "$lint" "$here/../card-lint-record.sh" "$cache/taskmaster/scripts/"
-bypath="$cache/taskmaster/scripts/skills-stamp-lint.sh"
+mkdir -p "$cache/ccm-work/parts/taskmaster/scripts"
+cp "$lint" "$here/../card-lint-record.sh" "$cache/ccm-work/parts/taskmaster/scripts/"
+bypath="$cache/ccm-work/parts/taskmaster/scripts/skills-stamp-lint.sh"
 for c in "unreachable|vue3-best-practices|resources/js/App.vue|1" \
          "reachable|laravel-best-practices|app/Models/User.php|0" \
          "none|none|src/util.py|0"; do
@@ -145,7 +145,7 @@ proj="$cache/proj"   # a project carrying Boost-style skills; inside $cache so t
 for s in laravel-best-practices inertia-react-development tailwindcss-development house-rules; do
   mkdir -p "$proj/.claude/skills/$s"; printf -- '---\nname: %s\n---\n' "$s" > "$proj/.claude/skills/$s/SKILL.md"
 done
-bare=(env CLAUDE_PLUGIN_ROOT="$cache/taskmaster" CLAUDE_PROJECT_DIR="$proj" "$lint")
+bare=(env CLAUDE_PLUGIN_ROOT="$cache/ccm-work/parts/taskmaster" CLAUDE_PROJECT_DIR="$proj" "$lint")
 check_warn "shadowed bare stamp warns with the qualified name" present \
   'shadowed-skill: "laravel-best-practices" resolves to the project copy .claude/skills/laravel-best-practices/SKILL.md, not the marketplace skill — stamp "ccm-code:laravel-best-practices"' \
   "${bare[@]}" --line 'laravel-best-practices' --files 'app/Models/User.php'
@@ -158,15 +158,15 @@ check_warn "known twin maps tailwindcss-development" present 'stamp "ccm-design:
 check_warn "a project-only skill no plugin ships is not a shadow" absent shadowed-skill \
   "${bare[@]}" --line 'house-rules' --files 'app/Models/User.php'
 check_warn "no project copy, no shadow warning" absent shadowed-skill \
-  env CLAUDE_PLUGIN_ROOT="$cache/taskmaster" CLAUDE_PROJECT_DIR="$cache/taskmaster" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php'
+  env CLAUDE_PLUGIN_ROOT="$cache/ccm-work/parts/taskmaster" CLAUDE_PROJECT_DIR="$cache/ccm-work/parts/taskmaster" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php'
 
 # the installed cache nests a version dir: <marketplace>/<plugin>/<version>/
-mkdir -p "$cache/mkt/taskmaster/0.48.1" "$cache/mkt/laravel/0.10.1/skills/laravel-best-practices"
-printf -- '---\nname: laravel-best-practices\n---\n' > "$cache/mkt/laravel/0.10.1/skills/laravel-best-practices/SKILL.md"
+mkdir -p "$cache/mkt/ccm-work/1.0.0/parts/taskmaster" "$cache/mkt/ccm-code/1.0.0/skills/laravel-best-practices"
+printf -- '---\nname: laravel-best-practices\n---\n' > "$cache/mkt/ccm-code/1.0.0/skills/laravel-best-practices/SKILL.md"
 check_warn "cache layout: the shadow names the plugin, not a version" present 'stamp "ccm-code:laravel-best-practices"' \
-  env CLAUDE_PLUGIN_ROOT="$cache/mkt/taskmaster/0.48.1" CLAUDE_PROJECT_DIR="$proj" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php'
+  env CLAUDE_PLUGIN_ROOT="$cache/mkt/ccm-work/1.0.0/parts/taskmaster" CLAUDE_PROJECT_DIR="$proj" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php'
 check_warn "cache layout: a cached sibling skill is reachable" absent unreachable-skill \
-  env CLAUDE_PLUGIN_ROOT="$cache/mkt/taskmaster/0.48.1" CLAUDE_PROJECT_DIR="$proj" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php'
+  env CLAUDE_PLUGIN_ROOT="$cache/mkt/ccm-work/1.0.0/parts/taskmaster" CLAUDE_PROJECT_DIR="$proj" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php'
 
 # --card: the project is the card's git toplevel, wherever the lint runs from
 if command -v git >/dev/null 2>&1; then
@@ -174,11 +174,11 @@ if command -v git >/dev/null 2>&1; then
   mkdir -p "$proj/.cc-artifacts/taskmaster/tasks/demo"
   cp "$tmp_t_ok" "$proj/.cc-artifacts/taskmaster/tasks/demo/04-add-policy.md"
   check_warn "card: shadow found from the card's git toplevel" present 'shadowed-skill: "laravel-best-practices"' \
-    env -u CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT="$cache/taskmaster" "$lint" --card "$proj/.cc-artifacts/taskmaster/tasks/demo/04-add-policy.md"
+    env -u CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT="$cache/ccm-work/parts/taskmaster" "$lint" --card "$proj/.cc-artifacts/taskmaster/tasks/demo/04-add-policy.md"
 fi
 
 # no CLAUDE_PLUGIN_ROOT (the model runs the script by path): siblings come from the
-# script's own location, so this repo's plugins/laravel answers
+# script's own location, so the ccm-code beside this ccm-work answers
 check_warn "no CLAUDE_PLUGIN_ROOT: siblings from the script's location" present 'stamp "ccm-code:laravel-best-practices"' \
   env -u CLAUDE_PLUGIN_ROOT CLAUDE_PROJECT_DIR="$proj" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php'
 
@@ -189,13 +189,13 @@ check_warn "qualified: an absent plugin warns unreachable-skill" present 'unreac
 check_warn "qualified: a plugin in this checkout is reachable" absent unreachable-skill \
   env CLAUDE_PLUGIN_ROOT="$repo_tm" "$lint" --line 'ccm-code:laravel-best-practices' --files 'app/Models/User.php'
 check_warn "qualified: another plugin shipping the skill does not count" present 'unreachable-skill: "ghost:laravel-best-practices"' \
-  env CLAUDE_PLUGIN_ROOT="$cache/taskmaster" "$lint" --line 'ghost:laravel-best-practices' --files 'app/Models/User.php'
-check_warn "qualified: the plugin present without that skill warns" present 'unreachable-skill: "laravel:vue3-best-practices"' \
-  env CLAUDE_PLUGIN_ROOT="$cache/taskmaster" "$lint" --line 'laravel:vue3-best-practices' --files 'resources/js/App.vue'
+  env CLAUDE_PLUGIN_ROOT="$cache/ccm-work/parts/taskmaster" "$lint" --line 'ghost:laravel-best-practices' --files 'app/Models/User.php'
+check_warn "qualified: the plugin present without that skill warns" present 'unreachable-skill: "ccm-code:vue3-best-practices"' \
+  env CLAUDE_PLUGIN_ROOT="$cache/ccm-work/parts/taskmaster" "$lint" --line 'ccm-code:vue3-best-practices' --files 'resources/js/App.vue'
 check_warn "qualified, cache layout: a cached plugin is reachable" absent unreachable-skill \
-  env CLAUDE_PLUGIN_ROOT="$cache/mkt/taskmaster/0.48.1" "$lint" --line 'ccm-code:laravel-best-practices' --files 'app/Models/User.php'
+  env CLAUDE_PLUGIN_ROOT="$cache/mkt/ccm-work/1.0.0/parts/taskmaster" "$lint" --line 'ccm-code:laravel-best-practices' --files 'app/Models/User.php'
 check_warn "qualified, cache layout: an absent plugin warns" present 'unreachable-skill: "ghost:ghost-best-practices"' \
-  env CLAUDE_PLUGIN_ROOT="$cache/mkt/taskmaster/0.48.1" "$lint" --line 'ghost:ghost-best-practices' --files 'app/Models/User.php'
+  env CLAUDE_PLUGIN_ROOT="$cache/mkt/ccm-work/1.0.0/parts/taskmaster" "$lint" --line 'ghost:ghost-best-practices' --files 'app/Models/User.php'
 check_warn "qualified, no CLAUDE_PLUGIN_ROOT: an absent plugin still warns" present 'unreachable-skill: "ghost:ghost-best-practices"' \
   env -u CLAUDE_PLUGIN_ROOT "$lint" --line 'ghost:ghost-best-practices' --files 'app/Models/User.php'
 

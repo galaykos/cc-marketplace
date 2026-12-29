@@ -39,13 +39,13 @@ run_case() {
 
 mk() { printf '%s\n' "$2" > "$tmp/$1"; }
 
-# 1) converged ledger: all rows CLEAR/ASSUMED -> pass
+# 1) converged ledger: every row CLEAR, or ASSUMED because the user handed it over -> pass
 mk good.md '# Spec
 ## Ambiguity ledger (final)
 | # | Question | Resolution | Status | Source |
 |---|----------|------------|--------|--------|
 | 1 | Auth method | Session-based | CLEAR | config/auth.php:14 |
-| 2 | Who can delete | Owner only | ASSUMED | default, round 2 |
+| 2 | Who can delete | Owner only | ASSUMED | delegated, round 2: "you pick who can delete" |
 ## Success criteria
 - it works
 ## Goal
@@ -120,7 +120,7 @@ mk item-good.md '# Spec
 | # | Item | Current understanding | Status | Source |
 |---|------|-----------------------|--------|--------|
 | 1 | Auth method | Session-based | CLEAR | config/auth.php:14 |
-| 2 | Who can delete | Owner only | ASSUMED | default, round 2 |
+| 2 | Who can delete | Owner only | ASSUMED | delegated, round 2: "you pick who can delete" |
 ## Success criteria
 - it works
 ## Goal
@@ -162,7 +162,7 @@ mk dashsource.md '# Spec
 Do.'
 run_case "CLEAR row with dash source blocked" 2 "no-source" --spec "$tmp/dashsource.md"
 
-# 10c) ASSUMED rows are exempt: a named default IS the provenance
+# 10c) an ASSUMED row owes a Source too: the words that handed it over
 mk assumed-nosource.md '# Spec
 ## Ambiguity ledger (final)
 | # | Item | Current understanding | Status | Source |
@@ -172,7 +172,7 @@ mk assumed-nosource.md '# Spec
 - it works
 ## Goal
 Do.'
-run_case "ASSUMED row without source passes" 0 "" --spec "$tmp/assumed-nosource.md"
+run_case "ASSUMED row without source blocked" 2 "assumed-undelegated" --spec "$tmp/assumed-nosource.md"
 
 # 10d) three-column variant has no Source column at all -> lenient, passes
 mk nosourcecol.md '# Spec

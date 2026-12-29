@@ -226,6 +226,9 @@ jq -e '.milestones[0].evidence==[]' "$SD/program.json" >/dev/null && ok || bad "
 # ---- decisions ---------------------------------------------------------------------------
 expect 0 "decision add" -- "$PS" decision add --text "shadcn" --rationale "already in tree" --options "shadcn | mui"
 grep -q "| shadcn | shadcn | mui | already in tree |" "$SD/decisions.md" && ok || bad "decision row"
+expect 2 "an interactive program refuses an assumed decision" -- "$PS" decision add --assumed --text "team gallery" --alternative "profile avatar" --rationale "goal says users upload photos, plural"
+grep -q "ask the user, then record the answer" "$WS/err" && ! grep -q "ASSUMED: team gallery" "$SD/decisions.md" && ok || bad "the refusal says to ask, and records nothing: $(cat "$WS/err")"
+"$PS" hands-off on --reason "the user typed --hands-off" >/dev/null || bad "hands-off switched on for the assumed rows"
 expect 2 "assumed needs alternative" -- "$PS" decision add --assumed --text "gallery" --rationale "r"
 expect 0 "assumed decision" -- "$PS" decision add --assumed --text "team gallery" --alternative "profile avatar" --rationale "goal says users upload photos, plural"
 grep -q "| ASSUMED: team gallery | not taken: profile avatar | guess: goal says" "$SD/decisions.md" && ok || bad "assumed row, guess by default"
@@ -236,6 +239,7 @@ grep -q "| shadcn | shadcn | mui | already in tree |" "$SD/decisions.md" && ok |
 expect 0 "status prints" -- "$PS" status
 "$PS" status > "$WS/out"; grep -q "model: opus" "$WS/out" && grep -qE "^m1	[a-z]+	feature	M	" "$WS/out" && ok || bad "status shows the model tier and each milestone's size: $(head -4 "$WS/out")"
 grep -q "next: m2" "$WS/out" && grep -q "assumed decisions: 2" "$WS/out" && ok || bad "status names next and assumption count"
+"$PS" hands-off off --reason "the user answers again" >/dev/null || bad "hands-off switched off after the assumed rows"
 
 # ---- parked is closed, for next and for the hook ----------------------------------------------
 expect 0 "parked with reason" -- "$PS" milestone set --id m2 --status parked --reason "branch missing"
@@ -564,11 +568,11 @@ expect 0 "status shows wall time" -- env OVERSEER_ROOT="$W2" "$PS" status
 grep -q "55 min" "$WS/out" && ok || bad "wall column (want 55 min): $(sed -n 4,6p "$WS/out")"
 expect 2 "close refuses divergent done branches" -- env OVERSEER_ROOT="$W2" "$PS" close
 grep -q "ov/a<->ov/b" "$WS/err" && grep -q "integration" "$WS/err" && ok || bad "refusal names the pair and the integration route: $(head -2 "$WS/err")"
-printf 'phase\tinstalled\tmissing\nbuild\tlaravel,ui-ux,testing\t-\nreview\tcode-review\t-\n' > "$W2/.cc-artifacts/overseer/capabilities.tsv"
+printf 'phase\tinstalled\tmissing\nbuild\tccm-work,ccm-code,ccm-design\t-\nguard\tccm-guard\t-\n' > "$W2/.cc-artifacts/overseer/capabilities.tsv"
 mkdir -p "$W2/.cc-artifacts/overseer/milestones/m1/dispatch/.claude/candor" "$W2/.cc-artifacts/overseer/milestones/m1/dispatch/.cc-artifacts/candor"; printf 'READ: /x/.claude/plugins/cache/mkt/ccm-design/1.0.0/skills/a11y-audit/SKILL.md\nAGENT: ccm-code:code-reviewer\n' > "$W2/.cc-artifacts/overseer/milestones/m1/dispatch/1.md"; printf 'x' > "$W2/.cc-artifacts/overseer/milestones/m1/dispatch/.claude/candor/last"; printf 'x' > "$W2/.cc-artifacts/overseer/milestones/m1/dispatch/.cc-artifacts/candor/last"
 expect 0 "close --divergent-ok passes and records" -- env OVERSEER_ROOT="$W2" "$PS" close --divergent-ok "user merges after review"
 grep -q "closed with divergent done branches" "$W2"/.cc-artifacts/overseer/archive/g2-*/decisions.md && ok || bad "divergent-ok decision row, archived with the program"
-grep -q "installed per the scan: 4" "$WS/out" && grep -q "pinned in a dispatch: 2" "$WS/out" && grep -q "never pinned: laravel testing" "$WS/out" && ok || bad "plugins-used line counts AGENT lines too: $(grep 'plugins' "$WS/out")"
+grep -q "installed per the scan: 4" "$WS/out" && grep -q "pinned in a dispatch: 2" "$WS/out" && grep -q "never pinned: ccm-guard ccm-work · skills pinned: a11y-audit" "$WS/out" && ok || bad "plugins-used line counts AGENT lines too, and names the pinned skills: $(grep 'plugins' "$WS/out")"
 [ ! -d "$W2"/.cc-artifacts/overseer/archive/g2-*/milestones/m1/dispatch/.claude ] && [ ! -d "$W2"/.cc-artifacts/overseer/archive/g2-*/milestones/m1/dispatch/.cc-artifacts ] && ok || bad "foreign hook scratch dirs (.cc-artifacts/ and the older .claude/) pruned from the archive"
 grep -q "deferred suggestions (1)" "$WS/out" && grep -qx "  m1: pagination on the index" "$WS/out" && ok || bad "suggestions printed at close without a trailing pipe: $(grep -A1 'deferred' "$WS/out")"
 ls "$W2"/.cc-artifacts/overseer/archive/g2-*/suggestions.md >/dev/null 2>&1 && ok || bad "suggestions.md archived"
@@ -814,10 +818,10 @@ expect 3 "resume takes no arguments" -- env OVERSEER_ROOT="$W11" "$PS" resume m1
 rm -rf "$W11"
 
 # ---- the stack group reads this project's installs, not the machine-wide cache (0.8.0) -----------
-# a Unity project with no project skills, on a machine whose cache holds laravel for another
+# a Unity project with no project skills, on a machine whose cache holds ccm-code for another
 # project: accept demanded a stack pin nothing here could satisfy (retro 2026-11-05, c5294305).
 W12=$(mktemp -d); H12=$(mktemp -d); git -C "$W12" init -q -b main 2>/dev/null || git -C "$W12" init -q
-for s in testing/1.0.0/skills/testing-best-practices laravel/1.0.0/skills/laravel-best-practices; do
+for s in ccm-work/1.0.0/skills/testing-best-practices ccm-code/1.0.0/skills/laravel-best-practices; do
   mkdir -p "$H12/.claude/plugins/cache/mkt/$s"; printf 'x' > "$H12/.claude/plugins/cache/mkt/$s/SKILL.md"; done
 TS12="$H12/.claude/plugins/cache/mkt/ccm-work/1.0.0/skills/testing-best-practices/SKILL.md"
 P12() { env OVERSEER_ROOT="$W12" HOME="$H12" "$PS" "$@"; }
@@ -830,11 +834,11 @@ sleep 1; mkfile "$W12/suite.txt"; mkfile "$W12/run.txt"
 P12 evidence add --id m1 --kind tests --note n --file "$W12/suite.txt" >/dev/null 2>&1
 P12 evidence add --id m1 --kind run-log --note n --file "$W12/run.txt" >/dev/null 2>&1
 printf '{"require":{"laravel/framework":"^12.0"}}' > "$W12/composer.json"
-expect 2 "control: a laravel tree with no scan owes the stack group (laravel is in the cache)" -- P12 accept --id m1
+expect 2 "control: a laravel tree with no scan owes the stack group (ccm-code is in the cache)" -- P12 accept --id m1
 grep -q "stack" "$WS/err" && ok || bad "control refusal names the stack group: $(head -1 "$WS/err")"
-printf 'phase\tinstalled\tmissing\tfallback\ntests\ttesting\t-\t-\n' > "$W12/.cc-artifacts/overseer/capabilities.tsv"
-expect 0 "accept passes when the scan shows laravel/web-dev are not installed for this project" -- P12 accept --id m1
-printf 'phase\tinstalled\tmissing\tfallback\nbackend\tlaravel\t-\t-\ntests\ttesting\t-\t-\n' > "$W12/.cc-artifacts/overseer/capabilities.tsv"
+printf 'phase\tinstalled\tmissing\tfallback\nverify\tccm-work\t-\t-\n' > "$W12/.cc-artifacts/overseer/capabilities.tsv"
+expect 0 "accept passes when the scan shows ccm-code is not installed for this project" -- P12 accept --id m1
+printf 'phase\tinstalled\tmissing\tfallback\nbuild\tccm-code\t-\t-\nverify\tccm-work\t-\t-\n' > "$W12/.cc-artifacts/overseer/capabilities.tsv"
 rm -f "$W12/composer.json"
 P12 milestone add --id m3 --title t3 --branch ov/m3 --kind library --size S --rigour lean >/dev/null 2>&1
 P12 milestone set --id m3 --status building >/dev/null 2>&1
@@ -842,7 +846,7 @@ mkdir -p "$W12/.cc-artifacts/overseer/milestones/m3/dispatch"; wprompt "$W12/.cc
 P12 dispatch check "$W12/.cc-artifacts/overseer/milestones/m3/dispatch/1.md" --kind worker --milestone m3 >/dev/null 2>&1
 sleep 1; P12 evidence add --id m3 --kind tests --note n --file "$W12/suite.txt" >/dev/null 2>&1
 P12 evidence add --id m3 --kind run-log --note n --file "$W12/run.txt" >/dev/null 2>&1
-expect 0 "laravel installed for this project (user scope) is still not owed by a tree with no laravel/framework" -- P12 accept --id m3
+expect 0 "ccm-code installed for this project (user scope) is still not owed by a tree with no laravel/framework" -- P12 accept --id m3
 printf '{"require":{"laravel/framework":"^12.0"}}' > "$W12/composer.json"
 P12 milestone add --id m2 --title t2 --branch ov/m2 --kind library --size S --rigour lean >/dev/null 2>&1
 P12 milestone set --id m2 --status building >/dev/null 2>&1
@@ -850,7 +854,7 @@ mkdir -p "$W12/.cc-artifacts/overseer/milestones/m2/dispatch"; wprompt "$W12/.cc
 P12 dispatch check "$W12/.cc-artifacts/overseer/milestones/m2/dispatch/1.md" --kind worker --milestone m2 >/dev/null 2>&1
 sleep 1; P12 evidence add --id m2 --kind tests --note n --file "$W12/suite.txt" >/dev/null 2>&1
 P12 evidence add --id m2 --kind run-log --note n --file "$W12/run.txt" >/dev/null 2>&1
-expect 2 "a laravel tree whose scan lists laravel keeps the stack group owed" -- P12 accept --id m2
+expect 2 "a laravel tree whose scan lists ccm-code keeps the stack group owed" -- P12 accept --id m2
 rm -rf "$W12" "$H12"
 
 # ---- token budget: dispatch check refuses once this session's spend reaches it --------------
@@ -859,7 +863,7 @@ P13() { env OVERSEER_ROOT="$W13" HOME="$H13" "$PS" "$@"; }
 expect 2 "init refuses a zero token budget" -- P13 init --goal g --slug b --budget-tokens 0
 expect 0 "init with a token budget" -- P13 init --goal g --slug b --budget-tokens 1000
 [ "$(jq -r .budget_tokens "$W13/.cc-artifacts/overseer/program.json")" = 1000 ] && ok || bad "init records budget_tokens"
-P13 status | grep -q "token budget: 1000 per session" && ok || bad "status prints the budget"
+P13 status | grep -qF "token budget: 1000 (this session and those that relayed to it)" && ok || bad "status prints the budget"
 P13 milestone add --id m1 --title t --branch ov/m1 --kind library --size S --rigour lean >/dev/null 2>&1
 P13 milestone set --id m1 --status building >/dev/null 2>&1
 mkdir -p "$W13/.cc-artifacts/overseer/milestones/m1/dispatch" "$H13/.claude/projects/p"

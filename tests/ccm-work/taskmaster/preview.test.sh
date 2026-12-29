@@ -101,10 +101,10 @@ out="$(bash "$P" --docroot "$D" --port "$busy" 2>&1)"; rc=$?
 # ---- a server that never says it is serving is ended: exit 4, only the launcher's two lines on stderr, no pid file, no server left ----
 #      bash 3.2 writes "<pid> Terminated" to stderr for a job a signal ended; take_lock's TERM trap and the disown before the kill each keep it off.
 HS="$T/hang"; HD="$T/hang-docroot"; hport="$(free_port)"
-mkdir -p "$HS/scripts" "$HS/skills/visual-decisions/assets" "$HD"
-cp "$P" "$HS/scripts/preview.sh"
+mkdir -p "$HS/parts/taskmaster/scripts" "$HS/skills/visual-decisions/assets" "$HD"
+cp "$P" "$HS/parts/taskmaster/scripts/preview.sh"
 printf 'import time\nprint("booting", flush=True)\ntime.sleep(30)\n' > "$HS/skills/visual-decisions/assets/serve.py"
-out="$(bash "$HS/scripts/preview.sh" --docroot "$HD" --port "$hport" 2>"$T/hang.err")"; rc=$?
+out="$(bash "$HS/parts/taskmaster/scripts/preview.sh" --docroot "$HD" --port "$hport" 2>"$T/hang.err")"; rc=$?
 err="$(cat "$T/hang.err")"
 [ "$rc" = 4 ] && [ -z "$out" ] && [ "$err" = "preview.sh: serve.py did not start on port $hport:
 booting" ] && ok || bad "a server that never says it is serving" "want exit 4, no stdout, stderr [preview.sh: serve.py did not start on port $hport: / booting]; got $rc, [$out], [$err]"
@@ -187,8 +187,8 @@ rm -f "$D/.preview.pid"
 # ---- a server of another version: older, numberless or silent is replaced on its port with its options, same is reused, newer is left ----
 # plugin_copy <name> <sed script>: this launcher beside a serve.py changed by the sed script, laid out as preview.sh expects.
 plugin_copy() {
-  mkdir -p "$T/$1/scripts" "$T/$1/skills/visual-decisions/assets"
-  cp "$P" "$T/$1/scripts/preview.sh"
+  mkdir -p "$T/$1/parts/taskmaster/scripts" "$T/$1/skills/visual-decisions/assets"
+  cp "$P" "$T/$1/parts/taskmaster/scripts/preview.sh"
   sed "$2" "$here/../../../../skills/visual-decisions/assets/serve.py" > "$T/$1/skills/visual-decisions/assets/serve.py"
   cp "$here/../../../../skills/visual-decisions/assets/isolate.py" "$T/$1/skills/visual-decisions/assets/isolate.py"
 }
@@ -201,7 +201,7 @@ servers() { pgrep -f "serve.py --docroot $absd --port" | wc -l | tr -d ' '; }
 other="$(free_port)"
 
 plugin_copy numberless 's/, "server": SERVER_VERSION//'
-PREVIEW_LAN_MINUTES=2 bash "$T/numberless/scripts/preview.sh" --docroot "$D" --port "$port" --lan >/dev/null
+PREVIEW_LAN_MINUTES=2 bash "$T/numberless/parts/taskmaster/scripts/preview.sh" --docroot "$D" --port "$port" --lan >/dev/null
 oldpid="$(recorded)"; key="$(tr -d '\n' < "$D/.preview.key" 2>/dev/null)"
 [ "$(number "$port")" = None ] && ok || bad "fixture: a server from before the number" "want no server field from port $port, got $(number "$port")"
 out="$(PREVIEW_LAN_MINUTES=2 bash "$P" --docroot "$D" --port "$other" 2>&1)"; rc=$?
@@ -222,7 +222,7 @@ out="$(bash "$P" --docroot "$D" --port "$other" 2>&1)"; rc=$?
 bash "$P" --docroot "$D" --stop >/dev/null
 # a server of version 2, the one before the isolated preview, is replaced; this serve.py's 4 is read through runpy.run_path with isolate.py beside it
 plugin_copy two 's/^SERVER_VERSION = .*/SERVER_VERSION = 2/'
-bash "$T/two/scripts/preview.sh" --docroot "$D" --port "$port" >/dev/null
+bash "$T/two/parts/taskmaster/scripts/preview.sh" --docroot "$D" --port "$port" >/dev/null
 twopid="$(recorded)"
 [ "$(number "$port")" = 2 ] && ok || bad "fixture: a version-2 server" "want 2 from port $port, got $(number "$port")"
 out="$(bash "$P" --docroot "$D" --port "$other" 2>&1)"; rc=$?
@@ -236,10 +236,10 @@ bash "$P" --docroot "$D" --stop >/dev/null
 bash "$P" --docroot "$D" --port "$port" >/dev/null
 lowpid="$(recorded)"
 plugin_copy next "s/^SERVER_VERSION = .*/SERVER_VERSION = $((mine + 1))/"
-out="$(bash "$T/next/scripts/preview.sh" --docroot "$D" --port "$other" --lan 2>&1)"; rc=$?
+out="$(bash "$T/next/parts/taskmaster/scripts/preview.sh" --docroot "$D" --port "$other" --lan 2>&1)"; rc=$?
 [ "$rc" = 5 ] && [ "$(recorded)" = "$lowpid" ] && kill -0 "$lowpid" 2>/dev/null && ok \
   || bad "--lan over an older loopback server" "want exit 5 and pid $lowpid left running, got $rc and pid $(recorded): $out"
-out="$(bash "$T/next/scripts/preview.sh" --docroot "$D" --port "$other" 2>&1)"; rc=$?
+out="$(bash "$T/next/parts/taskmaster/scripts/preview.sh" --docroot "$D" --port "$other" 2>&1)"; rc=$?
 nextpid="$(recorded)"
 [ "$rc" = 0 ] && [ "$(number "$port")" = "$((mine + 1))" ] && ! kill -0 "$lowpid" 2>/dev/null && ok \
   || bad "lower number restarted" "want exit 0 and port $port answering as $((mine + 1)), got $rc and $(number "$port"): $out"
@@ -288,7 +288,7 @@ out="$(bash "$P" --docroot "$ED" --stop 2>"$T/end.err")"; rc=$?
 [ "$rc" = 0 ] && [ ! -s "$T/end.err" ] && case "$out" in *"preview: stopped"*) true ;; *) false ;; esac && ok \
   || bad "end_server in --stop" "want exit 0, 'preview: stopped' and nothing on stderr, got $rc: $out / $(cat "$T/end.err")"
 plugin_copy endold 's/^SERVER_VERSION = .*/SERVER_VERSION = 1/'
-bash "$T/endold/scripts/preview.sh" --docroot "$ED" --port "$eport" >/dev/null 2>&1; endpid="$(cat "$ED/.preview.pid" 2>/dev/null)"
+bash "$T/endold/parts/taskmaster/scripts/preview.sh" --docroot "$ED" --port "$eport" >/dev/null 2>&1; endpid="$(cat "$ED/.preview.pid" 2>/dev/null)"
 out="$(bash "$P" --docroot "$ED" --port "$eport" 2>"$T/end.err")"; rc=$?
 [ "$rc" = 0 ] && [ ! -s "$T/end.err" ] && ! kill -0 "$endpid" 2>/dev/null && ok \
   || bad "end_server in a restart" "want exit 0, the older pid $endpid gone and nothing on stderr, got $rc: $out / $(cat "$T/end.err")"

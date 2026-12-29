@@ -534,7 +534,7 @@ else
 fi
 bash "$P" --docroot "$PD" --stop >/dev/null 2>&1
 # Stalled, write_by(), browser_env() and leftover() are byte-identical to ccm-design's two copies (its check.test.sh asks the same)
-DKS="$here/../../../design-kit/scripts"
+DKS="$here/../../../../plugins/design-kit/scripts"
 if [ -f "$DKS/render-check.py" ] && [ -f "$DKS/snapshot.sh" ]; then
   python3 - "$R" "$DKS/render-check.py" "$DKS/snapshot.sh" <<'PY' && ok || bad "shared block parity" "the copies of Stalled, write_by(), browser_env() and leftover() differ from design-kit's, or one is missing"
 import re, sys

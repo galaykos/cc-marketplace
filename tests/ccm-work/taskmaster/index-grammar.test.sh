@@ -6,7 +6,7 @@ set -u
 unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA CLAUDE_CODE_SESSION_ID CC_REMIND CC_SPAWN_CAP CC_CANDOR_GATE \
   TASK_RUNNER_STOP_GATE CC_EVIDENCE_GATE CC_COVERAGE_GATE CC_LOCKFILE_GATE OVERSEER_PREAMBLE
 here=$(cd "$(dirname "$0")" && pwd)
-TM=$(cd "$here/../.." && pwd); PL=$(cd "$TM/.." && pwd)
+TM=$(cd "$here/../.." && pwd); PL=$(cd "$here/../../../../plugins" && pwd)
 LINT="$TM/scripts/index-lint.sh"; TR="$PL/task-runner"
 CS="$TR/scripts/card-status.sh"; ANN="$TR/hooks/announce.sh"; SCOPE="$TR/hooks/scope.sh"; SPAWN="$TR/hooks/spawn-cap.sh"
 COV="$TR/scripts/coverage-close.sh"; PARK="$TR/scripts/park-check.sh"; OVL="$TR/scripts/plan-overlap.sh"
@@ -293,7 +293,7 @@ cov=3
 park-check: the card table has no numbered card rows
 park=3"
 exact | sed -e '/^| Card |/,/^$/d' > "$I"
-is "lint: no card table FAILs, nothing else" "$(bash "$LINT" --index "$I" 2>&1)" "index: no-card-table: no table names a Card (or #) column and a Status column; task-runner reads card rows only from one"
+is "lint: no card table FAILs, nothing else" "$(bash "$LINT" --index "$I" 2>&1)" "index: no-card-table: no table names a Card (or #) column and a Status column; ccm-work reads card rows only from one"
 is "readers: no card table, and coverage-close and park-check exit 3 naming it" \
   "$(bash "$COV" --index "$I" 2>&1 >/dev/null; echo "cov=$?"; bash "$PARK" --index "$I" 2>&1; echo "park=$?")" \
   "coverage-close: no card table with a Status column
@@ -318,8 +318,9 @@ is "candor and ccm-work: the Ultra: line makes it a boost" "$(candor) $(overseer
 
 # --- the doc lines the grammar settled ---------------------------------------------------------------------------------------
 doc() { # <name> <file, or a directory searched whole but for its CHANGELOG.md> <fixed string> [absent]
-  if [ "${4:-}" = absent ]; then grep -rqF --exclude=CHANGELOG.md -- "$3" "$2" && bad "$1 ($2 still says: $3)" || ok "$1"
-  else grep -rqF --exclude=CHANGELOG.md -- "$3" "$2" && ok "$1" || bad "$1 ($2 lacks: $3)"; fi
+  # -L: a part's skills/, commands/ and agents/ hold links, which grep -r passes over.
+  if [ "${4:-}" = absent ]; then find -L "$2" -type f ! -name CHANGELOG.md -exec cat {} + | grep -qF -- "$3" && bad "$1 ($2 still says: $3)" || ok "$1"
+  else find -L "$2" -type f ! -name CHANGELOG.md -exec cat {} + | grep -qF -- "$3" && ok "$1" || bad "$1 ($2 lacks: $3)"; fi
 }
 doc "task-execution marks a dependency-blocked card blocked, card-status's word" "$TR/skills/task-execution/SKILL.md" 'marked blocked-by' absent
 doc "task-execution: skipped is closed, not delivered" "$TR/skills/task-execution/SKILL.md" 'closed, so progress and the close count it finished, but not delivered'
@@ -327,24 +328,24 @@ doc "run-close.md: the report names each skipped card on its own line" "$TR/skil
 doc "ccm-work: no page keeps the Skipped: block form" "$TR" 'in the block under a `Skipped:` label' absent
 doc "task-execution: one line per skipped card" "$TR/skills/task-execution/SKILL.md" 'one line per skipped card, `Skipped: <id> — <why>`'
 doc "task-runner owns the range procedure" "$TR/skills/task-execution/references/range-verification.md" '## At close (once per run)'
-doc "task-execution points at its own range procedure" "$TR/skills/task-execution/SKILL.md" 'The procedure is this skill'"'"'s `references/range-verification.md`'
+doc "task-execution points at its own range procedure" "$TR/skills/task-execution/SKILL.md" 'Procedure: `references/range-verification.md`.'
 doc "range-verify points at ccm-work's procedure" "$PL/overseer/skills/overseer/references/range-verify.md" '`references/range-verification.md`'
 doc "range-verify restates no procedure" "$PL/overseer/skills/overseer/references/range-verify.md" '## At close' absent
 doc "range-verify no longer says a plain run never has the line" "$PL/overseer/skills/overseer/references/range-verify.md" 'A plain' absent
-doc "range-verify names /ccm-work:run as a writer of the line" "$PL/overseer/skills/overseer/references/range-verify.md" '`/ccm-work:run` writes it'
+doc "range-verify: on an index without the line /ccm-work:run asks, range or per card" "$PL/overseer/skills/overseer/references/range-verify.md" 'on any other index `/ccm-work:run` asks the user, range or'
 doc "ccm-guard's range wording is per run, not per milestone" "$GATE" 'per milestone' absent
 doc "the spec header carries the brief's markers, so a cards session without the brief keeps them" "$TM/commands/task.md" 'the brief'"'"'s `Verify: range`, `Milestone: <id>` and `Tracks: true` lines'
 doc "the handoff adds --tracks under Tracks: true" "$TM/commands/task.md" 'index carries `Tracks: true`'
 doc "grill says how an overseer brief's acceptance lines enter the ledger" "$TM/skills/grill/SKILL.md" 'An overseer brief'
-doc "grill seeds a design doc a headless brainstorm left unapproved as ASSUMED rows" "$TM/skills/grill/SKILL.md" 'ASSUMED when its first line is `Status: not approved`'
-doc "approach-deliberation hands a headless taskmaster round its pick as ASSUMED, not a stop" "$PL/approaches/skills/approach-deliberation/SKILL.md" 'back as an ASSUMED row naming the runner-up and the kill-trigger, and that pipeline goes'
+doc "grill asks each choice of a design doc nobody approved, as an UNKNOWN row" "$TM/skills/grill/SKILL.md" 'choices is an UNKNOWN row, asked with the doc'"'"'s version as one option'
+doc "approach-deliberation hands a headless taskmaster round its options as an UNKNOWN row and stops" "$PL/approaches/skills/approach-deliberation/SKILL.md" 'hand them back as an UNKNOWN row), and stop'
 doc "the overseer brief carries Milestone: <id>" "$PL/overseer/skills/overseer/references/dispatch-prompts.md" 'Milestone: <id>'
 doc "index-markers names ccm-work's run as a writer of Verify: range" "$TM/skills/task-cards/references/index-markers.md" 'also writes it'
 doc "ccm-work: no page still skips the review-mode question on any Verify: line" "$TR" 'whose index has no `Verify:` line' absent
-doc "run-start.md: range is the default, with no review-mode question" "$TR/skills/task-execution/references/run-start.md" 'range by default, at every size, with no question'
+doc "run-start.md: the user picks the review mode, range or per card" "$TR/skills/task-execution/references/run-start.md" '## Review mode — range or per card, the user'"'"'s pick'
 doc "run-start.md: only the exact Verify: range line is read as range mode" "$TR/skills/task-execution/references/run-start.md" 'is not read, since ccm-guard'"'"'s clause 4 reads only the'
 doc "task-execution: a run ends when every task is done, parked or skipped" "$TR/skills/task-execution/SKILL.md" 'When every task is done, parked or skipped'
-doc "task-runner README: a run completes when every task is done, parked or skipped" "$TR/README.md" 'every task is done, parked or skipped'
+doc "/ccm-work:run closes when every card is done, parked or skipped" "$TR/commands/run.md" 'when every card is done, parked or skipped'
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

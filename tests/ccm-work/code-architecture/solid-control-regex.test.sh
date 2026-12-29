@@ -4,7 +4,7 @@
 #   Misses the four llm graders (they need a live judge), what a run scores, and any engine but the one it ran.
 # Why, limits, history: rationale/derivations/plugin-code-architecture.md § plugins/code-architecture/scripts/__tests__/solid-control-regex.test.sh
 set -u
-case_yaml="$(cd "$(dirname "$0")/../.." && pwd)/evals/solid-control/case.yaml"
+case_yaml="$(cd "$(dirname "$0")/../../../.." && pwd)/evals/solid-control/case.yaml"
 pass=0; fail=0
 ok()  { pass=$((pass+1)); printf 'PASS  %s\n' "$1"; }
 bad() { fail=$((fail+1)); printf 'FAIL  %s\n      %s\n' "$1" "$2"; }

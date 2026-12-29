@@ -10,7 +10,7 @@ WS=$(mktemp -d); FH=$(mktemp -d); trap 'rm -rf "$WS" "$FH"' EXIT
 git -C "$WS" init -q -b main 2>/dev/null || git -C "$WS" init -q
 mkdir -p "$WS/.cc-artifacts/overseer" "$WS/sub"; printf '{"milestones":[]}\n' > "$WS/.cc-artifacts/overseer/program.json"
 ag() { mkdir -p "$FH/.claude/plugins/cache/mkt/$1/$2/agents"; printf -- '---\nname: %s\n%b---\nbody\nmodel: haiku\n' "$3" "$4" > "$FH/.claude/plugins/cache/mkt/$1/$2/agents/$3.md"; }
-ag task-runner 1.0.0 task-executor 'model: inherit\n'
+ag ccm-work 1.0.0 task-executor 'model: inherit\n'
 ag pinned 1.0.0 seat "model: 'opus'\n"
 ag bare 1.0.0 seat ''
 ag split 1.0.0 seat 'model: opus\n'; ag split 2.0.0 seat 'model: sonnet\n'

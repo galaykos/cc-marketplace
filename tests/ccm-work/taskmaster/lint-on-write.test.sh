@@ -141,7 +141,7 @@ blocks "a card failing all four carries every lint's line" "${want[@]}" -- Write
 out=$(run Write "$C/06-all.md")
 printf '%s' "$out" | jq -r '.reason' | head -1 | grep -qF '.cc-artifacts/taskmaster/tasks/set/06-all.md fails card-shape, verify-teeth, card-paths, skills-stamp on write' \
   && ok "reason names the file and the failing lints" || bad "reason head (got: $out)"
-printf '%s' "$out" | jq -r '.reason' | grep -qF "$PLUG/skills/verify-teeth/SKILL.md" \
+printf '%s' "$out" | jq -r '.reason' | grep -qF "$PLUG/../../skills/verify-teeth/SKILL.md" \
   && ok "a verify-teeth FAIL points at its fix" || bad "verify-teeth hint (got: $out)"
 
 blocks_selfcheck Write "$C/02-shape.md"
@@ -269,7 +269,7 @@ fixture "off-grammar index, its cards" card-set 0 --dir "$Y" && fixture "off-gra
   && blocks "an index write routes to index-lint too, every FAIL line" "$hand_out" -- Write "$Y/00-INDEX.md"
 [ "$(printf '%s\n' "$hand_out" | grep -c '^index: ')" = 2 ] || bad "fixture off-grammar index: want a marker and a status line ($hand_out)"
 out=$(run Write "$Y/00-INDEX.md")
-printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -qF "The index's form is $PLUG/skills/task-cards/references/index-grammar.md" \
+printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -qF "The index's form is $PLUG/../../skills/task-cards/references/index-grammar.md" \
   && ok "an index FAIL points at the grammar reference" || bad "index hint (got: $out)"
 cp "$T/clean-index" "$Y/00-INDEX.md"
 

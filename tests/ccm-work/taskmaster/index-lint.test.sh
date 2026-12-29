@@ -158,7 +158,7 @@ silent "another table after the card table whose rows open with words is silent"
 '
 flags "an empty card table" card-rows 'the card table (line 14) has no card rows' '16,19d; /^###/,$d'
 
-flags "a second card table" card-table-twice 'a second card table at line 30; task-runner reads only the first (line 14)' '/^## Coverage/i\
+flags "a second card table" card-table-twice 'a second card table at line 30; ccm-work reads only the first (line 14)' '/^## Coverage/i\
 | Card | Status |\
 |---|---|\
 | 101 | pending |\
