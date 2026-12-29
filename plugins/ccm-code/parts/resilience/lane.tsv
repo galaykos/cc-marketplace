@@ -5,5 +5,3 @@ ccm-code:concurrency-safety	skill	build	concurrency-hazard-discipline	code has c
 ccm-code:resilience-design	skill	build	message-delivery-design	a broker, topic, event schema, outbox, saga, dead-letter queue or consumer idempotency is being designed or reviewed	-
 ccm-code:resilience-design	skill	build	in-code-instrumentation	code that emits telemetry is being written or reviewed — logs, metrics, traces, health checks, alerting	ccm-work:task-executor,ccm-code:devops-engineer
 ccm-code:performance-tuning	skill	build	performance-optimization	something measurably slow or heavy is being optimized or profiled, or a change is reviewed for performance or cache correctness	ccm-work:task-executor
-ccm-work:task-executor	agent	build	in-code-instrumentation	diff adds logs, correlation IDs, metrics, spans, or health signals inside application code	ccm-code:devops-engineer
-ccm-work:task-executor	agent	build	performance-optimization	a measured number exists (profile, bundle report, query log, Core Web Vital) and the work is to move it	-

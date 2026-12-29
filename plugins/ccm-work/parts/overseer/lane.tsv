@@ -5,3 +5,4 @@ ccm-work:overseer	skill	any	program-level-delivery-ownership	a program is open u
 ccm-work:announce	hook	any	open-program-announcement	SessionStart while .cc-artifacts/overseer/program.json (else, with no such dir, .claude/overseer/program.json) exists with a milestone neither done nor parked	-
 ccm-work:track-read	hook	any	read-ledger-for-evidence	PostToolUse Read while .cc-artifacts/overseer/program.json exists in the session project	-
 ccm-work:model-gate	hook	any	subagent-model-floor	PreToolUse Agent or Task while .cc-artifacts/overseer/program.json exists in the session project and the prompt has a line-start MODEL: line the call will not run (the model passed, else the agent type's frontmatter default); denies	-
+ccm-work:relay	mod	any	session-relay	session.start, prompt.submit, turn.complete, session.state and session.end of an interactive session on CLI 2.1.291+, behind cc_relay or CC_RELAY	-

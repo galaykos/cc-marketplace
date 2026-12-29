@@ -247,7 +247,7 @@ def main():
         base = root / "plugins" / plugin
         known[plugin] = {f.parent.name for f in base.glob("skills/*/SKILL.md")} | {f.stem for kind in ("commands", "agents") for f in base.glob(kind + "/*.md")}
         rows = [line.split("\t") for lane in base.glob("parts/*/lane.tsv") for line in lane.read_text().splitlines()]
-        known[plugin] |= {row[0].split(":", 1)[1] for row in rows if row[1:2] == ["hook"] and row[0].startswith(plugin + ":")}
+        known[plugin] |= {row[0].split(":", 1)[1] for row in rows if row[1:2] in (["hook"], ["mod"]) and row[0].startswith(plugin + ":")}
     old_names = {name for _, name in NAMES}
     guides = {f.parent.name: f.parts[-4] for f in root.glob("plugins/ccm-*/skills/*/references/*/guide.md") if f.parent.name in old_names}
 

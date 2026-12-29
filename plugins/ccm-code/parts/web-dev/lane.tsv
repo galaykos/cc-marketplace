@@ -1,3 +1,7 @@
+# lane-cofire-ok: ccm-code:nextjs-best-practices ccm-code:react-native-best-practices
+# lane-cofire-ok: ccm-code:nextjs-best-practices ccm-design:shadcn-best-practices
+# lane-cofire-ok: ccm-code:react-native-best-practices ccm-design:shadcn-best-practices
+# lane-cofire-ok: ccm-code:web-developer ccm-design:shadcn-best-practices
 ccm-code:frontend-reviewer	agent	review	component-logic-review	diff changes component or view LOGIC (state, effects, keys, data fetching) in a JS/TS framework file	-
 ccm-code:nextjs-best-practices	skill	build	nextjs-idioms	package.json dep next, or an edit under app/ or to next.config.*	-
 ccm-code:react-native-best-practices	skill	build	react-native-idioms	package.json dep react-native or expo, or an edit to app.config.* or eas.json	-

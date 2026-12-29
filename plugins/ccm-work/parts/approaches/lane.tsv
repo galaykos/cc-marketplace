@@ -6,6 +6,7 @@ ccm-work:compact-recovery	hook	any	post-compaction-decision-recall	SessionStart 
 ccm-work:remind	hook	decide	build-vs-buy-advice	prompt head carries a making verb AND a commodity-capability noun (auth, queue, cache, parser, rate-limiter, ...) within 40 chars of one clause, AND no our/existing/current gateway|provider|processor|vendor|sdk	ccm-work:approach-deliberation
 ccm-work:consult-remind	hook	any	irreversible-command-or-repeated-attempt	prompt head matches (tried everything|third time) OR an irreversible command token (rm -rf|reset --hard|drop table|migrate:fresh|delete all|force.push)	-
 ccm-work:approach-deliberation	skill	decide	build-vs-buy-advice	a commodity capability is about to be hand-written and no take/wrap/write verdict exists yet	-
+# lane-cofire-ok: ccm-work:compare ccm-work:opinions
 ccm-work:compare	command	decide	change-shape-deliberation	invoked as /ccm-work:compare [task]: the inline slate, never the blind panel	ccm-work:approach-deliberation
 ccm-work:opinions	command	decide	change-shape-deliberation	invoked as /ccm-work:opinions [task]: the blind panel, past the skill's size gate	ccm-work:approach-deliberation
 ccm-work:approach-deliberation	skill	decide	design-pattern-fit	a design pattern (Factory, Strategy, Observer, Decorator, another GoF name) is being weighed or named for a structuring problem	-

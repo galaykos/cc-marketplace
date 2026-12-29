@@ -30,7 +30,7 @@ is data for the orchestrator, not prose for a human".
 It resolves through the CLI's `installPath` when the plugin is enabled in this session and
 falls back to the newest cache directory that HAS the file, printing which route it used.
 A skill name that resolves only to an old version has been renamed or retired — read the
-plugin's current skill list before pinning it (a `database-design` skill existed only in an
+plugin's current skill list before pinning it (a `database-design` skill existed only in an <!-- removed-ok -->
 old release).
 
 Inject as: `Read <abs-path> before writing; it is the authoritative best-practice source

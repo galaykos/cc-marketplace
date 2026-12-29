@@ -402,15 +402,15 @@ for d in plugins/*/; do
 done
 
 # Empty sections (HARD): a `###` table header with zero rows claims a category and lists nothing.
-awk '
+while IFS= read -r emptyheading; do
+  err "README.md section '$emptyheading' has a table header with no rows — list something or remove the heading"
+done < <(awk '
   /^### / { heading=$0; state=1; next }
   state==1 && /^\| *Plugin/ { state=2; next }
   state==2 && /^\|[-| ]+\|$/ { state=3; next }
   state==3 { if ($0 ~ /^\|/) { state=0 } else if ($0 ~ /^[[:space:]]*$/) { print heading; state=0 } else { state=0 } }
   { if (state==1 && $0 !~ /^[[:space:]]*$/ && $0 !~ /^\| *Plugin/) state=0 }
-' README.md | while IFS= read -r emptyheading; do
-  err "README.md section '$emptyheading' has a table header with no rows — list something or remove the heading"
-done
+' README.md)
 
 # Boost-preamble parity (HARD): task, brainstorm, coverage, redteam carry one byte-identical block naming every ultra.sh token; taskmaster.md is an alias.
 TM_CMDS=plugins/ccm-work/commands
