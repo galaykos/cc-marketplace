@@ -10,6 +10,8 @@
 #   exit 2, a PermissionRequest hook, or a prompt/agent-type hook that can deny; PostToolUse,
 #   UserPromptSubmit and SessionStart command hooks never count. A split, a chain, a retired
 #   plugin or a capability later deleted is null.
+#   Exception of 2026-12-29: the user chose that the 30 plugins folded into ccm-* move by themselves,
+#   the ones whose successor brings a blocking hook included.
 # Every successor was a current plugin or null when this file was written. The column follows
 #   the host's renames semantics: append-only, chains followed and never rewritten, so a row may
 #   later name a since-removed plugin (user decision 2026-09-29).
@@ -28,7 +30,8 @@
 # so run it only when every pc_renames_ledger finding is renames-missing: on renames-orphan or
 # renames-mismatch it would drop or retarget a committed key, and renames is append-only history —
 # a user still on the old name is stranded. Fix those by adding or correcting this file's row;
-# never drop or retarget a committed renames key.
+# never drop or retarget a committed renames key. The one exception is bringing a plugin back:
+# the restore steps in ARCHIVE.md drop its row here and its renames key together.
 # tmp=$(mktemp) && jq --rawfile t scripts/removed-plugins.tsv '. + {forceRemoveDeletedPlugins: true, renames: ([$t | split("\n")[] | select(startswith("#") | not) | sub("\r$"; "") | select(test("^[ \t]*$") | not) | split("\t") | {(.[0]): (if .[1] == "null" then null else .[1] end)}] | add)}' .claude-plugin/marketplace.json > "$tmp" && mv "$tmp" .claude-plugin/marketplace.json
 a11y	null	2026-09-02	moved	ec18665a absorbed into ui-ux (a11y-audit skill, a11y-engineer agent). null: ui-ux registers PreToolUse preview-guard.sh (permissionDecision ask); a11y registered no hooks. moved: a11y is an ordinary word the check cannot tell from a plugin name, so it stays out of the every-shape list; craft-layer's `a11y:a11y-audit` citation is why the backtick plugin:artifact shape joined the moved shapes on 2026-09-02. Ordinary word the check cannot tell from a plugin name; it and observability sat wrong in shipped listing bytes for weeks (devops' skill description, security's README) before the moved-only list.
 adspower	null	2026-07-22	no	0669017b removed outright with camoufox, kameleo and meta-api. no: not in the rationale/stack-skill-baselines.md seed the check started from (15376b65, 2026-07-28); flipping to plug/moved is a separate reviewed change.
@@ -129,3 +132,34 @@ asset-forge	null	2026-11-23	no	removed by remove-plugin.sh; successor null: no -
 meshy	null	2026-11-23	no	removed by remove-plugin.sh; successor null: no --merge-into
 pixel-art	null	2026-11-23	no	removed by remove-plugin.sh; successor null: no --merge-into
 command-guard	null	2026-12-22	plug	removed outright: auto mode judges destructive commands and README.md has the permissions.deny rules to paste. plug: a hyphenated token, matched in reference shapes only.
+all-plugins	null	2026-12-29	moved	installed every small plugin at once; five are left, so nothing replaces it; last source commit 6179f67c
+api-design	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
+approaches	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+ask-ledger	ccm-guard	2026-12-29	moved	folded into ccm-guard; last source commit 6179f67c
+brain	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+candor	ccm-guard	2026-12-29	moved	folded into ccm-guard; last source commit 6179f67c
+code-architecture	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+code-review	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
+craft-layer	ccm-design	2026-12-29	moved	folded into ccm-design; last source commit 6179f67c
+database	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
+debugging	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+design-kit	ccm-design	2026-12-29	moved	folded into ccm-design; last source commit 6179f67c
+devops	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
+git-workflow	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+hindsight	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+laravel	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
+overseer	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+plugin-updater	ccm-updater	2026-12-29	moved	folded into ccm-updater; last source commit 6179f67c
+resilience	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
+secret-scanning	ccm-guard	2026-12-29	moved	folded into ccm-guard; last source commit 6179f67c
+security	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
+session-hud	ccm-guard	2026-12-29	moved	folded into ccm-guard; last source commit 6179f67c
+skill-router	ccm-guard	2026-12-29	moved	folded into ccm-guard; last source commit 6179f67c
+stack-scan	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
+task-runner	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+taskmaster	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+testing	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+ui-libraries	ccm-design	2026-12-29	moved	folded into ccm-design; last source commit 6179f67c
+ui-ux	ccm-design	2026-12-29	moved	folded into ccm-design; last source commit 6179f67c
+ultra-deep-research	ccm-work	2026-12-29	moved	folded into ccm-work; last source commit 6179f67c
+web-dev	ccm-code	2026-12-29	moved	folded into ccm-code; last source commit 6179f67c
