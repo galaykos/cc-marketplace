@@ -1498,8 +1498,8 @@ Does not: say which project a count came from, see a session with mods off, or s
 mod-tests.sh — run `claude plugin test` on every mod: each plugins/*/ whose
 hooks/hooks.json has `modules`, plus templates/mods/kit-harness (the shared kit's tests).
 
-WHAT IT CATCHES: a failing mod test; a mod with no *.test.ts or *.test.tsx (the CLI exits
-1); a host with hooks modules turned off (disableAllHooks exits 1, measured on 2.1.291) —
+WHAT IT CATCHES: a failing mod test; a plugin with no *.test.ts or *.test.tsx (the CLI exits
+1); a mod imported by hooks/mods.ts that no test file is named after or imports from; a host with hooks modules turned off (disableAllHooks exits 1, measured on 2.1.291) —
 the "hooks modules are turned off" text is matched too, so an off run that exits 0 still
 FAILs instead of passing on zero tests.
 WHAT IT DOES NOT: it runs tests; it proves nothing a test does not assert — a module branch
@@ -1508,6 +1508,10 @@ exists and exports register is validate.sh's (pc_mod_modules); kit copies, pc_mo
 
 Standing: gate (a named, fail-capable CI step after the CLI install) — and a local pre-push check.
 ```
+
+The per-mod rule is from 2026-12-30: five plugins hold several mods each since the merge, and the CLI is content
+with one test file per plugin, so a mod without a test hid behind its neighbours. `scripts/smoke/mod-tests-tests.sh`
+shows it failing.
 
 ## scripts/official-validate.sh
 
@@ -1668,8 +1672,8 @@ counts to a file that can be committed.
 
 WHAT IT DOES. Refuses (exit 3, before any `claude` call) unless RUN_EVALS=1. Refuses (exit
 64, also before any call) a missing plugin, one with no plugins/<p>/evals/, a non-numeric
-cap, python3 without yaml, a suite with any case.yaml declaring `context.scaffold_script`
-or not readable as a YAML mapping, and any extra argument off an ALLOW-list: `--runs`,
+cap, python3 without yaml, a suite with a case.yaml not readable as a YAML mapping, a
+selection in which every case declares `context.scaffold_script`, and any extra argument off an ALLOW-list: `--runs`,
 `--case`, `--model`, `--judge-model`, `--threshold` (one value each) and `--tag`,
 `--allow-tools` (one or more values), each as `--flag v…` or `--flag=v`; a bare token is
 accepted only as the value of the allowed flag before it. An allow-list because the CLI
@@ -1729,9 +1733,12 @@ WHAT IT DOES NOT:
   - track a later CLI's filter rules; the ones above are one version's. A case.yaml the
     runner rejects on load is still planned in a partial record, and a prompt.md-shaped
     case (no case.yaml) is counted only if the document lists it.
-  - run a suite that needs `--scaffold`. Without it a scaffolded case is paid for while
-    scoring the repo root, so the suite is refused, whatever the filters select; the
-    plugin README carries the manual command. A prompt.md case's frontmatter is not read.
+  - run a case that needs `--scaffold`. Without it a scaffolded case is paid for while
+    scoring the repo root. The CLI has no exclude flag, so when a suite has any the CLI gets a
+    copy of the plugin without them, whatever the filters select; the selected ones are named on
+    stderr and in `skippedCases`, and the plugin README carries the manual command for them. Until
+    2026-12-30 the whole suite was refused; the merge into five plugins then blocked every case
+    beside a scaffolded one. A prompt.md case's frontmatter is not read.
   - catch a leak the regex does not match; the field whitelist is the real defence.
 
 Standing: `recorded` — nothing runs it in CI. scripts/smoke/run-evals-tests.sh proves the
@@ -2515,6 +2522,10 @@ written by this session, not mined from user transcripts, so they encode its gue
 Skills with `disable-model-invocation: true` are skipped since 2026-11-08 (asset-forge 0.4.0): they are not in the
 model's skill listing, so ranking them modelled nothing; asset-forge's five path-reached skills outranked its one
 listed skill on "make a low-poly stylized treasure chest". A corpus row that names a hidden skill now fails.
+
+The collision warning skipped pairs of one plugin until 2026-12-30. After the merge into five plugins most pairs
+share one, so it now compares every pair. The first run found one, the two neighbouring steps `coverage-check` and
+`task-cards` at 0.33, allow-listed with a reason.
 
 ## scripts/smoke/ccm-install-tests.sh
 

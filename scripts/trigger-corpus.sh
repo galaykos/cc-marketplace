@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# trigger-corpus.sh [--root DIR] [--corpus FILE] — ranks every SKILL.md description against labelled prompts (BM25, stdlib Python): a `gate` row whose expected skill falls out of the top 3 prints `FAIL trigger: …` (exit 1); a `known-miss` row prints `WARN` and, once it ranks top 3, a promote hint; skill pairs in different plugins with near-identical descriptions print `WARN collision: …`.
+# trigger-corpus.sh [--root DIR] [--corpus FILE] — ranks every SKILL.md description against labelled prompts (BM25, stdlib Python): a `gate` row whose expected skill falls out of the top 3 prints `FAIL trigger: …` (exit 1); a `known-miss` row prints `WARN` and, once it ranks top 3, a promote hint; skill pairs with near-identical descriptions print `WARN collision: …`.
 # Misses: how the model actually routes (lexical ranking is a proxy: it catches a description edit that drops a trigger word, not a model choosing differently), commands and `disable-model-invocation: true` skills (neither is in the model's listing, so neither is ranked), and prompts nobody added.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/trigger-corpus.sh
 set -uo pipefail
@@ -83,7 +83,7 @@ for k, d in docs.items():
 keys = sorted(docs)
 for i, a in enumerate(keys):
     for b in keys[i + 1:]:
-        if a.split(":")[0] == b.split(":")[0] or frozenset((a, b)) in allowed: continue
+        if frozenset((a, b)) in allowed: continue
         va, vb = vec[a], vec[b]
         cos = sum(x * vb.get(t, 0.0) for t, x in va.items())
         if cos >= 0.3:

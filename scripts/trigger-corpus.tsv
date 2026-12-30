@@ -3,6 +3,7 @@
 # known-miss: a real prompt the description does not catch yet; printed as a warning until it ranks, then promote it to gate.
 # Rows are user-shaped prompts, one skill each; commands (/ccm-work:brainstorm, /ccm-code:review) are not ranked.
 # collision-ok: ccm-design:ultra-craft ccm-work:ultra — both boost skills; each description fires only on its own command's token (0.31 lexical, 2026-11-07)
+# collision-ok: ccm-work:coverage-check ccm-work:task-cards — two steps of one pipeline; coverage-check's description opens with "after task-cards" (0.33 lexical, 2026-12-30)
 gate	ccm-design:scroll-orchestration	add a scroll-pinned parallax section with GSAP ScrollTrigger to the landing page
 gate	ccm-work:testing-best-practices	my tests are flaky, they pass locally and fail in CI sometimes
 gate	ccm-code:sql-best-practices	write a migration that adds an index on orders.customer_id
