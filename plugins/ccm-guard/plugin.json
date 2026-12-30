@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ccm-guard",
+  "version": "1.0.0",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Check claims, scope, secrets. Ask Ledger: Find missing deliverables. Candor: Audit claims against evidence. Secret Scanning: Check changes for secrets.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "CCM Guard",
+        "shortDescription": "Check claims, scope, secrets",
+        "longDescription": "Check claims, scope, secrets. Ask Ledger: Find missing deliverables. Candor: Audit claims against evidence. Secret Scanning: Check changes for secrets.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}
