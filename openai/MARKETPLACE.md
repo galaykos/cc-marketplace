@@ -99,9 +99,8 @@ followed by the `codex plugin remove` and `codex plugin add` commands. Paste the
 account has moved. If it reads `cc-openai` from another folder, the list first switches it to
 this build.
 
-If your account reads `cc-openai` from this branch, run
-`codex plugin marketplace upgrade cc-openai` before you paste. Without it the old plugins are
-removed and the new ones are not found.
+If your account reads `cc-openai` from this branch, the list starts with the command that
+refreshes it. Paste it too: without it the old plugins are removed and the new ones are not found.
 
 ## Scope and removal
 
@@ -109,7 +108,7 @@ The installer edits an untracked `.codex/config.toml` at the Git root and uses
 Git's local exclude file when needed. It refuses tracked settings, conflicting
 sources and unsafe edits. It migrates the previous generated personal source
 at `~/.local/share/cc-openai` when installing or updating. A current plugin you
-disabled stays disabled. For old names see [the move](#plugins-from-an-earlier-release).
+disabled stays disabled, unless an old plugin of its group is on. For old names see [the move](#plugins-from-an-earlier-release).
 Uninstall preserves other marketplaces, user-wide installations, the source
 declaration, shared caches, and the launcher.
 

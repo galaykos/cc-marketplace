@@ -104,9 +104,10 @@ def say_beside(account, plugins, groups):
 
 
 def source_commands(market):
-    """Switch the account to this build, unless it reads this build or GitHub. No other source is sure to have ccm-*."""
-    if market and ({key: market.get(key) for key in GITHUB} == GITHUB or market.get("source_type") == "local"
-                   and Path(market.get("source", "")).resolve() == DEFAULT.resolve()):
+    """Refresh a GitHub source, leave this build alone, switch any other: it is not sure to have ccm-*."""
+    if market and {key: market.get(key) for key in GITHUB} == GITHUB:
+        return [f"codex plugin marketplace upgrade {MARKETPLACE}"]
+    if market and market.get("source_type") == "local" and Path(market.get("source", "")).resolve() == DEFAULT.resolve():
         return []
     # Codex refuses to add a second source under the same name, and to remove one that is not there.
     drop = [f"codex plugin marketplace remove {MARKETPLACE}"] if market else []
@@ -128,8 +129,7 @@ def user_install(args, names):
                 raise SystemExit("Enabled user plugins absent from the catalog. Review manually: "
                                  + ", ".join(map(plugin_id, retired)))
         if moves:
-            print("Old plugins are installed. Nothing changed. Run these commands to move your account. If it "
-                  f"reads {MARKETPLACE} from GitHub, run `codex plugin marketplace upgrade {MARKETPLACE}` first.")
+            print("Old plugins are installed. Nothing changed. Run these commands to move your account.")
             print("Move your projects before your account. "
                   "In a project that moves later, a plugin that ran there can end up off.")
             for command in source_commands(account.get("marketplaces", {}).get(MARKETPLACE)):

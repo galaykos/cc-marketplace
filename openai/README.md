@@ -129,8 +129,8 @@ Passing `--project` alone selects local scope.
 
 **Update from a local build.** For shell commands without `--github`, first update
 the source checkout and rebuild. Run `--all` again to include new plugins. Both
-commands leave a current plugin off that you disabled in the project, and [move old plugin
-names](#move-from-the-old-plugins), disabled ones too. For a GitHub-backed checkout,
+commands leave a current plugin off that you disabled in the project, unless an old plugin of its
+group is on there, and [move old plugin names](#move-from-the-old-plugins), disabled ones too. For a GitHub-backed checkout,
 pass `--github` with `--scope local` when installing or updating. This skips the build.
 
 ```sh
@@ -273,11 +273,8 @@ With old plugins installed it changes nothing and prints
 `Old plugins are installed. Nothing changed. Run these commands to move your account.`
 followed by the `codex plugin remove` and `codex plugin add` commands. Paste them and the
 account has moved. If it reads `cc-openai` from another folder, the list first switches it to
-this build. `--all --scope user` does the same, with an add command for all four plugins.
-
-If your account reads `cc-openai` from the GitHub branch, run
-`codex plugin marketplace upgrade cc-openai` before you paste. Without it the old plugins are
-removed and the new ones are not found.
+this build. If it reads the GitHub branch, the list starts with the command that refreshes it.
+`--all --scope user` does the same, with an add command for all four plugins.
 
 **ChatGPT.** Remove the old uploaded copies and add the new ZIPs by hand.
 

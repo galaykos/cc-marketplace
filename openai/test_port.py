@@ -882,7 +882,7 @@ Retention sits in the `data-privacy` guide.
                 self.installer(self.market, "--scope", "user", "--update", *extra)
             said = "Old plugins are installed. Nothing changed. Run these commands to move your account."
             self.assertIn(said, out.getvalue())
-            self.assertIn("`codex plugin marketplace upgrade cc-openai`", out.getvalue())
+            self.assertNotIn("marketplace upgrade", out.getvalue())
             self.assertNotIn("--update", out.getvalue())
             self.assertNotIn("User selection:", out.getvalue())
             for doc in ("README.md", "INSTALL.md", "MARKETPLACE.md"):
@@ -947,7 +947,7 @@ Retention sits in the `data-privacy` guide.
             (this + old, [], ["brain", "security", "command-guard"]),
             (this + table("brain", False) + table("ccm-code", True), [], ["brain"]),
             ("", [], []),
-            (market_table(GITHUB) + "\n" + table("brain", True), [], ["brain"]),
+            (market_table(GITHUB) + "\n" + table("brain", True), [f"codex plugin marketplace upgrade {MARKETPLACE}"], ["brain"]),
             (reads("/another folder") + table("brain", True), [drop, add], ["brain"]),
             (reads("https://example.invalid/fork.git", ref="main") + table("brain", True), [drop, add], ["brain"]),
             (table("brain", True), [add], ["brain"]),

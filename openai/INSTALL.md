@@ -114,7 +114,7 @@ With plugins from an earlier release installed, `--update --scope user` changes 
 `Old plugins are installed. Nothing changed. Run these commands to move your account.` and
 the `codex plugin remove` and `codex plugin add` commands. Paste them and the account has moved.
 If the account reads `cc-openai` from another folder, the list first switches it to this one.
-If it reads `cc-openai` from GitHub, run `codex plugin marketplace upgrade cc-openai` first.
+If it reads `cc-openai` from GitHub, the list starts with the command that refreshes it.
 `--all --scope user` does the same, with an add command for all four plugins.
 This check needs Python 3.11+.
 
