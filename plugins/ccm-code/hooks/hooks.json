@@ -1,0 +1,68 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/bridge.py\" skills/review-sql/scripts/guard.sh",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/bridge.py\" skills/audit-deployment/scripts/workflow-guard.sh",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/bridge.py\" skills/review-boundaries/scripts/write-scan.sh",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/bridge.py\" skills/inspect-stack/scripts/install-guard.sh",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/bridge.py\" skills/check-framework/scripts/expo-prebuild-guard.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/bridge.py\" skills/review-boundaries/scripts/write-scan.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

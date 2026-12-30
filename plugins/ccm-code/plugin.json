@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ccm-code",
+  "version": "1.0.0",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Code review and stack rules. API Design: Design and compare contracts. Code Review: Trace regressions in a diff. Database: Review queries and migrations. DevOps: Check workflows and rollouts. Laravel: Review Laravel and Inertia. Resilience: Design for partial failure. Security: Review application boundaries. Stack Scan: Inventory dependencies. Web Development: Check framework-specific code.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "CCM Code",
+        "shortDescription": "Code review and stack rules",
+        "longDescription": "Code review and stack rules. API Design: Design and compare contracts. Code Review: Trace regressions in a diff. Database: Review queries and migrations. DevOps: Check workflows and rollouts. Laravel: Review Laravel and Inertia. Resilience: Design for partial failure. Security: Review application boundaries. Stack Scan: Inventory dependencies. Web Development: Check framework-specific code.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}

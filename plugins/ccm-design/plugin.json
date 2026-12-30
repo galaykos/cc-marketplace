@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ccm-design",
+  "version": "1.0.0",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Design and build interfaces. Craft Layer: Direct layout and motion. Design Kit: Build local visual artifacts. UI Libraries: Choose and migrate components. UI and UX: Build and audit interfaces.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "CCM Design",
+        "shortDescription": "Design and build interfaces",
+        "longDescription": "Design and build interfaces. Craft Layer: Direct layout and motion. Design Kit: Build local visual artifacts. UI Libraries: Choose and migrate components. UI and UX: Build and audit interfaces.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}

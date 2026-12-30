@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ccm-work",
+  "version": "1.0.0",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Plan, run and finish work. Approaches: Weigh engineering trade-offs. Project Brain: Map a codebase by area. Code Architecture: Plan changes across boundaries. Debugging: Isolate reproducible failures. Git Workflow: Verify and finish a branch. Hindsight: Review recurring failures. Overseer: Resume a milestone roadmap. Task Runner: Execute verified task cards. Taskmaster: Turn requirements into cards. Testing: Test fixes and diagnose flakes. Ultra Deep Research: Corroborate disputed claims.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "CCM Work",
+        "shortDescription": "Plan, run and finish work",
+        "longDescription": "Plan, run and finish work. Approaches: Weigh engineering trade-offs. Project Brain: Map a codebase by area. Code Architecture: Plan changes across boundaries. Debugging: Isolate reproducible failures. Git Workflow: Verify and finish a branch. Hindsight: Review recurring failures. Overseer: Resume a milestone roadmap. Task Runner: Execute verified task cards. Taskmaster: Turn requirements into cards. Testing: Test fixes and diagnose flakes. Ultra Deep Research: Corroborate disputed claims.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}
