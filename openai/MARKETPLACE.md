@@ -96,7 +96,8 @@ python3 openai/install.py --update --scope user
 With old plugins installed it changes nothing and prints
 `Old plugins are installed. Nothing changed. Run these commands to move your account.`
 followed by the `codex plugin remove` and `codex plugin add` commands. Paste them and the
-account has moved.
+account has moved. If it reads `cc-openai` from another folder, the list first switches it to
+this build.
 
 If your account reads `cc-openai` from this branch, run
 `codex plugin marketplace upgrade cc-openai` before you paste. Without it the old plugins are

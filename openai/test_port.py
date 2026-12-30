@@ -27,6 +27,10 @@ def run(*args, cwd, env=None, data=None, expected=0):
     return result.stdout
 
 
+def heading_lines(text):
+    return re.findall(r"(?m)^#{1,6} .+$", re.sub(r"(?ms)^ *```.*?^ *```", "", text))
+
+
 def table(name, on):
     return f'[plugins."{name}@{MARKETPLACE}"]\nenabled = {json.dumps(on)}\n'
 
@@ -135,7 +139,7 @@ class PortTest(unittest.TestCase):
     def test_reference_sections(self):
         for name, headings in LAST.items():
             file, = self.market.glob(f"plugins/*/skills/{name}")
-            found = re.findall(r"(?m)^#{1,6} .+$", re.sub(r"(?ms)^ *```.*?^ *```", "", file.read_text()))
+            found = heading_lines(file.read_text())
             for heading in headings:
                 with self.subTest(file=name, heading=heading):
                     self.assertIn(heading, found)
@@ -143,6 +147,34 @@ class PortTest(unittest.TestCase):
             for topic in topics.split():
                 text = (self.skill(part) / f"references/{Path(topic).name}.md").read_text()
                 self.assertIsNone(HOST.search(text), topic)
+
+    def test_section_pointers_land(self):
+        # Reads § X, section 7 and see "X". Misses a pointer in other words, and in a script one that names no file.
+        pointer = re.compile(r'(?:([\w./-]+\.md)`? *|\b([\w-]+) guide\b[^.;()]{0,60}?)?'
+                             r'(?:§+ *|\bsection (?=\d)|\b[Ss]ee "(?=[A-Z]))([^.;)"]+)')
+        plugins = self.market / "plugins"
+        guides = {path.stem: path for path in plugins.glob("*/skills/*/references/*.md")}
+        landed = 0
+        for file in plugins.rglob("*"):
+            if not file.is_file() or {"vendor", "__pycache__"} & set(file.parts):
+                continue
+            text = re.sub(r"rationale/derivations/.*", "", file.read_text())
+            skill = plugins.joinpath(*file.relative_to(plugins).parts[:3])
+            for path, guide, said in pointer.findall(" ".join(text.split())):
+                if path:
+                    target = next((base / path for base in (file.parent, skill) if (base / path).is_file()), None)
+                else:
+                    target = guides.get(guide) if guide else file if file.suffix == ".md" else False
+                if target is False:
+                    continue
+                with self.subTest(file=file.relative_to(plugins).as_posix(), said=said):
+                    self.assertTrue(target, path or guide)
+                    titles = [heading.lstrip("# ") for heading in heading_lines(target.read_text())]
+                    if said[0].isdigit():
+                        said, titles = re.match(r"\d+", said)[0], [title.split(".")[0] for title in titles]
+                    self.assertTrue([title for title in titles if title.startswith(said) or said.startswith(title)])
+                    landed += 1
+        self.assertGreater(landed, 5)
 
     def test_host_sentences(self):
         text = """## Pick a store
@@ -202,6 +234,11 @@ Keep a log (see `x.md` (part 2)).
             ("ui-ux", "component-api", "a shape your change would write twice becomes one component at the second use."),
             ("craft-layer", "page-transitions", "**Arrival is not a transition:** first-load arrival choreography"),
             ("code-architecture", "system-design", "owner), offer a short decision record: what moves and why now"),
+            ("approaches", "rollout-planning", "Write the removal date into the flag definition when you create it"),
+            ("devops", "compose-init", "Run `inspect-stack` first and consume that report instead of re-scanning"),
+            ("security", "threat-modeling", '"Accept" by never having considered it is not acceptance, and you cannot'),
+            ("ui-ux", "shadcn-theming", "Non-token colors found during the work are not silent fixes"),
+            ("code-review", "reuse-hygiene", "Pre-existing dead code passed mid-task: mention it, never delete it in"),
         ]:
             with self.subTest(topic):
                 text = (self.skill(part) / f"references/{topic}.md").read_text()
@@ -216,6 +253,7 @@ See the build-vs-buy guide of `approach-deliberation` (or plan-before-code).
 ## Next
 
 The `api-auth` skill and `ccm-design:motion-tiers` stay. An event-driven design needs `.cc-artifacts/`.
+Retention sits in the `security-review` skill (data-privacy guide).
 
 ## Agents
 
@@ -227,7 +265,8 @@ Rates sit in `threat-modeling`. Schema rules are `review-sql`. See the build-vs-
 
 ## Next
 
-The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-driven design needs `.cc-artifacts/`.
+The `api-auth` guide and `ccm-design:direct-interface` stay. An event-driven design needs `.cc-artifacts/`.
+Retention sits in the `data-privacy` guide.
 """)
         self.assertEqual(localize("/ccm-code:security-audit, the threat-modeling skill, code-reviewer", "x.sh"),
                          "ccm-code:review-boundaries, the review-boundaries skill, code-reviewer")
@@ -258,6 +297,7 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
             text = re.sub(r"rationale/derivations/.*|join\(root, '[^']*'\)", "", text)
             with self.subTest(file=file.relative_to(self.market).as_posix()):
                 self.assertNotIn("\0", text)
+                self.assertNotRegex(text, rf"\b(?:{'|'.join(LISTINGS)}) is (?:not )?installed")
                 self.assertLessEqual(set(re.findall(r"/?\bccm-[a-z]+:[a-z][\w-]*", text)),
                                      {f"{OWNER[part]}:{action}" for part, (action, _, _) in LISTINGS.items()})
                 lost = []
@@ -700,6 +740,7 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
         account = self.project / "profile/config.toml"
         off, on = table("security", False), table("security", True)
         review, no_key = table("code-review", True), '[plugins."security@cc-openai"]\n'
+        new_no_key = '[plugins."ccm-code@cc-openai"]\n'
         moved = "moved: security → ccm-code"
 
         def kept(name):
@@ -733,6 +774,10 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
              ["removed: command-guard, it has no successor", still("command-guard")], {}),
             ("the new one turned off here after the move", on + review, off + table("ccm-code", False),
              [kept("security"), still("code-review")], {"security": False, "ccm-code": False}),
+            ("the new one off here, without an old one", review, table("ccm-code", False),
+             [still("code-review")], {"ccm-code": False}),
+            ("no enabled key for the new one, off for the account", table("ccm-code", False), new_no_key + on,
+             [moved], {"ccm-code": True}),
         ]:
             with self.subTest(label):
                 account.write_text(user)
@@ -753,6 +798,16 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
         self.assertEqual(self.move(text, "--all")[1], text)
         for action in ("--uninstall", "--remove-retired"):
             self.assertEqual(self.move(off + review, action)[1], off)
+        account.write_text(review)
+        for action, said in [("--all", 1), ("--update", 1), ("ccm-code", 1), ("ccm-work", 0)]:
+            with self.subTest("the new one off here", action=action):
+                out, _ = self.move(table("ccm-work", True) + table("ccm-code", False), action)
+                self.assertEqual(out.count(still("code-review")), said)
+        account.write_text(table("ccm-code", False))
+        for before, action in [(new_no_key + on, "ccm-code"), (new_no_key, "ccm-code"), (new_no_key, "--update")]:
+            with self.subTest("off here through the account", before=before, action=action):
+                self.assertEqual(self.move(before, action)[1], before)
+                self.assertIsNone(self.refreshed)
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
     def test_update_without_enabled_key(self):
@@ -876,22 +931,40 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "reading the profile requires tomllib")
     def test_all_for_the_account_with_old_names(self):
+        from install import GITHUB, market_table
         from contextlib import redirect_stdout
         from io import StringIO
         from unittest.mock import patch
         profile = self.project / "profile/config.toml"
-        for text, removed in [(table("security", True) + table("brain", False) + table("command-guard", True),
-                               ["brain", "security", "command-guard"]),
-                              (table("brain", False) + table("ccm-code", True), ["brain"]), ("", [])]:
+
+        def reads(source, **ref):
+            return market_table(dict(source_type="git" if ref else "local", source=str(source), **ref)) + "\n\n"
+
+        this, old = reads(self.market), table("security", True) + table("brain", False) + table("command-guard", True)
+        drop, add = f"codex plugin marketplace remove {MARKETPLACE}", f"codex plugin marketplace add '{self.market}'"
+        self.assertIn(" ", str(self.market))
+        for text, switch, removed in [
+            (this + old, [], ["brain", "security", "command-guard"]),
+            (this + table("brain", False) + table("ccm-code", True), [], ["brain"]),
+            ("", [], []),
+            (market_table(GITHUB) + "\n" + table("brain", True), [], ["brain"]),
+            (reads("/another folder") + table("brain", True), [drop, add], ["brain"]),
+            (reads("https://example.invalid/fork.git", ref="main") + table("brain", True), [drop, add], ["brain"]),
+            (table("brain", True), [add], ["brain"]),
+        ]:
             for extra in ([], ["--dry-run"]):
                 profile.write_text(text)
                 out = StringIO()
-                with (self.subTest(removed=removed, extra=extra), redirect_stdout(out),
+                with (self.subTest(text=text, extra=extra), redirect_stdout(out),
                       patch("shutil.which", return_value="codex"), patch("install.subprocess.run") as ran):
                     self.installer(self.market, "--all", "--scope", "user", *extra)
-                    self.assertEqual([line for line in out.getvalue().splitlines() if line.startswith("codex")],
-                                     [f"codex plugin remove {name}@cc-openai" for name in removed]
+                    lines = out.getvalue().splitlines()
+                    commands = [line for line in lines if line.startswith("codex")]
+                    self.assertEqual(commands, switch + [f"codex plugin remove {name}@cc-openai" for name in removed]
                                      + [f"codex plugin add {name}@cc-openai" for name in PLUGINS if removed])
+                    self.assertEqual([line for line in lines[:-len(commands)] if line.startswith("Move your projects")],
+                                     ["Move your projects before your account. In a project that moves later, "
+                                      "a plugin that ran there can end up off."] if removed else [])
                     self.assertEqual("Nothing changed." in out.getvalue(), bool(removed))
                     self.assertEqual(ran.call_count, 0 if removed or extra else 1 + len(PLUGINS))
                     self.assertEqual(profile.read_text(), text)

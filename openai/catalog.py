@@ -138,6 +138,11 @@ WORDING = {
     "card-set-lint.sh": [("coverage-check judges meaning", "a review judges meaning")],
     "card-shape-lint.sh": [("task-cards `references/card-shape.md`", "`references/cards.md`")],
     "component-api.md": [(", as the ui-ux-engineer worker's rules say", "")],
+    "compose-init.md": [
+        ("Run this plugin's `installed-versions` skill first and consume that report",
+         "Run `inspect-stack` first and consume that report"),
+        ("With AskUserQuestion:", "Ask:"),
+    ],
     "contrast.mjs": [("theming-system", "surface/ink/accent")],
     "divergence.mjs": [
         (" Corpus and limits: skills/creative-direction/references/register-corpus.md", ""),
@@ -155,6 +160,7 @@ WORDING = {
     ],
     "index-lint.sh": [
         ("task-cards references/index-grammar.md", "references/cards.md"),
+        ("copied: this lint runs where task-runner is not installed.", "copied."),
         ("ccm-work's track-orchestration SKILL.md track states (§ Status the orchestrator writes), copied: "
          "scripts/__tests__/index-grammar.test.sh fails when they differ.", "The states a milestone's Status: line can hold."),
     ],
@@ -168,12 +174,21 @@ WORDING = {
          "`../../creative-direction/references/moves-taxonomy.md`; a 3D loader follows the arrival\n"
          "contract in `webgl-3d.md`); this reference", "is its own art-direction decision; this reference"),
     ],
+    "primereact-best-practices.md": [("This plugin's `parts/ui-libraries/hooks/package-command-guard.sh` notes",
+                                      "This plugin's optional package\n  check, once the user trusts it, notes")],
     "product-packages.md": [
         ("`information-design`'s chart-vs-table decision", "the chart-vs-table decision"),
         ("The container decision is\n  `information-design`'s and comes first.", "The container decision comes first."),
     ],
     "registries.md": [("ReUI also has its own skill, `ccm-design:reui-best-practices`, and Aceternity a guide in\n",
                        "ReUI and Aceternity each have a guide in ")],
+    "reuse-hygiene.md": [("; a yanked or deprecated package is ccm-code's package-hygiene;\n"
+                          "pre-existing dead code passed mid-task is `ccm-work`'s plan-before-code —\nmention it,",
+                          "; a yanked or deprecated package is ccm-code's package-hygiene.\n"
+                          "Pre-existing dead code passed mid-task:\nmention it,")],
+    "rollout-planning.md": [(" ccm-work keeps such a comment on its\n"
+                             "  later list and names it at the session start once it is due.", "")],
+    "shadcn-theming.md": [("Run the `ui-ux-reviewer`\n  agent on the flagged components", "Review the flagged\n  components")],
     "spec-ledger-lint.sh": [
         (" (skills/grill/SKILL.md)", ""),
         (" (grill references/amendments.md)", ""),
@@ -185,6 +200,11 @@ WORDING = {
         "offer a decision record: `plan-before-code` § Decision records.",
         "offer a short decision record:\nwhat moves and why now, the shape chosen, what gets easier or harder, and why each rejected option lost.\n"
         "Write it only when the user says yes, where the project keeps such records.")],
+    "threat-modeling.md": [("and Claude cannot accept", "and you cannot accept for the user")],
+    "tier-budgets.md": [
+        ("POLICY, like the sequence caps\nabove. It", "POLICY.\nIt"),
+        ("../../../parts/craft-layer/template/craft-gates/gates.spec.ts", "template/craft-gates/gates.spec.ts"),
+    ],
     "workflow-audit.sh": [("ASKED to security-review a workflow", "ASKED to review a workflow")],
 }
 

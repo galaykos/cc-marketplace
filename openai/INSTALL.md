@@ -53,7 +53,8 @@ python3 cc-openai/install.py --update --scope local --project "$APP"
 ```
 
 Run `--all` again to pick up new plugins. Both commands leave a current plugin off that you
-disabled in the project. For old names see [below](#plugins-from-an-earlier-release).
+disabled in the project, unless an old plugin of its group is on there: that switches it on.
+For old names see [below](#plugins-from-an-earlier-release).
 Restart your session and review changed hooks.
 If verification fails, check the marketplace path, project trust and CLI version.
 A cache mismatch requires a release with an updated plugin version.
@@ -112,6 +113,7 @@ to refresh enabled user plugins. You can preview either command with `--dry-run`
 With plugins from an earlier release installed, `--update --scope user` changes nothing. It prints
 `Old plugins are installed. Nothing changed. Run these commands to move your account.` and
 the `codex plugin remove` and `codex plugin add` commands. Paste them and the account has moved.
+If the account reads `cc-openai` from another folder, the list first switches it to this one.
 If it reads `cc-openai` from GitHub, run `codex plugin marketplace upgrade cc-openai` first.
 `--all --scope user` does the same, with an add command for all four plugins.
 This check needs Python 3.11+.

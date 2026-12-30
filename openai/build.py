@@ -156,7 +156,7 @@ LAST = last_sections()
 def localize(text, file, part=None):
     """Put the Codex skill that has its text in the place of a Claude skill, guide or agent.
 
-    In reading matter of `part` its own guides keep their names, and a name nobody has becomes NOWHERE.
+    In reading matter of `part` its own guides keep their names, as guides, and a name nobody has becomes NOWHERE.
     A script has no `part` and keeps such a name, but a ccm-x:name nobody has stops the build.
     """
     for old, new in WORDING.get(file, []):
@@ -175,10 +175,14 @@ def localize(text, file, part=None):
             return name  # plain English
         if name not in HOLDERS:
             return NOWHERE if part else name
-        if noun == "guide" or name in here and noun != "skill":
+        if noun == "guide" or name in here:
             return name
         return LISTINGS[HOLDERS[name]][0]
 
+    if here:
+        own = "|".join(sorted(here, key=len, reverse=True))
+        text = re.sub(rf"(?<![\w/.:-])({own})(`?\s+)skill\b(?:\s+\(({own}) guide\))?",
+                      lambda match: f"{match[3] or match[1]}{match[2]}guide", text)
     text = re.sub(r"/?\bccm-[a-z]+:([a-z][\w-]*)", qualified, text)
     known = "|".join(sorted(NAMES, key=len, reverse=True))
     return re.sub(rf"(?<![\w/.:-])({known})(?![\w/-]|\.\w)(?=(?:`?\s+(skill|guide)\b)?)", bare, text)

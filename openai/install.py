@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -75,15 +76,15 @@ def successors(plugins, catalog):
     return groups
 
 
-def user_plugins():
-    """Read the profile's plugin tables. Codex stops listing a plugin that left the catalog, but still runs it."""
+def user_config():
+    """Read the profile's settings. Codex stops listing a plugin that left the catalog, but still runs it."""
     try:
         import tomllib
     except ImportError:
         print("Old plugin names not checked: this needs Python 3.11+.")
         return {}
     config = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
-    return tomllib.loads(config.read_text(encoding="utf-8")).get("plugins", {}) if config.exists() else {}
+    return tomllib.loads(config.read_text(encoding="utf-8")) if config.exists() else {}
 
 
 def in_effect(account, plugins):
@@ -93,10 +94,30 @@ def in_effect(account, plugins):
                           for key, entry in plugins.items()}}
 
 
+def say_beside(account, plugins, groups):
+    """Name what still runs from the account in these groups. The project has no entry that switches it off."""
+    beside = [name for new, old in successors(account, [new for new in groups if new]).items() if new in groups
+              for name, on in old.items() if on and plugin_id(name) not in plugins]
+    if beside:
+        print(f"still running here from your account: {', '.join(beside)}. "
+              "--update --scope user prints the commands that move your account.")
+
+
+def source_commands(market):
+    """Switch the account to this build, unless it reads this build or GitHub. No other source is sure to have ccm-*."""
+    if market and ({key: market.get(key) for key in GITHUB} == GITHUB or market.get("source_type") == "local"
+                   and Path(market.get("source", "")).resolve() == DEFAULT.resolve()):
+        return []
+    # Codex refuses to add a second source under the same name, and to remove one that is not there.
+    drop = [f"codex plugin marketplace remove {MARKETPLACE}"] if market else []
+    return [*drop, f"codex plugin marketplace add {shlex.quote(str(DEFAULT))}"]
+
+
 def user_install(args, names):
     # Running inside a trusted repo would include its enabled plugins in a user update.
     with tempfile.TemporaryDirectory() as cwd:
-        moves = successors(user_plugins(), names) if args.all or args.update else {}
+        account = user_config() if args.all or args.update else {}
+        moves = successors(account.get("plugins", {}), names)
         if args.update:
             result = subprocess.check_output(
                 ["codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json"], cwd=cwd)
@@ -108,7 +129,11 @@ def user_install(args, names):
                                  + ", ".join(map(plugin_id, retired)))
         if moves:
             print("Old plugins are installed. Nothing changed. Run these commands to move your account. If it "
-                  f"reads {MARKETPLACE} from GitHub, run `codex plugin marketplace upgrade {MARKETPLACE}` first:")
+                  f"reads {MARKETPLACE} from GitHub, run `codex plugin marketplace upgrade {MARKETPLACE}` first.")
+            print("Move your projects before your account. "
+                  "In a project that moves later, a plugin that ran there can end up off.")
+            for command in source_commands(account.get("marketplaces", {}).get(MARKETPLACE)):
+                print(command)
             for old in moves.values():
                 for name in old:
                     print("codex plugin remove", plugin_id(name))
@@ -314,10 +339,15 @@ def local_install(args, parser):
     migrate = args.github and market == legacy
     if market is not None and market != source and not migrate:
         raise SystemExit(f"Another {MARKETPLACE} source is configured in {config}. Check its path first.")
-    running = {key for key in plugins if key.endswith("@" + MARKETPLACE) and is_on(plugins[key])}
+    account = user_config().get("plugins", {})
+    effective = in_effect(account, plugins)
+    running = {key for key in plugins if key.endswith("@" + MARKETPLACE) and is_on(effective[key])}
     old_names = any(plugin_id(name) in plugins for name in MOVED)
     if args.update and not running and not old_names or args.remove_retired and not enabled:
         print(f"No enabled {MARKETPLACE} plugins in {root}.")
+        if args.update:
+            say_beside(account, plugins, [new for new in dict.fromkeys(MOVED.values())
+                                          if new and plugin_id(new) in plugins])
         return
 
     # A preview uses a disposable Codex cache. A normal refresh returns the
@@ -330,11 +360,10 @@ def local_install(args, parser):
     retired = set() if named else enabled - {plugin_id(name) for name in names}
     if args.remove_retired:
         return uninstall_local(config, original, settings, args.dry_run, retired)
-    account = user_plugins()
+    off = {new for new in catalog if plugin_id(new) in plugins and not is_on(effective[plugin_id(new)])}
     # A named plugin that is off here stays off, so its old ones stay too.
-    moves = {new: old for new, old in successors(in_effect(account, plugins), catalog).items()
-             if any(plugin_id(name) in plugins for name in old)
-             and (not named or new and is_on(plugins.get(plugin_id(new), {})))}
+    moves = {new: old for new, old in successors(effective, catalog).items()
+             if any(plugin_id(name) in plugins for name in old) and (not named or new and new not in off)}
     here = [name for old in moves.values() for name in old if plugin_id(name) in plugins]
     # Without its own entry, an old plugin the account still has would run in this project again.
     kept = [name for name in here if plugin_id(name) in account and not is_on(plugins[plugin_id(name)])]
@@ -349,18 +378,18 @@ def local_install(args, parser):
         key = plugin_id(new)
         if new and key not in plugins:
             written[key] = named or any(old.values())
-        elif new and not plugins[key].get("enabled", True) and any(old[n] for n in old if plugin_id(n) in plugins):
+        elif new in off and any(old[n] for n in old if plugin_id(n) in plugins):
             written[key] = True
     if args.update:
         names = [n for n in names if plugin_id(n) in running | written.keys()]
-    disabled = [n for n in names
-                if not written.get(plugin_id(n), plugins.get(plugin_id(n), {}).get("enabled", True))]
+    disabled = [n for n in names if not written.get(plugin_id(n), n not in off)]
     names = [n for n in names if n not in disabled]
+    groups = [new for new in (*catalog, None) if new in (*names, *disabled, *moves) or not named and new in off]
     print(f"Local selection for {root}:", ", ".join(names) or "none", flush=True)
     if disabled:
         print("Keeping disabled:", ", ".join(disabled))
     if not names and not moves:
-        return
+        return say_beside(account, plugins, groups)
 
     updated = original
     if migrate:
@@ -393,11 +422,7 @@ def local_install(args, parser):
     if kept:
         print(f"kept off here: {', '.join(kept)}, still installed for your account. "
               "The next --update after your account has moved removes what was kept.")
-    beside = [name for new, old in successors(account, catalog).items() if new in names or new in moves
-              for name, on in old.items() if on and plugin_id(name) not in settings["plugins"]]
-    if beside:
-        print(f"still running here from your account: {', '.join(beside)}. "
-              "--update --scope user prints the commands that move your account.")
+    say_beside(account, settings["plugins"], groups)
     if updated != original:
         print(f"Save local settings to {config} and exclude it from Git if necessary.")
         if not args.dry_run:
