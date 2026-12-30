@@ -96,26 +96,27 @@ def in_effect(account, plugins):
 def user_install(args, names):
     # Running inside a trusted repo would include its enabled plugins in a user update.
     with tempfile.TemporaryDirectory() as cwd:
+        moves = successors(user_plugins(), names) if args.all or args.update else {}
         if args.update:
             result = subprocess.check_output(
                 ["codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json"], cwd=cwd)
             enabled = [row["name"] for row in json.loads(result)["installed"]
                        if row["enabled"] and row["installed"] and row["marketplaceName"] == MARKETPLACE]
-            moves = successors(user_plugins(), names)
             retired = sorted(set(enabled) - set(names) - {name for old in moves.values() for name in old})
             if retired:
                 raise SystemExit("Enabled user plugins absent from the catalog. Review manually: "
                                  + ", ".join(map(plugin_id, retired)))
-            if moves:
-                print("Old plugins are installed. Nothing changed. Run these commands to move your account. If it "
-                      f"reads {MARKETPLACE} from GitHub, run `codex plugin marketplace upgrade {MARKETPLACE}` first:")
-                for old in moves.values():
-                    for name in old:
-                        print("codex plugin remove", plugin_id(name))
-                for new, old in moves.items():
-                    if new and any(old.values()):
-                        print("codex plugin add", plugin_id(new))
-                return
+        if moves:
+            print("Old plugins are installed. Nothing changed. Run these commands to move your account. If it "
+                  f"reads {MARKETPLACE} from GitHub, run `codex plugin marketplace upgrade {MARKETPLACE}` first:")
+            for old in moves.values():
+                for name in old:
+                    print("codex plugin remove", plugin_id(name))
+            for new in names:
+                if args.all or any(moves.get(new, {}).values()):
+                    print("codex plugin add", plugin_id(new))
+            return
+        if args.update:
             names = enabled
         print("User selection:", ", ".join(names) or "none", flush=True)
         if args.dry_run or not names:
@@ -324,29 +325,30 @@ def local_install(args, parser):
     with tempfile.TemporaryDirectory() as work:
         directory = fetch_github(work, args.dry_run) if args.github else DEFAULT
         names = select_plugins(args, parser, directory)
-    catalog, account, moves, kept, dropped, written = names, {}, {}, [], set(), {}
-    # These actions select the whole validated catalog. A named install is a subset.
-    if args.update or args.all or args.remove_retired:
-        retired = enabled - {plugin_id(name) for name in names}
-        if args.remove_retired:
-            return uninstall_local(config, original, settings, args.dry_run, retired)
-        account = user_plugins()
-        moves = {new: old for new, old in successors(in_effect(account, plugins), catalog).items()
-                 if any(plugin_id(name) in plugins for name in old)}
-        here = [name for old in moves.values() for name in old if plugin_id(name) in plugins]
-        # Without its own entry, an old plugin the account still has would run in this project again.
-        kept = [name for name in here if plugin_id(name) in account and not is_on(plugins[plugin_id(name)])]
-        dropped = {plugin_id(name) for name in here if name not in kept}
-        retired -= dropped
-        if retired:
-            raise SystemExit("Enabled entries missing from this catalog may still run: "
-                             + ", ".join(sorted(retired))
-                             + ". Project settings unchanged. Check the source and possible renames. "
-                             "Preview targeted removal with --remove-retired --scope local --dry-run.")
+    # A named install is a subset of the validated catalog. The other actions select all of it.
+    catalog, named, written = names, bool(args.plugins), {}
+    retired = set() if named else enabled - {plugin_id(name) for name in names}
+    if args.remove_retired:
+        return uninstall_local(config, original, settings, args.dry_run, retired)
+    account = user_plugins()
+    # A named plugin that is off here stays off, so its old ones stay too.
+    moves = {new: old for new, old in successors(in_effect(account, plugins), catalog).items()
+             if any(plugin_id(name) in plugins for name in old)
+             and (not named or new and is_on(plugins.get(plugin_id(new), {})))}
+    here = [name for old in moves.values() for name in old if plugin_id(name) in plugins]
+    # Without its own entry, an old plugin the account still has would run in this project again.
+    kept = [name for name in here if plugin_id(name) in account and not is_on(plugins[plugin_id(name)])]
+    dropped = {plugin_id(name) for name in here if name not in kept}
+    retired -= dropped
+    if retired:
+        raise SystemExit("Enabled entries missing from this catalog may still run: "
+                         + ", ".join(sorted(retired))
+                         + ". Project settings unchanged. Check the source and possible renames. "
+                         "Preview targeted removal with --remove-retired --scope local --dry-run.")
     for new, old in moves.items():
         key = plugin_id(new)
         if new and key not in plugins:
-            written[key] = any(old.values())
+            written[key] = named or any(old.values())
         elif new and not plugins[key].get("enabled", True) and any(old[n] for n in old if plugin_id(n) in plugins):
             written[key] = True
     if args.update:

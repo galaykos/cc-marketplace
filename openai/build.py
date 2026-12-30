@@ -12,7 +12,7 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from catalog import (CHECKS, GUIDES, HOST_ONLY, LISTINGS, NATIVE_FILES, PLUGINS, RESOURCES, SCRIPTS,
-                     STANDS_FOR, WORDING)
+                     SECTIONS, STANDS_FOR, WORDING)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -38,7 +38,7 @@ def replace_required(text, old, new):
 # localize() writes NOWHERE for a skill or agent that no Codex skill has, and its sentence goes.
 NOWHERE = "\0"
 # Leave out each sentence, list item, table row, code block or quotation that names the Claude host.
-# The rest of its section stays. A project's own files (README.md, AGENTS.md) are not host files.
+# guide() says when the rest of its section stays. A project's own files (README.md, AGENTS.md) are not host files.
 HOST = re.compile(
     r"\0|claude|AskUserQuestion|WebFetch|WebSearch|TaskCreate|ToolSearch|"
     r"\b(?:Skill|Agent|PreToolUse|PostToolUse|Opus|Sonnet|Haiku|Fable)\b|"
@@ -49,6 +49,7 @@ HOST = re.compile(
 # Opens by pointing at the sentence before it, so it goes with that one.
 POINTS_BACK = re.compile(r"Standing:|(?:\S+\s+){0,4}?(?:it|its|them|they|both|that|this|these)\b", re.I)
 ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+")
+ASIDE = re.compile(r"\s+\((?:[^()]|\([^()]*\))*\)")
 
 
 def sentences(text):
@@ -58,9 +59,12 @@ def sentences(text):
     return [text[start:end] for start, end in zip([0, *ends], [*ends, len(text)])]
 
 
+def without_asides(text, host):
+    return ASIDE.sub(lambda aside: "" if host.search(aside[0]) else aside[0], text)
+
+
 def portable(text, strict, host):
-    text = re.sub(r" (?:with|via) AskUserQuestion\b", "", text)
-    text = re.sub(r"\s+\([^()]*\)", lambda aside: "" if host.search(aside[0]) else aside[0], text)
+    text = without_asides(re.sub(r" (?:with|via) AskUserQuestion\b", "", text), host)
     kept, gone = [], False
     for sentence in sentences(text):
         gone = bool(host.search(sentence) or strict and gone and POINTS_BACK.match(sentence))
@@ -139,6 +143,16 @@ def holders():
 HOLDERS = holders()
 
 
+def last_sections():
+    """Reference file → its headings in the last build, as ccm-* words them."""
+    files = re.split(r"\n(?!#)", SECTIONS.strip())
+    return {name: [line.split(" => ")[-1] for line in headings]
+            for name, *headings in (file.split("\n") for file in files)}
+
+
+LAST = last_sections()
+
+
 def localize(text, file, part=None):
     """Put the Codex skill that has its text in the place of a Claude skill, guide or agent.
 
@@ -178,13 +192,19 @@ def reading(text, file, part):
 
 
 def guide(path, topic, part):
+    """A section of the last build ships without what names the host. A newer one ships only whole, asides apart."""
     body = localize(path.read_text(encoding="utf-8"), f"{topic}.md", part)
     if path.name == "SKILL.md":
         body = body.split("\n---\n", 1)[1]
-    parts = [section(text) for text in re.split(r"(?m)(?=^## )", body) if text.startswith("## ")]
-    if not any(parts):
+    last = LAST.get(f"{LISTINGS[part][0]}/references/{topic}.md", [])
+    parts = []
+    for text in re.split(r"(?m)(?=^## )", body):
+        kept = section(text) if text.startswith("## ") else ""
+        if kept and (kept.split("\n")[0] in last or kept.split() == without_asides(text, HOST).split()):
+            parts.append(kept)
+    if not parts:
         raise ValueError(f"no independent reference sections: {path}")
-    return "\n\n".join(filter(None, parts)) + "\n"
+    return "\n\n".join(parts) + "\n"
 
 
 def skill_dir(src, name):
@@ -419,6 +439,11 @@ def build(out, *, archives=True):
             "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
             "category": "Productivity",
         })
+    for name, headings in LAST.items():
+        text = "".join(path.read_text(encoding="utf-8") for path in out.glob(f"plugins/*/skills/{name}"))
+        gone = [heading for heading in headings if heading not in text.split("\n")]
+        if gone:
+            raise ValueError(f"{name} lost {', '.join(gone)}, see SECTIONS in catalog.py")
     put(out / ".agents/plugins/marketplace.json", {
         "name": MARKETPLACE, "interface": {"displayName": "CC Marketplace for OpenAI"}, "plugins": entries,
     })

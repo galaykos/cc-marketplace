@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from build import build, HOST, localize, MARKETPLACE, reading, SCHEMA, section
+from build import build, guide, HOST, LAST, localize, MARKETPLACE, reading, SCHEMA, section
 from catalog import CHECKS, GUIDES, HOST_ONLY, LISTINGS, PLUGINS
 
 OWNER = {part: name for name, (_, _, parts) in PLUGINS.items() for part in parts}
@@ -78,6 +78,7 @@ class PortTest(unittest.TestCase):
         self.assertEqual((bundle / "README.md").read_bytes(), Path(__file__).with_name("INSTALL.md").read_bytes())
         preview = run(sys.executable, "-I", bundle / "install.py", "--all", "--dry-run",
                       cwd=self.project, env=self.env)
+        preview = preview.removeprefix("Old plugin names not checked: this needs Python 3.11+.\n")
         self.assertEqual(preview.strip(), "User selection: " + ", ".join(PLUGINS))
 
     def test_packages(self):
@@ -132,14 +133,12 @@ class PortTest(unittest.TestCase):
         self.assertEqual(hooks, 14)
 
     def test_reference_sections(self):
-        found = []
-        for line in SECTIONS.strip().split("\n"):
-            if not line.startswith("#"):
-                file, = self.market.glob(f"plugins/*/skills/{line}")
-                found = re.findall(r"(?m)^#{1,6} .+$", re.sub(r"(?ms)^ *```.*?^ *```", "", file.read_text()))
-                continue
-            with self.subTest(file=file.name, heading=line):
-                self.assertIn(line.split(" => ")[-1], found)
+        for name, headings in LAST.items():
+            file, = self.market.glob(f"plugins/*/skills/{name}")
+            found = re.findall(r"(?m)^#{1,6} .+$", re.sub(r"(?ms)^ *```.*?^ *```", "", file.read_text()))
+            for heading in headings:
+                with self.subTest(file=name, heading=heading):
+                    self.assertIn(heading, found)
         for part, topics in GUIDES.items():
             for topic in topics.split():
                 text = (self.skill(part) / f"references/{Path(topic).name}.md").read_text()
@@ -176,6 +175,37 @@ Measure first. Keep one writer.
 |---|---|
 | Redis | in memory |""")
         self.assertEqual(section("## Routing\n\nLoad the ccm-code skill.\n"), "")
+
+    def test_new_sections_ship_whole(self):
+        from unittest.mock import patch
+        source = self.project / "x.md"
+        source.write_text("""## Old
+
+Keep one writer. Load the agent.
+
+## New, cut
+
+Keep two writers. Load the agent.
+
+## New, whole
+
+Keep a log (see `x.md` (part 2)).
+""")
+        with patch.dict(LAST, {"review-sql/references/x.md": ["## Old"]}):
+            self.assertEqual(guide(source, "x", "database"),
+                             "## Old\n\nKeep one writer.\n\n## New, whole\n\nKeep a log.\n")
+        name = "review-diff/references/code-smells.md"
+        with (patch.dict(LAST, {name: [*LAST[name], "## Gone"]}),
+              self.assertRaisesRegex(ValueError, f"{name} lost ## Gone, see SECTIONS")):
+            build(self.project / "out", archives=False)
+        for part, topic, rule in [
+            ("ui-ux", "component-api", "a shape your change would write twice becomes one component at the second use."),
+            ("craft-layer", "page-transitions", "**Arrival is not a transition:** first-load arrival choreography"),
+            ("code-architecture", "system-design", "owner), offer a short decision record: what moves and why now"),
+        ]:
+            with self.subTest(topic):
+                text = (self.skill(part) / f"references/{topic}.md").read_text()
+                self.assertIn(rule, " ".join(text.split()))
 
     def test_names_move_to_codex(self):
         text = """# Limits
@@ -813,6 +843,59 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
         self.assertEqual(re.findall(r'"(.+)@cc-openai"\]\nenabled = (\w+)', profile.read_text()), [("ccm-code", "true")])
         self.installer(self.market, "--scope", "user", "--update")
 
+    @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
+    def test_named_install_moves_its_group(self):
+        import tomllib
+        account = self.project / "profile/config.toml"
+        others = {"candor": True, "command-guard": False, "unknown": True}
+        rest = "".join(table(name, on) for name, on in others.items())
+        for label, user, before, lines, after in [
+            ("all off", "", table("brain", False) + table("testing", False),
+             ["moved: brain, testing → ccm-work"], {"ccm-work": True}),
+            ("the new one on", "", table("ccm-work", True) + table("testing", True),
+             ["moved: testing → ccm-work"], {"ccm-work": True}),
+            ("the new one off", "", table("ccm-work", False) + table("testing", True),
+             [], {"ccm-work": False, "testing": True}),
+            ("off here, on for the account", table("brain", True) + table("testing", True) + table("candor", True),
+             table("brain", False), ["moved: brain → ccm-work", "kept off here: brain, still installed for your account",
+                                     "still running here from your account: testing"], {"brain": False, "ccm-work": True}),
+        ]:
+            with self.subTest(label):
+                account.write_text(user)
+                preview, text = self.move(rest + before, "ccm-work", "--dry-run")
+                self.assertEqual(text, rest + before)
+                self.assertIsNone(self.refreshed)
+                out, text = self.move(rest + before, "ccm-work")
+                for said in (preview, out):
+                    self.assertEqual([line.split(".")[0] for line in said
+                                      if line.startswith(("moved", "removed", "kept", "still"))], lines)
+                self.assertEqual(tomllib.loads(text)["plugins"],
+                                 {f"{name}@cc-openai": {"enabled": on} for name, on in {**others, **after}.items()})
+                self.assertEqual(self.refreshed, ["ccm-work"] if after["ccm-work"] else None)
+                self.assertEqual(self.move(text, "ccm-work")[1], text)
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "reading the profile requires tomllib")
+    def test_all_for_the_account_with_old_names(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        profile = self.project / "profile/config.toml"
+        for text, removed in [(table("security", True) + table("brain", False) + table("command-guard", True),
+                               ["brain", "security", "command-guard"]),
+                              (table("brain", False) + table("ccm-code", True), ["brain"]), ("", [])]:
+            for extra in ([], ["--dry-run"]):
+                profile.write_text(text)
+                out = StringIO()
+                with (self.subTest(removed=removed, extra=extra), redirect_stdout(out),
+                      patch("shutil.which", return_value="codex"), patch("install.subprocess.run") as ran):
+                    self.installer(self.market, "--all", "--scope", "user", *extra)
+                    self.assertEqual([line for line in out.getvalue().splitlines() if line.startswith("codex")],
+                                     [f"codex plugin remove {name}@cc-openai" for name in removed]
+                                     + [f"codex plugin add {name}@cc-openai" for name in PLUGINS if removed])
+                    self.assertEqual("Nothing changed." in out.getvalue(), bool(removed))
+                    self.assertEqual(ran.call_count, 0 if removed or extra else 1 + len(PLUGINS))
+                    self.assertEqual(profile.read_text(), text)
+
     def test_move_table_matches_renames(self):
         from install import MOVED
         manifest = Path(__file__).resolve().parents[1] / ".claude-plugin/marketplace.json"
@@ -934,6 +1017,9 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
         before = set(self.project.iterdir())
         self.assertIn("server:", self.script("design-kit", "dk.sh", "status"))
         self.assertEqual(before, set(self.project.iterdir()))
+        text = (self.skill("design-kit") / "SKILL.md").read_text()
+        self.assertIn(".git/info/exclude", text)
+        self.assertNotIn(".gitignore", text)
 
     def test_design_and_stack(self):
         (self.project / "outline.md").write_text("# Budget\n\n## Costs fell\n- Hosting fell by 5%\n")
@@ -1027,6 +1113,17 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
         self.script("task-runner", "card-status.sh", "--index", index, "--card", "01", "--to", "done")
         self.script("task-runner", "coverage-close.sh", "--index", index)
 
+    def test_ledger_assumes_only_what_was_handed_over(self):
+        skill = self.skill("taskmaster")
+        handed = re.search(r'`(delegated — "[^`]+")`', (skill / "references/cards.md").read_text())
+        self.assertTrue(handed, "cards.md shows no Source for a choice the user handed over")
+        spec = self.project / "spec.md"
+        for source, expected in [(handed[1], 0), ("reversible default, 7 days, low impact", 2)]:
+            spec.write_text("Detail: guided\n\n## Success criteria\nC1. Renewal\n\n## Ambiguity ledger (final)\n\n"
+                            f"| Question | Status | Source |\n|---|---|---|\n| Expiry? | ASSUMED | {source} |\n")
+            self.script("taskmaster", "spec-ledger-lint.sh", "--spec", "spec.md", expected=expected)
+        self.assertIn("Never fill one with a default.", (skill / "SKILL.md").read_text())
+
     def test_roadmap(self):
         def git(*args):
             return run("git", *args, cwd=self.project, env=self.env).strip()
@@ -1080,650 +1177,6 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
         item["depends"] = ["m2"]
         path.write_text(json.dumps(goal))
         self.assertEqual("", self.script("overseer", "roadmap.py", path, expected=1))
-
-
-# Each reference file of the 0.1.4 build with its headings. "old => new" marks a heading ccm-* words differently.
-SECTIONS = """
-audit-deployment/references/compose-init.md
-## Evidence before generation
-## Version resolution
-## Service derivation
-## Compose shape
-## Verification protocol
-## Anti-patterns
-audit-deployment/references/devops-practices.md
-## CI/CD pipeline
-## Kubernetes
-## Deploy strategy
-## Secrets
-## Anti-patterns
-audit-deployment/references/docker-best-practices.md
-## Layer order is cache strategy
-## .dockerignore is first-class
-## Multi-stage builds
-## Base image choice
-## Non-root USER
-## HEALTHCHECK
-## Secrets never land in layers
-## One process per container
-## PID 1 and signals
-## Compose profiles for optional services
-## Resource limits for dev sanity
-## EOL base images are vulnerabilities
-## Anti-patterns
-audit-interface/references/a11y-audit.md
-## Core rule
-## Semantics first
-## First rule of ARIA
-## Keyboard
-## Focus management
-## Contrast (AA)
-## Forms
-## Status messages (SC 4.1.3)
-## Media and images
-## Touch and pointer
-## Anti-patterns
-audit-interface/references/component-api.md
-## When to extract
-## Rules
-### Content travels as children and slots
-### The boolean-prop trap
-### One style axis is a variant map; different markup is another component
-### Pass the rest through, merge the class
-### Controlled and uncontrolled
-### Compound parts share state through context
-### Polymorphism keeps the semantics
-### Refs
-### Headless logic, styled shell
-### Name props for the domain
-## Side by side
-## Anti-patterns
-audit-interface/references/design-tokens.md
-## Semantic color tiering
-## Wiring tokens to the stack
-## Starting a token system
-## Anti-patterns
-audit-interface/references/motion-best-practices.md
-## `prefers-reduced-motion` is a hard rule, not a nice-to-have
-## CSS transitions and entry/exit effects
-## Scroll-driven animations (CSS, no JS)
-## View Transitions API
-## Choosing a library
-## Common mistakes
-audit-interface/references/shadcn-best-practices.md
-## You own the code, it isn't a dependency
-## Theme via CSS variables, not per-component overrides
-## Compose primitives, don't reconfigure through props explosion
-## Don't fork the design language per component
-## Product screens start from the official recipes
-## Common mistakes
-audit-interface/references/shadcn-theming.md
-## The token inventory
-## Pin the format to the installed stack
-## Dark mode is a second design, not an inversion
-## Applying the theme
-## Anti-patterns
-audit-interface/references/tailwind-best-practices.md
-## Resolve the major from the CSS, not from `package.json` alone
-## The v3 answers that land nowhere on v4
-## The renames, and which are loud
-## Migrating v3 → v4
-## RTL: logical utilities, not physical ones
-## Anti-patterns
-audit-interface/skills/motion-best-practices/references/choreography.md
-# Entrance choreography — the defaults that make motion read designed
-## Order follows hierarchy, not the DOM
-## Stagger numbers
-## Distance, opacity, and the fallback rule
-## Overlap, proportion, exits
-## One easing family
-## Reduced motion
-audit-interface/skills/shadcn-best-practices/references/bases.md
-# Primitive bases: Radix, Base UI, React Aria
-## Detect the base; never assume Radix
-## What a Radix habit gets wrong on Base UI
-## Styling plumbing (Tailwind v4, every base)
-## Drawer and Toast differ per base
-audit-interface/skills/shadcn-best-practices/references/registries.md
-# Third-party shadcn registries: install mechanics
-## Three ways a registry resolves
-## Look before you write
-## Two duplicate-package hazards
-## Registries that break the generic rule
-## jsrepo, the second copy-in CLI
-build-preview/skills/artifact/references/diagrams.md
-# Diagram rules
-## Which diagram for which question
-## SVG rules
-## Mermaid fences
-## The hand-built SVG fallback
-build-preview/skills/artifact/references/page-contract.md
-# The page contract
-## What a page must have
-## What a page may use
-## Charts
-## Component pages
-## Interactions
-## Before dk.sh bundle
-build-preview/skills/artifact/references/patterns.md
-# Artifact patterns
-## 1. Walkthrough — a change with reasoning in the margin
-## 2. Compare — options side by side
-## 3. Dashboard — data the session already pulled
-## 4. Checklist — work in progress the reader follows
-## 5. Bring-back — a decision returned to the session
-## 6. Saved state — what a page keeps between visits
-## 7. Live data — values a command refreshes
-## Markdown input
-## Keep out of every pattern
-build-preview/skills/design/references/primitives.md
-# Artboard primitives
-## Layout
-## Navigation
-## Content
-## Forms and actions
-## States
-## Play, and notes on the frame
-## Type and helpers
-build-preview/skills/design/references/spec-format.md
-# Board spec format
-## JSON
-## Markdown
-## Flags
-build-preview/skills/motion/references/motion-system.md
-# Motion system — kinds, stories, cycle and values
-## Loading choreography
-## Stories
-## The cycle (showcase)
-## Easing
-## Values
-## Credits
-build-preview/skills/slides/references/outline-format.md
-# Outline format — what `deck-build.py` reads
-## What the builder enforces (exit 2)
-## What it does not enforce
-## Theme
-## Output
-build-preview/skills/system/references/tokens-format.md
-# tokens.json — the shape system-extract.py writes
-## Groups and types
-## Modes (light/dark)
-## Provenance
-## Aliases
-## Names
-## What a consumer must tolerate
-## components.json — the inventory beside the tokens
-check-contract/references/api-design.md
-## Resources are nouns
-## Status codes: the small honest set
-## Errors: RFC 9457, one shape
-## Pagination
-## Filtering and sorting
-## Contract hygiene
-## Laravel mapping
-## Anti-patterns
-check-contract/references/docs-upkeep.md
-## Core rule
-## The drift catalog — what to check after a change
-## Same-change rule
-## One fact, one home
-## Freshness signals to scan for
-## Boundaries
-## Anti-patterns
-check-contract/references/graphql-grpc.md
-## Which paradigm
-## GraphQL: the N+1 problem is the default
-## GraphQL: authorization at the resolver, not the gateway
-## GraphQL: bound the query, shape the errors
-## gRPC: the proto is the API
-## Anti-patterns
-check-framework/references/expo.md
-## `newArchEnabled: false` stopped being a remedy
-## `npm install` is the wrong installer in a managed project
-## EAS Update failures are silent by design
-## `app.json` vs `app.config.js` precedence
-## `expo-router` forked React Navigation in SDK 56
-check-framework/references/nextjs-best-practices.md
-## Server Components by default — place client boundaries deliberately
-## Request APIs are async — await everything (sync access removed in 16)
-## Server actions are public HTTP endpoints
-## Route handlers
-## Live data: server-sent events, never a socket server in a handler
-## Streaming: loading.tsx and Suspense
-## Metadata API
-## proxy.ts (formerly middleware.ts)
-check-framework/references/react-native-best-practices.md
-## List virtualization: keyExtractor, getItemLayout, stable renderItem
-## Platform-specific code: Platform.select and file splits
-## Animated/Reanimated: useNativeDriver's limited scope
-## Image sizing and caching
-## Minimize JS-to-native crossings
-## Common mistakes
-## Verify Against Current Docs
-check-framework/references/vite-best-practices.md
-## Per-version leverage (advise at or below the floor)
-## Env security — client bundles are public
-## Dep pre-bundling / optimizeDeps
-## Code splitting
-## base and dev server.proxy
-## define pitfalls
-## Asset handling
-## build.target and browserslist
-## SSR
-## Library mode
-## Plugin order, apply, and HMR
-## Anti-patterns
-compare-options/references/build-vs-buy.md
-## Trigger cues
-## Protocol
-## When WRITE legitimately wins => ## When WRITE is the one to recommend
-## Cost honesty
-## Wrap discipline
-## Worked micro-example
-compare-options/references/pattern-selection.md
-## The rule: name the problem first, pattern second
-## Problem → pattern map
-### Creational
-### Structural
-### Behavioral
-## Look-alikes — same shape, different intent
-## The idiom-collapse three
-## Anti-patterns to avoid
-compare-options/references/rollout-planning.md
-## Core rule
-## When to plan
-## Flag discipline
-## Backward compatibility window
-## Migration sequencing: expand → migrate → contract
-## Exposure stages
-## Rollback
-## Worked micro-example
-## Anti-patterns
-compare-options/skills/pattern-selection/references/catalog.md
-# Pattern catalog — intent, structure, example
-## Creational
-### Factory Method
-### Abstract Factory
-### Builder
-### Prototype
-### Singleton → Module / DI (do not use the Singleton class)
-## Structural
-### Adapter
-### Bridge
-### Composite
-### Decorator
-### Facade
-### Flyweight
-### Proxy
-## Behavioral
-### Chain of Responsibility
-### Command
-### Interpreter
-### Iterator
-### Mediator
-### Memento
-### Observer
-### State
-### Strategy
-### Template Method
-### Visitor
-## Beyond GoF (worth knowing)
-### Repository
-### Null Object
-### Dependency Injection
-develop-laravel/references/inertia-best-practices.md
-## Know the version before advising
-## Props are the page's contract
-## Partial reloads: don't refetch what didn't change
-## Forms: useForm is the default
-## Shared data: small, lazy, universal
-## Laravel starter kits (`laravel new`, Laravel 12+)
-## Navigation and redirects
-## Anti-patterns
-## Major-version deltas
-develop-laravel/references/laravel-best-practices.md
-## Know the version before advising
-## N+1 prevention — eager load, don't lazy load in loops
-## Thin controllers — push logic into actions/services
-## Authorization — policies and gates, never Blade-only
-## Mass assignment — guard model input
-## Factories — derive from `$attributes`, not the closure's own draw
-## Config/env discipline — `config()`, not `env()`, outside config files
-## Migrations — additive-first, honest `down()`, never edit shipped ones
-develop-laravel/references/realtime.md
-## Pick the transport
-## Don't echo the actor's own change back
-## One listener per channel, owned by the page
-## Missed events: resync after reconnect
-## Apply idempotently: id plus version
-## Hidden tabs
-develop-laravel/skills/laravel-best-practices/references/queue-payloads.md
-# Queued job payloads — the worked pair
-## Bad → good: hydrated model, non-idempotent handler
-direct-interface/references/css-scroll-driven.md
-## Two timeline sources
-## Reduced-motion gating (mandatory)
-direct-interface/references/effect-pipeline.md
-## GLSL → TSL port checklist
-## Verify the effect
-direct-interface/references/interaction-fx.md
-## Accessibility (non-negotiable)
-## Perf budget
-## Anti-patterns
-direct-interface/references/kinetic-typography.md
-## The kinetic-type decision — does the motion earn its cost?
-direct-interface/references/motion-kit.md
-# Motion kit
-## What each primitive keeps
-## Install
-## Tokens
-direct-interface/references/page-transitions.md
-## Decide: does a page transition earn its cost?
-## Shared-element choreography
-## Unsupported browsers — feature-detect and fall through
-## Anti-patterns
-direct-interface/references/physics-motion.md
-## Decide: does the motion need real physics?
-## Driving DOM vs canvas
-## Accessibility
-## Perf budget
-## Anti-patterns
-direct-interface/references/product-packages.md
-## The sixth question, and why this layer has one motion does not
-## The capability areas
-## Anti-patterns
-direct-interface/references/render-kit.md
-# Render kit
-## Set up
-## A scene script
-## Layers that move
-## Render, then look
-## Budget and provenance
-## On the page
-direct-interface/references/threejs-best-practices.md
-## R3F on WebGPU
-## Scene and render-loop discipline
-## Disposal — the leak discipline
-## react-three-fiber (R3F)
-## Anti-patterns
-direct-interface/references/tier-budgets.md
-## A tier is named for the job, not the package that currently does it
-## Reading the budget
-inspect-stack/references/ecosystems.md
-# Authority conflicts outside PHP and JS
-## Go — the shell binary is not the compiler
-## Rust — a file in the directory overrides the toolchain manager
-## .NET — `dotnet --version` reports a resolution, not a choice
-## Python — the lock carries its own floor, and a stale file outranks nothing
-## JVM — the version is not in the build script
-## Cross-ecosystem overrides
-## pnpm `catalog:` is an alias, not a version
-## Red flags to add to the SKILL's list
-inspect-stack/references/installed-versions.md
-## Reading the JS lockfile without drowning
-## PHP specifics worth extracting
-## Monorepos and workspaces
-## When to rescan
-## The report
-## Red flags to raise
-## Anti-patterns
-inspect-stack/references/package-hygiene.md
-## Version-constraint strategy
-## Lockfile discipline
-## Upgrade strategy
-## Anti-patterns, by name
-## Verify version-sensitive flags before quoting them
-integrate-components/references/aceternity-best-practices.md
-## Install discipline
-## The motion dependency is an architectural decision
-## Performance budget per effect
-## Reduced motion is non-negotiable
-## SSR and hydration
-## Anti-patterns
-integrate-components/references/astryx-best-practices.md
-## Installation and imports
-## Component and template selection
-## Review checklist
-## Anti-patterns
-integrate-components/references/component-libraries.md
-## 2. Owned code versus a dependency
-## 5. Composition over configuration
-integrate-components/references/mui-best-practices.md
-## Installation and imports
-## Styling and customisation
-## Review checklist
-integrate-components/references/primereact-best-practices.md
-## 3. Packages and imports
-## 4. Theming
-## 6. Renames
-## 7. Folded, hooks, paid, missing
-integrate-components/references/reui-best-practices.md
-## What ReUI is and when to reach for it
-## Install through the registry, not by hand-copying
-## Shared foundations must stay aligned
-## Don't run two primitive sets
-## Performance and accessibility gates
-## Anti-patterns
-integrate-components/skills/mui-best-practices/references/mui.md
-# Material UI structure digest — packages, imports, theme API, majors
-## Package family
-## Import shape
-## Theme API (v6+)
-## What each major removed or changed
-## MUI X per major
-## Joy UI
-## Detection
-integrate-components/skills/primereact-best-practices/references/v11-migration-map.md
-# PrimeReact v10 → v11: prop-level migration map
-## DataTable
-## Select (was Dropdown / MultiSelect)
-## Menus
-## Other folds
-## Removed components, and what to compose instead
-## Provider (`PrimeReactProvider` from `@primereact/core`)
-## Pass-through, types, hooks
-## The v10-shape wrapper (the documented migration aid)
-plan-cards/references/cards.md
-# Specification and card handoff
-plan-cards/skills/task-cards/references/agent-tags.md
-# Card roles
-## Closed vocabulary
-## Derivation rule
-## Tie-breakers
-plan-change/references/domain-modeling.md
-## Bounded contexts
-## Where to start
-## Tactical building blocks
-## Aggregate design rules
-## Context mapping
-## Anti-patterns
-plan-change/references/low-cognitive-load.md
-## The goal: minimize what a reader has to hold in their head
-## Function fits on screen
-## Guard clauses over nesting
-## Avoid boolean params
-## Few live variables per scope
-## When to apply
-plan-change/references/solid-principles.md
-## The lens, not the law
-## S — Single Responsibility: one reason to change
-## L — Liskov Substitution: subtypes honor the base contract
-## I — Interface Segregation: no forced dependence on unused methods
-## D — Dependency Inversion: abstractions at module boundaries
-## When to apply
-plan-change/references/system-design.md
-## The rule: boundaries follow data ownership, not org charts
-## Questions that decide a split
-## Data ownership
-## Scaling path
-## Caching layers
-## Single points of failure
-## Present options, record rejections
-## Anti-patterns
-plan-change/references/yagni-check.md
-## The core question
-## The "delete until it hurts" test
-## Pushing back on requirements bloat
-## Before / after
-## What YAGNI does not mean
-## Quick review checklist
-## When to apply
-review-boundaries/references/api-auth.md
-## Pick the token model
-## Laravel: Sanctum vs Passport
-## OAuth2 / OIDC — use the right flow
-## Scopes and least privilege
-## Refresh-token rotation
-## Storage and transport
-## Decide fast
-## Reviewing an auth integration
-## Anti-patterns
-review-boundaries/references/data-privacy.md
-## Know your data (the map)
-## Data-subject rights — build the mechanisms => ## Data-subject rights — what the system must be able to do
-## Consent and lawful basis
-## Retention and deletion
-## Audit trail
-## Designing a feature that touches personal data
-## Reviewing for privacy
-## Anti-patterns
-review-boundaries/references/security-review.md
-## Severity is exploitability times impact
-## Injection
-## XSS
-## Mass assignment
-## File uploads
-## CSRF
-## Secrets
-## Sessions and transport
-## Errors and logs
-## Anti-patterns
-review-boundaries/references/threat-modeling.md
-## 1. Model the system — assets and trust boundaries
-## 2. Enumerate threats — STRIDE
-## 3. Write abuse cases
-## 4. Decide a response per threat => ## 4. Propose a response per threat
-## A worked pass — password reset
-## Prioritize by risk
-## How much is enough
-## Anti-patterns
-review-diff/references/code-smells.md
-## Detection discipline
-## Bloaters — things that grew past comprehension
-## Couplers — things that know too much about each other
-## Change-preventers — things that make edits expensive
-## Review protocol
-review-diff/references/reuse-hygiene.md
-## Before you reuse a symbol
-## The deep pass, when a read cannot settle it
-## Prefer the documented replacement
-## Composition seams
-review-failure-modes/references/concurrency-safety.md
-## Core rule
-## Check-then-act races
-## Optimistic vs pessimistic
-## Idempotency
-## Queue and consumer safety
-## Distributed locks
-## Async pitfalls
-## Transactions
-## Worked micro-example: webhook-driven payment credit
-## Boundaries
-## Anti-patterns
-review-failure-modes/references/error-handling-design.md
-## Core rule
-## Fail fast vs recover
-## Catch placement
-## No swallowing
-## Fallbacks and quiet defaults
-## Wrap and rethrow across boundaries
-## Typed errors
-## Report once
-## Error messages
-## User-facing vs internal
-## Worked micro-example: order placement handler
-## Anti-patterns
-review-failure-modes/references/event-driven.md
-## Choosing the transport
-## Delivery semantics — name yours
-## Consumer idempotency — the load-bearing pattern
-## The outbox pattern — atomic "change state AND publish"
-## Topic and partition design
-## Sagas — multi-step workflows without a distributed transaction
-## Dead-letter queues and poison messages
-## Anti-patterns
-review-failure-modes/references/observability-design.md
-## Core rule
-## Structured logging
-## Log hygiene
-## Metrics
-## Tracing
-## Alerting
-## Health checks
-## Worked micro-example: checkout request
-## Anti-patterns
-review-failure-modes/references/performance-tuning.md
-## The loop
-## First, reach for the right measurement
-## Backend hotspots
-## Cache correctness
-## Load testing
-## Anti-patterns
-review-failure-modes/references/resilience-design.md
-## Core rule
-## Timeouts
-## Retries
-## Circuit breaking / fail fast
-## Graceful degradation
-## Backpressure and queues
-## Blast-radius containment
-## Worked micro-example: payment webhook handler
-## Anti-patterns
-review-sql/references/mariadb-best-practices.md
-## MariaDB is not MySQL
-## Version floors that matter
-## InnoDB fundamentals still apply
-## Strictness and modes
-## System-versioned tables in practice
-## Time, charset, replication
-## Review checklist
-review-sql/references/sql-best-practices.md
-## Sargable predicates
-## Join correctness
-## NULL: three-valued logic
-## Aggregation and windows
-## Transactions
-## Constraints declare truth
-## Pagination
-## Migrations
-## Connection pooling
-## Parameterization
-## Before optimizing
-review-sql/skills/mariadb-best-practices/references/galera.md
-# Galera clustering — the failure vocabulary
-## Certification failure ≠ deadlock, but wears its error code
-## Flow control — the whole cluster runs at the slowest node's pace
-## Joining and recovery — SST vs IST
-## Quorum and split-brain
-## DDL — two modes, pick per migration => ## DDL — two modes, the user picks per migration
-## When NOT to apply this file
-track-milestones/references/roadmap.md
-# Roadmap format
-verify-behavior/references/tdd.md
-## Red is the point
-## Green buys nothing extra
-## Refactor includes the tests
-## The test list
-## Cycle size
-## When TDD is the wrong tool
-## Anti-patterns
-verify-behavior/references/testing-best-practices.md
-## PHP: Pest / PHPUnit
-## JS/TS: Vitest / Jest
-## Mocking discipline
-## Assert behavior, never source text
-## Anti-patterns
-"""
 
 
 if __name__ == "__main__":

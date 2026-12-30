@@ -253,9 +253,12 @@ plugin in front, for example `$ccm-code:review-diff`. The
 - **No successor.** The output says `removed: command-guard, it has no successor`.
 - **Unknown names.** Any other enabled ID missing from the catalog still stops the command.
   Nothing is changed.
+- **Naming plugins.** `install.py ccm-code --scope local` moves the old entries of that group only
+  and switches `ccm-code` on, even if all of them were off. If the project already has `ccm-code`
+  turned off, it stays off and nothing is moved. Old entries of other groups and unknown names stay
+  as they are and do not stop the command.
 - **Not for the move.** An old launcher that refuses suggests `--remove-retired`. That action
-  only removes: it takes out the old plugins and adds nothing. Naming plugins, as in
-  `install.py ccm-code`, leaves the old entries on beside the new one.
+  only removes: it takes out the old plugins and adds nothing.
 
 **Plugins installed for your user account.** Move your projects first, because the move in a
 project reads the old plugins of the account. The launcher only changes one checkout. Update the
@@ -269,7 +272,7 @@ python3 openai/install.py --update --scope user
 With old plugins installed it changes nothing and prints
 `Old plugins are installed. Nothing changed. Run these commands to move your account.`
 followed by the `codex plugin remove` and `codex plugin add` commands. Paste them and the
-account has moved. `--all --scope user` does not move old plugins.
+account has moved. `--all --scope user` does the same, with an add command for all four plugins.
 
 If your account reads `cc-openai` from the GitHub branch, run
 `codex plugin marketplace upgrade cc-openai` before you paste. Without it the old plugins are
@@ -361,8 +364,10 @@ local install, preview, update and uninstall. No budget change.
 Edit the native entry points under [skills](skills/) and selections in
 [catalog.py](catalog.py). Keep helper implementations in their `ccm-*` plugin
 when possible. The builder takes named source files and tracked runtime resources,
-and preserves vendor licenses. In a guide it leaves out each sentence, list item, table row
-or code block that names the Claude host and keeps the rest of the section. Where the text names a
+and preserves vendor licenses. A guide section that the last build of the old plugins shipped stays,
+without each sentence, list item, table row or code block that names the Claude host. `SECTIONS` in
+[catalog.py](catalog.py) lists these sections, and the build stops if one is gone. Any newer section
+ships only if nothing had to go except an aside in parentheses. Where the text names a
 Claude skill, guide or agent it writes the Codex skill that has the material, and drops the sentence if
 there is none. `STANDS_FOR` and `WORDING` in [catalog.py](catalog.py) hold what it cannot work out itself.
 Review the generated references when changing a source skill.

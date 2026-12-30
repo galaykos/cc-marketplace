@@ -6,8 +6,9 @@ description: "Build local HTML slide decks, artboards, codebase previews, design
 Use project-owned files and distinguish a mockup from a live integration. From the project root use
 `bash "$S/scripts/dk.sh" status` to inspect the workshop. Keep inputs, generated artifacts and the
 chosen direction under `.cc-artifacts/design-kit/`. Status is read-only. Other `dk.sh` verbs can
-add a managed ignore block. Set `DESIGN_KIT_IGNORE=off` when changes to .gitignore are outside the
-requested scope. Keep private workshop state out of commits. Read only the relevant format.
+add ignore lines to this clone's own `.git/info/exclude`, which is never committed.
+`DESIGN_KIT_IGNORE=off` skips that. Keep private workshop state out of commits. Read only the
+relevant format.
 
 - Deck. Follow `skills/slides/references/outline-format.md`, then run
   `python3 "$S/scripts/deck-build.py" outline.md`. Check overflow, slide order and legibility. Use

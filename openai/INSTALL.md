@@ -77,6 +77,9 @@ each step, for example `moved: code-review, security → ccm-code`.
   The output names it after `still running here from your account:`. Move your projects first,
   then [your account](#install-across-projects).
 - `command-guard` has no successor. The output says `removed: command-guard, it has no successor`.
+- Naming plugins, for example `ccm-code` in place of `--update`, moves the old entries of that group
+  only and switches `ccm-code` on, even if all of them were off. If the project already has
+  `ccm-code` turned off, it stays off and nothing is moved.
 - Add `--dry-run` to see all this without a change. Review the hooks again afterwards.
 
 If another enabled ID is missing, the installer stops and changes nothing. Check for a rename or an
@@ -110,6 +113,7 @@ With plugins from an earlier release installed, `--update --scope user` changes 
 `Old plugins are installed. Nothing changed. Run these commands to move your account.` and
 the `codex plugin remove` and `codex plugin add` commands. Paste them and the account has moved.
 If it reads `cc-openai` from GitHub, run `codex plugin marketplace upgrade cc-openai` first.
-This check needs Python 3.11+. `--all --scope user` does not move old plugins.
+`--all --scope user` does the same, with an add command for all four plugins.
+This check needs Python 3.11+.
 
 ChatGPT uses separate, individual plugin ZIPs. Use this bundle with local Codex.
