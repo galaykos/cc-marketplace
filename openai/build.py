@@ -11,7 +11,8 @@ import sys
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from catalog import CHECKS, GUIDES, HOST_ONLY, LISTINGS, NATIVE_FILES, PLUGINS, RESOURCES, SCRIPTS
+from catalog import (CHECKS, GUIDES, HOST_ONLY, LISTINGS, NATIVE_FILES, PLUGINS, RESOURCES, SCRIPTS,
+                     STANDS_FOR, WORDING)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -34,10 +35,12 @@ def replace_required(text, old, new):
     return text.replace(old, new)
 
 
+# localize() writes NOWHERE for a skill or agent that no Codex skill has, and its sentence goes.
+NOWHERE = "\0"
 # Leave out each sentence, list item, table row, code block or quotation that names the Claude host.
 # The rest of its section stays. A project's own files (README.md, AGENTS.md) are not host files.
 HOST = re.compile(
-    r"claude|AskUserQuestion|WebFetch|WebSearch|TaskCreate|ToolSearch|"
+    r"\0|claude|AskUserQuestion|WebFetch|WebSearch|TaskCreate|ToolSearch|"
     r"\b(?:Skill|Agent|PreToolUse|PostToolUse|Opus|Sonnet|Haiku|Fable)\b|"
     r"\$ARGUMENTS|\.cc-artifacts/|(?:references|scripts|plugins|parts|hooks|rationale)/|\bccm-|"
     r"skill-router|task-runner|taskmaster|subagent|worker-tier|"
@@ -55,12 +58,12 @@ def sentences(text):
     return [text[start:end] for start, end in zip([0, *ends], [*ends, len(text)])]
 
 
-def portable(text, strict):
+def portable(text, strict, host):
     text = re.sub(r" (?:with|via) AskUserQuestion\b", "", text)
-    text = re.sub(r"\s+\([^()]*\)", lambda aside: "" if HOST.search(aside[0]) else aside[0], text)
+    text = re.sub(r"\s+\([^()]*\)", lambda aside: "" if host.search(aside[0]) else aside[0], text)
     kept, gone = [], False
     for sentence in sentences(text):
-        gone = bool(HOST.search(sentence) or strict and gone and POINTS_BACK.match(sentence))
+        gone = bool(host.search(sentence) or strict and gone and POINTS_BACK.match(sentence))
         if not gone:
             kept.append(sentence)
     return "".join(kept).rstrip()
@@ -83,29 +86,29 @@ def blocks(body):
     return found[1:]
 
 
-def prune(kind, text, strict):
+def prune(kind, text, strict, host):
     if kind == "table":
         rows, old_rows = [], text.split("\n")
         for row in old_rows:
             cells = re.split(r"(?<!\\)\|", row)
-            kept = [portable(cell, strict) for cell in cells]
+            kept = [portable(cell, strict, host) for cell in cells]
             if all(new or not old.strip() for new, old in zip(kept, cells)):
                 rows.append(row if kept == [cell.rstrip() for cell in cells] else " |".join(kept).strip())
         return "\n".join(rows) if len(rows) > 2 or rows == old_rows else ""
     if kind in ("item", "text"):
         mark = ITEM.match(text)[0] if kind == "item" else ""
-        rest = portable(text[len(mark):], strict)
+        rest = portable(text[len(mark):], strict, host)
         return rest and mark + rest
-    return "" if HOST.search(text) else text
+    return "" if host.search(text) else text
 
 
-def section(text, strict=True):
-    if not HOST.search(text):
+def section(text, strict=True, host=HOST):
+    if not host.search(text):
         return text.strip()
     head, _, body = text.partition("\n")
-    if HOST.search(head):
+    if host.search(head):
         return ""
-    found = [[kind, prune(kind, old, strict)] for kind, old in blocks(body)]
+    found = [[kind, prune(kind, old, strict, host)] for kind, old in blocks(body)]
     solid = [block for block in found if block[0] != "blank"]
     for at, block in enumerate(solid[:-1]):
         # An introduction ending in a colon goes with the block it introduced.
@@ -113,11 +116,69 @@ def section(text, strict=True):
         if block[1].endswith(":") and not solid[at + 1][1] and (solid[at + 1][0], after) != ("item", "item"):
             block[1] = "".join(sentences(block[1])[:-1]).rstrip()
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(new for kind, new in found if new or kind == "blank")).strip()
-    return f"{head}\n\n{body}" if body else section(text, False) if strict else ""
+    return f"{head}\n\n{body}" if body else section(text, False, host) if strict else ""
 
 
-def guide(path):
-    body = path.read_text(encoding="utf-8")
+# Claude skill, folded guide or agent. One plain word is no name to look for, except grill.
+NAMES = {"grill"} | {name for name in (
+    *(path.parent.name for path in ROOT.glob("plugins/ccm-*/skills/*/SKILL.md")),
+    *(path.parent.name for path in ROOT.glob("plugins/ccm-*/skills/*/references/*/guide.md")),
+    *(path.stem for path in ROOT.glob("plugins/ccm-*/agents/*.md"))) if "-" in name}
+OWNERS = {part: plugin for plugin, (_, _, parts) in PLUGINS.items() for part in parts}
+
+
+def holders():
+    """Name → the part whose Codex skill has its text."""
+    found = {LISTINGS[part][0]: part for part in LISTINGS}
+    found.update((Path(topic).name, part) for part, topics in GUIDES.items() for topic in topics.split())
+    found.update((pattern.split("/")[1], part) for part, patterns in RESOURCES.items()
+                 for pattern in patterns if pattern.startswith("skills/"))
+    return {**found, **{name: found[target] for name, target in STANDS_FOR.items()}}
+
+
+HOLDERS = holders()
+
+
+def localize(text, file, part=None):
+    """Put the Codex skill that has its text in the place of a Claude skill, guide or agent.
+
+    In reading matter of `part` its own guides keep their names, and a name nobody has becomes NOWHERE.
+    A script has no `part` and keeps such a name, but a ccm-x:name nobody has stops the build.
+    """
+    for old, new in WORDING.get(file, []):
+        text = replace_required(text, old, new)
+    here = {Path(topic).name for topic in GUIDES.get(part, "").split()}
+
+    def qualified(match):
+        holder = HOLDERS.get(match[1])
+        if not holder and not part:
+            raise ValueError(f"{file}: {match[0]} has no Codex skill, see STANDS_FOR and WORDING in catalog.py")
+        return f"{OWNERS[holder]}:{LISTINGS[holder][0]}" if holder else NOWHERE
+
+    def bare(match):
+        name, noun = STANDS_FOR.get(match[1], match[1]), match[2]
+        if name == "event-driven" and not noun and match.string[match.start() - 1] != "`":
+            return name  # plain English
+        if name not in HOLDERS:
+            return NOWHERE if part else name
+        if noun == "guide" or name in here and noun != "skill":
+            return name
+        return LISTINGS[HOLDERS[name]][0]
+
+    text = re.sub(r"/?\bccm-[a-z]+:([a-z][\w-]*)", qualified, text)
+    known = "|".join(sorted(NAMES, key=len, reverse=True))
+    return re.sub(rf"(?<![\w/.:-])({known})(?![\w/-]|\.\w)(?=(?:`?\s+(skill|guide)\b)?)", bare, text)
+
+
+def reading(text, file, part):
+    """A Markdown resource keeps its host details. It loses each sentence that names what nobody has here."""
+    pieces = re.split(r"(?m)(?=^## )", localize(text, file, part))
+    kept = [section(piece, host=re.compile(NOWHERE)) + "\n\n" if NOWHERE in piece else piece for piece in pieces]
+    return "".join(kept).rstrip("\n") + "\n"
+
+
+def guide(path, topic, part):
+    body = localize(path.read_text(encoding="utf-8"), f"{topic}.md", part)
     if path.name == "SKILL.md":
         body = body.split("\n---\n", 1)[1]
     parts = [section(text) for text in re.split(r"(?m)(?=^## )", body) if text.startswith("## ")]
@@ -161,8 +222,12 @@ def copy_resources(name, src, skill, tracked):
             dest = skill / "references/ecosystems.md"
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(relocate(origin.read_bytes()))
-        if path.endswith(".md") and name == "design-kit":
-            put(dest, dest.read_text().replace("/ccm-design:in-codebase", "dk.sh scratch"))
+        if path.startswith("vendor/"):
+            continue
+        text = dest.read_text(encoding="utf-8")
+        if name == "design-kit":
+            text = text.replace("/ccm-design:in-codebase", "dk.sh scratch").replace("/ccm-design:system", "dk.sh system")
+        put(dest, reading(text, dest.name, name) if dest.suffix == ".md" else localize(text, dest.name))
 
     if name == "design-kit":
         # The original status verb provisions a workshop and edits the clone's ignore list.
@@ -204,7 +269,9 @@ def copy_resources(name, src, skill, tracked):
         owner, _, inner = topic.partition("/")
         folder = skill_dir(src, owner)
         path = folder / f"{inner}.md" if inner else folder / "SKILL.md"
-        put(skill / f"references/{Path(topic).name}.md", guide(path if inner or path.is_file() else folder / "guide.md"))
+        title = Path(topic).name
+        put(skill / f"references/{title}.md",
+            guide(path if inner or path.is_file() else folder / "guide.md", title, name))
 
 
 def entrypoint(skill):
@@ -266,7 +333,7 @@ def add_hooks(plugin, skill, name, src, hooks):
                 body = body.replace("CLAUDE_AI_TRAILER", "CC_AI_TRAILER")
                 body = body.replace('remove the "Co-Authored-By: Claude …" trailer and any "Generated with Claude Code" line',
                                     "remove generated attribution lines")
-            put(file, body)
+            put(file, localize(body, script))
             args = "bridge.py " + file.relative_to(plugin).as_posix()
             hooks.setdefault(event, []).append({"matcher": f"^({matcher})$", "hooks": [command(args, 15)]})
     if name == "brain" or name in CHECKS:

@@ -63,8 +63,14 @@ front, for example `$ccm-code:review-diff`.
 Update and install-all replace the old entries in the project's `.codex/config.toml` in one
 write and print each step, for example `moved: code-review, security → ccm-code`.
 
-- A new plugin is on if any old one of its group was on. If all of them were off, it is
-  written as `enabled = false`. You get the whole group, including the parts you had turned off.
+- Codex lays the project's settings over your account's, so the move reads both. A new plugin is
+  on if any old one of its group was on in this project. If all of them were off, it is written
+  as `enabled = false`. You get the whole group, including the parts you had turned off.
+- Disabled old entries are replaced like the others, except while your account still has that
+  old plugin. Without the entry it would run here again, so it stays and the output names it
+  after `kept off here:`. The next update after the account has moved removes it.
+- An old plugin of your account that the project has no entry for keeps running beside the new
+  one. The output names it after `still running here from your account:`.
 - The output says `removed: command-guard, it has no successor`.
 - An old launcher that refuses the move suggests `--remove-retired`. Do not use that here:
   it takes out the old plugins and adds nothing.
@@ -73,11 +79,12 @@ If any other enabled ID disappears, install-all and update report it and stop be
 rewriting project settings. The cached plugin may still be active. Check for a
 rename or a missing release first. Preview removal, then use the separate removal
 action only if the listed entries should go. Both operations check the current
-catalog. Disabled entries and other marketplaces stay intact. Rerun update after
-cleanup.
+catalog. Other marketplaces and the disabled entries of current plugins stay intact.
+Rerun update after cleanup.
 
 ### Plugins installed for your user account
 
+Move your projects first, because the move in a project reads the old plugins of the account.
 The launcher changes one checkout only. For account-wide plugins, use a checkout of the
 [default branch](https://github.com/galaykos/cc-marketplace) and Python 3.11+:
 
@@ -87,23 +94,23 @@ python3 openai/install.py --update --scope user
 ```
 
 With old plugins installed it changes nothing and prints
-`Old plugins are installed. Nothing changed. Run these commands, then --update again:`
-followed by the `codex plugin remove` and `codex plugin add` commands. Paste them, then
-run `--update --scope user` again.
+`Old plugins are installed. Nothing changed. Run these commands to move your account.`
+followed by the `codex plugin remove` and `codex plugin add` commands. Paste them and the
+account has moved.
 
 If your account reads `cc-openai` from this branch, run
 `codex plugin marketplace upgrade cc-openai` before you paste. Without it the old plugins are
-removed and the new ones are not found. Leave out the last `--update` there: the
-installer stops because the marketplace has a different source.
+removed and the new ones are not found.
 
 ## Scope and removal
 
 The installer edits an untracked `.codex/config.toml` at the Git root and uses
 Git's local exclude file when needed. It refuses tracked settings, conflicting
 sources and unsafe edits. It migrates the previous generated personal source
-at `~/.local/share/cc-openai` when installing or updating. Explicitly disabled
-plugins stay disabled. Uninstall preserves other marketplaces, user-wide
-installations, the source declaration, shared caches, and the launcher.
+at `~/.local/share/cc-openai` when installing or updating. A current plugin you
+disabled stays disabled. For old names see [the move](#plugins-from-an-earlier-release).
+Uninstall preserves other marketplaces, user-wide installations, the source
+declaration, shared caches, and the launcher.
 
 Add `--dry-run` to preview removal. Install and update require GitHub access.
 If the fetch fails, the project configuration stays unchanged.

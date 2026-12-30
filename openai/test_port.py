@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from build import build, HOST, MARKETPLACE, SCHEMA, section
+from build import build, HOST, localize, MARKETPLACE, reading, SCHEMA, section
 from catalog import CHECKS, GUIDES, HOST_ONLY, LISTINGS, PLUGINS
 
 OWNER = {part: name for name, (_, _, parts) in PLUGINS.items() for part in parts}
@@ -176,6 +176,70 @@ Measure first. Keep one writer.
 |---|---|
 | Redis | in memory |""")
         self.assertEqual(section("## Routing\n\nLoad the ccm-code skill.\n"), "")
+
+    def test_names_move_to_codex(self):
+        text = """# Limits
+
+Rates sit in `threat-modeling`. Schema rules are `sql-best-practices`. Ask the code-reviewer. It reads the diff.
+See the build-vs-buy guide of `approach-deliberation` (or plan-before-code).
+
+## Next
+
+The `api-auth` skill and `ccm-design:motion-tiers` stay. An event-driven design needs `.cc-artifacts/`.
+
+## Agents
+
+- Load spec-adversary.
+"""
+        self.assertEqual(reading(text, "x.md", "security"), """# Limits
+
+Rates sit in `threat-modeling`. Schema rules are `review-sql`. See the build-vs-buy guide of `compare-options`.
+
+## Next
+
+The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-driven design needs `.cc-artifacts/`.
+""")
+        self.assertEqual(localize("/ccm-code:security-audit, the threat-modeling skill, code-reviewer", "x.sh"),
+                         "ccm-code:review-boundaries, the review-boundaries skill, code-reviewer")
+        with self.assertRaisesRegex(ValueError, "x.sh: ccm-work:verify-teeth has no Codex skill"):
+            localize("run ccm-work:verify-teeth", "x.sh")
+
+    def test_built_text_names_only_what_codex_has(self):
+        # Misses a name of one plain word (film, verifier) unless it is written ccm-x:name, and the vendor files.
+        source = Path(__file__).resolve().parents[1] / "plugins"
+        names = {path.parent.name for pattern in ("SKILL.md", "references/*/guide.md")
+                 for path in source.glob(f"ccm-*/skills/*/{pattern}")}
+        names |= {path.stem for path in source.glob("ccm-*/agents/*.md")}
+        self.assertLessEqual({"sql-best-practices", "mariadb-best-practices", "code-reviewer"}, names)
+        known = "|".join(sorted({"grill", *(name for name in names if "-" in name)}, key=len, reverse=True))
+        mention = re.compile(rf"[\w./-]*(?<![\w-])({known})(?![\w-])[\w./-]*(?=(`?\s+skill\b)?)")
+        # A script's own name, a state key or a plain English word, not a skill to open.
+        other_use = {("dk.sh", "in-codebase"), ("dk-usage.sh", "in-codebase"), ("scan.sh", "secret-scanning"),
+                     ("where-we-stand.sh", "where-we-stand"), ("verify-teeth-lint.sh", "verify-teeth"),
+                     ("card-lint-record.sh", "verify-teeth"), ("system-design.md", "event-driven")}
+        guides = {path.stem: path.parts[-3] for path in self.market.glob("plugins/*/skills/*/references/*.md")}
+        for file in (self.market / "plugins").rglob("*"):
+            if not file.is_file() or "vendor" in file.parts:
+                continue
+            text = file.read_text()
+            plugin, *inner = file.relative_to(self.market / "plugins").parts
+            skill = self.market / "plugins" / plugin / Path(*inner[:2])
+            # Pointers into this repository, and lookups that run only inside Claude Code.
+            text = re.sub(r"rationale/derivations/.*|join\(root, '[^']*'\)", "", text)
+            with self.subTest(file=file.relative_to(self.market).as_posix()):
+                self.assertNotIn("\0", text)
+                self.assertLessEqual(set(re.findall(r"/?\bccm-[a-z]+:[a-z][\w-]*", text)),
+                                     {f"{OWNER[part]}:{action}" for part, (action, _, _) in LISTINGS.items()})
+                lost = []
+                for found in mention.finditer(text):
+                    said, name = found[0].rstrip(".").removeprefix("S/").lstrip("/"), found[1]
+                    near = text[max(0, found.start() - 80):found.end() + 80]
+                    own = file.suffix == ".md" and said == name and not found[2] and guides.get(name) == skill.name
+                    guide = f"{name} guide" in near and guides.get(name, "?") in near
+                    path = "." in said and ((skill / said).exists() or (file.parent / said).exists())
+                    if not (own or guide or path or (file.name, name) in other_use):
+                        lost.append(near)
+                self.assertFalse(lost)
 
     @unittest.skipUnless(shutil.which("codex"), "optional local Codex CLI")
     def test_isolated_install(self):
@@ -601,6 +665,74 @@ Measure first. Keep one writer.
                     self.assertNotRegex("\n".join(out), "moved:|removed:")
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
+    def test_move_reads_the_account(self):
+        import tomllib
+        account = self.project / "profile/config.toml"
+        off, on = table("security", False), table("security", True)
+        review, no_key = table("code-review", True), '[plugins."security@cc-openai"]\n'
+        moved = "moved: security → ccm-code"
+
+        def kept(name):
+            return (f"kept off here: {name}, still installed for your account. "
+                    "The next --update after your account has moved removes what was kept.")
+
+        def still(name):
+            return (f"still running here from your account: {name}. "
+                    "--update --scope user prints the commands that move your account.")
+
+        def ours(text):
+            return {name.removesuffix("@cc-openai"): entry["enabled"]
+                    for name, entry in tomllib.loads(text).get("plugins", {}).items()}
+
+        for label, user, before, lines, after in [
+            ("off here, two on for the account", on + review, off,
+             [moved, kept("security"), still("code-review")], {"security": False, "ccm-code": True}),
+            ("off here, another one on for the account", review, off, [moved, still("code-review")], {"ccm-code": True}),
+            ("off here, the only one of the account", on, off,
+             [moved, kept("security")], {"security": False, "ccm-code": False}),
+            ("off in both", off, off, [moved, kept("security")], {"security": False, "ccm-code": False}),
+            ("on here, off for the account", off, on, [moved], {"ccm-code": True}),
+            ("on in both", on, on, [moved, still("security")], {"ccm-code": True}),
+            ("no enabled key here, off for the account", off, no_key, [moved], {"ccm-code": False}),
+            ("no enabled key for the account", no_key, review,
+             ["moved: code-review → ccm-code", still("security")], {"ccm-code": True}),
+            ("a group without an entry here", table("brain", True), on, [moved], {"ccm-code": True}),
+            ("no successor, off here", table("command-guard", True), table("command-guard", False) + on,
+             [moved, kept("command-guard")], {"command-guard": False, "ccm-code": True}),
+            ("no successor, on in both", table("command-guard", True), table("command-guard", True),
+             ["removed: command-guard, it has no successor", still("command-guard")], {}),
+            ("the new one turned off here after the move", on + review, off + table("ccm-code", False),
+             [kept("security"), still("code-review")], {"security": False, "ccm-code": False}),
+        ]:
+            with self.subTest(label):
+                account.write_text(user)
+                self.assertEqual(self.move(before, "--update", "--dry-run")[1], before)
+                out, text = self.move(before, "--update")
+                self.assertEqual([line for line in out if line.startswith(("moved", "removed", "kept", "still"))], lines)
+                self.assertEqual(ours(text), after)
+                self.assertEqual(self.refreshed, ["ccm-code"] if after.get("ccm-code") else None)
+                self.assertEqual(self.move(text, "--update")[1], text)
+                self.assertEqual(account.read_text(), user)
+                account.write_text(table("ccm-code", True))
+                text = self.move(text, "--update")[1]
+                self.assertEqual(ours(text), {name: state for name, state in after.items() if name in PLUGINS})
+                self.assertEqual(self.move(text, "--update")[1], text)
+        account.write_text(on + review)
+        _, text = self.move(off, "--all")
+        self.assertEqual(ours(text), {"security": False, **dict.fromkeys(PLUGINS, True)})
+        self.assertEqual(self.move(text, "--all")[1], text)
+        for action in ("--uninstall", "--remove-retired"):
+            self.assertEqual(self.move(off + review, action)[1], off)
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
+    def test_update_without_enabled_key(self):
+        text = '[plugins."ccm-code@cc-openai"]\n'
+        out, after = self.move(text, "--update")
+        self.assertIn(f"Local selection for {self.project.resolve()}: ccm-code", out)
+        self.assertTrue(after.startswith(text))
+        self.assertEqual(self.refreshed, ["ccm-code"])
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
     def test_move_refusals(self):
         old = table("code-review", True)
         config = self.project / ".codex/config.toml"
@@ -646,6 +778,12 @@ Measure first. Keep one writer.
             out = StringIO()
             with redirect_stdout(out):
                 self.installer(self.market, "--scope", "user", "--update", *extra)
+            said = "Old plugins are installed. Nothing changed. Run these commands to move your account."
+            self.assertIn(said, out.getvalue())
+            self.assertIn("`codex plugin marketplace upgrade cc-openai`", out.getvalue())
+            self.assertNotIn("--update", out.getvalue())
+            for doc in ("README.md", "INSTALL.md", "MARKETPLACE.md"):
+                self.assertIn(said, Path(__file__).with_name(doc).read_text())
             commands = [line.split() for line in out.getvalue().splitlines() if line.startswith("codex ")]
             self.assertEqual([" ".join(command[2:]) for command in commands],
                              ["remove brain@cc-openai", "remove code-review@cc-openai", "remove security@cc-openai",

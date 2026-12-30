@@ -52,8 +52,9 @@ following to refresh the enabled plugins in this project.
 python3 cc-openai/install.py --update --scope local --project "$APP"
 ```
 
-Run `--all` again to pick up new plugins. Both commands respect explicitly
-disabled project entries. Restart your session and review changed hooks.
+Run `--all` again to pick up new plugins. Both commands leave a current plugin off that you
+disabled in the project. For old names see [below](#plugins-from-an-earlier-release).
+Restart your session and review changed hooks.
 If verification fails, check the marketplace path, project trust and CLI version.
 A cache mismatch requires a release with an updated plugin version.
 
@@ -66,8 +67,15 @@ Release 1.0.0 folds the 27 old plugins into `ccm-work`, `ccm-code`, `ccm-design`
 `ccm-guard`. `--update` and `--all` replace the old project entries in one write and print
 each step, for example `moved: code-review, security → ccm-code`.
 
-- A new plugin is on if any old one of its group was on. If all of them were off, it is written
+- Codex lays the project's settings over your account's, so the move reads both. A new plugin is on
+  if any old one of its group was on in this project. If all of them were off, it is written
   as `enabled = false`. You get the whole group, including the parts you had turned off.
+- Disabled old entries are replaced like the others, except while your account still has that old
+  plugin. Without the entry it would run here again, so it stays and the output names it after
+  `kept off here:`. The next `--update` after the account has moved removes it.
+- An old plugin of your account that the project has no entry for keeps running beside the new one.
+  The output names it after `still running here from your account:`. Move your projects first,
+  then [your account](#install-across-projects).
 - `command-guard` has no successor. The output says `removed: command-guard, it has no successor`.
 - Add `--dry-run` to see all this without a change. Review the hooks again afterwards.
 
@@ -99,8 +107,9 @@ After replacing the download, run `python3 cc-openai/install.py --update --scope
 to refresh enabled user plugins. You can preview either command with `--dry-run`.
 
 With plugins from an earlier release installed, `--update --scope user` changes nothing. It prints
-`Old plugins are installed. Nothing changed. Run these commands, then --update again:` and
-the `codex plugin remove` and `codex plugin add` commands. Paste them, then run the
-update again. This check needs Python 3.11+. `--all --scope user` does not move old plugins.
+`Old plugins are installed. Nothing changed. Run these commands to move your account.` and
+the `codex plugin remove` and `codex plugin add` commands. Paste them and the account has moved.
+If it reads `cc-openai` from GitHub, run `codex plugin marketplace upgrade cc-openai` first.
+This check needs Python 3.11+. `--all --scope user` does not move old plugins.
 
 ChatGPT uses separate, individual plugin ZIPs. Use this bundle with local Codex.

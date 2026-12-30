@@ -123,6 +123,59 @@ RESOURCES = {
               "skills/shadcn-best-practices/references/registries.md"],
 }
 
+# Claude skill or command without a row above → the guide or Codex skill that has its part of the work.
+STANDS_FOR = {
+    "approach-deliberation": "compare-options",
+    "film": "build-preview",
+    "grill": "plan-cards",
+    "motion-tiers": "tier-budgets",
+    "scroll-orchestration": "css-scroll-driven",
+    "security-audit": "review-boundaries",
+}
+
+# File → each phrase about a skill, agent or file that Codex does not have, and what the port says there.
+WORDING = {
+    "card-set-lint.sh": [("coverage-check judges meaning", "a review judges meaning")],
+    "card-shape-lint.sh": [("task-cards `references/card-shape.md`", "`references/cards.md`")],
+    "contrast.mjs": [("theming-system", "surface/ink/accent")],
+    "divergence.mjs": [
+        (" Corpus and limits: skills/creative-direction/references/register-corpus.md", ""),
+        ("Shape and standing: '\n      + 'skills/creative-direction/references/voice-contract.md. '", "'"),
+        (" (motion-tiers/references/hosted-runtimes.md § Arrival)", ""),
+        (" (motion-tiers/references/webgl-3d.md, the arrival contract)", ""),
+        (" Names and fields: asset-sourcing/references/licence-discipline.md.", ""),
+        ("licence-class token `\n      + '(asset-sourcing/references/licence-discipline.md); this",
+         "licence-class token. `\n      + 'This"),
+    ],
+    "gates.spec.ts": [
+        ("craft-reviewer judges", "a reviewer judges"),
+        ("Mirrored in skills/motion-tiers/references/tier-budgets.md § The frame-time budget; "
+         "frame-time.test.sh fails when they differ.", "Same cap as references/tier-budgets.md § The frame-time budget."),
+    ],
+    "index-lint.sh": [
+        ("task-cards references/index-grammar.md", "references/cards.md"),
+        ("ccm-work's track-orchestration SKILL.md track states (§ Status the orchestrator writes), copied: "
+         "scripts/__tests__/index-grammar.test.sh fails when they differ.", "The states a milestone's Status: line can hold."),
+    ],
+    "install-guard.sh": [("and the vercel-skills-scout skill installs one picked skill per command, project-level (",
+                          "while a command that names one picked skill installs it into the project (")],
+    "motion-kit.mjs": [("the /ccm-design:motion-kit command does those", "references/motion-kit.md has the steps")],
+    "product-packages.md": [
+        ("`information-design`'s chart-vs-table decision", "the chart-vs-table decision"),
+        ("The container decision is\n  `information-design`'s and comes first.", "The container decision comes first."),
+    ],
+    "registries.md": [("ReUI also has its own skill, `ccm-design:reui-best-practices`, and Aceternity a guide in\n",
+                       "ReUI and Aceternity each have a guide in ")],
+    "spec-ledger-lint.sh": [
+        (" (skills/grill/SKILL.md)", ""),
+        (" (grill references/amendments.md)", ""),
+        ("grill references/contracts.md", "references/cards.md"),
+        ("coverage-check and spec-redteam both read that heading", "coverage_ids.py reads that heading"),
+        ("task-cards will cut exact cards; grill asks this every run", "plan-cards will cut exact cards; ask the user which"),
+    ],
+    "workflow-audit.sh": [("ASKED to security-review a workflow", "ASKED to review a workflow")],
+}
+
 # Local marketplace only. Separate matchers avoid a subprocess for unrelated tools.
 CHECKS = {
     "database": [("PreToolUse", "Bash|apply_patch", "guard.sh")],

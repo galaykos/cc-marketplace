@@ -49,9 +49,9 @@ ones ([the move](#move-from-the-old-plugins)). If any other enabled ID disappear
 they report it and stop before rewriting project settings. The cached plugin may
 still be active. Check for a rename or a missing release first. Preview removal,
 then use the separate removal action only if the listed entries should go. Both
-operations check the current catalog. Disabled entries and other marketplaces stay
-intact. Rerun update after cleanup. The move needs a personal launcher from release
-1.0.0 or later.
+operations check the current catalog. Other marketplaces and the disabled entries of
+current plugins stay intact. For the disabled entry of an old name see the move. Rerun
+update after cleanup. The move needs a personal launcher from release 1.0.0 or later.
 
 The app can request permission to write project settings. After a change, start
 a fresh chat in the project. Use `/hooks` to review optional checks separately.
@@ -129,8 +129,8 @@ Passing `--project` alone selects local scope.
 
 **Update from a local build.** For shell commands without `--github`, first update
 the source checkout and rebuild. Run `--all` again to include new plugins. Both
-commands preserve explicitly disabled local entries and [move old plugin
-names](#move-from-the-old-plugins). For a GitHub-backed checkout,
+commands leave a current plugin off that you disabled in the project, and [move old plugin
+names](#move-from-the-old-plugins), disabled ones too. For a GitHub-backed checkout,
 pass `--github` with `--scope local` when installing or updating. This skips the build.
 
 ```sh
@@ -240,9 +240,16 @@ plugin in front, for example `$ccm-code:review-diff`. The
 - **What changes.** The old entries in the project's `.codex/config.toml` are replaced in one
   write. Each replacement is printed, for example `moved: code-review, security → ccm-code`.
   `--all --scope local` moves them too.
-- **On or off.** A new plugin is on if any old one of its group was on. If all of them were
+- **On or off.** Codex lays the project's settings over your account's, so the move reads both.
+  A new plugin is on if any old one of its group was on in this project. If all of them were
   off, it is written as `enabled = false`. You get the whole group, so a part you had turned
-  off or never installed comes with it.
+  off or never installed comes with it. If the project already has an entry for the new plugin,
+  only an old entry of the project that was on changes it.
+- **Disabled old entries.** They are replaced like the others, except while your account still
+  has that old plugin. Without the entry it would run here again, so it stays and the output
+  names it after `kept off here:`. The next `--update` after the account has moved removes it.
+- **Old plugins of your account.** Where the project has no entry for one, it keeps running
+  beside the new plugin. The output names it after `still running here from your account:`.
 - **No successor.** The output says `removed: command-guard, it has no successor`.
 - **Unknown names.** Any other enabled ID missing from the catalog still stops the command.
   Nothing is changed.
@@ -250,7 +257,8 @@ plugin in front, for example `$ccm-code:review-diff`. The
   only removes: it takes out the old plugins and adds nothing. Naming plugins, as in
   `install.py ccm-code`, leaves the old entries on beside the new one.
 
-**Plugins installed for your user account.** The launcher only changes one checkout. Update the
+**Plugins installed for your user account.** Move your projects first, because the move in a
+project reads the old plugins of the account. The launcher only changes one checkout. Update the
 source checkout, rebuild it, then run the installer with Python 3.11+:
 
 ```sh
@@ -259,14 +267,13 @@ python3 openai/install.py --update --scope user
 ```
 
 With old plugins installed it changes nothing and prints
-`Old plugins are installed. Nothing changed. Run these commands, then --update again:`
-followed by the `codex plugin remove` and `codex plugin add` commands. Paste them, then run
-`--update --scope user` again. `--all --scope user` does not move old plugins.
+`Old plugins are installed. Nothing changed. Run these commands to move your account.`
+followed by the `codex plugin remove` and `codex plugin add` commands. Paste them and the
+account has moved. `--all --scope user` does not move old plugins.
 
 If your account reads `cc-openai` from the GitHub branch, run
 `codex plugin marketplace upgrade cc-openai` before you paste. Without it the old plugins are
-removed and the new ones are not found. Leave out the last `--update` there: the
-installer stops because the marketplace has a different source.
+removed and the new ones are not found.
 
 **ChatGPT.** Remove the old uploaded copies and add the new ZIPs by hand.
 
@@ -355,7 +362,9 @@ Edit the native entry points under [skills](skills/) and selections in
 [catalog.py](catalog.py). Keep helper implementations in their `ccm-*` plugin
 when possible. The builder takes named source files and tracked runtime resources,
 and preserves vendor licenses. In a guide it leaves out each sentence, list item, table row
-or code block that names the Claude host and keeps the rest of the section.
+or code block that names the Claude host and keeps the rest of the section. Where the text names a
+Claude skill, guide or agent it writes the Codex skill that has the material, and drops the sentence if
+there is none. `STANDS_FOR` and `WORDING` in [catalog.py](catalog.py) hold what it cannot work out itself.
 Review the generated references when changing a source skill.
 Use the OpenAI package version in [build.py](build.py) for releases.
 
