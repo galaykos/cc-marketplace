@@ -114,7 +114,7 @@ for path in case_files(evals_dir):
         cases.append({"name": name, "runs": d.get("runs")})
 
 if skipped:
-    print("run-evals.sh: %s — these cases declare scaffold_script, and without --scaffold (never passed here) each would be paid for while scoring the repo root:" % ("left out" if cases else "refused"), file=sys.stderr)
+    print("run-evals.sh: %s — these cases declare scaffold_script, and without --scaffold (never passed here) each would be paid for while scoring an empty folder:" % ("left out" if cases else "refused"), file=sys.stderr)
     for rel in skipped:
         print("  " + rel, file=sys.stderr)
     print("  run the manual `claude plugin eval` command in plugins/%s/README.md for them" % plugin, file=sys.stderr)

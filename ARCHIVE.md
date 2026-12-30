@@ -119,7 +119,8 @@ The last three steps matter: as long as the old name is in `renames`, Claude Cod
   `claude plugin marketplace add galaykos/cc-marketplace`. The old plugin then turns into its successor again. Do not run
   `claude plugin marketplace remove`: it uninstalls every plugin of this marketplace.
 - For everyone, putting it on `master` is not enough. `scripts/validate.sh` stays red until its row is out of `OLD` in
-  `scripts/check-names.py`, the README table lists it, and its folder names no other old plugin; it prints each line to fix.
+  `scripts/check-names.py`, the README table lists it, and its folder names no other old plugin or deleted build file,
+  claims no lane its successor owns and holds no test harness; it prints each line to fix.
   `openai/test_port.py` fails until `openai/build.py`, `openai/install.py` and that test know the plugin.
 - Installs that already moved stay on the new plugin. Whoever wants the old one installs it.
 - The old plugin's hooks run beside the new ones, so most checks speak twice. Switch the part off in the new plugin.

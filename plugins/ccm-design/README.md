@@ -130,7 +130,7 @@ Set one under `/config`, or with its environment variable, which wins. When an o
 
 Boards, decks and artifacts open from a small server on your machine.
 
-- **Who can open it.** This machine only. With `--lan`, whoever has the link with its key, over plain HTTP: others on the network can read the key and the page on the way. A `--lan` server ends after 60 minutes, any server after 4 hours with no request and no open page, and `dk serve --stop` ends it at once.
+- **Who can open it.** This machine only. With `--lan`, whoever has the link with its key, over plain HTTP: others on the network can read the key and the page on the way. A `--lan` server ends after 60 minutes, any server after 4 hours with no request and no open page, and Claude ends it at once when you ask it to stop the preview (`dk serve --stop`).
 - **What the page can do.** It runs in a sandbox: it cannot read another page, the viewer around it or your cookies. A host it wants to load files from, an action it wants to send and a command it wants to show data from do nothing until you press the button.
 - **Commands.** A command you allow runs as you, with no shell, in the project folder. It also runs on its interval while the page is open in front of you, and when the session runs it. Allow only what you would run yourself.
 - **Hosts.** A host you allow receives whatever the page writes into a request's address, for as long as it stays allowed.

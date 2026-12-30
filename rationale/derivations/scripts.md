@@ -1734,7 +1734,7 @@ WHAT IT DOES NOT:
     runner rejects on load is still planned in a partial record, and a prompt.md-shaped
     case (no case.yaml) is counted only if the document lists it.
   - run a case that needs `--scaffold`. Without it a scaffolded case is paid for while
-    scoring the repo root. The CLI has no exclude flag, so when a suite has any the CLI gets a
+    scoring an empty folder (until 2026-12-30 this said the repo root; the docs say each run starts empty). The CLI has no exclude flag, so when a suite has any the CLI gets a
     copy of the plugin without them, whatever the filters select; the selected ones are named on
     stderr and in `skippedCases`, and the plugin README carries the manual command for them. Until
     2026-12-30 the whole suite was refused; the merge into five plugins then blocked every case

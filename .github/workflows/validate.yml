@@ -157,6 +157,8 @@ jobs:
       # After the validator step, where `claude` reaches PATH: `claude plugin test` needs the binary.
       - name: Mod tests
         run: bash scripts/mod-tests.sh
+      - name: mod-tests.sh fails a mod without a test of its own
+        run: bash scripts/smoke/mod-tests-tests.sh
       - name: Install and move (strict validation, scratch install, cross-plugin lookups, old plugins become ccm-*)
         run: bash scripts/smoke/ccm-install-tests.sh
       - name: doc staleness (warn-only)
