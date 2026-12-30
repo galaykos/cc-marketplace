@@ -2,7 +2,7 @@
 # Smoke tests for skill-router's plugins-root resolution across BOTH install layouts.
 #
 # WHY THIS FILE EXISTS. Every other router harness builds a FLAT scratch layout
-# (`$TMP/proot/skill-router`, `$TMP/proot/vue3`, …). A real install is VERSIONED
+# (`$TMP/proot/ccm-guard`, `$TMP/proot/vue3`, …). A real install is VERSIONED
 # (`<marketplace>/<plugin>/<version>`), and the hooks resolved the plugins root as
 # `dirname "$CLAUDE_PLUGIN_ROOT"` — one level short. The installed-filter then
 # reported every sibling plugin missing, so every glob rule was suppressed and
@@ -19,7 +19,8 @@
 # be as invisible to this harness as the versioned one was to the others.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SRC="$ROOT/plugins/skill-router"
+SRC="$ROOT/plugins/ccm-guard/parts/skill-router"
+PART=parts/skill-router   # the host names this folder below the plugin's root in CLAUDE_PLUGIN_ROOT
 command -v jq >/dev/null 2>&1 || { echo "SKIP: jq not available"; exit 0; }
 
 TMP="$(mktemp -d)"
@@ -42,19 +43,19 @@ write_rules() { # $1 destination file
 }
 
 # ---- fixture builders -------------------------------------------------------
-# Both build the SAME logical install: skill-router plus one present sibling
+# Both build the SAME logical install: ccm-guard plus one present sibling
 # (`vlpresent`, carrying the skill and a command) and no `vlabsent` at all.
 
 build_flat() { # $1 marketplace dir → echoes CLAUDE_PLUGIN_ROOT
   local mp="$1"
-  mkdir -p "$mp/skill-router/hooks"
-  cp "$SRC"/hooks/*.sh "$mp/skill-router/hooks/"
-  write_rules "$mp/skill-router/rules.tsv"
+  mkdir -p "$mp/ccm-guard/$PART/hooks"
+  cp "$SRC"/hooks/*.sh "$mp/ccm-guard/$PART/hooks/"
+  write_rules "$mp/ccm-guard/$PART/rules.tsv"
   mkdir -p "$mp/vlpresent/skills/vl-present-canary" "$mp/vlpresent/commands"
   echo '# canary skill' > "$mp/vlpresent/skills/vl-present-canary/SKILL.md"
   printf -- '---\ndescription: Canary command for the layout harness.\n---\nbody\n' \
     > "$mp/vlpresent/commands/vlcmd.md"
-  printf '%s\n' "$mp/skill-router"
+  printf '%s\n' "$mp/ccm-guard/$PART"
 }
 
 build_versioned() { # $1 marketplace dir → echoes CLAUDE_PLUGIN_ROOT (newest version)
@@ -63,9 +64,9 @@ build_versioned() { # $1 marketplace dir → echoes CLAUDE_PLUGIN_ROOT (newest v
   # win over 0.9.0 — a lexical sort picks the wrong one, which is why the resolver
   # tries `sort -V` first.
   for v in 0.9.0 0.10.0; do
-    mkdir -p "$mp/skill-router/$v/hooks"
-    cp "$SRC"/hooks/*.sh "$mp/skill-router/$v/hooks/"
-    write_rules "$mp/skill-router/$v/rules.tsv"
+    mkdir -p "$mp/ccm-guard/$v/$PART/hooks"
+    cp "$SRC"/hooks/*.sh "$mp/ccm-guard/$v/$PART/hooks/"
+    write_rules "$mp/ccm-guard/$v/$PART/rules.tsv"
   done
   for v in 0.9.0 0.10.0; do
     mkdir -p "$mp/vlpresent/$v/skills/vl-present-canary" "$mp/vlpresent/$v/commands"
@@ -73,7 +74,7 @@ build_versioned() { # $1 marketplace dir → echoes CLAUDE_PLUGIN_ROOT (newest v
     printf -- '---\ndescription: Canary command for the layout harness.\n---\nbody\n' \
       > "$mp/vlpresent/$v/commands/vlcmd.md"
   done
-  printf '%s\n' "$mp/skill-router/0.10.0"
+  printf '%s\n' "$mp/ccm-guard/0.10.0/$PART"
 }
 
 route() { # $1 plugin_root, $2 cwd, $3 file
@@ -106,7 +107,7 @@ for layout in flat versioned; do
   # install layout does not change what the router can SEE, is still asserted by the
   # three route.sh cases above and the prime.sh case below, which read the same cache.
 
-  # prime.sh: a .tsx repo asks for a11y-audit, owned by the `ui-ux` plugin, which
+  # prime.sh: a .tsx repo asks for a11y-audit, owned by the `ccm-design` plugin, which
   # this fixture does NOT install — the include-filter must still say no.
   mkdir -p "$cwd/src"; : > "$cwd/src/x.tsx"
   pout=$(jq -n --arg cwd "$cwd" '{hook_event_name:"SessionStart",session_id:"p1",cwd:$cwd}' \
@@ -117,37 +118,37 @@ done
 # ---- version selection ------------------------------------------------------
 # The hint path must name the NEWEST cached release. 0.10.0 > 0.9.0 only under a
 # version-aware sort; a plain lexical sort inverts it.
-vpr="$TMP/versioned/skill-router/0.10.0"
+vpr="$TMP/versioned/ccm-guard/0.10.0/$PART"
 vcwd="$TMP/vsel"; mkdir -p "$vcwd"
 out=$(route "$vpr" "$vcwd" "$vcwd/app.tsx")
 expect "versioned: newest cached release wins (0.10.0 over 0.9.0)" "$out" '/vlpresent/0.10.0/skills/' ''
 
 # ---- a plugin whose name merely STARTS like a version stays flat -------------
 # `2fa-helper` must not be mistaken for a version segment.
-oddmp="$TMP/odd"; mkdir -p "$oddmp/2fa-helper/hooks"
-cp "$SRC"/hooks/*.sh "$oddmp/2fa-helper/hooks/"
-write_rules "$oddmp/2fa-helper/rules.tsv"
+oddmp="$TMP/odd"; mkdir -p "$oddmp/2fa-helper/$PART/hooks"
+cp "$SRC"/hooks/*.sh "$oddmp/2fa-helper/$PART/hooks/"
+write_rules "$oddmp/2fa-helper/$PART/rules.tsv"
 mkdir -p "$oddmp/vlpresent/skills/vl-present-canary"
 echo '# canary' > "$oddmp/vlpresent/skills/vl-present-canary/SKILL.md"
 oddcwd="$TMP/oddcwd"; mkdir -p "$oddcwd"
-out=$(route "$oddmp/2fa-helper" "$oddcwd" "$oddcwd/app.tsx")
+out=$(route "$oddmp/2fa-helper/$PART" "$oddcwd" "$oddcwd/app.tsx")
 expect "version-prefixed plugin NAME is treated as flat" "$out" 'vl-present-canary' ''
 
 # ---- fail-open: the resolver library missing must not silence the router ----
 # An install that somehow ships route.sh without plugins-dir.sh falls back to
 # fire-if-uncertain, the bias the router declares — never to silence.
-nolib="$TMP/nolib"; mkdir -p "$nolib/skill-router/hooks"
-cp "$SRC/hooks/route.sh" "$nolib/skill-router/hooks/"
-write_rules "$nolib/skill-router/rules.tsv"
+nolib="$TMP/nolib"; mkdir -p "$nolib/ccm-guard/$PART/hooks"
+cp "$SRC/hooks/route.sh" "$nolib/ccm-guard/$PART/hooks/"
+write_rules "$nolib/ccm-guard/$PART/rules.tsv"
 nlcwd="$TMP/nolibcwd"; mkdir -p "$nlcwd"
-out=$(route "$nolib/skill-router" "$nlcwd" "$nlcwd/app.tsx")
+out=$(route "$nolib/ccm-guard/$PART" "$nlcwd" "$nlcwd/app.tsx")
 expect "missing plugins-dir.sh fires anyway (fail-open, both rows)" "$out" 'vl-absent-canary' ''
 
 # ---- unset CLAUDE_PLUGIN_ROOT -----------------------------------------------
 # No root at all is the original fire-if-uncertain path and must be unchanged.
 ucwd="$TMP/unset"; mkdir -p "$ucwd"
 out=$(printf '{"hook_event_name":"PostToolUse","tool_name":"Write","session_id":"u1","transcript_path":"/Users/x/.claude/projects/-vl/u1.jsonl","cwd":"%s","tool_input":{"file_path":"%s","content":"x"}}' \
-  "$ucwd" "$ucwd/app.tsx" | env -u CLAUDE_PLUGIN_ROOT bash "$TMP/flat/skill-router/hooks/route.sh" 2>/dev/null || true)
+  "$ucwd" "$ucwd/app.tsx" | env -u CLAUDE_PLUGIN_ROOT bash "$TMP/flat/ccm-guard/$PART/hooks/route.sh" 2>/dev/null || true)
 expect "unset CLAUDE_PLUGIN_ROOT stays silent (no rules.tsv to read)" "$out" '' 'vl-present-canary'
 
 if [ "$rc" -eq 0 ]; then echo "versioned-layout-tests: all assertions passed"; fi

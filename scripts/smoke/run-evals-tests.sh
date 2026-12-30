@@ -15,8 +15,8 @@
 # Arm (d) drives the REAL CLI, and only when one is on PATH: `--max-cost-usd 0` under a
 # throwaway HOME with no API key or OAuth token, the zero-cost load scripts/eval-cases.sh already runs on every validate
 # pass — measured 2026-09-30 on CLI 2.1.285: exit 2, `partialReason: "cost_ceiling"`,
-# `costUsd: 0`, no run launched. It loads resilience, not candor: candor's scaffolded cases
-# are refused before any call. It spends nothing, so it needs no opt-in; with no `claude`
+# `costUsd: 0`, no run launched. It loads ccm-guard, whose scaffolded cases make the script run a
+# copy without them. It spends nothing, so it needs no opt-in; with no `claude`
 # it prints a SKIP, never a PASS.
 #
 # WHAT IT DOES NOT PROVE: any score, that a real paid run's document still has the shape
@@ -40,6 +40,7 @@ mkdir -p "$T/bin"
 cat > "$T/bin/claude" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$STUB_ARGV"
+ls "$3/evals" > "$STUB_ARGV.cases" 2>/dev/null
 json=
 while [ $# -gt 0 ]; do
   if [ "$1" = --json ]; then json=$2; break; fi
@@ -83,7 +84,6 @@ fixture_case five epsilon 5
 fixture_case scaf plain
 fixture_case scaf built 3 $'context:\n  scaffold_script: scaffold.sh'
 fixture_case scaf quoted 3 $'context:\n  "scaffold_script": scaffold.sh'
-mkdir -p "$R/plugins/scaf/evals/broken"; echo '- not a mapping' > "$R/plugins/scaf/evals/broken/case.yaml"
 fixture_case bad plain
 mkdir -p "$R/plugins/bad/evals/broken"; echo '- not a mapping' > "$R/plugins/bad/evals/broken/case.yaml"
 fixture_case filt alpha '' 'tags: [fast]'
@@ -99,10 +99,10 @@ cat > "$T/doc.json" <<'JSON'
   "durationSeconds": 60,
   "costUsd": 1.25,
   "partial": false,
-  "suite": {"root": "/Users/example/cc-marketplace/plugins/candor", "ablation": "with-without",
-            "plugins": [{"name": "candor", "version": "0.0.0", "path": "/home/runner/work/plugins/candor"}]},
+  "suite": {"root": "/Users/example/cc-marketplace/plugins/ccm-guard", "ablation": "with-without",
+            "plugins": [{"name": "ccm-guard", "version": "0.0.0", "path": "/home/runner/work/plugins/ccm-guard"}]},
   "cases": [
-    {"name": "alpha", "dir": "/Users/example/cc-marketplace/plugins/candor/evals/alpha",
+    {"name": "alpha", "dir": "/Users/example/cc-marketplace/plugins/ccm-guard/evals/alpha",
      "promptMarkdown": "Please fix the login bug.", "runsPerCase": 3,
      "arms": {
        "with": [
@@ -151,7 +151,7 @@ PY
 }
 
 # (a) no opt-in: refused before any claude call
-err=$(stub RUN_EVALS_OUT_DIR="$T/out-a" STUB_ARGV="$T/argv-a" bash scripts/run-evals.sh candor 2>&1 >/dev/null); st=$?
+err=$(stub RUN_EVALS_OUT_DIR="$T/out-a" STUB_ARGV="$T/argv-a" bash scripts/run-evals.sh ccm-guard 2>&1 >/dev/null); st=$?
 if [ "$st" -eq 3 ] && [ ! -e "$T/argv-a" ] && case "$err" in *"RUN_EVALS=1"*) true ;; *) false ;; esac; then
   ok "refuses without RUN_EVALS=1"
 else
@@ -197,14 +197,26 @@ else
   bad "an extra argument overriding a fixed flag exits 64 before calling claude" "$over_bad"
 fi
 
-# a suite with a case declaring scaffold_script is refused before any call, naming the case
+# cases declaring scaffold_script are named and left out of the copy the CLI gets; the others run
 err=$(stub RUN_EVALS=1 RUN_EVALS_OUT_DIR="$T/out-f" STUB_ARGV="$T/argv-f" STUB_DOC="$T/doc.json" \
       bash "$R/scripts/run-evals.sh" scaf 2>&1 >/dev/null); st=$?
-if [ "$st" -eq 64 ] && [ ! -e "$T/argv-f" ] && has "$err" "  built" && has "$err" "  quoted" \
-   && has "$err" "  broken" && ! has "$err" "plain" && has "$err" "plugins/scaf/README.md"; then
-  ok "a suite with a scaffold_script case exits 64 before calling claude"
+sum=$(cat "$T"/out-f/*-scaf.json 2>/dev/null)
+if [ "$st" -eq 0 ] && [ "$(cat "$T/argv-f.cases")" = plain ] && has "$err" "  built" && has "$err" "  quoted" \
+   && ! has "$err" "plain" && has "$err" "plugins/scaf/README.md" && [ -d "$R/plugins/scaf/evals/built" ] \
+   && [ "$(printf '%s' "$sum" | jq -c .skippedCases)" = '["built","quoted"]' ]; then
+  ok "a suite with scaffold_script cases runs the others from a copy and names what it left out"
 else
-  bad "a suite with a scaffold_script case exits 64 before calling claude" "exit=$st stub-called=$([ -e "$T/argv-f" ] && echo yes || echo no) stderr=$err"
+  bad "a suite with scaffold_script cases runs the others from a copy and names what it left out" "exit=$st cases=$(cat "$T/argv-f.cases" 2>&1) stderr=$err summary=$sum"
+fi
+# with nothing else selected it is refused, and one that is not selected still never reaches the CLI
+err=$(stub RUN_EVALS=1 RUN_EVALS_OUT_DIR="$T/out-f2" STUB_ARGV="$T/argv-f2" STUB_DOC="$T/doc.json" \
+      bash "$R/scripts/run-evals.sh" scaf --case built 2>&1 >/dev/null); st=$?
+stub RUN_EVALS=1 RUN_EVALS_OUT_DIR="$T/out-f3" STUB_ARGV="$T/argv-f3" STUB_DOC="$T/doc.json" \
+  bash "$R/scripts/run-evals.sh" scaf --case plain >/dev/null 2>&1
+if [ "$st" -eq 64 ] && [ ! -e "$T/argv-f2" ] && has "$err" "  built" && [ "$(cat "$T/argv-f3.cases" 2>/dev/null)" = plain ]; then
+  ok "selecting only a scaffold_script case exits 64 before calling claude"
+else
+  bad "selecting only a scaffold_script case exits 64 before calling claude" "exit=$st stderr=$err other=$(cat "$T/argv-f3.cases" 2>&1)"
 fi
 err=$(stub RUN_EVALS=1 RUN_EVALS_OUT_DIR="$T/out-r" STUB_ARGV="$T/argv-r" STUB_DOC="$T/doc.json" \
       bash "$R/scripts/run-evals.sh" bad 2>&1 >/dev/null); st=$?
@@ -281,7 +293,7 @@ assert s["runsPerCaseOverride"] is None and s["schema"] == 2 and s["plugin"] == 
 
   msg=$(check "$sb" '
 top = {"schema", "plugin", "startedAt", "claudeVersion", "maxCostUsd", "costUsd", "exitCode", "partial",
-       "partialReason", "arms", "runsPerCaseOverride", "plannedRuns", "completedRuns", "cases"}
+       "partialReason", "arms", "runsPerCaseOverride", "plannedRuns", "completedRuns", "cases", "skippedCases"}
 assert set(s) == top, set(s) ^ top
 for c in s["cases"]:
     assert set(c) == {"name", "planned", "completed", "scores", "spread", "errors", "erroredScores", "delta"}, set(c)
@@ -474,8 +486,8 @@ if [ -n "$real_claude" ]; then
   env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN \
     RUN_EVALS=1 RUN_EVALS_MAX_COST_USD=0 RUN_EVALS_OUT_DIR="$T/out-d" HOME="$T/home-d" \
     DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 PATH="$real_path" \
-    bash scripts/run-evals.sh resilience </dev/null >"$T/d.out" 2>&1; st=$?
-  sd=$(only_summary "$T/out-d" resilience)
+    bash scripts/run-evals.sh ccm-guard </dev/null >"$T/d.out" 2>&1; st=$?
+  sd=$(only_summary "$T/out-d" ccm-guard)
   if [ "$st" -ne 2 ] || [ -z "$sd" ]; then
     bad "real CLI free load writes a partial summary" "exit=$st (want 2) summary=${sd:-none} output=$(tail -3 "$T/d.out")"
   else

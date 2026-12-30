@@ -5,7 +5,7 @@
 # 2026-09-25 session review, pc_plugin_dependencies from the 2026-09-26 suite
 # retirement, pc_agent_tool_fit from the 2026-10-13 session retro, and pc_gating_catch and
 # pc_plugin_root_quoting from the 2026-10-15 host review, with official-validate.sh's report
-# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), pc_browser_copies (PR #358), and pc_scan_floor, pc_hidden_chars and pc_prose_fidelity (100x-engineer-skill review, 2026-12-09). Each gets BOTH arms: a planted violation that must be
+# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), pc_browser_copies (PR #358), pc_scan_floor, pc_hidden_chars and pc_prose_fidelity (100x-engineer-skill review, 2026-12-09), and pc_switch_listed. Each gets BOTH arms: a planted violation that must be
 # named, and a clean twin that must not be. A check that only ever runs against the live
 # tree proves nothing on the day the tree is clean, which is the day it lands.
 #
@@ -195,6 +195,12 @@ for form in bash sh; do
   case "$got" in *"hook-shebang"*) fail "interpreter-led ($form): pc_hook_shebang skips it" "$(printf '%s' "$got" | grep hook-shebang)" ;;
     *) pass "interpreter-led ($form): pc_hook_shebang skips it" ;; esac
 done
+
+# A ccm-* hook command opens on an assignment: CLAUDE_PLUGIN_ROOT set to the hook's part. Every reader, pc_hook_shebang included, sees the script behind it.
+qhooks '"' 'CLAUDE_PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}/parts/p" '; asn=$(qrun)
+qhooks '"'
+if [ "$asn" = "$quo" ]; then pass "assignment in front: every hooks.json reader agrees with the plain form"
+else fail "assignment in front: every hooks.json reader agrees with the plain form" "$(diff <(printf '%s\n' "$quo") <(printf '%s\n' "$asn") | head -8)"; fi
 
 # Every resolver on one interpreter-led fixture, each with a finding to make: a check that
 # draws nothing here proves nothing about the form. ig.sh is not executable and opens on an
@@ -487,8 +493,9 @@ case "$out" in
 esac
 # A Stop block printed as {"decision":"block",…} with exit 0 refuses like exit 2: ask-ledger's gate.sh, as shipped and with its
 #   reason's switch sentence reworded away, plus a printf of raw JSON.
-mkhook askloud gate.sh < plugins/ask-ledger/hooks/gate.sh
-sed 's/CC_ASK_LEDGER=off turns this check off/this check can be turned off/' plugins/ask-ledger/hooks/gate.sh | mkhook askquiet gate.sh
+AL=plugins/ccm-guard/parts/ask-ledger/hooks/gate.sh
+mkhook askloud gate.sh < "$AL"
+sed 's/CC_ASK_LEDGER=off turns this check off/this check can be turned off/' "$AL" | mkhook askquiet gate.sh
 mkhook rawquiet stop-block.sh <<'SH'
 #!/bin/bash
 input=$(cat)
@@ -543,6 +550,28 @@ if [ -z "$out" ]; then
 else
   fail "switch-reads: a .sh comment naming module reads earns no switch" "got: $out"
 fi
+
+# ---- pc_switch_listed: a switch in the README's prose is not one in its options table ----
+SL="$T/sl"; mkdir -p "$SL/a/hooks" "$SL/a/parts/p/hooks"
+cat > "$SL/a/parts/p/hooks/x.sh" <<'SH'
+#!/bin/bash
+[ "${CC_FX_ROW:-on}" = off ] && exit 0
+[ "$(cc_option CC_FX_PROSE on)" = off ] && exit 0
+case "${CLAUDE_CODE_ENTRYPOINT:-}" in sdk*) exit 0 ;; esac
+SH
+echo "const v = await \$.env.get('CC_FX_MOD')" > "$SL/a/hooks/m.ts"
+echo "const v = await \$.env.get('CC_SUGGEST')" > "$SL/a/hooks/cc-kit.ts"
+printf '%s\n' 'Set `CC_FX_PROSE` to off.' '' '| Option | Variable | Default | What it does |' '|---|---|---|---|' '| `cc_fx_row` | `CC_FX_ROW` | `on` | x |' > "$SL/a/README.md"
+out=$(pc_switch_listed "$SL") && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "switch-unlisted a CC_FX_MOD hooks/m.ts
+switch-unlisted a CC_FX_PROSE parts/p/hooks/x.sh" ] && pass "switch-listed: a switch with no row is named, in a part's script and in a module; a host variable and the kit are not" \
+  || fail "switch-listed: a switch with no row is named" "rc=$r got: ${out:-<empty>}"
+printf '%s\n' '| `cc_fx_mod` | `CC_FX_MOD` | `on` | x |' '| (variable only) | `CC_FX_PROSE` | `on` | x |' >> "$SL/a/README.md"
+out=$(pc_switch_listed "$SL") && r=0 || r=$?
+[ "$r" -eq 0 ] && [ -z "$out" ] && pass "switch-listed: a row for each passes silently" || fail "switch-listed: a row for each passes silently" "rc=$r got: $out"
+grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF 'swlist_gap=$(pc_switch_listed plugins)' \
+  && grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF '[ -n "$swlist_gap" ] && lane_err "$swlist_gap"' \
+  && pass "wiring: validate.sh fails on pc_switch_listed" || fail "wiring: validate.sh fails on pc_switch_listed" "no call"
 
 # ---- pc_version_stamp_tail -----------------------------------------------------
 mkskill() { mkdir -p "$T/$1/skills/$2"; cat > "$T/$1/skills/$2/SKILL.md"; }
@@ -607,6 +636,21 @@ esac
 out=$(pc_rules_reachable "$T/rules-cmd-ok.tsv") && r=0 || r=$?
 [ "$r" -eq 0 ] && [ -z "$out" ] && pass "reachable: a well-formed command row stays clean" \
   || fail "reachable: a well-formed command row stays clean" "rc=$r got: $out"
+
+# ---- a guide folded into a skill: the owner column of rules.tsv and the skill map ------------
+GD="$T/guide"; mkdir -p "$GD/ccm-a/skills/host/references/folded" "$GD/ccm-b" "$GD/ccm-guard/parts/skill-router/hooks" "$GD/ccm-work/skills/coding-entry/references"
+: > "$GD/ccm-a/skills/host/references/folded/guide.md"
+printf 'glob\t*.a\tfolded\tccm-a\thigh\nglob\t*.b\tfolded\tccm-b\thigh\nglob\t*.c\tunfolded\tccm-a\thigh\n' > "$GD/rules.tsv"
+out=$(pc_rules_owner "$GD/rules.tsv" "$GD") && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "rules-owner folded ccm-b
+rules-owner unfolded ccm-a" ] && pass "guide row: rules.tsv may name a guide, and only with the plugin that ships it" \
+  || fail "guide row: rules.tsv may name a guide, and only with the plugin that ships it" "rc=$r got: ${out:-<empty>}"
+printf 'add folded ccm-a\nadd unmapped ccm-a\n' > "$GD/ccm-guard/parts/skill-router/hooks/prime.sh"
+printf '%s\n' '| Signal | Prime |' '|---|---|' '| a | `ccm-a:host (folded guide)` |' '| b | `ccm-a:host (unprimed guide)` |' > "$GD/ccm-work/skills/coding-entry/references/skill-map.md"
+out=$(pc_prime_coverage "$GD") && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "prime-unmapped unmapped
+map-unprimed unprimed" ] && pass "guide row: the skill map maps a guide by its own name, both ways" \
+  || fail "guide row: the skill map maps a guide by its own name, both ways" "rc=$r got: ${out:-<empty>}"
 
 # ---- pc_plugin_dependencies (suite retirement 2026-09-26) ------------------------
 # No plugin may declare `dependencies`: an update that ADDS one leaves it uninstalled
@@ -1124,20 +1168,20 @@ for w in 'clver_gap=$(pc_changelog_versions plugins)' 'phw_gap=$(pc_phase_handwr
 done
 
 # ---- pc_browser_copies ----------------------------------------------------------
-BC="$T/bc"; mkdir -p "$BC/design-kit/scripts" "$BC/taskmaster/scripts"
-cp plugins/design-kit/scripts/render-check.py plugins/design-kit/scripts/snapshot.sh "$BC/design-kit/scripts/"
-cp plugins/taskmaster/scripts/preview-check.sh "$BC/taskmaster/scripts/"
+BC="$T/bc"; DK=ccm-design/parts/design-kit/scripts; TM=ccm-work/parts/taskmaster/scripts; mkdir -p "$BC/$DK" "$BC/$TM"
+cp "plugins/$DK/render-check.py" "plugins/$DK/snapshot.sh" "$BC/$DK/"
+cp "plugins/$TM/preview-check.sh" "$BC/$TM/"
 out=$(pc_browser_copies "$BC") && r=0 || r=$?
 [ "$r" -eq 0 ] && [ -z "$out" ] && pass "browser-copies: three identical copies pass silently" || fail "browser-copies: three identical copies pass silently" "rc=$r got: $out"
-sed -i.bak 's/not rmtree: a folder holding anything else/not rmtree: a folder holding something else/' "$BC/design-kit/scripts/snapshot.sh"
-sed -i.bak 's/^def write_by(fd, data, deadline):/def write_by(fd, data, until):/' "$BC/taskmaster/scripts/preview-check.sh"
+sed -i.bak 's/not rmtree: a folder holding anything else/not rmtree: a folder holding something else/' "$BC/$DK/snapshot.sh"
+sed -i.bak 's/^def write_by(fd, data, deadline):/def write_by(fd, data, until):/' "$BC/$TM/preview-check.sh"
 out=$(pc_browser_copies "$BC") && r=0 || r=$?
-[ "$r" -eq 1 ] && [ "$out" = "browser-copy-drift $BC/design-kit/scripts/snapshot.sh
-browser-copy-drift $BC/taskmaster/scripts/preview-check.sh" ] && pass "browser-copies: an edited comment and a renamed argument are each named" \
+[ "$r" -eq 1 ] && [ "$out" = "browser-copy-drift $BC/$DK/snapshot.sh
+browser-copy-drift $BC/$TM/preview-check.sh" ] && pass "browser-copies: an edited comment and a renamed argument are each named" \
   || fail "browser-copies: each drifted copy named" "rc=$r got: $out"
-sed -i.bak '/^# Stalled, write_by(), browser_env() and leftover():/d' "$BC/taskmaster/scripts/preview-check.sh"
+sed -i.bak '/^# Stalled, write_by(), browser_env() and leftover():/d' "$BC/$TM/preview-check.sh"
 out=$(pc_browser_copies "$BC") && r=0 || r=$?
-case "$out" in *"browser-copy-missing $BC/taskmaster/scripts/preview-check.sh"*) pass "browser-copies: a copy without the block's comment line is named missing" ;;
+case "$out" in *"browser-copy-missing $BC/$TM/preview-check.sh"*) pass "browser-copies: a copy without the block's comment line is named missing" ;;
   *) fail "browser-copies: a copy without the block's comment line is named missing" "rc=$r got: $out" ;; esac
 grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF 'done < <(pc_browser_copies plugins)' && pass "wiring: validate.sh err()s every pc_browser_copies line" || fail "wiring: validate.sh err()s every pc_browser_copies line" "no call"
 
@@ -1166,7 +1210,7 @@ out=$(cd "$T/sf-nogit" && GIT_CEILING_DIRECTORIES="$T" pc_scan_floor lbl 0 ':(gl
 [ "$r" -eq 1 ] && pass "scan-floor: outside a git work tree the zero floor still holds" || fail "scan-floor: outside a git work tree the zero floor still holds" "rc=$r got: $out"
 out=$(cd "$T/sf-nogit" && GIT_CEILING_DIRECTORIES="$T" pc_scan_floor lbl 1 ':(glob)p/*/*.md') && r=0 || r=$?
 [ "$r" -eq 0 ] && [ -z "$out" ] && pass "scan-floor: outside a git work tree nothing is owed, so one visited file passes" || fail "scan-floor: outside a git work tree nothing is owed, so one visited file passes" "rc=$r got: $out"
-for w in 'pc_scan_floor skill-frontmatter "$n_skill"' 'pc_scan_floor command-agent-frontmatter "$n_cmd_agent"' 'pc_scan_floor jargon-removed-handoff "$n_content"' 'pc_scan_floor doc-location "$n_md"'; do
+for w in 'pc_scan_floor skill-frontmatter "$n_skill"' 'pc_scan_floor command-agent-frontmatter "$n_cmd_agent"' 'pc_scan_floor jargon-removed-handoff "$n_content"' 'pc_scan_floor doc-location "$n_md"' 'pc_scan_floor lane-files "$n_lane"'; do
   grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF "$w" && pass "wiring: validate.sh runs $w" || fail "wiring: validate.sh runs $w" "no call"
 done
 
@@ -1199,8 +1243,9 @@ if command -v python3 >/dev/null 2>&1; then
   out=$(pc_hidden_chars "$HC/empty") && r=0 || r=$?
   [ "$r" -eq 1 ] && [ "$out" = "hidden-char-scan-empty $HC/empty" ] && pass "hidden-chars: a root with no file to read fails, never passes" || fail "hidden-chars: a root with no file to read fails, never passes" "rc=$r got: $out"
   # Parity: every codepoint secret-scanning's write-time warning names, plus both ends of its tag range, fails this gate between ASCII neighbours.
-  cps=$(sed -n '/^NAMED = {/,/^}/p' plugins/secret-scanning/hooks/unicode-scan.sh | grep -oE '0x[0-9A-F]{4}' | sed 's/^0x//')
-  grep -qF '0xE0000 <= cp <= 0xE007F' plugins/secret-scanning/hooks/unicode-scan.sh && cps="$cps E0000 E007F"
+  US=plugins/ccm-guard/parts/secret-scanning/hooks/unicode-scan.sh
+  cps=$(sed -n '/^NAMED = {/,/^}/p' "$US" | grep -oE '0x[0-9A-F]{4}' | sed 's/^0x//')
+  grep -qF '0xE0000 <= cp <= 0xE007F' "$US" && cps="$cps E0000 E007F"
   n=0; miss=""
   mkdir -p "$HC/par"
   for cp in $cps; do

@@ -1,0 +1,3 @@
+ccm-code:laravel-best-practices	skill	build	laravel-idioms	composer.json requires laravel/framework, or an edit under app/, database/, routes/	-
+ccm-code:inertia-best-practices	skill	build	inertia-idioms	composer.json requires inertiajs/inertia-laravel or package.json carries @inertiajs/*, or an edit under resources/js/Pages/	-
+ccm-code:backend-engineer	agent	build	php-laravel-backend-implementation	target files match *.php under app/, database/, routes/ or tests/	ccm-code:database-engineer,ccm-design:a11y-engineer

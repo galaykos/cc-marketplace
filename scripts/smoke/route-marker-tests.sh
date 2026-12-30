@@ -12,12 +12,12 @@
 # or any real .cc-artifacts state.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-ROUTE="$ROOT/plugins/skill-router/hooks/route.sh"
+ROUTE="$ROOT/plugins/ccm-guard/parts/skill-router/hooks/route.sh"
 command -v jq >/dev/null 2>&1 || { echo "SKIP: jq not available"; exit 0; }
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-PR="$TMP/proot/skill-router"
+PR="$TMP/proot/ccm-guard/parts/skill-router"
 mkdir -p "$PR" "$TMP/proot/vue3" "$TMP/proot/vue2" "$TMP/proot/php" "$TMP/proot/misc"
 
 # Scratch rules: vue3/vue2 markered pair, negated php row, malformed-regex row,
@@ -328,7 +328,7 @@ fi
 HOME_WAS_SET=${HOME+yes}; HOME_BAK="${HOME:-}"
 export HOME="$TMP/fakehome"; mkdir -p "$HOME"
 printf '{"session_id":"sess-roundtrip","transcript_path":"%s","cwd":"%s"}' "$tp" "$TMP/rtcwd" \
-  | CLAUDE_PLUGIN_ROOT="$PR" bash "$ROOT/plugins/skill-router/hooks/summary.sh" >/dev/null 2>&1 || true
+  | CLAUDE_PLUGIN_ROOT="$PR" bash "$ROOT/plugins/ccm-guard/parts/skill-router/hooks/summary.sh" >/dev/null 2>&1 || true
 ledger=$(find "$HOME/.claude/skill-router" -name 'surfaced.jsonl' 2>/dev/null | head -1 || true)
 left=$(find "$TMP/rtcwd/.cc-artifacts/skill-router" -name 'fired-*.json' 2>/dev/null | wc -l | tr -d ' ' || true)
 if [ -n "$ledger" ] && grep -q 'roundtrip-canary' "$ledger" 2>/dev/null && [ "$left" = "0" ]; then

@@ -24,9 +24,8 @@ header says what a good one looks like:
 | `<!-- false-standing-ok: -->` | a paragraph that names a gate's standing in a way the standing check misreads |
 | `# co-fire-ok: content <a> <b>` | two skills deliberately sharing a body-content trigger |
 | `# prime-ok: <skill>` | a stack skill deliberately primed by more than one entry |
-| `<!-- dispatch-ok -->` | a chassis sample that deliberately dispatches the generic subagent |
+| `<!-- dispatch-ok -->` | a code sample that deliberately dispatches the generic subagent |
 | `<!-- handoff-ok -->` | a line whose `plugin:name` token deliberately resolves to no artifact (a Blade tag, a quoted bad name) |
-| `<!-- scout-name-ok: -->` | a scout catalog row naming a plugin on purpose that the name check rejects |
 | `# env-shebang-ok:` | a registered hook that deliberately keeps `#!/usr/bin/env bash` |
 | `# cwd-mkdir-ok:` | a hook that deliberately `mkdir`s under a payload `cwd` it did not `-d`-test |
 | `# state-root-ok:` | a hook whose `.claude/` state is deliberately per-directory, built from the raw payload `cwd` instead of `cc_state_root` |
@@ -49,8 +48,8 @@ in `scripts/lib/plugin-checks.sh`, one source shared with the smoke fixtures.
 
 `CLAUDE.md` states the bump rule, its exemptions and the changelog entry. Changelog coverage is
 split by tier on purpose: a plugin with no `CHANGELOG.md` draws a **WARN** naming the consumer's
-problem instead of a FAIL. Adding the file opts a plugin in permanently — `code-review` and
-`devops` are the worked examples. It is not hard for everyone because that would demand
+problem instead of a FAIL. Adding the file opts a plugin in permanently, as the ccm-* plugins
+did. It is not hard for everyone because that would demand
 backfilled changelogs describing releases nobody recorded: invented history in the file whose job
 is history. (Recount the split rather than quoting one: `ls plugins/*/CHANGELOG.md | wc -l`
 against `ls -d plugins/*/ | wc -l`.)
@@ -77,14 +76,19 @@ for state the fixture does not create. The other is why an `OVER`/`NEAR` listing
 measurement showing the always-on surface is ~1% of a session's spend against 61.8% for cache
 reads — is `rationale/2026-08-31-token-cost-review.md`.
 
-### `scripts/generate.sh --check`
+### `scripts/check-names.py`
 
-BLOCKING chassis-drift gate: every chassis-generated file (worker agents, reminder hooks, boost
-hooks) must byte-match its template output. `CLAUDE.md` says when to run `--write`. Two
-repo-level steps ride the same gate and are NOT chassis files. One is stack-scan's scout
-`catalog.md`. The other is one README block, the **"Turning things off"** table, between
-`<!-- generated:offswitch-table -->` and `<!-- end:offswitch-table -->`; edit those rows by hand
-and `--check` fails.
+BLOCKING, and called by `validate.sh` too: in the plugins, every named skill, command, agent, path and
+README section must exist; in every tracked file, no old plugin's command or path and no deleted
+script may be named as if it existed. Its header lists where old names are allowed (`ARCHIVE.md`,
+`rationale/`, the name tables). An old plugin's name in plain prose is not caught.
+
+### `scripts/plugin-tests.sh`
+
+Runs the plugin harnesses in `tests/<plugin>/<part>/` and `tests/all/<group>/` against a scratch copy of
+the plugins; give paths under `tests/` to run some. A harness is not started directly: it expects the
+layout the runner builds. A new, renamed or folded skill, command or agent that a harness reads needs a
+row in the script's `NAMES` table.
 
 ### `scripts/official-validate.sh`
 
@@ -95,13 +99,12 @@ the CI version moves.
 
 ## Lanes: who owns what, and when
 
-Every plugin declares its artifacts' territory in its own `plugins/<name>/lane.tsv` — six
+Every part of a plugin declares its artifacts' territory in its own `plugins/<name>/parts/<part>/lane.tsv` — six
 tab-separated fields, `artifact kind phase owns definite_trigger yields_to`. The file is
 **per-plugin and shipped**, not a central registry, because the two jobs separate cleanly.
 Collision detection happens at author time, where `validate.sh` reads the whole repo. Turn-taking
 happens at runtime, where an artifact must resolve its OWN lane from
-`${CLAUDE_PLUGIN_ROOT}/lane.tsv` even when its plugin is installed alone. A central file would
-have privileged `skill-router`, which not every install includes.
+`${CLAUDE_PLUGIN_ROOT}/lane.tsv` even when its plugin is installed alone.
 
 `phase` is the arc: `understand shape decide plan build verify review ship`, or **`any`** for a
 guard that must fire at every point (a Stop gate, an irreversible-command warning). Declaring

@@ -54,14 +54,14 @@ git -C "$M" init -q && git -C "$M" add -A \
   || { echo "FAIL: could not build and commit the mirror"; exit 1; }
 
 GATE="$M/scripts/done-gate.sh"
-README="$M/plugins/debugging/README.md"
-FINDING='jargon: plugins/debugging/README.md [card 07]'
+README="$M/plugins/ccm-guard/README.md"
+FINDING='jargon: plugins/ccm-guard/README.md [card 07]'
 TR="$T/transcript.jsonl"
 ERR="$T/stderr"
 g=0
 
 say() { # $1: the only text the assistant wrote this turn
-  jq -cn '{type:"user",message:{role:"user",content:"Tidy the debugging README."}}' > "$TR"
+  jq -cn '{type:"user",message:{role:"user",content:"Tidy the ccm-guard README."}}' > "$TR"
   jq -cn --arg t "$1" '{type:"assistant",message:{role:"assistant",content:[{type:"text",text:$t}]}}' >> "$TR"
 }
 gate() { # $1: gate script, $2: stop_hook_active; sets g, stderr lands in $ERR
@@ -98,7 +98,7 @@ echo "time: the blocking run took ${secs}s (printed, not asserted)"
 gate "$GATE" false
 let_through; report "the same red state blocks only once" $?
 printf 'Then card 08.\n' >> "$README"; gate "$GATE" false
-blocked 'jargon: plugins/debugging/README.md [card 07,card 08]'
+blocked 'jargon: plugins/ccm-guard/README.md [card 07,card 08]'
 report "a different red change after a block blocks again" $?
 
 # 4
@@ -119,7 +119,7 @@ let_through; report "a changed plugin that passes every check exits 0" $?
 
 # 8 — validate.sh only WARNs on a plugin.json description over 700 chars
 reset
-pj="$M/plugins/debugging/.claude-plugin/plugin.json"
+pj="$M/plugins/ccm-guard/.claude-plugin/plugin.json"
 long=$(printf '%0720d' 0 | tr 0 x)
 jq --arg d "$long" '.description = $d' "$pj" > "$T/pj" && mv "$T/pj" "$pj"
 if [ "$(jq -r '.description | length' "$pj" 2>/dev/null)" = 720 ]; then
@@ -190,31 +190,36 @@ check "pc_hook_exec passes an executable one" 0 "" "$s" "$out"
 
 # 12
 reset; printf '{]\n' > "$pj"; say "Updated the README."; gate "$GATE" false
-blocked 'plugin-json: plugins/debugging/.claude-plugin/plugin.json'
+blocked 'plugin-json: plugins/ccm-guard/.claude-plugin/plugin.json'
 report "an invalid plugin.json is blocked" $?
 
 # 13
 reset
-hj="$M/plugins/debugging/hooks/hooks.json"
+hj="$M/plugins/ccm-guard/hooks/hooks.json"
 jq 'del(.hooks[][].hooks[].timeout)' "$hj" > "$T/hj" && mv "$T/hj" "$hj"
 say "Updated the README."; gate "$GATE" false
-blocked 'hook-timeout: debugging:'; report "a hook without a timeout is blocked" $?
+blocked 'hook-timeout: ccm-guard:'; report "a hook without a timeout is blocked" $?
 
 # 14
 reset
-jq '.dependencies = ["testing"]' "$pj" > "$T/pj" && mv "$T/pj" "$pj"
+jq '.dependencies = ["ccm-code"]' "$pj" > "$T/pj" && mv "$T/pj" "$pj"
 say "Updated the README."; gate "$GATE" false
-blocked 'dependencies: debugging testing'; report "a dependencies key is blocked" $?
+blocked 'dependencies: ccm-guard ccm-code'; report "a dependencies key is blocked" $?
 
 # 15 — the red state is committed in a plugin this turn did not touch
 reset
-jq '.dependencies = ["debugging"]' "$M/plugins/testing/.claude-plugin/plugin.json" > "$T/pj" \
-  && mv "$T/pj" "$M/plugins/testing/.claude-plugin/plugin.json" && git -C "$M" add -A \
+jq '.dependencies = ["ccm-guard"]' "$M/plugins/ccm-code/.claude-plugin/plugin.json" > "$T/pj" \
+  && mv "$T/pj" "$M/plugins/ccm-code/.claude-plugin/plugin.json" && git -C "$M" add -A \
   && git -C "$M" -c user.name=harness -c user.email=harness@localhost -c commit.gpgsign=false \
        commit -q --no-verify --amend -m mirror \
   || { echo "FAIL: could not plant the committed red state"; rc=1; }
 printf 'A plain line.\n' >> "$README"; say "Updated the README."; gate "$GATE" false
 let_through; report "an unchanged plugin's red state does not block" $?
+
+# 16
+reset; printf 'Resolve card 07 before continuing.\n' >> "$M/plugins/ccm-work/README.md"
+say "Updated the README."; gate "$GATE" false
+blocked 'jargon: plugins/ccm-work/README.md [card 07]'; report "jargon in ccm-work is blocked too" $?
 
 [ "$rc" -eq 0 ] && echo "done-gate-tests: all PASS"
 exit "$rc"

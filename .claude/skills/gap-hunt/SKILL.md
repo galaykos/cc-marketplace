@@ -47,8 +47,8 @@ what it did not read.
 | Lens | Reads | Looks for |
 |---|---|---|
 | open ledger | every review in `rationale/` and `.cc-artifacts/`, then the tree | proposed, never built, never declined |
-| guards | secret-scanning, security, database, devops, git-workflow | an input class that falls through |
-| honesty and workflow | every other plugin's hooks and checker scripts | a clean verdict over unread input, a wrong refusal |
+| guards | `ccm-guard/parts/secret-scanning`, `ccm-code/parts/` security, database and devops, `ccm-work/parts/git-workflow` | an input class that falls through |
+| honesty and workflow | every other part's hooks and checker scripts | a clean verdict over unread input, a wrong refusal |
 
 **3. Rewrite every candidate as probes.** One JSONL file per plugin, format in
 `references/probe-format.md`. Run them with `--expect open`. Fix an INVALID id or drop it; never
@@ -66,7 +66,7 @@ probes as `benign` lines. Do not show them your ranking.
 plugin, probe file), the decided list with citations, and what nobody checked. The next hunt
 starts from this file.
 
-**6. Plan.** Hand high and medium survivors to `/taskmaster:task`, one milestone per theme. Each
+**6. Plan.** Hand high and medium survivors to `/ccm-work:task`, one milestone per theme. Each
 card's `<verify>` runs `gap-probe.py <file> --ids <ID> --expect closed` and the plugin's own
 harness, and the card moves the probe's inputs into that harness. A probe that only ever lived
 in `.cc-artifacts/` protects nobody.

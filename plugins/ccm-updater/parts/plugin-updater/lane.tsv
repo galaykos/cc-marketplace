@@ -1,0 +1,2 @@
+ccm-updater:update-plugins	skill	any	installed-plugin-update	the user asks to update this project's plugins, or types /ccm-updater:update-plugins	-
+ccm-updater:session-start	hook	any	installed-plugin-update	SessionStart startup or resume: one systemMessage line reporting an unreported background run; starts a detached run for the local-scope installs of the session's folder, unless its last completed one is newer than CC_PLUGIN_UPDATER_INTERVAL hours (0 by default) or CC_PLUGIN_UPDATER_AUTO is off	ccm-updater:update-plugins

@@ -4,9 +4,8 @@ The scripts under "Before you push" in `CLAUDE.md` are the ones you invoke. They
 enforcement. Named by filename and standing, as `authoring-skills` § "Say what has teeth" defines them:
 
 **Blocking — fails CI.** Beyond those scripts: each harness under `scripts/smoke/` is its own named CI
-step. The plugin harnesses (author-time lints) run in one shared CI step globbing
-`plugins/*/scripts/__tests__/*.test.sh`, so ANY plugin shipping a harness is enforced the moment it
-lands. The job `plugin-tests-bash32` runs the same harnesses again under bash 3.2, macOS's `/bin/bash`, in
+step. The plugin harnesses run in one shared CI step, `scripts/plugin-tests.sh`, which takes every
+`tests/**/*.test.sh`, so a new harness is enforced the moment it lands. The job `plugin-tests-bash32` runs the same harnesses again under bash 3.2, macOS's `/bin/bash`, in
 a container (`scripts/bash32-harnesses.sh`, after its own self-test; run one by path to reproduce a
 red), and the step "bash 3.2 parse check" (`scripts/bash32-check.sh`) parses every tracked `.sh`
 there. `scripts/eval-cases.sh` (`.claude/rules/evals.md`) and `scripts/mod-tests.sh`
@@ -24,7 +23,7 @@ those that run only on a pull request:
 ```bash
 python3 -c "import re;s=open('.github/workflows/validate.yml').read();t=re.split(r'\n      - name:',s)[1:];f=[x for x in t if 'continue-on-error: true' not in x];print(len(t),'named',len(f),'fail-capable',len([x for x in f if 'pull_request' in x]),'PR-gated')"
 grep -c 'run: bash scripts/smoke/' .github/workflows/validate.yml   # smoke steps
-ls plugins/*/scripts/__tests__/*.test.sh | wc -l                    # plugin harnesses
+bash scripts/plugin-tests.sh --list | wc -l                         # plugin harnesses
 bash scripts/gate-coverage.sh   # which author-time checks a harness exercises
 ```
 
@@ -70,15 +69,5 @@ values are in `rationale/improvement-plan-2026-10-26.md`. The unrouted count is 
 recount:
 
 ```bash
-python3 -c "import glob,os;s={os.path.basename(os.path.dirname(p)) for p in glob.glob('plugins/*/skills/*/SKILL.md')};r=open('plugins/skill-router/rules.tsv').read();print(sum(1 for x in s if f'\t{x}\t' not in r),'of',len(s),'unrouted')"
+python3 -c "import glob,os;s={os.path.basename(os.path.dirname(p)) for p in glob.glob('plugins/*/skills/*/SKILL.md')};r=open('plugins/ccm-guard/parts/skill-router/rules.tsv').read();print(sum(1 for x in s if f'\t{x}\t' not in r),'of',len(s),'unrouted')"
 ```
-
-**Maintainer path, not a gate.** `scripts/remove-plugin.sh` — the sanctioned plugin-removal
-script; dry-run by default, edits with `--apply`. It deletes the plugin's dir, marketplace entry
-and README table row, rewrites the README leaf counts `validate.sh` checks, strips the plugin's key
-from all three context-budget baselines and regenerates the scout catalog. It also appends a
-`scripts/removed-plugins.tsv` row (prose_match `no`) and a `renames` entry. The entry names a
-successor only under `--merge-into` when the host adds no blocking hook, else `null`;
-`pc_renames_ledger` fails the build when the two disagree. It has no bundle branches: no plugin
-may declare `dependencies`. Prose that names the removed plugin is its residual report, not an
-edit — a person rewrites it.

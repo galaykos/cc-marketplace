@@ -89,8 +89,8 @@ SUITE_DEFAULT = COMMAND_AT + r"(?:" + "|".join((
     r"(?:npm|pnpm|yarn|bun|composer)\s+(?:run\s+)?test\b",
     r"php\s+artisan\s+test\b",
     r"bash\s+(?:-\S+\s+)*\S*scripts/(?:validate|context-budget|check-version-bumps|official-validate|mod-tests)\.sh\b",
-    r"(?:bash\s+)?\S*scripts/generate\.sh\s+--check\b",
-    r"for\s+\w+\s+in\s+[^;\n]*(?:scripts/smoke/\*\.sh|plugins/\*/scripts/__tests__/\*)",
+    r"(?:bash|python3)\s+(?:-\S+\s+)*\S*scripts/(?:plugin-tests\.sh|check-names\.py)",
+    r"for\s+\w+\s+in\s+[^;\n]*(?:scripts/smoke/\*\.sh|(?:plugins/\*/scripts/__tests__|tests)/\*)",
 )) + r")"
 HEREDOC_OPEN = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 
@@ -501,7 +501,7 @@ WHAT TO DO WITH THAT, in order:
   1. Ask whether the skill's stack is even present in the sampled projects. A
      Laravel skill reading zero in a Go repo is the system working, not a candidate.
   2. For a survivor that SHOULD have fired and did not, the defect is usually
-     ROUTING, not the skill — check plugins/skill-router/rules.tsv; most skills
+     ROUTING, not the skill — check plugins/ccm-guard/parts/skill-router/rules.tsv; most skills
      have no routing row, so "never surfaced" mostly measures the router's coverage.
   3. Only then does a skill enter the control/treatment queue; the doctrine and
      the shapes that already measured zero are in rationale/stack-skill-baselines.md

@@ -20,13 +20,13 @@ class SyncTests(unittest.TestCase):
         sync.git("init", "-q", "-b", "master")
         sync.git("config", "user.email", "test@example.invalid")
         sync.git("config", "user.name", "Test")
-        self.rule = self.root / "plugins/candor/skills/rule.md"
+        self.rule = self.root / "plugins/ccm-guard/skills/rule.md"
         self.rule.parent.mkdir(parents=True)
         self.rule.write_text("original")
         sync.git("add", ".")
         sync.git("commit", "-qm", "Source")
         self.review = {}
-        sync.record(self.review, sync.fingerprints(), "candor", "adapted", "initial review")
+        sync.record(self.review, sync.fingerprints(), "ccm-guard", "adapted", "initial review")
 
     def test_changed_and_removed_rules_need_fresh_review(self):
         sync.check_reviews(self.review, sync.fingerprints())
@@ -39,9 +39,9 @@ class SyncTests(unittest.TestCase):
                 self.rule.unlink()
             sync.git("add", "-A")
             current = sync.fingerprints()
-            with self.assertRaisesRegex(ValueError, "candor"):
+            with self.assertRaisesRegex(ValueError, "ccm-guard"):
                 sync.check_reviews(self.review, current)
-            sync.record(self.review, current, "candor", "claude-only", "Host-specific prompt")
+            sync.record(self.review, current, "ccm-guard", "claude-only", "Host-specific prompt")
             sync.check_reviews(self.review, current)
 
     def test_shared_and_new_inputs(self):
@@ -57,6 +57,18 @@ class SyncTests(unittest.TestCase):
             sync.record(self.review, current, "new", "adapted", " ")
         with self.assertRaises(ValueError):
             sync.record(self.review, current, "typo", "shared", "bad group")
+
+    def test_tests_are_inputs(self):
+        case = self.root / "tests/ccm-guard/gate.test.sh"
+        case.parent.mkdir(parents=True)
+        for text in ("exit 0", "exit 1"):
+            case.write_text(text)
+            sync.git("add", ".")
+            current = sync.fingerprints()
+            with self.assertRaisesRegex(ValueError, "required for @shared. Review"):
+                sync.check_reviews(self.review, current)
+            sync.record(self.review, current, "@shared", "claude-only", "Tests a Claude hook")
+            sync.check_reviews(self.review, current)
 
     def test_version_guard(self):
         path = "plugins/example/hooks/check"

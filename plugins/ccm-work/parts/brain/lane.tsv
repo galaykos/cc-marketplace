@@ -1,0 +1,2 @@
+ccm-work:indexer	agent	understand	project-brain-index	dispatched by /ccm-work:brain index; writes only under .cc-artifacts/brain/ — the codebase map plus its decisions.md, appended from .cc-artifacts/approaches/deliberated.json (else .claude/approaches/) when that marker exists	-
+ccm-work:brain	command	understand	project-brain-index	invoked as /ccm-work:brain: no argument prints .cc-artifacts/brain/INDEX.md, an area name prints that area, index [--full|<area>] dispatches the indexer	ccm-work:indexer

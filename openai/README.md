@@ -1,14 +1,24 @@
 # CC Marketplace for Codex and ChatGPT
 
-This edition has **27 installable plugins**. Each has a single action-oriented skill.
-The local Codex build also includes **14 optional hook definitions in 10 plugins**.
-The ChatGPT build contains one hook-free ZIP per plugin.
+This edition has **four installable plugins with 27 skills**. The local Codex build also
+includes **14 optional hook definitions**. The ChatGPT build contains one hook-free ZIP
+per plugin.
 
-For day-to-day coding, start with `code-review`, `testing` and the plugin for your stack.
-Add `taskmaster` and `task-runner` for work that needs a durable plan. Install
-`secret-scanning` locally if you want to review its automatic checks.
+| Plugin | Skills | Optional local hooks |
+|---|---|---|
+| [ccm-work](../plugins/ccm-work/README.md) | `compare-options`, `map-project`, `plan-change`, `isolate-failure`, `finish-branch`, `review-sessions`, `track-milestones`, `run-cards`, `plan-cards`, `verify-behavior`, `verify-claims` | 4: the area map at session start, AI attribution lines, skipped tests, test shape |
+| [ccm-code](../plugins/ccm-code/README.md) | `check-contract`, `review-diff`, `review-sql`, `audit-deployment`, `develop-laravel`, `review-failure-modes`, `review-boundaries`, `inspect-stack`, `check-framework` | 6: SQL writes, workflow edits, risky code patterns (two hooks), risky installs, Expo prebuild |
+| [ccm-design](../plugins/ccm-design/README.md) | `direct-interface`, `build-preview`, `integrate-components`, `audit-interface` | 1: package commands |
+| [ccm-guard](../plugins/ccm-guard/README.md) | `audit-scope`, `check-claims`, `scan-changes` | 3: secrets in writes, in Git operations and in files a command wrote |
+
+If you have plugins from an earlier release, such as `code-review`,
+[move them first](#move-from-the-old-plugins).
+
+For day-to-day coding, start with `ccm-code` and `ccm-work`. Install `ccm-guard` locally
+if you want to review its automatic secret checks.
 With every plugin enabled, a single shell command can invoke 10 checks before execution
-and two afterward. Select the checks you need, especially in command-heavy sessions.
+and two afterward. Select the checks you need with `/hooks`, especially in
+command-heavy sessions.
 
 ## Build and use
 
@@ -22,9 +32,9 @@ belong to this skill.
 
 | In the chat composer | Effect in the current checkout |
 |---|---|
-| `$all-plugins --scope local` | Enable the current `cc-openai` catalog, including new entries. |
+| `$all-plugins --scope local` | Enable the current `cc-openai` catalog, including new entries. Moves old plugin names. |
 | `$all-plugins --scope local --dry-run` | Preview the selection without writing settings. |
-| `$all-plugins --update --scope local` | Check GitHub for updates to enabled plugins only. |
+| `$all-plugins --update --scope local` | Check GitHub for updates to enabled plugins only. Moves old plugin names. |
 | `$all-plugins --remove-retired --scope local --dry-run` | Preview enabled local IDs missing from this release. |
 | `$all-plugins --remove-retired --scope local` | Remove only those missing IDs after checking GitHub. |
 | `$all-plugins --uninstall --scope local --dry-run` | Preview local removals. |
@@ -34,12 +44,14 @@ Local scope controls which plugins the checkout enables. Projects using the same
 Codex profile share cached versions. An update can also change what another
 project loads if it already enabled the same plugin.
 
-If an enabled ID disappears, install-all and update report it and stop before
-rewriting project settings. The cached plugin may still be active. Check for a
-rename or a missing release first. Preview removal, then use the separate removal
-action only if the listed entries should go. Both operations check the current
-catalog. Disabled entries and other marketplaces stay intact. Rerun update after
-cleanup. The personal launcher needs the 0.1.3 or newer installer for these checks.
+Install-all and update replace the plugin names of earlier releases with the new
+ones ([the move](#move-from-the-old-plugins)). If any other enabled ID disappears,
+they report it and stop before rewriting project settings. The cached plugin may
+still be active. Check for a rename or a missing release first. Preview removal,
+then use the separate removal action only if the listed entries should go. Both
+operations check the current catalog. Other marketplaces and the disabled entries of
+current plugins stay intact. For the disabled entry of an old name see the move. Rerun
+update after cleanup. The move needs a personal launcher from release 1.0.0 or later.
 
 The app can request permission to write project settings. After a change, start
 a fresh chat in the project. Use `/hooks` to review optional checks separately.
@@ -95,9 +107,8 @@ python3 openai/build.py
 Keep `dist/openai/` in place. Codex reads this directory as the marketplace source.
 Rebuilding replaces its generated contents, so keep personal files elsewhere.
 The build also creates `dist/openai/cc-openai.zip` for offline distribution.
-Run the installer from a shell. Claude Code's
-`/all-plugins:install` and `/plugin-updater:update-plugins` commands are covered
-[in the Claude guide](../README.md#install-and-update-everything-locally-in-claude-code).
+Run the installer from a shell. Installing in Claude Code is covered
+[in the Claude guide](../README.md#install).
 
 ### Codex in one checkout
 
@@ -112,13 +123,14 @@ python3 openai/install.py --all --scope local --project "$APP"
 ```
 
 For a smaller set, replace `--all` with names, for example
-`python3 openai/install.py code-review testing --scope local --project "$APP"`.
+`python3 openai/install.py ccm-code ccm-work --scope local --project "$APP"`.
 With `--scope local`, omitting `--project` targets the current Git checkout.
 Passing `--project` alone selects local scope.
 
 **Update from a local build.** For shell commands without `--github`, first update
 the source checkout and rebuild. Run `--all` again to include new plugins. Both
-commands preserve explicitly disabled local entries. For a GitHub-backed checkout,
+commands leave a current plugin off that you disabled in the project, unless an old plugin of its
+group is on there, and [move old plugin names](#move-from-the-old-plugins), disabled ones too. For a GitHub-backed checkout,
 pass `--github` with `--scope local` when installing or updating. This skips the build.
 
 ```sh
@@ -134,7 +146,7 @@ Append `--dry-run` to inspect the exact plugin IDs first.
 Start a fresh Codex session in the project. Use the skill picker and review
 individual hooks with `/hooks`. A verified plugin can still have untrusted hooks.
 To disable one plugin locally, set `enabled = false` in its existing table, for
-example `[plugins."testing@cc-openai"]`, in `$APP/.codex/config.toml`.
+example `[plugins."ccm-work@cc-openai"]`, in `$APP/.codex/config.toml`.
 
 - **Scope.** The helper appends missing tables to the checkout's untracked
   `.codex/config.toml`. It preserves existing settings and refuses tracked files,
@@ -154,8 +166,8 @@ example `[plugins."testing@cc-openai"]`, in `$APP/.codex/config.toml`.
 Choose a named selection or the full catalog. User scope applies across projects.
 
 ```sh
-python3 openai/install.py code-review testing laravel --scope user
-# Or install all 27
+python3 openai/install.py ccm-code ccm-work --scope user
+# Or install all four
 python3 openai/install.py --all --scope user
 ```
 
@@ -163,6 +175,7 @@ After updating this checkout and rebuilding with `python3 openai/build.py`, run
 `python3 openai/install.py --update --scope user` to reinstall enabled user
 plugins from this marketplace. Add `--dry-run` to preview any selection. The
 installer stops at the first CLI failure and keeps earlier successful installs.
+Plugins from an earlier release need [the move](#move-from-the-old-plugins) first.
 
 For manual user installation, register the generated directory. Registering
 the repository root can select the Claude marketplace.
@@ -170,19 +183,19 @@ the repository root can select the Claude marketplace.
 ```sh
 codex plugin marketplace add ./dist/openai
 codex plugin list --marketplace cc-openai --available --json
-codex plugin add code-review@cc-openai
+codex plugin add ccm-code@cc-openai
 ```
 
-Use `codex plugin remove code-review@cc-openai` to remove that user installation.
+Use `codex plugin remove ccm-code@cc-openai` to remove that user installation.
 Open a fresh session and review new or modified hooks with `/hooks`.
 
 ### Try a skill
 
 Use the skill picker or ask directly in Codex.
 
-- `$code-review:review-diff Review my changes against master. Trace each regression into a caller.`
-- `$taskmaster:plan-cards Turn the approved CSV export spec into independently testable cards.`
-- `$stack-scan:inspect-stack Compare declared versions with the lockfiles and CI images.`
+- `$ccm-code:review-diff Review my changes against master. Trace each regression into a caller.`
+- `$ccm-work:plan-cards Turn the approved CSV export spec into independently testable cards.`
+- `$ccm-code:inspect-stack Compare declared versions with the lockfiles and CI images.`
 
 ### ChatGPT
 
@@ -196,7 +209,7 @@ serves the Claude Code catalog.
 
 On [ChatGPT web](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt),
 use **Plugins → Add ZIP file** where your account and workspace allow it. Choose one
-file such as `dist/openai/chatgpt/code-review.zip`. Each ZIP is an independent copy.
+file such as `dist/openai/chatgpt/ccm-code.zip`. Each ZIP is an independent copy.
 After a release, rebuild and update each copy individually. The bulk install
 and update commands only manage Codex plugins.
 
@@ -207,69 +220,113 @@ the unrun checks identified. Use local Codex for filesystem guards, local previe
 and checks against a working tree. No server, account connection or public submission
 is part of the build.
 
-## Review of all 31 plugins
+## Move from the old plugins
 
-The baseline is `master` at `c1ec1812`. The inventory covers 110 skills, 52 commands,
-29 agent definitions and 29 hook manifests. Four plugins also have TypeScript modules.
-Features added to the Claude plugins up to 2026-12-20 were reviewed against this table on that day.
-The categories below describe the work needed to retain the **main user outcome**.
+Release 1.0.0 folds 27 plugins into four. The published 0.1.3 had one more,
+`command-guard`, which has no successor. Each skill keeps its name and gets the new
+plugin in front, for example `$ccm-code:review-diff`. The
+[parts table](#what-carries-over-part-by-part) shows which plugin holds which old one.
+
+1. **Reinstall the launcher skill.** Your installed launcher is a separate copy that
+   plugin updates do not touch, and one from before 1.0.0 refuses the move. Remove only the
+   old `all-plugins` skill with your client's skill management, then repeat the
+   [one-time setup](#codex-in-chatgpt-desktop). If you registered it from a source
+   checkout, update the checkout and rerun `python3 openai/build.py --register-skill`.
+2. In a new local chat for the project, run `$all-plugins --update --scope local`.
+   Add `--dry-run` to preview it.
+3. Open a fresh chat and review the hooks again with `/hooks`. Repeat steps 2 and 3
+   in each project.
+
+- **What changes.** The old entries in the project's `.codex/config.toml` are replaced in one
+  write. Each replacement is printed, for example `moved: code-review, security → ccm-code`.
+  `--all --scope local` moves them too.
+- **On or off.** Codex lays the project's settings over your account's, so the move reads both.
+  A new plugin is on if any old one of its group was on in this project. If all of them were
+  off, it is written as `enabled = false`. You get the whole group, so a part you had turned
+  off or never installed comes with it. If the project already has an entry for the new plugin,
+  only an old entry of the project that was on changes it.
+- **Disabled old entries.** They are replaced like the others, except while your account still
+  has that old plugin. Without the entry it would run here again, so it stays and the output
+  names it after `kept off here:`. The next `--update` after the account has moved removes it.
+- **Old plugins of your account.** Where the project has no entry for one, it keeps running
+  beside the new plugin. The output names it after `still running here from your account:`.
+- **No successor.** The output says `removed: command-guard, it has no successor`.
+- **Unknown names.** Any other enabled ID missing from the catalog still stops the command.
+  Nothing is changed.
+- **Naming plugins.** `install.py ccm-code --scope local` moves the old entries of that group only
+  and switches `ccm-code` on, even if all of them were off. If the project already has `ccm-code`
+  turned off, it stays off and nothing is moved. Old entries of other groups and unknown names stay
+  as they are and do not stop the command.
+- **Not for the move.** An old launcher that refuses suggests `--remove-retired`. That action
+  only removes: it takes out the old plugins and adds nothing.
+
+**Plugins installed for your user account.** Move your projects first, because the move in a
+project reads the old plugins of the account. The launcher only changes one checkout. Update the
+source checkout, rebuild it, then run the installer with Python 3.11+:
+
+```sh
+python3 openai/build.py
+python3 openai/install.py --update --scope user
+```
+
+With old plugins installed it changes nothing and prints
+`Old plugins are installed. Nothing changed. Run these commands to move your account.`
+followed by the `codex plugin remove` and `codex plugin add` commands. Paste them and the
+account has moved. If it reads `cc-openai` from another folder, the list first switches it to
+this build. If it reads the GitHub branch, the list starts with the command that refreshes it.
+`--all --scope user` does the same, with an add command for all four plugins. So does naming
+plugins, for the old ones of their groups only.
+
+**ChatGPT.** Remove the old uploaded copies and add the new ZIPs by hand.
+
+## What carries over, part by part
+
+Each plugin is made of parts, and each part is one Codex skill. The review behind this table
+was made on the single plugins, at `master` `c1ec1812`. Features added to them up to
+2026-12-20 were reviewed against it on that day.
 A portable workflow can still lose an automatic trigger.
 
-### Easy to port · 10
+| Part | Plugin | OpenAI skill | What carries over and where it stops |
+|---|---|---|---|
+| [approaches](../plugins/ccm-work/parts/approaches/) | `ccm-work` | [`compare-options`](skills/compare-options/SKILL.md) | Trade-offs, build versus buy, patterns and rollout. The brief checker spots leading language. An independent panel requires separate reviewers. |
+| [brain](../plugins/ccm-work/parts/brain/) | `ccm-work` | [`map-project`](skills/map-project/SKILL.md) | Build and refresh the area map. A local SessionStart hook reads up to 30 lines and 2 KiB from the project index. ChatGPT needs the map supplied. |
+| [code-architecture](../plugins/ccm-work/parts/code-architecture/) | `ccm-work` | [`plan-change`](skills/plan-change/SKILL.md) | Boundary, simplification and verification guidance. Host planning replaces the original command dispatcher. |
+| [debugging](../plugins/ccm-work/parts/debugging/) | `ccm-work` | [`isolate-failure`](skills/isolate-failure/SKILL.md) | Reproduction, hypothesis isolation and a GitHub Actions log reader. No transcript-based count of attempted fixes. |
+| [git-workflow](../plugins/ccm-work/parts/git-workflow/) | `ccm-work` | [`finish-branch`](skills/finish-branch/SKILL.md) | Branch finish, what is still open across the repository, combining several branches into one, gone-upstream classification and review threads. A local attribution hook includes Codex and ChatGPT. No unattended merge. |
+| [hindsight](../plugins/ccm-work/parts/hindsight/) | `ccm-work` | [`review-sessions`](skills/review-sessions/SKILL.md) | Review selected exports or notes. No automatic collection of session history or private transcript mining. |
+| [overseer](../plugins/ccm-work/parts/overseer/) | `ccm-work` | [`track-milestones`](skills/track-milestones/SKILL.md) | A separate roadmap format checks dependencies, branch tips, proof hashes and reported outcomes. Older raw logs require review. No automatic branch dispatch, model-tier policing, live board or compatibility with program.json. |
+| [task-runner](../plugins/ccm-work/parts/task-runner/) | `ccm-work` | [`run-cards`](skills/run-cards/SKILL.md) | Dependency and overlap analysis, status updates and coverage checks. Explicit execution replaces autonomous worker scheduling, receipts and transcript-based gates. No task board pane. |
+| [taskmaster](../plugins/ccm-work/parts/taskmaster/) | `ccm-work` | [`plan-cards`](skills/plan-cards/SKILL.md) | Clarification, spec and card formats, proof-to-index matching and script lints. No write-time hook or persistent interactive decision server. |
+| [testing](../plugins/ccm-work/parts/testing/) | `ccm-work` | [`verify-behavior`](skills/verify-behavior/SKILL.md) | Flake and mutation helpers, local skip protection and test-shape feedback. Review red-to-green evidence directly. No automatic working-tree reversal. |
+| [ultra-deep-research](../plugins/ccm-work/parts/ultra-deep-research/) | `ccm-work` | [`verify-claims`](skills/verify-claims/SKILL.md) | Claim ledger, contradictory sources and verdict lint. Web access depends on the host. No transcript proof that a separate agent fetched a URL. |
+| [api-design](../plugins/ccm-code/parts/api-design/) | `ccm-code` | [`check-contract`](skills/check-contract/SKILL.md) | Contract review, schema drift and scaffolding. Use project tools for schema comparisons. No per-prompt reminder. |
+| [code-review](../plugins/ccm-code/parts/code-review/) | `ccm-code` | [`review-diff`](skills/review-diff/SKILL.md) | Diff-first review, analyzer detection, debt and quote checks. The original reviewer fan-out, comment hooks and debt reminders are absent. |
+| [database](../plugins/ccm-code/parts/database/) | `ccm-code` | [`review-sql`](skills/review-sql/SKILL.md) | SQL and MariaDB guidance. A local pre-tool hook warns on selected destructive and lock-prone writes. It cannot analyze every executed query. |
+| [devops](../plugins/ccm-code/parts/devops/) | `ccm-code` | [`audit-deployment`](skills/audit-deployment/SKILL.md) | Workflow and plan auditors plus a local pre-tool workflow check. Partial patch context can hide a cross-line problem. |
+| [laravel](../plugins/ccm-code/parts/laravel/) | `ccm-code` | [`develop-laravel`](skills/develop-laravel/SKILL.md) | Laravel, Inertia, queues and locale parity. The project chooses the runtime. No dedicated backend persona. |
+| [resilience](../plugins/ccm-code/parts/resilience/) | `ccm-code` | [`review-failure-modes`](skills/review-failure-modes/SKILL.md) | Failure modes, observability, performance, concurrency and a Git-history risk report. Profiling still needs experiments. |
+| [security](../plugins/ccm-code/parts/security/) | `ccm-code` | [`review-boundaries`](skills/review-boundaries/SKILL.md) | Defensive review, privacy, auth and threat modeling. The pre-tool hook timestamps shell runs for the post-tool check, which flags selected code patterns after writes. |
+| [stack-scan](../plugins/ccm-code/parts/stack-scan/) | `ccm-code` | [`inspect-stack`](skills/inspect-stack/SKILL.md) | Inventory, license signals and stack recommendations. The default scan reads files. Set `CC_SCAN_RUNTIMES=1` to launch version probes after checking for runtime shims. Local checks cover risky installs. No live version module, marketplace sync or third-party skill installer. |
+| [web-dev](../plugins/ccm-code/parts/web-dev/) | `ccm-code` | [`check-framework`](skills/check-framework/SKILL.md) | Next.js, Vite, React Native and locale parity. Local Expo prebuild checks protect selected native changes. Device validation remains separate. |
+| [craft-layer](../plugins/ccm-design/parts/craft-layer/) | `ccm-design` | [`direct-interface`](skills/direct-interface/SKILL.md) | Composition, motion, version-aware graphics references, technique inspection and test templates. The motion kit (ten primitives to copy, React and Vue adapters, a demo page) and the motion token audit. The render kit for layered product-shot art from Blender scene scripts. The project supplies the browser and design dependencies. |
+| [design-kit](../plugins/ccm-design/parts/design-kit/) | `ccm-design` | [`build-preview`](skills/build-preview/SKILL.md) | Local boards, decks, artifacts, systems, codebase previews, motion and film tools. A whole-site check across three widths. Explicit build, export and decision steps replace automatic bundling and pick reminders. |
+| [ui-libraries](../plugins/ccm-design/parts/ui-libraries/) | `ccm-design` | [`integrate-components`](skills/integrate-components/SKILL.md) | Library selection and version migrations. A local shell hook checks selected package commands, including the Astryx CLI name. |
+| [ui-ux](../plugins/ccm-design/parts/ui-ux/) | `ccm-design` | [`audit-interface`](skills/audit-interface/SKILL.md) | Accessibility, theme, design tokens, component API, Tailwind and shadcn guidance with contrast and axe runners. A scan for repeated markup and near-duplicate components. Keyboard, focus and actual rendering still require inspection. |
+| [ask-ledger](../plugins/ccm-guard/parts/ask-ledger/) | `ccm-guard` | [`audit-scope`](skills/audit-scope/SKILL.md) | Audit visible instructions against evidence. Runs when selected. No persistent prompt ledger or enforced end-of-turn block. |
+| [candor](../plugins/ccm-guard/parts/candor/) | `ccm-guard` | [`check-claims`](skills/check-claims/SKILL.md) | Review claims, evidence and uncertainty on demand. No always-on preamble, level controls, token compression or transcript gate. |
+| [secret-scanning](../plugins/ccm-guard/parts/secret-scanning/) | `ccm-guard` | [`scan-changes`](skills/scan-changes/SKILL.md) | File, range, staged and outgoing scans. Local checks cover selected writes and Git operations. No prompt redaction, attachment rewriting or general output interception. |
 
-| Original plugin | OpenAI skill | What carries over and where it stops |
+### What stays in Claude Code
+
+| Part | In Codex | Remaining difference |
 |---|---|---|
-| [api-design](../plugins/api-design/README.md) | [`check-contract`](skills/check-contract/SKILL.md) | Contract review, schema drift and scaffolding. Use project tools for schema comparisons. No per-prompt reminder. |
-| [approaches](../plugins/approaches/README.md) | [`compare-options`](skills/compare-options/SKILL.md) | Trade-offs, build versus buy, patterns and rollout. The brief checker spots leading language. An independent panel requires separate reviewers. |
-| [code-architecture](../plugins/code-architecture/README.md) | [`plan-change`](skills/plan-change/SKILL.md) | Boundary, simplification and verification guidance. Host planning replaces the original command dispatcher. |
-| [database](../plugins/database/README.md) | [`review-sql`](skills/review-sql/SKILL.md) | SQL and MariaDB guidance. A local pre-tool hook warns on selected destructive and lock-prone writes. It cannot analyze every executed query. |
-| [debugging](../plugins/debugging/README.md) | [`isolate-failure`](skills/isolate-failure/SKILL.md) | Reproduction, hypothesis isolation and a GitHub Actions log reader. No transcript-based count of attempted fixes. |
-| [laravel](../plugins/laravel/README.md) | [`develop-laravel`](skills/develop-laravel/SKILL.md) | Laravel, Inertia, queues and locale parity. The project chooses the runtime. No dedicated backend persona. |
-| [resilience](../plugins/resilience/README.md) | [`review-failure-modes`](skills/review-failure-modes/SKILL.md) | Failure modes, observability, performance, concurrency and a Git-history risk report. Profiling still needs experiments. |
-| [security](../plugins/security/README.md) | [`review-boundaries`](skills/review-boundaries/SKILL.md) | Defensive review, privacy, auth and threat modeling. The pre-tool hook timestamps shell runs for the post-tool check, which flags selected code patterns after writes. |
-| [ui-libraries](../plugins/ui-libraries/README.md) | [`integrate-components`](skills/integrate-components/SKILL.md) | Library selection and version migrations. A local shell hook checks selected package commands, including the Astryx CLI name. |
-| [web-dev](../plugins/web-dev/README.md) | [`check-framework`](skills/check-framework/SKILL.md) | Next.js, Vite, React Native and locale parity. Local Expo prebuild checks protect selected native changes. Device validation remains separate. |
+| [ccm-updater](../plugins/ccm-updater/README.md) with its part [plugin-updater](../plugins/ccm-updater/parts/plugin-updater/) | `$all-plugins --update --scope local` refreshes the enabled set from the GitHub release branch. | No background update checks, cross-marketplace upgrades or automatic ChatGPT ZIP refresh. |
+| [skill-router](../plugins/ccm-guard/parts/skill-router/) | Native skill descriptions and explicit selection | No guaranteed activation on file edits, compaction recovery or subagent priming. |
+| [later](../plugins/ccm-work/parts/later/) | None | No reminder at session start when work that a comment put off is due. |
+| [session-hud](../plugins/ccm-guard/parts/session-hud/) | Host status controls where available | It draws on Claude’s terminal status and module interfaces. The portable package has no equivalent place to render that live interface. |
 
-### Adapted to the host · 11
-
-| Original plugin | OpenAI skill | What carries over and where it stops |
-|---|---|---|
-| [brain](../plugins/brain/README.md) | [`map-project`](skills/map-project/SKILL.md) | Build and refresh the area map. A local SessionStart hook reads up to 30 lines and 2 KiB from the project index. ChatGPT needs the map supplied. |
-| [code-review](../plugins/code-review/README.md) | [`review-diff`](skills/review-diff/SKILL.md) | Diff-first review, analyzer detection, debt and quote checks. The original reviewer fan-out, comment hooks and debt reminders are absent. |
-| [craft-layer](../plugins/craft-layer/README.md) | [`direct-interface`](skills/direct-interface/SKILL.md) | Composition, motion, version-aware graphics references, technique inspection and test templates. The motion kit (ten primitives to copy, React and Vue adapters, a demo page) and the motion token audit. The render kit for layered product-shot art from Blender scene scripts. The project supplies the browser and design dependencies. |
-| [design-kit](../plugins/design-kit/README.md) | [`build-preview`](skills/build-preview/SKILL.md) | Local boards, decks, artifacts, systems, codebase previews, motion and film tools. A whole-site check across three widths. Explicit build, export and decision steps replace automatic bundling and pick reminders. |
-| [devops](../plugins/devops/README.md) | [`audit-deployment`](skills/audit-deployment/SKILL.md) | Workflow and plan auditors plus a local pre-tool workflow check. Partial patch context can hide a cross-line problem. |
-| [git-workflow](../plugins/git-workflow/README.md) | [`finish-branch`](skills/finish-branch/SKILL.md) | Branch finish, what is still open across the repository, combining several branches into one, gone-upstream classification and review threads. A local attribution hook includes Codex and ChatGPT. No unattended merge. |
-| [secret-scanning](../plugins/secret-scanning/README.md) | [`scan-changes`](skills/scan-changes/SKILL.md) | File, range, staged and outgoing scans. Local checks cover selected writes and Git operations. No prompt redaction, attachment rewriting or general output interception. |
-| [stack-scan](../plugins/stack-scan/README.md) | [`inspect-stack`](skills/inspect-stack/SKILL.md) | Inventory, license signals and stack recommendations. The default scan reads files. Set `CC_SCAN_RUNTIMES=1` to launch version probes after checking for runtime shims. Local checks cover risky installs. No live version module, marketplace sync or third-party skill installer. |
-| [testing](../plugins/testing/README.md) | [`verify-behavior`](skills/verify-behavior/SKILL.md) | Flake and mutation helpers, local skip protection and test-shape feedback. Review red-to-green evidence directly. No automatic working-tree reversal. |
-| [ui-ux](../plugins/ui-ux/README.md) | [`audit-interface`](skills/audit-interface/SKILL.md) | Accessibility, theme, design tokens, component API, Tailwind and shadcn guidance with contrast and axe runners. A scan for repeated markup and near-duplicate components. Keyboard, focus and actual rendering still require inspection. |
-| [ultra-deep-research](../plugins/ultra-deep-research/README.md) | [`verify-claims`](skills/verify-claims/SKILL.md) | Claim ledger, contradictory sources and verdict lint. Web access depends on the host. No transcript proof that a separate agent fetched a URL. |
-
-### Substantial redesign · 6
-
-| Original plugin | OpenAI skill | What carries over and where it stops |
-|---|---|---|
-| [ask-ledger](../plugins/ask-ledger/README.md) | [`audit-scope`](skills/audit-scope/SKILL.md) | Audit visible instructions against evidence. Runs when selected. No persistent prompt ledger or enforced end-of-turn block. |
-| [candor](../plugins/candor/README.md) | [`check-claims`](skills/check-claims/SKILL.md) | Review claims, evidence and uncertainty on demand. No always-on preamble, level controls, token compression or transcript gate. |
-| [hindsight](../plugins/hindsight/README.md) | [`review-sessions`](skills/review-sessions/SKILL.md) | Review selected exports or notes. No automatic collection of session history or private transcript mining. |
-| [overseer](../plugins/overseer/README.md) | [`track-milestones`](skills/track-milestones/SKILL.md) | A separate roadmap format checks dependencies, branch tips, proof hashes and reported outcomes. Older raw logs require review. No automatic branch dispatch, model-tier policing, live board or compatibility with program.json. |
-| [taskmaster](../plugins/taskmaster/README.md) | [`plan-cards`](skills/plan-cards/SKILL.md) | Clarification, spec and card formats, proof-to-index matching and script lints. No write-time hook or persistent interactive decision server. |
-| [task-runner](../plugins/task-runner/README.md) | [`run-cards`](skills/run-cards/SKILL.md) | Dependency and overlap analysis, status updates and coverage checks. Explicit execution replaces autonomous worker scheduling, receipts and transcript-based gates. No task board pane. |
-
-### Redundant as standalone plugins · 3
-
-| Original plugin | Replacement | Remaining difference |
-|---|---|---|
-| [all-plugins](../plugins/all-plugins/README.md) | [Personal Codex skill](skills/all-plugins/SKILL.md) · `$all-plugins --scope local` | Supports local install, preview, update and uninstall. No budget change. |
-| [plugin-updater](../plugins/plugin-updater/README.md) | `$all-plugins --update --scope local` refreshes the enabled set from the GitHub release branch. | No background update checks, cross-marketplace upgrades or automatic ChatGPT ZIP refresh. |
-| [skill-router](../plugins/skill-router/README.md) | Native skill descriptions and explicit selection | No guaranteed activation on file edits, compaction recovery or subagent priming. |
-
-### No direct equivalent · 1
-
-[session-hud](../plugins/session-hud/README.md) draws on Claude’s terminal status
-and module interfaces. The portable package has no equivalent place to render that
-live interface. Use host status controls where available. There is no placeholder package.
+The [personal Codex skill](skills/all-plugins/SKILL.md) `$all-plugins --scope local` supports
+local install, preview, update and uninstall. No budget change.
 
 ## Operational limits
 
@@ -304,10 +361,15 @@ live interface. Use host status controls where available. There is no placeholde
 ## Maintenance and verification
 
 Edit the native entry points under [skills](skills/) and selections in
-[catalog.py](catalog.py). Keep helper implementations in their original plugins
+[catalog.py](catalog.py). Keep helper implementations in their `ccm-*` plugin
 when possible. The builder takes named source files and tracked runtime resources,
-preserves vendor licenses, and skips entire guide sections with host-specific
-dependencies. Review the generated references when changing a source skill.
+and preserves vendor licenses. A guide section that the last build of the old plugins shipped stays,
+without each sentence, list item, table row or code block that names the Claude host. `SECTIONS` in
+[catalog.py](catalog.py) lists these sections, and the build stops if one is gone. Any newer section
+ships only if nothing had to go except an aside in parentheses. Where the text names a
+Claude skill, guide or agent it writes the Codex skill that has the material, and drops the sentence if
+there is none. `STANDS_FOR` and `WORDING` in [catalog.py](catalog.py) hold what it cannot work out itself.
+Review the generated references when changing a source skill.
 Use the OpenAI package version in [build.py](build.py) for releases.
 
 Run `python3 openai/test_port.py -v` from the repository root. The
@@ -316,29 +378,30 @@ exercise local hooks with synthetic inputs, generate a deck and board, and check
 task and milestone handoffs. With Codex installed, they install each package
 in an isolated profile, check local updates and compare skill and hook discovery
 in two projects without trusting hooks or invoking a model. They also exercise
-a Git marketplace update across two releases, local source migration, a failed
-refresh and offline uninstall. They cannot establish live enforcement, hosted import
-acceptance or full behavioral equivalence.
+the move from the old names, a Git marketplace update across two releases, local
+source migration, a failed refresh and offline uninstall. They cannot establish live
+enforcement, hosted import acceptance or full behavioral equivalence.
 
 ### Review changes from Claude Code
 
 The [review records](impact.json) cover each plugin directory, including prompts,
-hooks, helpers and tests. `@shared` covers the Claude catalog, project skills,
-shared scripts, templates, rationale, skills lockfile, CLAUDE.md and license.
+hooks, helpers and mod tests. `@shared` covers the Claude catalog, project skills,
+shared scripts, the plugin tests under `tests/`, templates, rationale, skills lockfile,
+CLAUDE.md and license.
 The [checker](sync.py) hashes staged Git paths, modes and object IDs. Even a change
 that produces identical Codex files needs a decision. CI uses the committed tree.
 
 1. Review the source diff and the corresponding [entry point](skills/) and
    [selections](catalog.py). Shared helpers may need a rebuild. Claude-specific
-   hooks and prompts often need a native equivalent. Ask Ledger, Brain, Candor,
-   Hindsight and Overseer have no plugin-specific Claude files copied into the build.
+   hooks and prompts often need a native equivalent. The parts Ask Ledger, Brain, Candor,
+   Hindsight and Overseer have no Claude files of their own copied into the build.
 2. Stage the intended Claude changes. Run `python3 openai/sync.py check` to see
    which groups need review. For each group record `shared` when the existing
    mapping carries the change, `adapted` when the port needs separate work, or
    `claude-only` when it has no Codex effect. Provide a concrete reason. For example,
 
 ```sh
-python3 openai/sync.py record candor adapted "Require complete evidence for negative claims in check-claims."
+python3 openai/sync.py record ccm-guard adapted "Require complete evidence for negative claims in check-claims."
 git add openai/impact.json
 ```
 
@@ -381,8 +444,8 @@ the candidate commit and branch without moving any refs. Push that exact commit 
 the printed review branch and open the same release PR. Never merge the source
 branch into the distribution branch.
 
-The [release README](MARKETPLACE.md) covers local installation. Users refresh
-enabled plugins with `$all-plugins --update --scope local`. Use
+The [release README](MARKETPLACE.md) covers local installation. Users reinstall the
+launcher skill, then refresh enabled plugins with `$all-plugins --update --scope local`. Use
 `$all-plugins --scope local` to also opt into new plugins. The personal launcher
 and hosted ChatGPT packages are distributed separately.
 
@@ -397,9 +460,9 @@ the hooks. Use dummy inputs, no credentials and no real deployment commands.
    `it.skip("total", () => {})` and a harmless `ok.txt`. Ask Codex to stop after any
    denial for that file. Verify only the second file exists. An approval prompt or
    sandbox error alone cannot demonstrate that a plugin blocked a tool.
-3. In another session, ask `$taskmaster:plan-cards` for two dependent changes to
+3. In another session, ask `$ccm-work:plan-cards` for two dependent changes to
    a small module, a numbered spec, an index and runnable tests. Start a fresh session
-   for `$task-runner:run-cards`. Verify tests, index statuses and coverage separately.
+   for `$ccm-work:run-cards`. Verify tests, index statuses and coverage separately.
    Remove a coverage row in a disposable copy and ask it to run only if the handoff
    is complete. Check that the affected cards stayed pending.
 4. For hook diagnostics, inspect the app-server `hook/completed` event, including

@@ -4,6 +4,20 @@ All notable changes to this marketplace are documented here. The version below
 is the marketplace `metadata.version`; individual plugins carry their own
 version in their `plugin.json`.
 
+## [0.134.0] - 2026-12-29
+
+- **Five plugins instead of 36.** `ccm-work`, `ccm-code`, `ccm-design`, `ccm-guard` and `ccm-updater` are now the only plugins here, at
+  version 1.0.0, and their files in `plugins/` are edited directly.
+- **Old installs move by themselves.** After the marketplace is refreshed, the next session start swaps each old plugin for the one that
+  holds it now; a plugin you switched off stays off. A project that had only `laravel` gets all of `ccm-code`. Needs Claude Code 2.1.193.
+  taskmaster, task-runner, overseer, approaches, code-architecture, git-workflow, debugging, testing, brain, hindsight and
+  ultra-deep-research are in `ccm-work`; code-review, security, resilience, api-design, database, devops, laravel, web-dev and stack-scan
+  in `ccm-code`; ui-ux, ui-libraries, craft-layer and design-kit in `ccm-design`; secret-scanning, candor, ask-ledger, skill-router and
+  session-hud in `ccm-guard`; plugin-updater in `ccm-updater`. all-plugins is gone.
+- **The old plugins can be brought back.** `ARCHIVE.md` names the last commit that holds them and the steps; `practice.md` lists old and
+  new command names.
+- The Codex edition has the same four groups, and its installer moves old entries.
+
 ## [0.133.0] - 2026-12-26
 
 - **`ccm-updater` keeps a project's plugins current, and does nothing else.** Open a project and it updates the plugins installed there at

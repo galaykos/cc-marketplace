@@ -22,11 +22,12 @@ Scaffold a new hook from $ARGUMENTS. Steps:
      and SessionEnd match the values authoring-hooks lists; SubagentStart and
      SubagentStop match the agent type.
    - Target location. In a plugin/marketplace repo (repo root contains
-     `.claude-plugin/`): `plugins/<plugin>/hooks/hooks.json` plus
-     `plugins/<plugin>/hooks/<name>.sh`, referenced via
-     `${CLAUDE_PLUGIN_ROOT}`. In a plain project repo: a hooks entry in
-     `.claude/settings.json` plus `.claude/hooks/<name>.sh`, referenced via
-     `$CLAUDE_PROJECT_DIR`. State which one applies.
+     `.claude-plugin/`): an entry in `plugins/<plugin>/hooks/hooks.json` plus
+     `plugins/<plugin>/parts/<part>/hooks/<name>.sh`, referenced via
+     `${CLAUDE_PLUGIN_ROOT}` — ask which plugin and part. In a plain project
+     repo: a hooks entry in `.claude/settings.json` plus
+     `.claude/hooks/<name>.sh`, referenced via `$CLAUDE_PROJECT_DIR`. State
+     which one applies. `<hooks-dir>` below is the script's folder.
 3. Write hooks.json from this template (merge into the existing file if one
    already exists — never clobber other hooks):
 
@@ -39,7 +40,7 @@ Scaffold a new hook from $ARGUMENTS. Steps:
            "hooks": [
              {
                "type": "command",
-               "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/<name>.sh\"",
+               "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/<part>\" \"${CLAUDE_PLUGIN_ROOT}/parts/<part>/hooks/<name>.sh\"",
                "timeout": 10
              }
            ]
@@ -67,10 +68,14 @@ Scaffold a new hook from $ARGUMENTS. Steps:
    EOF
    chmod +x <hooks-dir>/<name>.sh
    ```
+
+   In a plugin, a UserPromptSubmit or Stop hook, and any hook that can deny, also
+   needs a row in `plugins/<plugin>/parts/<part>/lane.tsv`; the validator fails
+   without it (format: `repo-gates`, "Lanes").
 5. Print the targeted verification:
 
    ```bash
-   jq empty <hooks-dir>/hooks.json && echo json-ok
+   jq empty <hooks.json or settings.json from step 2> && echo json-ok
    test -x <hooks-dir>/<name>.sh && echo script-executable
    ```
 6. Offer the next step as a selectable choice (AskUserQuestion): "Load the

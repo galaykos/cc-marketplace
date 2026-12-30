@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# done-gate.sh — this repo's Stop hook: blocks (exit 2, once per state) a turn ending on changed plugins/ that acknowledged no failure while generate.sh --check, a FAIL-tier per-file check of a changed plugin, or check-version-bumps.sh fails. CRAFT_DONE_GATE=off disables it.
+# done-gate.sh — this repo's Stop hook: blocks (exit 2, once per state) a turn ending on changed plugins/ that acknowledged no failure while a FAIL-tier per-file check of a changed plugin or check-version-bumps.sh fails. CRAFT_DONE_GATE=off disables it.
 # Misses: cross-plugin and repo-level checks, WARN tiers, validate.sh and context-budget.sh (93 s against the 60 s timeout), a false acknowledgment; it is a slice of CI. Fails open, except pc_removed_refs on a broken removed-plugins.tsv.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/done-gate.sh
 
@@ -52,11 +52,7 @@ each() { # $1 label prefix; one finding per stdin line
   while IFS= read -r line; do [ -n "$line" ] && finding "$1$line"; done
 }
 
-# NOTE: generate.sh is invoked with --check ONLY. Running it bare would REWRITE
-# every chassis-generated file as a side effect of a Stop hook.
-bash scripts/generate.sh --check >/dev/null 2>&1 || finding "generate.sh --check"
-
-# allow_md, the symlink skip, the jargon exemption and the file set below copy validate.sh (the authority); done-gate-tests.sh asserts only allow_md, so the rest can drift.
+# allow_md, the symlink skip and the file set below copy validate.sh (the authority); done-gate-tests.sh asserts only allow_md, so the rest can drift.
 allow_md='^(README|CHANGELOG|ROADMAP)\.md$|^skills/[^/]+/SKILL\.md$|^skills/[^/]+/references/.+\.md$|^commands/[^/]+\.md$|^agents/[^/]+\.md$|^evals/.+\.md$'
 # These three take a plugins ROOT, not one plugin: run each once, filter by name.
 rootwide=$( { pc_hook_shebang plugins; pc_hook_timeout plugins; pc_plugin_dependencies plugins; } 2>/dev/null ) || true
@@ -75,10 +71,7 @@ for p in "${changed[@]}"; do
     pc_doc_location "$f" "$allow_md" >/dev/null || finding "doc-location: $f"
   done < <(find "$p" -name '*.md' 2>/dev/null)
   while IFS= read -r f; do
-    case "$f" in
-      plugins/taskmaster/*|plugins/task-runner/*) ;;
-      *) hit=$(pc_jargon "$f") || finding "jargon: $f [$hit]" ;;
-    esac
+    hit=$(pc_jargon "$f") || finding "jargon: $f [$hit]"
     hit=$(pc_removed_refs "$f") || finding "removed-refs: $f [$hit]"
   done < <(
     {
@@ -122,7 +115,7 @@ mkdir -p .claude 2>/dev/null && printf '%s' "$state" > "$marker" 2>/dev/null
 total=$(printf '%s\n' "$findings" | wc -l | tr -d ' ')
 shown=$(printf '%s\n' "$findings" | head -10 | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')
 [ "$total" -gt 10 ] && shown="$shown (+$((total - 10)) more)"
-ran="generate.sh --check and the per-plugin plugin-json, frontmatter, skill-budget, doc-location, jargon, removed-refs, hook-exec, hook-shebang, hook-timeout and dependencies checks"
+ran="the per-plugin plugin-json, frontmatter, skill-budget, doc-location, jargon, removed-refs, hook-exec, hook-shebang, hook-timeout and dependencies checks"
 [ "$ran_bumps" -eq 1 ] && ran="$ran, check-version-bumps.sh $base"
 
 # jq, not a heredoc: findings carry paths and script lines that may hold a quote.

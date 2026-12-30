@@ -1,4 +1,4 @@
-# lane vocabulary — every `owns` noun any plugins/*/lane.tsv may use.
+# lane vocabulary — every `owns` noun any lane.tsv under plugins/ may use.
 #
 # WHY THIS FILE EXISTS. pc_lanes_territory compares `owns` as a STRING, so two
 # artifacts doing one job pass the gate by picking different nouns — and every
@@ -227,6 +227,7 @@ secret-output-flag
 secret-output-redaction
 secret-write-denial
 security-sink-write-warning
+session-relay
 session-usage-display
 stack-scoped-skill-listing
 stop-turn-honesty

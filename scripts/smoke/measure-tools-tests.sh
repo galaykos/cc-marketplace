@@ -22,7 +22,7 @@ T="$WORK/home/.claude/projects/-fixture-proj"
 mkdir -p "$T/s1/subagents"
 A='"type":"assistant","cwd":"/fixture/proj","timestamp":"2026-10-01T10:00:00Z","message":{"model":"claude-opus-5-5","usage":{"input_tokens":1,"output_tokens":1},"content":'
 cat > "$T/s1.jsonl" <<EOF
-{"type":"user","cwd":"/fixture/proj","timestamp":"2026-10-01T10:00:00Z","message":{"role":"user","content":"<command-message>taskmaster:task</command-message>\n<command-name>/taskmaster:task</command-name>\n<command-args>build x</command-args>"}}
+{"type":"user","cwd":"/fixture/proj","timestamp":"2026-10-01T10:00:00Z","message":{"role":"user","content":"<command-message>ccm-work:task</command-message>\n<command-name>/ccm-work:task</command-name>\n<command-args>build x</command-args>"}}
 {$A[{"type":"tool_use","id":"q1","name":"AskUserQuestion","input":{"questions":[{"question":"a"},{"question":"b"}]}}]}}
 {$A[{"type":"tool_use","id":"q1","name":"AskUserQuestion","input":{"questions":[{"question":"a"},{"question":"b"}]}}]}}
 {"type":"user","toolUseResult":{},"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"q1","content":"ok"}]}}
@@ -31,7 +31,7 @@ cat > "$T/s1.jsonl" <<EOF
 {$A[{"type":"tool_use","id":"br1","name":"mcp__plugin_playwright_playwright__browser_navigate","input":{}}]}}
 {"type":"user","isMeta":true,"message":{"role":"user","content":"Stop hook feedback:\n[gate.sh]: not yet"}}
 {$A[{"type":"text","text":"done"}]}}
-{"type":"user","timestamp":"2026-10-01T11:00:00Z","message":{"role":"user","content":"/code-review:review --fix"}}
+{"type":"user","timestamp":"2026-10-01T11:00:00Z","message":{"role":"user","content":"/ccm-code:review --fix"}}
 {$A[{"type":"tool_use","id":"b3","name":"Bash","input":{"command":"npx vitest run"}},{"type":"tool_use","id":"b4","name":"Bash","input":{"command":"cd app && vendor/bin/pest"}}]}}
 {"type":"user","timestamp":"2026-10-01T12:00:00Z","message":{"role":"user","content":"<task-notification>agent finished</task-notification>"}}
 {$A[{"type":"text","text":"noted"}]}}
@@ -64,13 +64,13 @@ eq "turn-cost: per-block suite runs" "3 2" "$(j '[.blocks[].suite_runs] | map(to
 eq "turn-cost: events inside subagents (agents stops suites browser)" "1 1 2 1" \
   "$(j '.inside_subagents | "\(.subagents) \(.stop_blocks) \(.suite_runs) \(.browser_calls)"')"
 eq "turn-cost: subagent transcripts joined / unlinked" "2 1" "$(j '.subagent_transcripts | "\(.joined) \(.unlinked)"')"
-eq "turn-cost: opening slash commands" "/taskmaster:task /code-review:review" "$(j '[.blocks[].command] | map(tostring) | join(" ")')"
+eq "turn-cost: opening slash commands" "/ccm-work:task /ccm-code:review" "$(j '[.blocks[].command] | map(tostring) | join(" ")')"
 eq "turn-cost: harness frames counted" 1 "$(j .harness_frames)"
 eq "turn-cost: no drift on a well-formed fixture" 0 "$(j '.drift | length')"
 run "$WORK/tc.json" "turn-cost --suite-regex pytest" "${TC[@]}" --json --suite-regex pytest
 eq "turn-cost: --suite-regex replaces the default" 1 "$(j .totals.suite_runs.total)"
 run "$WORK/tc.txt" "turn-cost --workflow (text)" "${TC[@]}"
-grep -q '/taskmaster:task' "$WORK/tc.txt" && ok "turn-cost: text report names the opening command" \
+grep -q '/ccm-work:task' "$WORK/tc.txt" && ok "turn-cost: text report names the opening command" \
   || bad "turn-cost: text report names the opening command" "$(head -20 "$WORK/tc.txt")"
 run "$WORK/tc.err" "turn-cost bad --suite-regex" "${TC[@]}" --suite-regex '('
 grep -q 'does not compile' "$WORK/tc.err" && ok "turn-cost: a bad --suite-regex is reported" \
@@ -135,7 +135,7 @@ EOF"
   bashrec r4 'for t in plugins/*/scripts/__tests__/*.test.sh; do bash "$t"; done'
   bashrec r5 'flock "$(git rev-parse --git-common-dir)/verify.lock" bash scripts/context-budget.sh'
   bashrec r6 'OFFICIAL_VALIDATE_ANY_VERSION=1 bash scripts/official-validate.sh'
-  bashrec r7 'bash scripts/generate.sh --check'
+  bashrec r7 'bash scripts/plugin-tests.sh tests/ccm-work'
   bashrec r8 "cat > /tmp/t.sh <<'EOF' && bash scripts/mod-tests.sh
 echo hi
 EOF"

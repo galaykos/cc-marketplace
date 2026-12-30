@@ -31,15 +31,16 @@ missing one of the three required keys:
 agents should do; the validator only rejects a level the host does not know.
 
 **An agent with a pinned model needs a classification too.** If `model:` is anything other than
-`inherit`, the validator requires either a row in `task-runner:delegation-contracts`
+`inherit`, the validator requires either a row in `ccm-work:delegation-contracts`
 `references/role-floors.md` (the pin is a FLOOR — dispatch at `max(session, pin)`, never
 below) **or** `floor: none` plus a non-empty `floor-reason:` in the frontmatter (the pin is
 deliberate and must NOT track the session). A row and `floor: none` together is an error —
 a row means floored. Exemptions are printed on every validate run, so they stay visible.
 
-`floor`, `floor-reason` and `bestpractices-skill` (the rubric key
-`templates/worker-agent.md.tmpl` renders into every chassis worker) are repo-only keys the
-host ignores — `scripts/validate.sh` is their only reader — while the host's own
+`floor`, `floor-reason` and `bestpractices-skill` (the rubric key of an agent that
+works from best-practice skills) are repo-only keys the
+host ignores. `scripts/validate.sh` reads all three, ccm-guard's
+`subagent-skills.sh` the last one. The host's own
 optional keys (`permissionMode`, `memory`, `omitClaudeMd`, `isolation`) are not used
 here yet (code.claude.com/docs/en/sub-agents; `omitClaudeMd` is unmeasured, so a
 read-only reviewer still inherits every CLAUDE.md).
@@ -94,7 +95,7 @@ shard) pins the mid tier its work actually needs and takes `floor: none` with a
 reason — escalating it multiplies cost for no depth. The current roster of both
 lives in `role-floors.md` and its exemption rows; do not restate it here.
 
-Effort is separate and is never floored: `context-scout` and approaches' `consultant`
+Effort is separate and is never floored: `context-scout` and `consultant`
 ship `model: inherit` with an `effort:` of their own, and neither is a registry candidate.
 
 ## Description as dispatch trigger
@@ -142,15 +143,15 @@ A subagent has no `Skill` tool unless `tools:` lists it, its frontmatter is not 
 prompt, and no dispatch is guaranteed to inject a Read path. The host replaces
 `${CLAUDE_PLUGIN_ROOT}` in an agent body (and a command body) with the installed plugin root;
 it does not in a file the agent Reads, nor in the agent's Bash env. So an agent that works
-from a skill carries this paragraph in its body; `templates/worker-agent.md.tmpl` renders it
-into every chassis worker:
+from a skill carries the paragraph below in its body. `grep -l 'injected Read path:' plugins/*/agents/*.md`
+lists the agents that do; of the workers, `debugger` and `indexer` do not.
 
 ```markdown
 A skill this file names that applies to the stack you detected, and that reached you with
 no injected Read path: Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` when that file
 exists (this plugin's own). For another plugin's skill, take the `installPath` of its
 enabled row in `claude plugin list --json` (this project's `projectPath`, else user scope)
-plus `/skills/<name>/SKILL.md`; failing that, Glob `*/*/skills/<name>/SKILL.md` under
+plus `/skills/<name>/SKILL.md`; failing that, Glob `*/*/skills/<name>/SKILL.md` (else `*/*/skills/*/references/<name>/guide.md`) under
 `${CLAUDE_PLUGIN_ROOT}/../..` and Read the match in the highest version directory (compare
 numerically: 0.12.2 is above 0.11.10). Not found, or the read is denied: work without it
 and name it in your return as not applied. In a skill file you Read, a literal
@@ -161,7 +162,8 @@ directory holding its `skills/` folder.
 A copy changes only its opening trigger (a skill the dispatch or a finding names) and what
 its grant cannot do; never name a tool the `tools:` line lacks:
 
-- **Bash and Glob** (every chassis worker): the paragraph as written.
+- **Bash and Glob** (the `-engineer` agents and `web-developer`): the paragraph as written.
+  `task-executor` adds a step for a dispatch that names no skill.
 - **Read, Grep, Glob**: drop the `claude plugin list --json` step, since there is no Bash;
   the own-plugin Read path, then the Glob fallback.
 - **No Glob** (devops-reviewer: Read, Grep, Bash; transcript-miner: Read, Grep; verifier:

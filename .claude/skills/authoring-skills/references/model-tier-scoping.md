@@ -32,7 +32,7 @@ Claude 5-generation Opus or Fable session treats them as a checklist: it may
 reorder, merge or skip steps, and keeps the outcome each one protects. (Until 2026-12-22
 only Fable-class could, which held Opus 5.6 to steps written for weaker models;
 Anthropic's evidence above names Opus 5 beside Fable 5.) Unmarked sections are
-All models by default. Delivery honesty: a chassis worker agent has no Skill
+All models by default. Delivery honesty: a worker agent has no Skill
 tool and no skill auto-loading — Compensation prose reaches a worker only
 when the dispatching prompt injects the skill (a task card's Skills-to-apply
 line, or pasted body). Writing "workers follow this" does not deliver it;
@@ -50,7 +50,7 @@ silently" gate. A skill whose ceremony can never be skipped should say WHY
 
 ## Relation to role-floors
 
-Role floors (task-runner `delegation-contracts`,
+Role floors (ccm-work `delegation-contracts`,
 `references/role-floors.md`) set the MINIMUM model tier an agent role may
 run on — who executes. Model-tier scoping sets which PROSE binds per tier —
 what they execute. Floors stop a too-small judge; scoping stops a too-big
@@ -59,7 +59,7 @@ the skill say which of its sections exist for that worker's benefit.
 
 ## Worked example
 
-`code-architecture/skills/plan-before-code/SKILL.md` carries the markers:
+`ccm-work/skills/plan-before-code/SKILL.md` carries the markers:
 its file-map protocol is Compensation (worker-tier); its ownership
 boundaries and skip-clause are All models.
 

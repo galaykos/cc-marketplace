@@ -5,11 +5,14 @@ description: Use when writing or editing hooks.json or hook scripts — event ch
 
 ## Anatomy
 
-A plugin's hooks live in one JSON file:
+A plugin registers its hooks in one JSON file. The script, and the row that says what
+it owns (`repo-gates` § Lanes), sit in the part of the plugin they belong to:
 
     plugins/<plugin>/hooks/hooks.json
+    plugins/<plugin>/parts/<part>/hooks/<name>.sh
+    plugins/<plugin>/parts/<part>/lane.tsv
 
-The file declares event → matcher → command. The top level is a "hooks"
+The JSON file declares event → matcher → command. The top level is a "hooks"
 object keyed by event name; each event holds an array of matcher groups;
 each group holds a "hooks" array of command entries:
 
@@ -20,7 +23,7 @@ each group holds a "hooks" array of command entries:
             "matcher": "<optional tool-name pattern>",
             "hooks": [
               { "type": "command",
-                "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/<script>.sh\"",
+                "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/<part>\" \"${CLAUDE_PLUGIN_ROOT}/parts/<part>/hooks/<name>.sh\"",
                 "timeout": <seconds> }
             ]
           }
@@ -30,7 +33,7 @@ each group holds a "hooks" array of command entries:
 
 Reference scripts through ${CLAUDE_PLUGIN_ROOT}, never absolute paths —
 the plugin installs at a path you do not control — and QUOTE it inside the
-command (`"\"${CLAUDE_PLUGIN_ROOT}/hooks/x.sh\""`): the command runs through a
+command, as above: the command runs through a
 shell, so an install path with a space splits into several words, and
 `claude plugin validate --strict` rejects the unquoted form from CLI 2.1.282
 (gate: `official-validate.sh`, pinned there). Every referenced script must
@@ -57,12 +60,12 @@ executable file.
   completion gates: refuse "done" until verification evidence exists.
 - SubagentStart — fires before a spawned agent's first prompt; additionalContext
   lands in the worker, nothing can block. Use to hand a worker the same preamble
-  its parent got (candor's preamble.sh, probed on 2.1.276).
+  its parent got (ccm-guard's `parts/candor/hooks/preamble.sh`, probed on 2.1.276).
 - SubagentStop — the same moment as Stop for a spawned agent's turn. Use to hold
-  a worker to the gate its parent is held to (candor wires one script to both).
+  a worker to the gate its parent is held to (ccm-guard wires `parts/candor/hooks/gate.sh` to both).
 - SessionEnd — fires after the last model turn; nothing printed reaches
-  the model. Use for ledgers and cleanup (hindsight's session stats,
-  skill-router's surfaced-signal ledger).
+  the model. Use for ledgers and cleanup (ccm-work's session stats,
+  ccm-guard's surfaced-signal ledger).
 
 The host documents more events than this tree uses — recount the tree with
 `jq -r '.hooks // {} | keys[]' plugins/*/hooks/hooks.json | sort -u` and the host in
@@ -73,7 +76,7 @@ Matchers: set "matcher" to a tool-name pattern ("Bash", "Edit|Write") so
 PreToolUse/PostToolUse fire only for those tools; omit it and the hook
 fires for every tool. SessionStart matches on its source — `startup`,
 `resume`, `clear`, `compact`, `fork` — so a hook can fire only after a
-compaction has emptied the model's context (approaches and skill-router
+compaction has emptied the model's context (ccm-work and ccm-guard
 each ship a `"matcher": "compact"` group). SessionEnd matches on why the
 session ended (`clear`, `resume`, `logout`, `prompt_input_exit`, `other`);
 SubagentStop on the agent type. UserPromptSubmit and Stop take no matcher
@@ -82,7 +85,7 @@ stays either way: each event maps to groups, each group to a "hooks" array.
 
 ## A real example
 
-`plugins/api-design/hooks/hooks.json`, whole:
+The entry of one reminder in `plugins/ccm-code/hooks/hooks.json`, the rest left out:
 
     {
       "hooks": {
@@ -90,7 +93,7 @@ stays either way: each event maps to groups, each group to a "hooks" array.
           {
             "hooks": [
               { "type": "command",
-                "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/remind.sh\"",
+                "command": "CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/api-design\" \"${CLAUDE_PLUGIN_ROOT}/parts/api-design/hooks/remind.sh\"",
                 "timeout": 10 }
             ]
           }
@@ -98,7 +101,8 @@ stays either way: each event maps to groups, each group to a "hooks" array.
       }
     }
 
-`timeout` is required — `pc_hook_timeout` fails the build without it
+Each part of a plugin keeps its hooks and scripts in `parts/<part>/`, and the command points the
+script's own `${CLAUDE_PLUGIN_ROOT}` there. `timeout` is required — `pc_hook_timeout` fails the build without it
 (**gate**). Size it to what the script does rather than to a house
 default: 5s for a jq-only classifier, 10s for git or find work, 15s
 where it shells out to the network, a package manager or node. A hook
@@ -137,7 +141,7 @@ event and your script. Design for that:
   hook is latency added to everything, forever.
 - Keep it deterministic. Same input, same output — no network calls, nothing
   that makes firings unreproducible. One clock-dependent branch is allowed and
-  shipped: a TTL expiring a LEAKED marker (every chassis reminder hook sweeps
+  shipped: a TTL expiring a LEAKED marker (every reminder hook sweeps
   `-mmin +1440`, and expires its phase sentinel at `-mmin +120`), because the
   alternative to a stale marker is a permanent gag. The rule is about the
   VERDICT, not wall time: a branch whose outcomes are "speak" and "speak later"

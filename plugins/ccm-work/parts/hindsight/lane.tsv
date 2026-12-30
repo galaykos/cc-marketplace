@@ -1,0 +1,2 @@
+ccm-work:transcript-miner	agent	review	session-transcript-mining	dispatched by the /ccm-work:harvest fan-out, one per selected session JSONL	-
+ccm-work:harvest	skill	review	cross-session-friction-harvest	/ccm-work:harvest runs, or the user asks what keeps going wrong across past sessions: recurring friction proposed as CLAUDE.md rules, memory entries and skill ideas on approval	-

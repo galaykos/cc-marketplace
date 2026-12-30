@@ -1,1 +1,1 @@
-For spring physics, load the `craft-layer:physics-motion` skill first.
+For spring physics, load craft-layer:physics-motion first.

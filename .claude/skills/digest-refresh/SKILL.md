@@ -53,8 +53,8 @@ For each row in scope, with the digest open beside the live page:
   (imports, theming, anti-patterns). A digest refreshed under a stale SKILL
   is the drift this repo already shipped once.
 - Check the neighbours that name the library: `lane.tsv`, the router's
-  `rules.tsv`, `ui-libraries/skills/component-libraries/references/library-map.md`, commands
-  that detect the stack, the plugin-scout skill's `signals.md` (in stack-scan). `grep -rn <pkg>` is
+  `rules.tsv` and `prime.sh`, `ccm-design/skills/component-libraries/references/library-map.md`, commands
+  that detect the stack. `grep -rn <pkg>` is
   the list; each hit is a claim too.
 
 ## 3. Rewrite, then stamp
@@ -76,7 +76,7 @@ For each row in scope, with the digest open beside the live page:
 ```bash
 bash scripts/check-doc-staleness.sh --live --inventory | grep <file>   # stamp parses, no ⚠
 bash scripts/validate.sh && bash scripts/check-version-bumps.sh master
-bash scripts/context-budget.sh && bash scripts/generate.sh --check
+bash scripts/context-budget.sh && python3 scripts/check-names.py
 ```
 
 Report per file: stamped-before → stamped-after, the delta count, and what

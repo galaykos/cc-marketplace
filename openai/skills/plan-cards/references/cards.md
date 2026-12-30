@@ -3,8 +3,10 @@
 Write a spec with a goal, exclusions, `Detail: guided` or `Detail: exact`, a
 `## Success criteria` section with lines such as `C1. Expired links show a renewal action.`
 and a `## Ambiguity ledger (final)` table with Question, Status and Source columns.
-Use CLEAR with a real source or ASSUMED with the reversible default and its impact.
-Keep material UNKNOWN items unresolved until answered. For shared state include
+Use CLEAR with a real source, such as a file or the user's answer. Put every open choice
+to the user with its options and keep it UNKNOWN until they answer. Use ASSUMED only for a
+choice the user handed to you. Its Source starts with `delegated` and quotes their words,
+as in `delegated — "you pick the expiry"`. For shared state include
 `## Shared state & invariants` with six columns (ID, State, Writer(s), Readers,
 Invariant, Test), or a `None: <reason>` line if there is none.
 

@@ -41,7 +41,7 @@ case "$out" in
   *) echo "PASS: low-confidence and content rows ignored" ;;
 esac
 
-if pc_rules_overlap "$ROOT/plugins/skill-router/rules.tsv" >/dev/null; then
+if pc_rules_overlap "$ROOT/plugins/ccm-guard/parts/skill-router/rules.tsv" >/dev/null; then
   echo "PASS: live rules.tsv is overlap-clean"
 else
   echo "FAIL: live rules.tsv has unresolved co-fires"; rc=1
@@ -63,14 +63,14 @@ CORPUS=scripts/smoke/router-corpus
 RT=$(mktemp); trap 'rm -f "$RT"' EXIT
 
 # 1. the shipped file is clean (every real pair is blessed)
-if pc_rules_cofire plugins/skill-router/rules.tsv "$CORPUS" >/dev/null; then
+if pc_rules_cofire plugins/ccm-guard/parts/skill-router/rules.tsv "$CORPUS" >/dev/null; then
   echo "PASS[cofire]: shipped rules.tsv has no unblessed content co-fire"
 else
   echo "FAIL[cofire]: shipped rules.tsv has an unblessed content co-fire"; rc=1
 fi
 
 # 2. an unblessed row with a DISTINCT regex that overlaps on real code must fail
-cp plugins/skill-router/rules.tsv "$RT"
+cp plugins/ccm-guard/parts/skill-router/rules.tsv "$RT"
 # Two probe rows, distinct regexes, one corpus file: the shipped content rows no longer overlap the corpus (skill-router 0.34.0
 # removed the catch/token rows), so the pair is supplied here.
 printf 'content\t\\bclass\\b\tzz-probe\tzz\thigh\ncontent\t\\bfunction\\b\tzz-probe2\tzz\thigh\n' >> "$RT"
@@ -93,14 +93,14 @@ fi
 # state for months, so these fixtures lock the CLASS, not the one instance.
 
 # 4. the shipped file is clean
-if pc_rules_reachable plugins/skill-router/rules.tsv >/dev/null; then
+if pc_rules_reachable plugins/ccm-guard/parts/skill-router/rules.tsv >/dev/null; then
   echo "PASS[reach]: every shipped rules.tsv row can fire"
 else
   echo "FAIL[reach]: shipped rules.tsv carries an unreachable row"; rc=1
 fi
 
 # 5. the exact historical defect must be caught
-cp plugins/skill-router/rules.tsv "$RT"
+cp plugins/ccm-guard/parts/skill-router/rules.tsv "$RT"
 printf 'glob\t**/routes/api.php\tzz-probe\tzz\thigh\n' >> "$RT"
 if pc_rules_reachable "$RT" >/dev/null; then
   echo "FAIL[reach]: a path-shaped basename glob went undetected"; rc=1
@@ -113,26 +113,26 @@ fi
 #     folded into resilience; route.sh's installed filter suppressed the row and
 #     nothing at author time read the column. Lock the CLASS: a missing plugin, a
 #     live-but-wrong owner, and an empty owner all fail; the shipped file passes.
-if pc_rules_owner plugins/skill-router/rules.tsv plugins >/dev/null; then
+if pc_rules_owner plugins/ccm-guard/parts/skill-router/rules.tsv plugins >/dev/null; then
   echo "PASS[owner]: every shipped rules.tsv row names the plugin that ships its skill"
 else
   echo "FAIL[owner]: shipped rules.tsv has a row whose owner does not ship its skill"; rc=1
 fi
-cp plugins/skill-router/rules.tsv "$RT"
+cp plugins/ccm-guard/parts/skill-router/rules.tsv "$RT"
 printf 'glob\t*.zzprobe\tzz-probe\tno-such-plugin\thigh\n' >> "$RT"
 out=$(pc_rules_owner "$RT" plugins) && own_rc=0 || own_rc=$?
 case "$own_rc:$out" in
   1:*'rules-owner zz-probe no-such-plugin'*) echo "PASS[owner]: dead owner detected with the rules-owner string" ;;
   *) echo "FAIL[owner]: dead owner not flagged (rc=$own_rc; out=$out)"; rc=1 ;;
 esac
-cp plugins/skill-router/rules.tsv "$RT"
-printf 'glob\t*.zzprobe\tobservability-design\tui-ux\tlow\n' >> "$RT"
+cp plugins/ccm-guard/parts/skill-router/rules.tsv "$RT"
+printf 'glob\t*.zzprobe\tobservability-design\tccm-design\tlow\n' >> "$RT"
 out=$(pc_rules_owner "$RT" plugins) && own_rc=0 || own_rc=$?
 case "$own_rc:$out" in
-  1:*'rules-owner observability-design ui-ux'*) echo "PASS[owner]: live-but-wrong owner detected" ;;
+  1:*'rules-owner observability-design ccm-design'*) echo "PASS[owner]: live-but-wrong owner detected" ;;
   *) echo "FAIL[owner]: live-but-wrong owner not flagged (rc=$own_rc; out=$out)"; rc=1 ;;
 esac
-cp plugins/skill-router/rules.tsv "$RT"
+cp plugins/ccm-guard/parts/skill-router/rules.tsv "$RT"
 # Empty owner AND no trailing newline. bash `read` with a tab IFS collapses the
 # empty field (tab is whitespace), so col 4 arrives as `low` — route.sh reads it
 # the same way — and the row surfaces as an unknown owner, not as `(missing)`.
@@ -143,7 +143,7 @@ case "$own_rc:$out" in
   1:*'rules-owner zz-probe'*) echo "PASS[owner]: empty owner on a newline-less last row detected ($out)" ;;
   *) echo "FAIL[owner]: empty owner not flagged (rc=$own_rc; out=$out)"; rc=1 ;;
 esac
-cp plugins/skill-router/rules.tsv "$RT"
+cp plugins/ccm-guard/parts/skill-router/rules.tsv "$RT"
 printf 'glob\t*.zzprobe\tzz-probe\n' >> "$RT"   # three columns: no owner at all
 out=$(pc_rules_owner "$RT" plugins) && own_rc=0 || own_rc=$?
 case "$own_rc:$out" in
@@ -153,7 +153,7 @@ esac
 
 # 6. the ONE multi-segment form route.sh does implement must stay accepted — a
 #    gate that rejected the working form would be worse than no gate
-cp plugins/skill-router/rules.tsv "$RT"
+cp plugins/ccm-guard/parts/skill-router/rules.tsv "$RT"
 printf 'glob\t**/probe-dir/**\tzz-probe\tzz\thigh\n' >> "$RT"
 if pc_rules_reachable "$RT" >/dev/null; then
   echo "PASS[reach]: **/dir/** form accepted"
@@ -162,7 +162,7 @@ else
 fi
 
 # 7. an uncompilable content regex can never match either
-cp plugins/skill-router/rules.tsv "$RT"
+cp plugins/ccm-guard/parts/skill-router/rules.tsv "$RT"
 printf 'content\t[unclosed\tzz-probe\tzz\tlow\n' >> "$RT"
 if pc_rules_reachable "$RT" >/dev/null; then
   echo "FAIL[reach]: invalid content regex went undetected"; rc=1
@@ -213,7 +213,7 @@ fi
 
 # 10c. built-ins that never reach a session's listing still collide. The host's
 #      `debug` is user-only, so a roster read off a listing missed it and
-#      `debugging:debug` shipped unmarked; these names came from the 2.1.300 bundle.
+#      debugging's `debug` command shipped unmarked; these names came from the 2.1.300 bundle.
 for hn in debug commit pr plugin-authoring workflow-authoring; do
   printf -- '---\ndescription: x\n---\nbody\n' > "$HOSTFIX/commands/$hn.md"
   if pc_host_overlap "$HOSTFIX/commands/$hn.md" >/dev/null; then
@@ -253,7 +253,7 @@ fi
 
 # 13. a typo in a LIVE plugin name must be caught — the class pc_removed_refs
 #     structurally cannot see, since the plugin was never removed
-printf 'route to ui-ux:ui-ux-enginer now\n' > "$HFIX/typo.md"
+printf 'route to ccm-design:ui-ux-enginer now\n' > "$HFIX/typo.md"
 if pc_handoff_refs "$HFIX/typo.md" >/dev/null; then
   echo "FAIL[handoff]: typo in a live agent name went undetected"; rc=1
 else
@@ -261,7 +261,7 @@ else
 fi
 
 # 14. a real reference must pass
-printf 'dispatch code-review:code-reviewer then task-runner:task-executor\n' > "$HFIX/ok.md"
+printf 'dispatch ccm-code:code-reviewer then ccm-work:task-executor\n' > "$HFIX/ok.md"
 if pc_handoff_refs "$HFIX/ok.md" >/dev/null; then
   echo "PASS[handoff]: resolving reference accepted"
 else
@@ -285,7 +285,7 @@ else
 fi
 
 # 17. the documented escape must work
-printf 'bad example ui-ux:nope <!-- handoff-ok -->\n' > "$HFIX/esc.md"
+printf 'bad example ccm-design:nope <!-- handoff-ok -->\n' > "$HFIX/esc.md"
 if pc_handoff_refs "$HFIX/esc.md" >/dev/null; then
   echo "PASS[handoff]: <!-- handoff-ok --> rescue honoured"
 else

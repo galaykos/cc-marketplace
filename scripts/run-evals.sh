@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # RUN_EVALS=1 bash scripts/run-evals.sh <plugin> [extra `claude plugin eval` args…] — one plugin's eval suite against a no-plugin control arm under a cost cap (RUN_EVALS_MAX_COST_USD, default 5); writes a committable summary to rationale/evals/ and exits with the CLI's code.
-# Refuses before any call: no RUN_EVALS=1 (exit 3); a bad plugin or cap, an arg off the allow-list, no PyYAML, a scaffolded or unreadable case.yaml (64). Writes no summary matching a home path or UUID (65). Misses: whether a skill helped, a flake, real spend.
+# Leaves out cases that declare scaffold_script. Refuses before any call: no RUN_EVALS=1 (exit 3); a bad plugin or cap, an arg off the allow-list, no PyYAML, an unreadable case.yaml, no case left (64). Writes no summary matching a home path or UUID (65). Misses: whether a skill helped, a flake, real spend.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/run-evals.sh
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -48,7 +48,7 @@ tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 
 python3 - "plugins/$plugin/evals" "$plugin" "$tmp/plan.json" "$@" <<'PY' || exit $?
-import json, os, re, sys, yaml
+import json, os, re, shutil, sys, yaml
 
 evals_dir, plugin, plan_path = sys.argv[1:4]
 extra = sys.argv[4:]
@@ -91,7 +91,7 @@ def case_files(root):
             subdirs[:] = []
     return found
 
-cases, scaffolded, unreadable = [], [], []
+cases, scaffolded, skipped, unreadable = [], [], [], []
 for path in case_files(evals_dir):
     rel = os.path.relpath(os.path.dirname(path), evals_dir)
     try:
@@ -102,35 +102,46 @@ for path in case_files(evals_dir):
     if not isinstance(d, dict):
         unreadable.append(rel)
         continue
+    name = str(d.get("name") or os.path.basename(os.path.dirname(path)))
+    tags = [str(t) for t in d["tags"]] if isinstance(d.get("tags"), list) else []
+    chosen = selected(name, tags)
     ctx = d.get("context")
     if isinstance(ctx, dict) and "scaffold_script" in ctx:
         scaffolded.append(rel)
-    name = str(d.get("name") or os.path.basename(os.path.dirname(path)))
-    tags = [str(t) for t in d["tags"]] if isinstance(d.get("tags"), list) else []
-    if selected(name, tags):
+        if chosen:
+            skipped.append(rel)
+    elif chosen:
         cases.append({"name": name, "runs": d.get("runs")})
 
-if scaffolded:
-    print("run-evals.sh: refused — these cases declare scaffold_script, and without --scaffold (never passed here) each would be paid for while scoring the repo root:", file=sys.stderr)
-    for rel in scaffolded:
+if skipped:
+    print("run-evals.sh: %s — these cases declare scaffold_script, and without --scaffold (never passed here) each would be paid for while scoring an empty folder:" % ("left out" if cases else "refused"), file=sys.stderr)
+    for rel in skipped:
         print("  " + rel, file=sys.stderr)
-    print("  run the manual `claude plugin eval` command in plugins/%s/README.md instead" % plugin, file=sys.stderr)
+    print("  run the manual `claude plugin eval` command in plugins/%s/README.md for them" % plugin, file=sys.stderr)
 if unreadable:
     print("run-evals.sh: refused — these case.yaml files are not a YAML mapping, so whether they declare scaffold_script cannot be read:", file=sys.stderr)
     for rel in unreadable:
         print("  " + rel, file=sys.stderr)
-if scaffolded or unreadable:
+if unreadable or skipped and not cases:
     sys.exit(64)
+if scaffolded:
+    # The CLI has no exclude flag, so it gets a copy without them, whatever the filters select.
+    copy = os.path.join(os.path.dirname(plan_path), plugin)
+    shutil.copytree(os.path.dirname(evals_dir), copy, symlinks=True)
+    for rel in scaffolded:
+        shutil.rmtree(os.path.join(copy, "evals", rel))
 with open(plan_path, "w") as fh:
-    json.dump({"runsOverride": runs_override, "cases": cases}, fh)
+    json.dump({"runsOverride": runs_override, "cases": cases, "skipped": skipped}, fh)
 PY
+target="./plugins/$plugin"
+[ ! -d "$tmp/$plugin" ] || target="$tmp/$plugin"
 
 out_dir="${RUN_EVALS_OUT_DIR:-rationale/evals}"
 mkdir -p "$out_dir" || exit 1
 started=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 stamp="${started:0:10}-${started:11:2}${started:14:2}${started:17:2}"
 
-claude plugin eval "./plugins/$plugin" --ablation with-without --max-cost-usd "$cap" \
+claude plugin eval "$target" --ablation with-without --max-cost-usd "$cap" \
   --no-publish --trust-plugin --output-dir "$tmp" --report "$tmp/report.html" \
   --json "$tmp/aggregate.json" "$@"
 rc=$?
@@ -200,6 +211,7 @@ out = {
     "plannedRuns": sum(c["planned"]["with"] + c["planned"]["without"] for c in cases),
     "completedRuns": sum(c["completed"]["with"] + c["completed"]["without"] for c in cases),
     "cases": cases,
+    "skippedCases": plan["skipped"],
 }
 text = json.dumps(out, indent=2) + "\n"
 leak = re.search(r"/Users/|/home/|/root/|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", text)

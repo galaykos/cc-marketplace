@@ -81,12 +81,16 @@ want  "a mod row naming a file the entry never imports fails resolve" \
 
 mkdir -p plugins/mod-drifted/hooks && cp "$KIT" plugins/mod-drifted/hooks/cc-kit.ts || exit 2
 printf 'X' | dd of=plugins/mod-drifted/hooks/cc-kit.ts bs=1 count=1 conv=notrunc 2>/dev/null || exit 2
+mkdir -p plugins/mod-drifted/parts/p/hooks \
+  && cp plugins/mod-drifted/hooks/cc-kit.ts plugins/mod-hostof/hooks/drifted.ts plugins/mod-drifted/parts/p/hooks/ || exit 2
 cp "$KIT" plugins/mod-hostof/hooks/cc-kit.ts || exit 2
 printf "import { hostOf } from './cc-kit'\n\nexport const cwdOf = \$ => hostOf(\$).cwd()\n" \
   > plugins/mod-hostof/hooks/pasted.ts || exit 2
 out=$(pc_mod_kit plugins "$KIT" 2>&1)
 want  "mod-kit-drift fires"                        "mod-kit-drift plugins/mod-drifted/hooks/cc-kit.ts"
+want  "mod-kit-drift fires on a part's kit"        "mod-kit-drift plugins/mod-drifted/parts/p/hooks/cc-kit.ts"
 want  "mod-host-paste fires on a feature file"     "mod-host-paste plugins/mod-hostof/hooks/drifted.ts"
+want  "mod-host-paste fires on a part's file"      "mod-host-paste plugins/mod-drifted/parts/p/hooks/drifted.ts"
 lacks "a call of the kit's hostOf passes"          "plugins/mod-hostof/hooks/mods.ts"
 lacks "an import of the kit's hostOf passes"       "plugins/mod-hostof/hooks/pasted.ts"
 lacks "the kit's own definition passes"            "plugins/mod-hostof/hooks/cc-kit.ts"

@@ -16,7 +16,7 @@ import build
 ROOT = build.ROOT
 REVIEWS = build.HERE / "impact.json"
 INPUTS = ("plugins", ".claude-plugin", ".claude", "CLAUDE.md", "templates", "scripts",
-          "rationale", "skills-lock.json", "LICENSE")
+          "tests", "rationale", "skills-lock.json", "LICENSE")
 DECISIONS = ("shared", "adapted", "claude-only")
 
 

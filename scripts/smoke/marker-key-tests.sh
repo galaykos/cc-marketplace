@@ -133,11 +133,15 @@ printf '#!/usr/bin/env bash\nHOOK=plugins/keyless/hooks/h.sh\njq -n %s{session_i
   > "$HP/scripts/smoke/keyless-tests.sh"
 # A bare hooks/<name>.sh owned by one other plugin: test data unless the harness names that plugin.
 printf 'sid=$(jq -r ".transcript_path // .session_id")\n' > "$HP/plugins/keyed/hooks/only.sh"
-mkdir -p "$HP/plugins/other/scripts/__tests__"
+mkdir -p "$HP/tests/other/part"
 printf '#!/usr/bin/env bash\nfor p in hooks/only.sh src/app.ts; do jq -n %s{session_id:"s1"}%s; done\n' "'" "'" \
-  > "$HP/plugins/other/scripts/__tests__/bare-data.test.sh"
+  > "$HP/tests/other/part/bare-data.test.sh"
 printf '#!/usr/bin/env bash\n# drives the keyed plugin\nH=hooks/only.sh; jq -n %s{session_id:"s1"}%s | bash "$H"\n' "'" "'" \
-  > "$HP/plugins/other/scripts/__tests__/bare-named.test.sh"
+  > "$HP/tests/other/part/bare-named.test.sh"
+# A harness in tests/<plugin>/<part>/ means its own part's hook, though two other plugins ship a hook of that name.
+mkdir -p "$HP/plugins/other/parts/part/hooks" && cp "$HP/plugins/keyed/hooks/h.sh" "$HP/plugins/other/parts/part/hooks/h.sh"
+printf '#!/usr/bin/env bash\nH=hooks/h.sh; jq -n %s{session_id:"s1"}%s | bash "$H"\n' "'" "'" \
+  > "$HP/tests/other/part/own-part.test.sh"
 # Blessed: deliberately pins the no-transcript_path fallback.
 printf '#!/usr/bin/env bash\n# harness-payload-ok: this file exists to pin the fallback branch\nHOOK=plugins/keyed/hooks/h.sh\njq -n %s{session_id:"s1"}%s | bash "$HOOK"\n' "'" "'" \
   > "$HP/scripts/smoke/blessed-tests.sh"
@@ -157,6 +161,8 @@ case "$hp_out" in *bare-data.test.sh*) fail "a bare hook name another plugin own
   *) pass "a bare hook name another plugin owns is test data unless the harness names it" ;; esac
 case "$hp_out" in *bare-named.test.sh*) pass "a bare hook name resolves to the plugin the harness names" ;;
   *) fail "a bare hook name resolves to the plugin the harness names" "got: ${hp_out:-<none>}" ;; esac
+case "$hp_out" in *"tests/other/part/own-part.test.sh:h.sh"*) pass "a harness under tests/ is held to its own part's hook" ;;
+  *) fail "a harness under tests/ is held to its own part's hook" "got: ${hp_out:-<none>}" ;; esac
 
 ship_hp="$(pc_harness_payload "$ROOT")"
 if [ -z "$ship_hp" ]; then pass "the shipped harnesses all exercise the real payload"

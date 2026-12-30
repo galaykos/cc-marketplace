@@ -317,7 +317,7 @@ allowed byte would read no sentinel, which means proceed, silently. design-kit's
 the generated reminder hooks carry it raw, so they pass unchanged. Fixture:
 `scripts/smoke/lanes-tests.sh`, "[phase] a drifted cc_phase_file copy …".
 
-2026-12-08: pair `phase-writer:cc_phase_(writer|newest|run)` added with `templates/blocks/phase-writer.md`, the one resolver for taskmaster's `phase-sentinel.sh` and the wrapper that runs it (one ERE, so any of the three functions pasted alone is held to the whole block). Its copies sit in task-runner's, git-workflow's and code-architecture's `scripts/phase.sh`. Fixture: `plugins/task-runner/scripts/__tests__/phase.test.sh`, "pc_shared_blocks fails a phase.sh whose cc_phase_newest drifted from the block"; that harness also holds the three `phase.sh` files equal but for their pointer line, which no gate here reads.
+2026-12-08: pair `phase-writer:cc_phase_(writer|newest|run)` added with `templates/blocks/phase-writer.md`, the one resolver for taskmaster's `phase-sentinel.sh` and the wrapper that runs it (one ERE, so any of the three functions pasted alone is held to the whole block). Its copies sit in task-runner's, git-workflow's and code-architecture's `scripts/phase.sh`. Fixture: `plugins/task-runner/scripts/__tests__/phase.test.sh`, "pc_shared_blocks fails a phase.sh whose cc_phase_newest drifted from the block"; that harness also holds the three `phase.sh` files equal but for their pointer line, which no gate here reads. 2026-12-30: the pair, the fixture and that comparison went with the block (`rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md).
 
 2026-12-09: pair `run-live:cc_run_(live|scopes)` added with `templates/blocks/run-live.md`, the one test of whether a registered run owns the turn, pasted into task-runner's `hooks/scope.sh` and `hooks/drift.sh`. Fixture: `plugins/task-runner/scripts/__tests__/scope-hook.test.sh`, "pc_shared_blocks names a scope.sh whose run-live copy drifted".
 
@@ -364,7 +364,8 @@ path, so `rm -rf`, a quoted `"$ROOT/.cc-artifacts/cc-phase/…"` and "remove" pa
 coordinator's review). Misses: a script or hook writing or deleting the file (recorded in
 `phase-sentinel.sh`'s header), wording that names the directory without the trailing slash,
 and a by-hand instruction more than 80 characters from the path. Fixture:
-`scripts/smoke/validate-fixtures/gate-fixtures-check.sh`, "phase-handwrite: …".
+`scripts/smoke/validate-fixtures/gate-fixtures-check.sh`, "phase-handwrite: …". 2026-12-30: the
+fallback is gone, `phase-sentinel.sh` is the one writer (`rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md).
 
 ### pc_offswitch_named
 

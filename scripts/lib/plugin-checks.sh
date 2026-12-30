@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Per-plugin checks sourced by validate.sh, context-budget.sh, official-validate.sh, generate.sh, done-gate.sh and authoring-guard.sh; sourcing sets only host constants and removed-plugin lists.
+# Per-plugin checks sourced by validate.sh, context-budget.sh, official-validate.sh, done-gate.sh and authoring-guard.sh; sourcing sets only host constants and removed-plugin lists.
 # Every input is an argument and no caller global is read, except by pc_removed_refs, which reads those lists and PC_REMOVED_PLUGINS_TSV.
 # Why, limits, history: rationale/derivations/scripts-lib.md § scripts/lib/plugin-checks.sh
 
@@ -85,20 +85,32 @@ pc_hook_timeout() {
   return $bad
 }
 
-# _pc_hook_script <command> <plugin_dir> — the script a hooks.json command runs: quotes and one leading `bash `/`sh ` dropped, ${CLAUDE_PLUGIN_ROOT} replaced.
-# Misses an interpreter flag (`bash -e`), any other interpreter and arguments after the path; each resolves to no file, so callers skip it.
+# _pc_hook_bare <command> — sets the caller's c to the command without quotes, leading blanks and leading `NAME=value ` assignments (a ccm-* hook sets CLAUDE_PLUGIN_ROOT to its part).
+_pc_hook_bare() {
+  c=${1//\"/}
+  c=${c#"${c%%[![:space:]]*}"}
+  while :; do
+    case "${c%%=*}" in "$c"|''|*[!A-Za-z0-9_]*) return 0 ;; esac
+    case "$c" in *[[:space:]]*) ;; *) return 0 ;; esac
+    c=${c#*[[:space:]]}
+    c=${c#"${c%%[![:space:]]*}"}
+  done
+}
+
+# _pc_hook_script <command> <plugin_dir> — the script a hooks.json command runs: quotes, leading assignments and one leading `bash `/`sh ` dropped, ${CLAUDE_PLUGIN_ROOT} replaced.
+# Misses an interpreter flag (`bash -e`), any other interpreter, an assigned value holding a blank and arguments after the path; each resolves to no file, so callers skip it.
 # Why, limits, history: rationale/derivations/scripts-lib.md § _pc_hook_script
 _pc_hook_script() {
-  local c=${1//\"/}
-  c=${c#"${c%%[![:space:]]*}"}
+  local c
+  _pc_hook_bare "$1"
   case "$c" in bash[[:space:]]*|sh[[:space:]]*) c=${c#*[[:space:]]}; c=${c#"${c%%[![:space:]]*}"} ;; esac
   printf '%s' "${c//\$\{CLAUDE_PLUGIN_ROOT\}/"$2"}"
 }
 
 # _pc_hook_interp <command> — `bash` or `sh` when the command starts that interpreter, else nothing.
 _pc_hook_interp() {
-  local c=${1//\"/}
-  c=${c#"${c%%[![:space:]]*}"}
+  local c
+  _pc_hook_bare "$1"
   case "$c" in bash[[:space:]]*) printf bash ;; sh[[:space:]]*) printf sh ;; esac
 }
 
@@ -130,6 +142,29 @@ EOF
 $(find "$root" -mindepth 3 -maxdepth 3 -name hooks.json -print 2>/dev/null | sort)
 EOF
   return $bad
+}
+
+# _pc_home <plugin_dir> <path> — the folder whose lane.tsv declares <path>: <plugin_dir>/parts/<part> when it lies in one, else <plugin_dir>.
+_pc_home() {
+  local r=${2#"$1"/parts/}
+  case "$2" in "$1"/parts/*/*) printf '%s\n' "$1/parts/${r%%/*}" ;; *) printf '%s\n' "$1" ;; esac
+}
+
+# _pc_skill_file <plugin_dir> <name> — prints skills/<name>/SKILL.md, else the guide it was folded into, skills/<host>/references/<name>/guide.md; neither: nothing, returns 1.
+_pc_skill_file() {
+  local g
+  [ -f "$1/skills/$2/SKILL.md" ] && { printf '%s\n' "$1/skills/$2/SKILL.md"; return 0; }
+  g=$(find "$1/skills" -mindepth 4 -maxdepth 4 -path "*/references/$2/guide.md" 2>/dev/null | head -n 1)
+  [ -n "$g" ] && printf '%s\n' "$g"
+}
+
+# _pc_skill_shipped <plugins_root> <name> — true when any plugin ships the skill, or the guide it was folded into.
+_pc_skill_shipped() {
+  local d
+  while IFS= read -r d; do
+    _pc_skill_file "$d" "$2" >/dev/null && return 0
+  done < <(find "$1" -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
+  return 1
 }
 
 # pc_cwd_validated <plugins_root> — a hook running `mkdir -p` on a path from payload cwd before `[ -d "$cwd" ]`, a test inside it or `cd "$cwd"`: prints "cwd-unvalidated <plugin>:<script> …".
@@ -218,7 +253,7 @@ FILES
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_shared_blocks
 pc_shared_blocks() {
   local root="${1:-plugins}" bdir="${2:-templates/blocks}" bad=0 f blk content fn name pair
-  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'phase-writer:cc_phase_(writer|newest|run)' 'run-live:cc_run_(live|scopes)' 'run-state:cc_run_(state|get)' 'card-file:cc_card_(file|depends)' milestone-heading:cc_milestone_awk 'build-ask:cc_build_ask[a-z_]*' human-prompt:cc_human_jq; do
+  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'run-live:cc_run_(live|scopes)' 'run-state:cc_run_(state|get)' 'card-file:cc_card_(file|depends)' milestone-heading:cc_milestone_awk 'build-ask:cc_build_ask[a-z_]*' human-prompt:cc_human_jq; do
     name=${pair%%:*}; fn=${pair#*:}
     [ -r "$bdir/$name.md" ] || continue
     blk=$(cat "$bdir/$name.md")
@@ -271,7 +306,7 @@ FILES
 }
 
 # pc_switch_reads <hook> — the off-switch names one hook reads, sorted: `${NAME:-`, `plugin_switch=NAME`, `cc_option NAME`; in a module `$.env.get('NAME')`, and registerSuggestion( as CC_SUGGEST.
-# One source for pc_offswitch_named and generate.sh's off-switch table. Skips comment lines and host variables; never pass it cc-kit.ts, which reads CC_SUGGEST in every mod.
+# One source for every reader of off switches. Skips comment lines and host variables; never pass it cc-kit.ts, which reads CC_SUGGEST in every mod.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_switch_reads
 pc_switch_reads() {
   local shape='CC_[A-Z0-9_]+|CLAUDE_[A-Z0-9_]+|[A-Z0-9_]+_BOOST|[A-Z0-9_]+_STOP_GATE'
@@ -290,9 +325,32 @@ pc_switch_reads() {
              END { if (found) print "CC_SUGGEST" }' "$1" ;;
     esac
   } 2>/dev/null \
-    | grep -vxE 'CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR|CLAUDE_CONFIG_DIR|CLAUDE_CODE_SESSION_ID|CLAUDE_PLUGIN_DATA' \
+    | grep -vxE 'CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR|CLAUDE_CONFIG_DIR|CLAUDE_CODE_SESSION_ID|CLAUDE_CODE_ENTRYPOINT|CLAUDE_PLUGIN_DATA' \
     | LC_ALL=C sort -u
   return 0
+}
+
+# pc_switch_listed <plugins_root> — an off switch that a script or module in hooks/ or parts/<part>/hooks/ reads (pc_switch_reads) with no row in its plugin's README, the name in the second column: prints "switch-unlisted <plugin> <NAME> <file>", returns 1.
+# Misses a read pc_switch_reads cannot see, one in a script outside those folders, a row with a wrong default or text, and a declared option no hook reads.
+# Why, limits, history: rationale/derivations/scripts.md § Switch listed in the README
+pc_switch_listed() {
+  local root="${1:-plugins}" bad=0 f p v
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    p=${f#"$root"/}; p=${p%%/*}
+    while IFS= read -r v; do
+      [ -n "$v" ] || continue
+      grep -qE "^\|[^|]*\|[[:space:]]*\`$v\`[[:space:]]*\|" "$root/$p/README.md" 2>/dev/null && continue
+      printf 'switch-unlisted %s %s %s\n' "$p" "$v" "${f#"$root/$p/"}"
+      bad=1
+    done <<SWITCHES
+$(pc_switch_reads "$f")
+SWITCHES
+  done <<HOOKS
+$(find "$root"/*/hooks "$root"/*/parts/*/hooks -type f \( -name '*.sh' -o -name '*.ts' -o -name '*.tsx' -o -name '*.mts' \
+  -o -name '*.cts' -o -name '*.js' -o -name '*.mjs' \) ! -name cc-kit.ts 2>/dev/null | LC_ALL=C sort)
+HOOKS
+  return $bad
 }
 
 # pc_offswitch_named <plugins_root> — a registered hook that can refuse (deny/ask, exit 2, decision block) and reads an off switch it names in no non-comment prose: "offswitch-unnamed …".
@@ -381,37 +439,6 @@ pc_command_arg_hint() {
   return $bad
 }
 
-# pc_plugin_corpus <plugins_root> <baseline_file> — more plugins than the ratchet whose skills/*/SKILL.md files together pass 160,000 B: prints "corpus <n> > <baseline>" and each plugin.
-# Bodies only, the text a skill load puts in context. Misses references (pc_plugin_refs reports them), growth under the cap and chains across plugins; the cap is a choice. Never raise the baseline to pass.
-# Why, limits, history: rationale/derivations/scripts-lib.md § pc_plugin_corpus
-pc_plugin_corpus() {
-  local root="${1:-plugins}" base_file="${2:-scripts/plugin-corpus-baseline.json}"
-  local cap=160000
-  local baseline count d pl bytes over=""
-  [ -f "$base_file" ] || return 0
-  baseline=$(sed -n 's/.*"plugins_over_cap"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' "$base_file")
-  case "$baseline" in ''|*[!0-9]*) return 0 ;; esac
-  count=0
-  while IFS= read -r d; do
-    [ -n "$d" ] || continue
-    pl=$(basename "$(dirname "$d")")
-    bytes=$(find "$d" -mindepth 2 -maxdepth 2 -type f -name 'SKILL.md' 2>/dev/null | while IFS= read -r f; do
-      wc -c < "$f" 2>/dev/null
-    done | awk '{s+=$1} END {printf "%d", s+0}')
-    if [ "$bytes" -gt "$cap" ]; then
-      count=$((count + 1))
-      over="$over  $pl ($bytes B, ~$((bytes / 4)) tok)
-"
-    fi
-  done < <(find "$root" -mindepth 2 -maxdepth 2 -type d -name skills 2>/dev/null | sort)
-  if [ "$count" -gt "$baseline" ]; then
-    printf 'corpus %s > %s (cap %s B/plugin)\n' "$count" "$baseline" "$cap"
-    printf '%s' "$over"
-    return 1
-  fi
-  return 0
-}
-
 # pc_plugin_refs <plugins_root> — prints each plugin whose skills/ reference .md (every .md but SKILL.md, generated excluded) pass 160,000 B; always returns 0. A report for a WARN, not a gate.
 # Bytes on disk: a reference costs context only when a body sends the model to read it, and nothing here knows which are read.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_plugin_corpus
@@ -472,9 +499,9 @@ pc_removed_refs() {
   shapes="/($moved):|\`($moved):[a-z][a-z0-9-]*|(^|$b)plugins/($moved)($b|\$)|(^|$bm)($moved)@|\\*\\*($moved)\\*\\*|(^|$bm)($moved)\`? plugins?($b|\$)|\\*\\*($plug)\\*\\*|(^|$b)($plug)\`? (plugins?|bundles?)($b|\$)|(^|$b)plugins/($plug)($b|\$)|(^|$b)($plug)@|(→|->) ?\`?($plug)($b|\$)|/($plug):|(^|$b)\`($plug)\`($b|\$)|(^|$b)($skills)($b|\$)|(^|$b)($cmds)($b|\$)"
   # Lines discussing a removal stay legal unmarked; each phrase is quoted from a shipped disclosure.
   rescue="(was|were|been|are|is) (removed|merged|retired)|merged into|no longer|plugins? (were|was)($b|\$)"
-  # Blank npm:<pkg>@<ver> first: $bm excludes /@.- but not ':', so a package pin read as a plugin reference.
+  # Blank npm:<pkg>@<ver> first: $bm excludes /@.- but not ':', so a package pin read as a plugin reference; then the colon of "~/.claude/<name>: text", a path and no command.
   hit=$(grep -vF '<!-- removed-ok -->' "$f" \
-        | sed -E 's/npm:(@[^ ]+\/)?[^ ]+@[0-9]+(\.[0-9]+)?/npm-pin/g' \
+        | sed -E -e 's/npm:(@[^ ]+\/)?[^ ]+@[0-9]+(\.[0-9]+)?/npm-pin/g' -e 's#(/[a-z0-9-]+):([[:space:]]|$)#\1 \2#g' \
         | grep -viE "$rescue" \
         | grep -Eo "$shapes" \
         | sed -e 's/^[^[:alnum:]*]*//' -e 's/[^[:alnum:]*]*$//' | sort -u | tr '\n' ',' | sed 's/,$//')
@@ -606,7 +633,7 @@ pc_rules_reachable() {
   return $bad
 }
 
-# pc_rules_owner <rules_tsv> [plugins_root] — a routing row whose col-4 plugin does not ship its col-3 skill, or has no col 4: prints "rules-owner <skill> <plugin|(missing)>", returns 1.
+# pc_rules_owner <rules_tsv> [plugins_root] — a routing row whose col-4 plugin ships its col-3 name neither as a skill nor as a guide, or has no col 4: prints "rules-owner <skill> <plugin|(missing)>", returns 1.
 # Author-time existence only: not whether the plugin is installed (route.sh's runtime filter), the row fires, or it collides.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_rules_owner
 pc_rules_owner() {
@@ -618,7 +645,7 @@ pc_rules_owner() {
     if [ -z "$plugin" ]; then
       printf 'rules-owner %s (missing)\n' "$skill"; bad=1; continue
     fi
-    [ -f "$root/$plugin/skills/$skill/SKILL.md" ] || { printf 'rules-owner %s %s\n' "$skill" "$plugin"; bad=1; }
+    _pc_skill_file "$root/$plugin" "$skill" >/dev/null || { printf 'rules-owner %s %s\n' "$skill" "$plugin"; bad=1; }
   done < "$tsv"
   return $bad
 }
@@ -684,15 +711,15 @@ pc_lanes_vocabulary() {
       grep -qxF "$owns" "$vocab" 2>/dev/null && continue
       printf 'lane-vocab %s %s\n' "$f" "$owns"; bad=1
     done < "$f"
-  done < <(find "$root" -mindepth 2 -maxdepth 2 -name lane.tsv 2>/dev/null | sort)
+  done < <(_pc_lane_files "$root")
   return $bad
 }
 
 # pc_twin_files [plugins_root] — a file marked `# TWIN: <path> is an identical copy save this line.` that differs from its partner outside the TWIN lines: prints "twin <a> <b>".
-# Gates sameness, not correctness; cannot say which copy is right, and sees only declared pairs.
+# <path> is read from the repo root, as parts/… from the file's own plugin, or as plugins/<part>/… in any plugin's parts/. Gates sameness, not which copy is right; sees only declared pairs.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_twin_files
 pc_twin_files() {
-  local root="${1:-plugins}" f partner bad=0 a b
+  local root="${1:-plugins}" f partner bad=0 a b at
   while IFS= read -r f; do
     [ -f "$f" ] || continue
     partner=$(sed -n 's/^# TWIN: \([^ ]*\) is an identical copy save this line.*/\1/p' "$f" | head -1)
@@ -700,6 +727,14 @@ pc_twin_files() {
     if [ -z "$partner" ]; then
       printf 'twin %s (unparseable marker — expected: # TWIN: <path> is an identical copy save this line)\n' "$f"
       bad=1; continue
+    fi
+    if [ ! -f "$partner" ]; then
+      at=""
+      case "$partner" in
+        parts/*)     at=${f#"$root"/}; at="$root/${at%%/*}/$partner" ;;
+        plugins/*/*) at=${partner#plugins/}; at=$(find "$root" -path "$root/*/parts/$at" -type f 2>/dev/null) ;;
+      esac
+      [ -f "$at" ] && partner=$at
     fi
     if [ "$partner" = "$f" ]; then printf 'twin %s (declares itself)\n' "$f"; bad=1; continue; fi
     if [ ! -f "$partner" ]; then
@@ -753,42 +788,82 @@ pc_version_stamp() {
   return 1
 }
 
-# Lane checks read plugins/<name>/lane.tsv (format: .claude/skills/repo-gates/SKILL.md § Lanes) and gate what a plugin DECLARES, never what its artifacts do (agent-graded).
+# Lane checks read plugins/<name>/lane.tsv and plugins/<name>/parts/<part>/lane.tsv (format: .claude/skills/repo-gates/SKILL.md § Lanes) and gate what a plugin DECLARES, never what its artifacts do (agent-graded).
 # Why, limits, history: rationale/derivations/scripts-lib.md § Lane declarations
 
-# _pc_lane_rows <lane_tsv> — "artifact<TAB>kind" per well-formed data row.
-_pc_lane_rows() {
-  [ -f "$1" ] || return 0
-  awk -F'\t' '{ sub(/\r$/, "") } /^#/ { next } NF==6 { print $1 "\t" $2 }' "$1"
+# _pc_lane_files <plugins_root> — every lane.tsv of a plugin or of one of its parts, sorted. find, not a glob: an unmatched glob is a hard error under zsh, and a hook sources this file too.
+_pc_lane_files() {
+  { find "$1" -mindepth 2 -maxdepth 2 -name lane.tsv
+    find "$1" -mindepth 4 -maxdepth 4 -path '*/parts/*/lane.tsv'; } 2>/dev/null | sort
 }
 
-# _pc_mod_file <plugins_root> <plugin> <name> — prints hooks/<name>.<ts|tsx|mts|cts|js|mjs> when it is the hooks.json `modules` entry or imported by it as './<name>'.
-# Misses an entry nested below hooks/, an import with an extension or another path, second-hop imports; a commented-out import counts. No jq: returns 1.
+# _pc_lane_rows <lane_tsv>… — "artifact<TAB>kind" per well-formed data row.
+_pc_lane_rows() {
+  local f
+  for f in "$@"; do
+    [ -f "$f" ] && awk -F'\t' '{ sub(/\r$/, "") } /^#/ { next } NF==6 { print $1 "\t" $2 }' "$f"
+  done
+  return 0
+}
+
+# _pc_mod_files <plugins_root> <plugin> — the hooks.json `modules` entry and every module it reaches through `from './…'` or `from '../…'` imports, one path per line.
+# Misses an import with an extension, a dynamic import and an index file; a commented-out import counts. No jq: returns 1.
 # Why, limits, history: rationale/derivations/scripts-lib.md § _pc_mod_file
-_pc_mod_file() {
-  local d="$1/$2/hooks" n="$3" e x
+_pc_mod_files() {
+  local d="$1/$2/hooks"
   [ -f "$d/hooks.json" ] || return 1
   command -v jq >/dev/null 2>&1 || return 1
-  while IFS= read -r e; do
-    e=${e#./}
-    case "$e" in ''|*/*) continue ;; esac
-    [ -f "$d/$e" ] || continue
-    for x in ts tsx mts cts js mjs; do
-      [ -f "$d/$n.$x" ] || continue
-      if [ "$e" = "$n.$x" ] \
-         || grep -qF -e "from './$n'" -e "from \"./$n\"" "$d/$e" 2>/dev/null; then
-        printf '%s\n' "$d/$n.$x"; return 0
-      fi
-    done
-  done < <(jq -r '.modules | arrays | .[] | strings' "$d/hooks.json" 2>/dev/null)
+  jq -r '.modules | arrays | .[] | strings' "$d/hooks.json" 2>/dev/null | awk -v d="$d" '
+    function norm(p) {
+      while (match(p, /\/\.\//)) p = substr(p, 1, RSTART) substr(p, RSTART + RLENGTH)
+      while (match(p, /[^\/]+\/\.\.\//)) p = substr(p, 1, RSTART - 1) substr(p, RSTART + RLENGTH)
+      return p
+    }
+    function add(p,   l, got) {
+      if (p in seen) return 1
+      got = (getline l < p); close(p)
+      if (got < 0) return 0
+      seen[p] = 1; q[++n] = p
+      return 1
+    }
+    BEGIN { nx = split("ts tsx mts cts js mjs", X, " ") }
+    { add(norm(d "/" $0)) }
+    END {
+      for (i = 1; i <= n; i++) {
+        dir = q[i]; sub(/[^\/]*$/, "", dir)
+        while ((getline line < q[i]) > 0)
+          if (match(line, /from ["\047]\.\.?\/[^"\047]+["\047]/)) {
+            p = norm(dir substr(line, RSTART + 6, RLENGTH - 7))
+            for (x = 1; x <= nx; x++) if (add(p "." X[x])) break
+          }
+        close(q[i])
+        print q[i]
+      }
+    }'
+}
+
+# _pc_mod_file <plugins_root> <plugin> <name> [home] — prints the first module _pc_mod_files reaches that is named <name>.<ts|tsx|mts|cts|js|mjs>, under <home>/ when given; none: returns 1.
+_pc_mod_file() {
+  local f b
+  while IFS= read -r f; do
+    b=${f##*/}
+    [ "${b%.*}" = "$3" ] || continue
+    case "$f" in "${4:-}"*) printf '%s\n' "$f"; return 0 ;; esac
+  done < <(_pc_mod_files "$1" "$2")
   return 1
 }
 
-# _pc_lane_resolves <plugins_root> <plugin:name> <kind|any>
-# True when the token names a real artifact of the declared kind. Private helper.
+# _pc_lane_hook <plugin_dir> <name> [part_dir] — true when <part_dir>, or with none the plugin or any of its parts, ships hooks/<name>.sh.
+_pc_lane_hook() {
+  if [ -n "${3:-}" ]; then [ -f "$3/hooks/$2.sh" ]; return; fi
+  [ -f "$1/hooks/$2.sh" ] || [ -n "$(find "$1/parts" -mindepth 3 -maxdepth 3 -path "*/hooks/$2.sh" 2>/dev/null)" ]
+}
+
+# _pc_lane_resolves <plugins_root> <plugin:name> <kind|any> [part_dir]
+# True when the token names a real artifact of the declared kind; a hook or mod must lie in <part_dir> when given, since two parts may ship one hook name.
 # A `mod` resolves through _pc_mod_file, so a feature file the entry never imports does not.
 _pc_lane_resolves() {
-  local root="$1" tok="$2" kind="${3:-any}" p n
+  local root="$1" tok="$2" kind="${3:-any}" part="${4:-}" p n
   case "$tok" in *:*) ;; *) return 1 ;; esac
   p="${tok%%:*}"; n="${tok##*:}"
   [ -n "$p" ] && [ -n "$n" ] || return 1
@@ -796,10 +871,10 @@ _pc_lane_resolves() {
     agent)   [ -f "$root/$p/agents/$n.md" ] ;;
     command) [ -f "$root/$p/commands/$n.md" ] ;;
     skill)   [ -f "$root/$p/skills/$n/SKILL.md" ] ;;
-    hook)    [ -f "$root/$p/hooks/$n.sh" ] ;;
-    mod)     _pc_mod_file "$root" "$p" "$n" >/dev/null ;;
+    hook)    _pc_lane_hook "$root/$p" "$n" "$part" ;;
+    mod)     _pc_mod_file "$root" "$p" "$n" "${part:+$part/}" >/dev/null ;;
     *)       [ -f "$root/$p/agents/$n.md" ] || [ -f "$root/$p/commands/$n.md" ] \
-             || [ -f "$root/$p/skills/$n/SKILL.md" ] || [ -f "$root/$p/hooks/$n.sh" ] \
+             || [ -f "$root/$p/skills/$n/SKILL.md" ] || _pc_lane_hook "$root/$p" "$n" \
              || _pc_mod_file "$root" "$p" "$n" >/dev/null ;;
   esac
 }
@@ -845,7 +920,9 @@ pc_lanes_schema() {
 pc_lanes_authority() {
   local f="$1" plug
   [ -f "$f" ] || return 0
-  plug=$(basename "$(dirname "$f")")
+  plug=$(dirname "$f")
+  case "${plug%/*}" in */parts) plug=${plug%/parts/*} ;; esac
+  plug=${plug##*/}
   awk -F'\t' -v file="$f" -v plug="$plug" '
     { sub(/\r$/, "") }
     /^#/ { next }
@@ -864,12 +941,13 @@ pc_lanes_authority() {
 # Existence only: whether a yields_to edge is honoured at runtime is agent-graded.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_lanes_resolve
 pc_lanes_resolve() {
-  local f="$1" root="${2:-plugins}" bad=0 lineno=0 art kind ph owns trig yields tok
+  local f="$1" root="${2:-plugins}" bad=0 lineno=0 art kind ph owns trig yields tok part=""
   [ -f "$f" ] || return 0
+  case "$f" in */parts/*/lane.tsv) part=${f%/lane.tsv} ;; esac
   while IFS=$'\t' read -r art kind ph owns trig yields || [ -n "$art" ]; do
     lineno=$((lineno + 1))
     case "$art" in '#'*|'') continue ;; esac
-    _pc_lane_resolves "$root" "$art" "$kind" \
+    _pc_lane_resolves "$root" "$art" "$kind" "$part" \
       || { printf 'lane-resolve %s:%d %s names no %s in the tree\n' "$f" "$lineno" "$art" "$kind"; bad=1; }
     case "$yields" in ''|'-') continue ;; esac
     for tok in $(printf '%s' "$yields" | tr ',' ' '); do
@@ -907,13 +985,14 @@ pc_lanes_territory() {
     }
     /^#/ { next }
     NF != 6 { next }
-    { i = ++cnt; A[i] = $1; PH[i] = $3; OW[i] = $4; Y[i] = $6 }
+    { i = ++cnt; A[i] = $1; K[i] = $2; PH[i] = $3; OW[i] = $4; Y[i] = $6; F[i] = FILENAME }
     END {
       bad = 0
       for (i = 1; i <= cnt; i++)
         for (j = i + 1; j <= cnt; j++) {
           if (OW[i] != OW[j] || PH[i] != PH[j]) continue
-          if (A[i] == A[j]) continue
+          # Two parts of one plugin may each ship a hook of the same name.
+          if (A[i] == A[j] && (F[i] == F[j] || K[i] !~ /^(hook|mod)$/)) continue
           if (yields(Y[i], A[j]) || yields(Y[j], A[i])) continue
           if (ok[A[i] SUBSEP A[j]]) continue
           printf "lane-territory %s %s %s %s\n", OW[i], PH[i], A[i], A[j]
@@ -928,10 +1007,9 @@ pc_lanes_territory() {
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_lanes_adjacency
 pc_lanes_adjacency() {
   local root="${1:-plugins}" rules="${2:-}" min="${3:-3}" out lanes agents f
-  [ -n "$rules" ] || rules="$root/skill-router/rules.tsv"
+  [ -n "$rules" ] || rules="$root/ccm-guard/parts/skill-router/rules.tsv"
   [ -f "$rules" ] || return 0
-  # find, not a glob: an unmatched glob is a hard error under zsh, and a hook sources this file too.
-  lanes=$(find "$root" -maxdepth 2 -name lane.tsv 2>/dev/null | sort)
+  lanes=$(_pc_lane_files "$root")
   [ -n "$lanes" ] || return 0
   agents=$(find "$root" -maxdepth 3 -type f -path '*/agents/*.md' 2>/dev/null | sort)
   # Positional args, not word splitting: zsh does not split unquoted parameters.
@@ -1045,19 +1123,18 @@ EOF_LANE_ADJ_FILES
   return 1
 }
 
-# pc_lanes_coverage [plugins_root] — an agent, a UserPromptSubmit/Stop hook, a deny-capable Pre/PostToolUse hook or a hook-registering mod file with no own lane row: "lane-missing …".
+# pc_lanes_coverage [plugins_root] — an agent, a UserPromptSubmit/Stop hook, a deny-capable Pre/PostToolUse hook or a hook-registering mod file with no own lane row (a hook's or mod's: in its part's lane.tsv): "lane-missing …".
 # Commands and skills draw only "lane-warn …". Misses hooks invoked another way and rows naming the wrong phase or territory; a mod `on(` in a comment over-reports.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_lanes_coverage
 pc_lanes_coverage() {
-  local root="${1:-plugins}" bad=0 d p lane rows a n hj cmd TAB NL
+  local root="${1:-plugins}" bad=0 d p rows own a n hj cmd TAB NL
   TAB=$(printf '\t'); NL='
 '
   # find, not a glob: an unmatched glob is a hard error under zsh, and a hook sources this file too.
   while IFS= read -r d; do
     [ -n "$d" ] || continue
     p=$(basename "$d")
-    lane="$d/lane.tsv"
-    rows=$(_pc_lane_rows "$lane")
+    rows=$(while IFS= read -r a; do _pc_lane_rows "$a"; done < <(find "$d" -maxdepth 3 \( -path "$d/lane.tsv" -o -path "$d/parts/*/lane.tsv" \) 2>/dev/null))
     while IFS= read -r a; do
       [ -n "$a" ] || continue
       n=$(basename "$a" .md)
@@ -1070,9 +1147,10 @@ pc_lanes_coverage() {
     if [ -f "$hj" ] && command -v jq >/dev/null 2>&1; then
       while IFS= read -r cmd; do
         cmd=$(_pc_hook_script "$cmd" "$d")
-        case "$cmd" in "$d/hooks/"*.sh) ;; *) continue ;; esac
+        case "$cmd" in "$d"/hooks/*.sh|"$d"/parts/*/hooks/*.sh) ;; *) continue ;; esac
         n=$(basename "$cmd" .sh)
-        case "$NL$rows$NL" in
+        own=$(_pc_lane_rows "$(_pc_home "$d" "$cmd")/lane.tsv")
+        case "$NL$own$NL" in
           *"$NL$p:$n${TAB}hook$NL"*) ;;
           *) printf 'lane-missing hook %s:%s\n' "$p" "$n"; bad=1 ;;
         esac
@@ -1082,28 +1160,28 @@ pc_lanes_coverage() {
       # Deny-capable Pre/PostToolUse hooks too: permissionDecision or a bare exit 2 in the text (grep, not parse: over-reports, the cheap way).
       while IFS= read -r cmd; do
         cmd=$(_pc_hook_script "$cmd" "$d")
-        case "$cmd" in "$d/hooks/"*.sh) ;; *) continue ;; esac
+        case "$cmd" in "$d"/hooks/*.sh|"$d"/parts/*/hooks/*.sh) ;; *) continue ;; esac
         n=$(basename "$cmd" .sh)
-        [ -f "$d/hooks/$n.sh" ] || continue
-        grep -qE 'permissionDecision|^[[:space:]]*exit 2([[:space:]]|$)' "$d/hooks/$n.sh" 2>/dev/null || continue
-        case "$NL$rows$NL" in
+        [ -f "$cmd" ] || continue
+        grep -qE 'permissionDecision|^[[:space:]]*exit 2([[:space:]]|$)' "$cmd" 2>/dev/null || continue
+        own=$(_pc_lane_rows "$(_pc_home "$d" "$cmd")/lane.tsv")
+        case "$NL$own$NL" in
           *"$NL$p:$n${TAB}hook$NL"*) ;;
           *) printf 'lane-missing hook %s:%s (returns a permissionDecision)\n' "$p" "$n"; bad=1 ;;
         esac
       done < <(jq -r '.hooks // {} | to_entries[]
                       | select(.key=="PreToolUse" or .key=="PostToolUse")
                       | (.value[].hooks[].command // empty) | gsub("\""; "")' "$hj" 2>/dev/null | sort -u)
-      while IFS= read -r n; do
-        [ -n "$n" ] && [ "$n" != cc-kit ] || continue
-        a=$(_pc_mod_file "$root" "$p" "$n") || continue
+      while IFS= read -r a; do
+        n=${a##*/}; n=${n%.*}
+        [ "$n" != cc-kit ] || continue
         grep -qE '(^|[^[:alnum:]_$.])on\(|registerSuggestion\(' "$a" 2>/dev/null || continue
-        case "$NL$rows$NL" in
+        own=$(_pc_lane_rows "$(_pc_home "$d" "$a")/lane.tsv")
+        case "$NL$own$NL" in
           *"$NL$p:$n${TAB}mod$NL"*) ;;
           *) printf 'lane-missing lane-uncovered-mod %s:%s\n' "$p" "$n"; bad=1 ;;
         esac
-      done < <(find "$d/hooks" -maxdepth 1 -type f \( -name '*.ts' -o -name '*.tsx' \
-                 -o -name '*.mts' -o -name '*.cts' -o -name '*.js' -o -name '*.mjs' \) 2>/dev/null \
-               | sed 's#.*/##; s/\.[^.]*$//' | sort -u)
+      done < <(_pc_mod_files "$root" "$p" | sort -u)
     fi
     while IFS= read -r a; do
       [ -n "$a" ] || continue
@@ -1154,38 +1232,6 @@ pc_dispatch_binding() {
   return $bad
 }
 
-# pc_deference_edges [plugins_root] — a plugin.json "defer… to …" clause naming another plugin dir with no yields_to <that>:… in its own lane.tsv: prints "deference <plugin> -> <target>".
-# Skips host or class targets; misses other verbs and names inside hyphenated words; plugins named like words over-report loudly; phase is not checked. Needs jq.
-# Why, limits, history: rationale/derivations/scripts-lib.md § pc_deference_edges
-pc_deference_edges() {
-  local root="${1:-plugins}" bad=0 pj p desc clause tok lane
-  command -v jq >/dev/null 2>&1 || return 0
-  for pj in "$root"/*/.claude-plugin/plugin.json; do
-    [ -f "$pj" ] || continue
-    p=$(basename "$(dirname "$(dirname "$pj")")")
-    desc=$(jq -r '.description // ""' "$pj" 2>/dev/null) || continue
-    lane="$root/$p/lane.tsv"
-    while IFS= read -r clause; do
-      [ -n "$clause" ] || continue
-      while IFS= read -r tok; do
-        [ -n "$tok" ] || continue
-        [ "$tok" = "$p" ] && continue
-        [ -d "$root/$tok" ] || continue
-        if ! awk -F'\t' -v t="$tok:" '
-              /^#/ { next } NF==6 { n=split($6, a, ","); for (i=1;i<=n;i++) { gsub(/^[ \t]+/, "", a[i]); if (index(a[i], t)==1) { f=1 } } }
-              END { exit f ? 0 : 1 }' "$lane" 2>/dev/null; then
-          printf 'deference %s -> %s\n' "$p" "$tok"; bad=1
-        fi
-      done <<EOF_TOK
-$(printf '%s' "$clause" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9-\n' '\n' | sort -u)
-EOF_TOK
-    done <<EOF_CLAUSE
-$(printf '%s' "$desc" | grep -oiE 'defer(s|red|ring|ral)?\b[^.;]*\bto\b[^.;]*' || true)
-EOF_CLAUSE
-  done
-  return $bad
-}
-
 # pc_phase_guard <plugins_root> — a Prompt/Stop/Pre/PostToolUse hook or mod file whose lane names a phase other than `any` and never names .cc-artifacts/cc-phase/ or the legacy .claude/cc-phase/ (the per-session sentinels): "phase-unguarded|phase-guard-mod …".
 # Proves the read, not that every branch honours the verdict (agent-graded); rowless artifacts are pc_lanes_coverage's, unresolved mod rows pc_lanes_resolve's.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_phase_guard
@@ -1203,7 +1249,7 @@ pc_phase_guard() {
       grep -qF -e '.cc-artifacts/cc-phase/' -e '.claude/cc-phase/' "$sh" 2>/dev/null && continue
       # A lane phase of `any` declares a guard that must fire in every phase; a hook with no row is pc_lanes_coverage's.
       lane_phase=$(awk -F'\t' -v a="$p:${rel%.sh}" '$1==a {print $3; exit}' \
-                    "$d/lane.tsv" 2>/dev/null)
+                    "$(_pc_home "$d" "$sh")/lane.tsv" 2>/dev/null)
       [ -z "$lane_phase" ] && continue
       [ "$lane_phase" = any ] && continue
       printf 'phase-unguarded %s:%s\n' "$p" "$rel"
@@ -1227,8 +1273,8 @@ EOF
     printf 'phase-guard-mod %s\n' "$art"
     bad=1
   done <<EOF
-$(find "$root" -mindepth 2 -maxdepth 2 -name lane.tsv -exec awk -F'\t' '
-    { sub(/\r$/, "") } /^#/ { next } NF==6 && $2=="mod" && $3!="any" { print $1 }' {} + 2>/dev/null | sort -u)
+$(_pc_lane_files "$root" | while IFS= read -r art; do awk -F'\t' '
+    { sub(/\r$/, "") } /^#/ { next } NF==6 && $2=="mod" && $3!="any" { print $1 }' "$art"; done | sort -u)
 EOF
   return $bad
 }
@@ -1388,26 +1434,33 @@ pc_false_standing() {
   return "$bad"
 }
 
-# pc_harness_payload [repo_root] — a smoke or plugin harness that builds a payload for a hook reading transcript_path and never sends it: prints "harness-payload-fallback-only <harness>:<hook>".
+# pc_harness_payload [repo_root] — a harness in scripts/smoke/, tests/ or a scripts/__tests__/ that builds a payload for a hook reading transcript_path and never sends it: prints "harness-payload-fallback-only <harness>:<hook>".
 # String presence only, not a meaningful case; misses hooks reached through paths it cannot resolve. Escape: `# harness-payload-ok: <why>`.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_harness_payload
 pc_harness_payload() {
   local root="${1:-.}" bad=0 f plug h hooks b
 
   _hp_hooks() { # $1 harness -> hook paths it exercises
-    local f=$1 plug="" out="" b
-    case "$f" in */plugins/*|plugins/*) plug=$(printf '%s' "${f#$root/}" | sed -n 's|^plugins/\([a-z0-9-]*\)/.*|\1|p') ;;
+    local f=${1#"$root"/} own="" out b p
+    case "$f" in
+      plugins/*/*) own=${f#plugins/}; own=$root/plugins/${own%%/*} ;;
+      tests/*/*/*) p=${f#tests/}; b=${p#*/}; own=$root/plugins/${p%%/*}/parts/${b%%/*} ;;
     esac
-    out=$(grep -ohE 'plugins/[a-z0-9-]+/hooks/[a-z0-9_-]+\.sh' "$f" 2>/dev/null | sed "s|^|$root/|" | sort -u)
+    f=$1
+    out=$(grep -ohE 'plugins/([a-z0-9-]+/parts/)?[a-z0-9-]+/hooks/[a-z0-9_-]+\.sh' "$f" 2>/dev/null | sort -u | while IFS= read -r p; do
+      p=${p#plugins/}
+      # The harnesses under tests/ see each part as plugins/<part> too (scripts/plugin-tests.sh).
+      if [ -f "$root/plugins/$p" ]; then printf '%s\n' "$root/plugins/$p"; else ls "$root"/plugins/*/parts/"$p" 2>/dev/null; fi
+    done)
     # hooks/x.sh anywhere, also after a slash, so a hook reached through "$1/hooks/x.sh" is seen.
     for b in $(grep -ohE 'hooks/[a-z0-9_-]+\.sh' "$f" 2>/dev/null | sort -u); do
-      if [ -n "$plug" ] && [ -f "$root/plugins/$plug/$b" ]; then out="$out
-$root/plugins/$plug/$b"
+      if [ -n "$own" ] && [ -f "$own/$b" ]; then out="$out
+$own/$b"
       else
-        # A bare hooks/x.sh resolves across plugins only when one plugin owns that name (remind.sh is in five) and the harness names
-        # that plugin: hooks/guard.sh alone is test data (a project's own hook path), not database's guard.sh.
-        _cand=$(ls "$root"/plugins/*/"$b" 2>/dev/null)
-        [ "$(printf '%s\n' "$_cand" | grep -c .)" -eq 1 ] && grep -qw -- "$(printf '%s' "${_cand#$root/plugins/}" | cut -d/ -f1)" "$f" 2>/dev/null && out="$out
+        # A bare hooks/x.sh resolves elsewhere only when one plugin or part owns that name (remind.sh is in four) and the harness names
+        # that owner: hooks/guard.sh alone is test data (a project's own hook path), not the database part's guard.sh.
+        _cand=$(ls "$root"/plugins/*/"$b" "$root"/plugins/*/parts/*/"$b" 2>/dev/null)
+        [ "$(printf '%s\n' "$_cand" | grep -c .)" -eq 1 ] && p=${_cand%/hooks/*} && grep -qw -- "${p##*/}" "$f" 2>/dev/null && out="$out
 $_cand"
       fi
     done
@@ -1430,25 +1483,25 @@ $_cand"
 $(_hp_hooks "$f")
 EOF
   done <<EOF
-$(ls "$root"/scripts/smoke/*.sh "$root"/plugins/*/scripts/__tests__/*.test.sh 2>/dev/null)
+$(ls "$root"/scripts/smoke/*.sh "$root"/tests/*/*/*.test.sh "$root"/plugins/*/scripts/__tests__/*.test.sh 2>/dev/null)
 EOF
   unset -f _hp_hooks
   return $bad
 }
 
-# pc_prime_coverage [plugins_root] — prime.sh priming a skill skill-map.md does not map (prime-unmapped <skill>), or a non-ASK map row it never primes (map-unprimed <skill>).
+# pc_prime_coverage [plugins_root] — prime.sh priming a skill skill-map.md does not map (prime-unmapped <skill>), or a non-ASK map row it never primes (map-unprimed <skill>); a "(<name> guide)" cell maps <name>.
 # Misses whether prime.sh's matcher agrees with the map's Signal column; only a reader or generation catches that. Escape: `# prime-ok: <skill>` in prime.sh.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_prime_coverage
 pc_prime_coverage() {
   local root="${1:-plugins}" bad=0 sk primed
-  local prime="$root/skill-router/hooks/prime.sh"
-  local map="$root/code-architecture/skills/coding-entry/references/skill-map.md"
+  local prime="$root/ccm-guard/parts/skill-router/hooks/prime.sh"
+  local map="$root/ccm-work/skills/coding-entry/references/skill-map.md"
   [ -f "$prime" ] || return 0
   [ -f "$map" ] || return 0
   primed=$(grep -oE '(^|[;&[:space:]])add [a-z0-9-]+' "$prime" 2>/dev/null | awk '{print $NF}' | sort -u)
   while IFS= read -r sk; do
     [ -n "$sk" ] || continue
-    grep -qF ":$sk\`" "$map" 2>/dev/null && continue
+    grep -qF -e ":$sk\`" -e "($sk guide)\`" "$map" 2>/dev/null && continue
     grep -qF "prime-ok: $sk" "$prime" 2>/dev/null && continue
     printf 'prime-unmapped %s\n' "$sk"
     bad=1
@@ -1461,10 +1514,8 @@ EOF
     grep -qF "prime-ok: $sk" "$prime" 2>/dev/null && continue
     printf 'map-unprimed %s\n' "$sk"
     bad=1
-  done <<EOF
-$(grep -E '^\|' "$map" 2>/dev/null | grep -v 'the ASK' \
-  | sed -nE 's/.*\`[a-z0-9-]+:([a-z0-9-]+)\`.*/\1/p' | sort -u)
-EOF
+  done < <(grep -E '^\|' "$map" 2>/dev/null | grep -v 'the ASK' \
+    | sed -nE -e 's/.*`[a-z0-9-]+:[a-z0-9-]+ \(([a-z0-9-]+) guide\)`.*/\1/p' -e 's/.*`[a-z0-9-]+:([a-z0-9-]+)`.*/\1/p' | sort -u)
   return $bad
 }
 
@@ -1481,71 +1532,6 @@ pc_plugin_dependencies() {
     deps=$(jq -r '[.dependencies | if type == "array" then .[] | tostring elif type == "object" then keys[] else tostring end] | join(" ")' "$pj" 2>/dev/null)
     printf 'plugin-dependencies %s %s\n' "$name" "${deps:-(empty)}"
     bad=1
-  done
-  return $bad
-}
-
-# pc_scout_names [repo_root] — a name in a Plugin/Suggest cell of plugin-scout's SKILL.md, signals.md, any-core.md or stack-relevance.md that is not live in marketplace.json.
-# Prints "scout-name …", or "scout-name-unparsed …" for a bare non-name cell. Misses wrong signals, wrong live names, prose. Escape: `<!-- scout-name-ok: <why> -->`.
-# Why, limits, history: rationale/derivations/scripts-lib.md § pc_scout_names
-pc_scout_names() {
-  local root="${1:-.}" bad=0 mp live skill f ln kind val
-  mp="$root/.claude-plugin/marketplace.json"
-  [ -f "$mp" ] || return 0
-  live=$(jq -r '.plugins[].name' "$mp" 2>/dev/null) || return 0
-  [ -n "$live" ] || return 0
-  skill="$root/plugins/stack-scan/skills/plugin-scout"
-  for f in "$skill/SKILL.md" "$skill/references/signals.md" "$skill/references/any-core.md" "$skill/references/stack-relevance.md"; do
-    [ -f "$f" ] || continue
-    while IFS=$'\t' read -r ln kind val; do
-      [ -n "$ln" ] || continue
-      if [ "$kind" = name ]; then
-        printf '%s\n' "$live" | grep -qxF "$val" && continue
-        printf 'scout-name %s:%s %s\n' "${f#$root/}" "$ln" "$val"
-      else
-        printf 'scout-name-unparsed %s:%s %s\n' "${f#$root/}" "$ln" "$val"
-      fi
-      bad=1
-    done <<EOF
-$(awk -F'|' '
-function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
-function emit(tok, cellv) {
-  if (tok ~ /^[a-z0-9][a-z0-9-]*$/) print NR "\tname\t" tok
-  else print NR "\tunparsed\t" cellv
-}
-{
-  # Leaving the table resets the column: each table resolves its own header.
-  if ($0 !~ /^[ \t]*\|/) { col = 0; next }
-  if ($0 ~ /scout-name-ok:/) next
-  # A row normally ends with `|`, making the last field empty; tolerate one that
-  # does not rather than dropping its final cell.
-  last = (trim($NF) == "") ? NF - 1 : NF
-  if (col == 0) {
-    for (i = 2; i <= last; i++) {
-      c = tolower(trim($i))
-      if (c == "plugin" || c == "suggest") { col = i; break }
-    }
-    next
-  }
-  isdelim = 1
-  for (i = 2; i <= last; i++) if (trim($i) !~ /^:?-+:?$/) { isdelim = 0; break }
-  if (isdelim) next
-  if (col > last) next
-  cell = trim($col)
-  # No alphanumerics at all is the "no plugin covers this" idiom, in whichever
-  # dash the author reached for. Byte-matching em/en dashes would miss the next one.
-  if (cell !~ /[A-Za-z0-9]/) next
-  if (index(cell, "`") > 0) {
-    s = cell
-    while (match(s, /`[^`]*`/)) {
-      tok = trim(substr(s, RSTART + 1, RLENGTH - 2))
-      s = substr(s, RSTART + RLENGTH)
-      if (tok != "") emit(tok, cell)
-    }
-  } else emit(cell, cell)
-}
-' "$f")
-EOF
   done
   return $bad
 }
@@ -1598,7 +1584,7 @@ pc_renames_ledger() {
 }
 
 # pc_listing_fields <md_path> — "description<TAB>when_to_use<TAB>true|false" (disable-model-invocation) from the frontmatter; single-line values only.
-# Split with ${line%%$'\t'*}, not read: a tab-only IFS collapses an empty when_to_use. all-plugins.sh keeps a copy because it ships alone.
+# Split with ${line%%$'\t'*}, not read: a tab-only IFS collapses an empty when_to_use.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_listing_fields
 pc_listing_fields() {
   local fm dmi=false
@@ -1758,7 +1744,7 @@ pc_mod_kit() {
   while IFS= read -r f; do
     [ -f "$f" ] || continue
     cmp -s "$canon" "$f" || { printf 'mod-kit-drift %s\n' "$f"; bad=1; }
-  done < <(find "$root" -mindepth 3 -maxdepth 3 -path '*/hooks/cc-kit.ts' 2>/dev/null | sort
+  done < <(find "$root" -mindepth 3 -maxdepth 5 -path '*/hooks/cc-kit.ts' 2>/dev/null | sort
            printf '%s\n' "$kdir/kit-harness/hooks/cc-kit.ts")
   grep -qF 'export function hostOf(' "$canon" || { printf 'mod-host-unexported %s\n' "$canon"; bad=1; }
   while IFS= read -r d; do
@@ -1768,21 +1754,21 @@ pc_mod_kit() {
       printf 'mod-host-paste %s\n' "$f"; bad=1
     done < <(grep -rlE '(^|[^A-Za-z0-9_$.])function[[:space:]]+hostOf[[:space:]]*\(' "$d" --include='*.ts' \
                --include='*.tsx' --include='*.mts' --include='*.cts' --include='*.js' --include='*.mjs' 2>/dev/null | sort)
-  done < <(find "$root" -mindepth 2 -maxdepth 2 -type d -name hooks 2>/dev/null | sort
+  done < <(find "$root" -mindepth 2 -maxdepth 4 -type d -name hooks 2>/dev/null | sort
            printf '%s\n' "$kdir/kit-harness/hooks")
   return $bad
 }
 
-# pc_browser_copies <plugins_root> — the browser drivers' shared block (Stalled, write_by(), browser_env(), leftover()) in snapshot.sh and taskmaster's preview-check.sh not byte-identical to render-check.py's.
+# pc_browser_copies <plugins_root> — the browser drivers' shared block (Stalled, write_by(), browser_env(), leftover()) in ccm-design's snapshot.sh and ccm-work's preview-check.sh not byte-identical to ccm-design's render-check.py.
 # Prints browser-copy-drift|browser-copy-missing <file>. Proves the copies match, not that the code is right; a copy in any other file is not looked for.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_browser_copies
 pc_browser_copies() {
   local root="${1%/}" canon want got f bad=0
-  canon="$root/design-kit/scripts/render-check.py"
+  canon="$root/ccm-design/parts/design-kit/scripts/render-check.py"
   [ -r "$canon" ] || return 0
   want=$(_pc_browser_block "$canon")
   [ -n "$want" ] || { printf 'browser-copy-missing %s\n' "$canon"; return 1; }
-  for f in "$root/design-kit/scripts/snapshot.sh" "$root/taskmaster/scripts/preview-check.sh"; do
+  for f in "$root/ccm-design/parts/design-kit/scripts/snapshot.sh" "$root/ccm-work/parts/taskmaster/scripts/preview-check.sh"; do
     got=""; [ -r "$f" ] && got=$(_pc_browser_block "$f")
     if [ -z "$got" ]; then printf 'browser-copy-missing %s\n' "$f"; bad=1
     elif [ "$got" != "$want" ]; then printf 'browser-copy-drift %s\n' "$f"; bad=1; fi

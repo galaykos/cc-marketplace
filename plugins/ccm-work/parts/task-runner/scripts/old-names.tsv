@@ -1,0 +1,159 @@
+# Commands and skills of the plugins folded into ccm-* on 2026-12-29: old name, what became of it (command, guide, gone), where it is now.
+# Read by old-names.sh. The first column never changes; the last one follows a rename here.
+all-plugins:install	gone	there are only five plugins to install
+all-plugins:uninstall	gone	there are only five plugins to install
+api-design:api-design	command	ccm-code:api-design
+api-design:api-docs-first	command	ccm-code:api-docs-first
+api-design:check	command	ccm-code:check
+api-design:drift	command	ccm-code:drift
+api-design:review	command	ccm-code:api-review
+api-design:scaffold	command	ccm-code:scaffold
+approaches:approach-deliberation	command	ccm-work:approach-deliberation
+approaches:build-vs-buy	guide	build-vs-buy in ccm-work:approach-deliberation
+approaches:compare	command	ccm-work:compare
+approaches:consult	command	ccm-work:consult
+approaches:opinions	command	ccm-work:opinions
+approaches:pattern	guide	pattern-selection in ccm-work:approach-deliberation
+approaches:pattern-selection	guide	pattern-selection in ccm-work:approach-deliberation
+approaches:rollout	guide	rollout-planning in ccm-work:approach-deliberation
+approaches:rollout-planning	guide	rollout-planning in ccm-work:approach-deliberation
+brain:brain	command	ccm-work:brain
+candor:check	command	ccm-guard:check
+candor:level	command	ccm-guard:level
+candor:straight-talk	command	ccm-guard:straight-talk
+candor:terse-output	command	ccm-guard:terse-output
+code-architecture:coding-entry	command	ccm-work:coding-entry
+code-architecture:coding-task	command	ccm-work:coding-task
+code-architecture:domain-modeling	guide	domain-modeling in ccm-work:system-design
+code-architecture:drift-review	command	ccm-work:drift-review
+code-architecture:low-cognitive-load	command	ccm-work:low-cognitive-load
+code-architecture:plan	command	ccm-work:plan
+code-architecture:plan-before-code	command	ccm-work:plan-before-code
+code-architecture:solid	guide	solid-principles in ccm-work:low-cognitive-load
+code-architecture:solid-principles	guide	solid-principles in ccm-work:low-cognitive-load
+code-architecture:system-design	command	ccm-work:system-design
+code-architecture:verify	command	ccm-work:verify
+code-architecture:work	command	ccm-work:work
+code-architecture:work-verification	command	ccm-work:work-verification
+code-architecture:yagni	guide	yagni-check in ccm-work:low-cognitive-load
+code-architecture:yagni-check	guide	yagni-check in ccm-work:low-cognitive-load
+code-review:analyzer-triage	command	ccm-code:analyzer-triage
+code-review:code-smells	command	ccm-code:code-smells
+code-review:comment-discipline	command	ccm-code:comment-discipline
+code-review:comment-review	command	ccm-code:comment-review
+code-review:reuse-hygiene	command	ccm-code:reuse-hygiene
+code-review:review	command	ccm-code:review
+craft-layer:asset-sourcing	command	ccm-design:asset-sourcing
+craft-layer:audit	command	ccm-design:craft-audit
+craft-layer:craft	command	ccm-design:craft
+craft-layer:creative-direction	command	ccm-design:creative-direction
+craft-layer:design-research	command	ccm-design:design-research
+craft-layer:information-design	command	ccm-design:information-design
+craft-layer:motion	command	ccm-design:motion-kit
+craft-layer:motion-tiers	command	ccm-design:motion-tiers
+craft-layer:research	command	ccm-design:research
+craft-layer:scroll-orchestration	command	ccm-design:scroll-orchestration
+craft-layer:section-decisions	command	ccm-design:section-decisions
+craft-layer:sections	command	ccm-design:sections
+craft-layer:threejs-best-practices	command	ccm-design:threejs-best-practices
+craft-layer:ultra-craft	command	ccm-design:ultra-craft
+database:mariadb-best-practices	guide	mariadb-best-practices in ccm-code:sql-best-practices
+database:sql-best-practices	command	ccm-code:sql-best-practices
+debugging:debug	command	ccm-work:debug
+debugging:systematic-debugging	command	ccm-work:systematic-debugging
+design-kit:artifact	command	ccm-design:artifact
+design-kit:design	command	ccm-design:design
+design-kit:film	command	ccm-design:film
+design-kit:in-codebase	command	ccm-design:in-codebase
+design-kit:motion	command	ccm-design:motion
+design-kit:slides	command	ccm-design:slides
+design-kit:system	command	ccm-design:system
+devops:compose-init	command	ccm-code:compose-init
+devops:devops-practices	command	ccm-code:devops-practices
+devops:docker-best-practices	command	ccm-code:docker-best-practices
+devops:init	command	ccm-code:init
+devops:review	command	ccm-code:devops-review
+git-workflow:branch-completion	command	ccm-work:branch-completion
+git-workflow:clean-gone	command	ccm-work:clean-gone
+git-workflow:finish	command	ccm-work:finish
+git-workflow:review-exchange	guide	review-exchange in ccm-work:branch-completion
+git-workflow:where-we-stand	command	ccm-work:where-we-stand
+git-workflow:worktree-isolation	guide	worktree-isolation in ccm-work:branch-completion
+hindsight:harvest	command	ccm-work:harvest
+laravel:inertia-best-practices	command	ccm-code:inertia-best-practices
+laravel:laravel-best-practices	command	ccm-code:laravel-best-practices
+overseer:overseer	command	ccm-work:overseer
+overseer:resume	command	ccm-work:resume
+overseer:start	command	ccm-work:start
+overseer:status	command	ccm-work:status
+plugin-updater:update-plugins	command	ccm-updater:update-plugins
+resilience:concurrency-safety	command	ccm-code:concurrency-safety
+resilience:error-handling-design	command	ccm-code:error-handling-design
+resilience:event-driven	guide	event-driven in ccm-code:resilience-design
+resilience:observability-design	guide	observability-design in ccm-code:resilience-design
+resilience:performance-tuning	command	ccm-code:performance-tuning
+resilience:resilience-design	command	ccm-code:resilience-design
+resilience:review	command	ccm-code:resilience-review
+secret-scanning:scan	command	ccm-guard:scan
+secret-scanning:secret-scanning	command	ccm-guard:secret-scanning
+security:api-auth	command	ccm-code:api-auth
+security:data-privacy	guide	data-privacy in ccm-code:security-review
+security:review	command	ccm-code:security-audit
+security:security-review	command	ccm-code:security-review
+security:threat-modeling	command	ccm-code:threat-modeling
+stack-scan:audit	command	ccm-code:audit
+stack-scan:installed-versions	command	ccm-code:installed-versions
+stack-scan:package-hygiene	command	ccm-code:package-hygiene
+stack-scan:plugin-scout	command	ccm-code:vercel-skills-scout
+stack-scan:report	command	ccm-code:report
+stack-scan:suggest	gone	there are only five plugins to install
+stack-scan:vercel-skills-scout	command	ccm-code:vercel-skills-scout
+task-runner:behavioral-gate	command	ccm-work:behavioral-gate
+task-runner:code-redteam	command	ccm-work:code-redteam
+task-runner:delegation-contracts	command	ccm-work:delegation-contracts
+task-runner:parallel-planning	command	ccm-work:parallel-planning
+task-runner:plan	command	ccm-work:dry-run
+task-runner:run	command	ccm-work:run
+task-runner:task-execution	command	ccm-work:task-execution
+task-runner:track-orchestration	command	ccm-work:track-orchestration
+task-runner:verification-panels	command	ccm-work:verification-panels
+taskmaster:brainstorm	command	ccm-work:brainstorm
+taskmaster:coverage	command	ccm-work:coverage
+taskmaster:coverage-check	command	ccm-work:coverage-check
+taskmaster:erd	command	ccm-work:erd
+taskmaster:experience-walkthrough	command	ccm-work:experience-walkthrough
+taskmaster:grill	command	ccm-work:grill
+taskmaster:redteam	command	ccm-work:redteam
+taskmaster:spec-redteam	command	ccm-work:spec-redteam
+taskmaster:task	command	ccm-work:task
+taskmaster:task-cards	command	ccm-work:task-cards
+taskmaster:taskmaster	command	ccm-work:taskmaster
+taskmaster:ultra	command	ccm-work:ultra
+taskmaster:verify-teeth	command	ccm-work:verify-teeth
+taskmaster:visual-decisions	command	ccm-work:visual-decisions
+testing:flake-hunt	command	ccm-work:flake-hunt
+testing:tdd	guide	tdd in ccm-work:testing-best-practices
+testing:testing-best-practices	command	ccm-work:testing-best-practices
+ui-libraries:aceternity-best-practices	guide	aceternity-best-practices in ccm-design:component-libraries
+ui-libraries:astryx-best-practices	guide	astryx-best-practices in ccm-design:component-libraries
+ui-libraries:component-libraries	command	ccm-design:component-libraries
+ui-libraries:mui-best-practices	guide	mui-best-practices in ccm-design:component-libraries
+ui-libraries:primereact-best-practices	guide	primereact-best-practices in ccm-design:component-libraries
+ui-libraries:reui-best-practices	command	ccm-design:reui-best-practices
+ui-ux:a11y-audit	command	ccm-design:a11y-audit
+ui-ux:audit	command	ccm-design:audit
+ui-ux:build	command	ccm-design:build
+ui-ux:component-api	command	ccm-design:component-api
+ui-ux:design-tokens	command	ccm-design:design-tokens
+ui-ux:motion-best-practices	command	ccm-design:motion-best-practices
+ui-ux:reuse	command	ccm-design:reuse
+ui-ux:shadcn-best-practices	command	ccm-design:shadcn-best-practices
+ui-ux:shadcn-theming	command	ccm-design:shadcn-theming
+ui-ux:tailwind-best-practices	command	ccm-design:tailwind-best-practices
+ui-ux:theme	command	ccm-design:theme
+ui-ux:theming-system	command	ccm-design:theming-system
+ultra-deep-research:research	command	ccm-work:research
+ultra-deep-research:ultra-deep-research	command	ccm-work:ultra-deep-research
+web-dev:nextjs-best-practices	command	ccm-code:nextjs-best-practices
+web-dev:react-native-best-practices	command	ccm-code:react-native-best-practices
+web-dev:vite-best-practices	command	ccm-code:vite-best-practices

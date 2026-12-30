@@ -48,5 +48,5 @@ fi
 echo "WARN: host-constants: CLI $pin does NOT declare the constants this repo assumes"
 echo "      declared here: fraction=$HOST_LISTING_FRACTION bytesPerToken=$HOST_LISTING_BYTES_PER_TOKEN ctxTokens=$HOST_LISTING_CTX_TOKENS maxDesc=$HOST_LISTING_MAX_DESC floorCap=$HOST_LISTING_FLOOR_CAP"
 echo "      read from $pin: fraction=$1 bytesPerToken=$2 ctxTokens=$3 maxDesc=$4 floorCap=${cap:-none}"
-echo "      fix scripts/host-constants.sh, then re-check every doc that quotes these (plugins/all-plugins/README.md, plugins/all-plugins/scripts/all-plugins.sh)"
+echo "      fix scripts/host-constants.sh, then re-check every doc that quotes these (the Install section of plugins/ccm-*/README.md)"
 exit 1

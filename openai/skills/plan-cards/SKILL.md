@@ -3,14 +3,14 @@ name: plan-cards
 description: "Clarify a product idea, compare visual flows or turn requirements into a validated specification and executable task cards."
 ---
 
-Resolve facts from the repo first. Ask together about consequential unresolved decisions, and keep
-asking until each is clear or explicitly assumed. For a site, landing page, app or design system ask taste
-and intent first: audience, the one message, references liked and disliked, art medium and tools, voice,
-what done means, and look before plumbing. Ask technical picks last. Open your first reply with one
-sentence restating the request and naming what you inferred.
-Distinguish decisions the user made from reversible assumptions. For visual choices show materially
-different approaches with the same content and compare a complete path including an error or empty
-state. Use a local preview only when supported.
+Resolve facts from the repo first. Ask together about the open choices, each with its options, and
+keep asking until every one is answered or handed to you. Never fill one with a default. For a site,
+landing page, app or design system ask taste and intent first: audience, the one message, references
+liked and disliked, art medium and tools, voice, what done means, and look before plumbing. Ask
+technical picks last. Open your first reply with one sentence restating the request and naming what
+you inferred. Distinguish decisions the user made from choices they handed to you in their own words.
+For visual choices show materially different approaches with the same content and compare a complete
+path including an error or empty state. Use a local preview only when supported.
 
 For a durable plan, use the project's requested location or `.cc-artifacts/taskmaster/`. Read
 `references/cards.md` for the specification, index and card formats. Challenge the design with one
@@ -27,5 +27,6 @@ manually.
 - `card-set-lint --dir "$cards" --spec "$spec"` and `index-lint --index "$cards/00-INDEX.md"`.
 
 Run `python3 "$S/scripts/coverage_ids.py" "$spec" "$cards/00-INDEX.md"` to catch missing, duplicate
-or unknown criterion IDs and mismatches between coverage rows and proof references. Report unresolved assumptions and the sequence ready for execution. Keep a
-planning-only request at the plan stage.
+or unknown criterion IDs and mismatches between coverage rows and proof references. Report what you
+picked for each choice handed to you and the sequence ready for execution. Keep a planning-only
+request at the plan stage.
