@@ -95,7 +95,7 @@ Workflow path — additionally gated by `budget.remaining()`, so no unbounded lo
 
 Ultra-assess returns **findings + a ranked backlog**, each item evidence-backed. It
 never emits a spec, task cards, or an `Ultra: true` execution marker — there is
-nothing to execute. The user picks what gets built from the backlog, and a picked item is a
+nothing to execute. The user picks what gets built from the backlog, and a picked item is a <!-- jargon-ok -->
 separate run (`ultra-task` when they type it); ultra-assess does not cross into building.
 
 ## Graceful degradation

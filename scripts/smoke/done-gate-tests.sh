@@ -216,5 +216,10 @@ jq '.dependencies = ["ccm-guard"]' "$M/plugins/ccm-code/.claude-plugin/plugin.js
 printf 'A plain line.\n' >> "$README"; say "Updated the README."; gate "$GATE" false
 let_through; report "an unchanged plugin's red state does not block" $?
 
+# 16
+reset; printf 'Resolve card 07 before continuing.\n' >> "$M/plugins/ccm-work/README.md"
+say "Updated the README."; gate "$GATE" false
+blocked 'jargon: plugins/ccm-work/README.md [card 07]'; report "jargon in ccm-work is blocked too" $?
+
 [ "$rc" -eq 0 ] && echo "done-gate-tests: all PASS"
 exit "$rc"

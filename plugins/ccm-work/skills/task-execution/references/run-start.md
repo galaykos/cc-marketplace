@@ -37,7 +37,7 @@ The plan needs no second approval: continue into the first task in the SAME turn
 answers, with the tool call in the same message. Inside a live run a turn ends through a TOOL, never
 through prose: a question for the user → the section below;
 blocked → park the task with a reason. Prose that announces the next task and then
-ends the turn ("starting card 01 now") binds nothing — the run reads live, is dead,
+ends the turn ("starting card 01 now") binds nothing — the run reads live, is dead, <!-- jargon-ok -->
 and the user waits on a turn that already ended. The one exception is waiting on workers:
 in an interactive session they run in the background, so when nothing else can move until
 one reports, say in a line what you wait for and end the turn. Its completion notification

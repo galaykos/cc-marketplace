@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-names-tests.sh — plants one fault at a time in a scratch copy of plugins/ccm-* and holds check-names.py to that file, that line and that reason; the copy without a fault, and the places where an old name is allowed, stay silent.
-# Misses: the ported rules nobody planted a fault for (an unresolved ccm-x:name, a missing plugin-root or parts/ path, the size limits, the README's hook rows, a hook script that cannot run).
+# Misses: the ported rules nobody planted a fault for (a missing plugin-root or parts/ path, the size limits, the README's hook rows, a hook script that cannot run).
 set -u
 cd "$(dirname "$0")/../.." || exit 2
 for tool in git python3; do command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: $tool not on PATH"; exit 1; }; done
@@ -14,7 +14,7 @@ track() { git -C "$1" init -q && git -C "$1" add -A; }
 unseen() { grep -vxF -f "$T/before"; }
 
 tree="$T/tree"; mkdir -p "$tree/plugins"
-cp -R plugins/ccm-* "$tree/plugins/" && printf 'Notes.\n' > "$tree/notes.md" && track "$tree" || { echo "FAIL: no scratch copy"; exit 1; }
+cp -R plugins/ccm-* "$tree/plugins/" && printf 'Notes.\n' | tee "$tree/notes.md" > "$tree/practice.md" && track "$tree" || { echo "FAIL: no scratch copy"; exit 1; }
 check "$tree" > "$T/before"
 # The three repo-wide rules may still find real leftovers in the plugins; every other rule must find nothing.
 false_alarms=$(grep -vE ': (old-command|old-path|dead-file): ' "$T/before")
@@ -31,7 +31,7 @@ plant() {
   out=$(printf '%s\n' "$out" | grep -vF "$at"); [ -z "$out" ] && planted=$((planted + 1)) || bad "$1: only that line" "$out"
 }
 skill=plugins/ccm-work/skills/testing-best-practices/SKILL.md; hook=plugins/ccm-guard/parts/candor/hooks/gate.sh
-old=taskmaster; gone=generate.sh  # spelled apart, so this file is no finding itself
+old=taskmaster; gone=generate.sh; dead=deference-check.sh  # spelled apart, so this file is no finding itself
 plant "a dropped agent's name" "$skill" 'Hand it to the performance-engineer.' 'is not in ccm-*'
 plant "a folded skill's path" "$skill" 'Read skills/yagni-check/SKILL.md first.' 'is a guide now'
 plant "an old plugin given to skill-path.sh" "$skill" 'Run skill-path.sh candor straight-talk.' 'names an old plugin'
@@ -45,6 +45,10 @@ plant "a pointer to a missing README section" plugins/ccm-design/skills/in-codeb
 plant "an old command" notes.md "Then type /$old:task and wait." "/$old:task: old-command"
 plant "an old path" notes.md "It is in plugins/$old/hooks/intake.sh." "plugins/$old: old-path"
 plant "a deleted build file" notes.md "Run bash scripts/$gone --check." "scripts/$gone: dead-file"
+plant "a deleted harness" notes.md "Run bash scripts/smoke/validate-fixtures/$dead." "scripts/smoke/validate-fixtures/$dead: dead-file"
+plant "a command no plugin ships, in practice.md" practice.md 'Then type /ccm-work:no-such-part.' 'ccm-work:no-such-part: resolves to nothing'
+plant "a pointer to a section the root README lost" practice.md 'The checks in `README.md`, "No such part", tell them apart.' 'the README has no section'
+plant "a Claude command typed as a Codex skill" practice.md 'Then type $ccm-code:review.' '$ccm-code:review: resolves to nothing'
 
 names="/$old:task in plugins/$old/hooks"
 put() { mkdir -p "$(dirname "$tree/$1")" && printf '%s\n' "$2" > "$tree/$1"; }

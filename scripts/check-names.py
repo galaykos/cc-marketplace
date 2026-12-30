@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# Catches, in tracked files: a ccm-* name, path, README section or hook script that resolves to nothing; an old plugin's command, path, version or install check used as live; a mention of a deleted build file.
-# Misses: an old name in plain prose ("the taskmaster pipeline"), old-name@marketplace, a deleted file named without its folder, and a file git does not track yet.
-import argparse, json, os, re, subprocess, sys
+# Catches: in the plugins, a path or hook script that resolves to nothing and an old plugin's version or install check; there and in practice.md, ARCHIVE.md, README.md, CLAUDE.md, .claude/ and openai/*.md, a ccm-<x>:<name> ($ in front: a Codex skill in openai/catalog.py) or a README section that does not exist; in every tracked file, an old plugin's command or path used as live and a mention of a deleted build file.
+# Misses: such a name or section in any other file (scripts/, tests/, rationale/, a CHANGELOG.md), a section of a README given with its folder, an old name in plain prose ("the taskmaster pipeline"), old-name@marketplace, a deleted file named without its folder, and a file git does not track yet.
+import argparse, json, os, re, runpy, subprocess, sys
 from pathlib import Path
 
 OLD = {  # old plugin -> its skills, commands, agents and lane hooks and mods at 6179f67c
@@ -55,8 +55,11 @@ NAMES_SECTION = re.compile(r"^## Old and new names$.*?(?=^## |\Z)", re.M | re.S)
 OLD_COMMAND = re.compile(rf"(?:(?<![\w.@/-])([/$])|(?<![\w.@-]))({ALT}):([a-z][a-z0-9-]*)(?![\w-])")  # typed with / or $, any name counts
 OLD_PATH = re.compile(rf"(?<![\w.-])plugins/(?:{ALT})(?![\w-])")
 POINTER = re.compile(r"rationale/\S+\s+§\s+`?$")
-DEAD_FILE = re.compile(r"scripts/(?:generate\.sh|remove-plugin\.sh|build-ccm\.py|ccm-edits|lib/template-engine\.sh|taxonomy\.txt|plugin-corpus-baseline\.json)"
+DEAD_FILE = re.compile(r"scripts/(?:generate\.sh|remove-plugin\.sh|build-ccm\.py|ccm-edits|lib/template-engine\.sh|taxonomy\.txt|plugin-corpus-baseline\.json"
+                       r"|smoke/(?:(?:ccm-build|ccm-edits|chassis-template|preserve-block|remove-plugin|scout-names|template-engine)-tests|validate-fixtures/deference-check)\.sh)"
                        r"|templates/(?:[\w.*/-]*\.tmpl|samples)|\.chassis\.json|chassis-workflow")
+CCM_NAME = re.compile(r"(?<![\w-])(\$?ccm-[a-z]+):([a-z][a-z0-9-]*)")
+REPO_DOCS = re.compile(r"(?:practice|ARCHIVE|README|CLAUDE)\.md$|\.claude/|openai/[^/]+\.md$")
 
 WHEN_INSTALLED = r"(?=\s+plugins?\b|\s+(?:is|are)(?:\s+not)?\s+(?:installed|enabled|absent)\b|(?:\s+[\w`-]+){0,3},?\s+when\s+(?:that\s+plugin\s+is\s+)?installed\b|\s+(?:not\s+)?installed\b)"
 OLD_VERSION = re.compile(rf"\b({ALT}|ccm-[a-z]+)\b(?:[`*'’)(,]|\s|≥|>=?|<=?|\b(?:s|plugin|cards|is|at|least|before|since|from|older|newer|than|prior|to|version|v)\b){{1,8}}v?0\.\d+(?:\.\d+|\+)", re.I)
@@ -67,7 +70,7 @@ ENABLED = re.compile(rf"\b({ALT}) (?:is )?(?:not )?(?:installed|enabled)\b", re.
 OWNED = re.compile(rf"(?<![\w/.:@$-])({ALT})('\"'\"'|'\\''|')s ([\w./-]+)")
 LABEL = re.compile(rf"([\"'`(}}]|ℹ |\\n)({ALT})(?=: \S| (?:intake:|brief check|dispatch check|scope-lock:|blocked|denied|sent the turn|let the turn|kept|redacted|left an))")
 LEFT_OUT = re.compile(r"\b(system-architect|performance-engineer|observability-engineer|plugin-scout)\b")
-README_POINTER = re.compile(r"""README(?:'s)?,?\s+(?:\\?"([^"\\]+)\\?"|\*([^*]+)\*|([A-Z][a-z]\w*(?:\s\w+){0,3})(?=\)))""")
+README_POINTER = re.compile(r"""(?<!/)README(?:\.md)?`?(?:'s)?,?\s+(?:\\?"([^"\\]+)\\?"|\*([^*]+)\*|([A-Z][a-z]\w*(?:\s\w+){0,3})(?=\)))""")
 PLAIN_ENGLISH = {"event-driven", "build-vs-buy", "tdd"}  # guides that count only in backticks or before "skill"
 STALE_COMMENTS = {"plugins/ccm-design/parts/ui-ux/scripts/contrast.mjs"}  # its usage comment names a craft-layer path
 TEXT = {".md", ".sh", ".py", ".mjs", ".js", ".ts", ".tsx", ".json", ".tsv", ".html", ".css", ".txt", ".yml", ".yaml", ".jsonl", ""}
@@ -142,13 +145,25 @@ def repo_wide(files, bad):
                 bad.add_at(rel, text, m.start(), m.group(0), "old-path: that plugin is gone")
 
 
+def unresolved(rel, text, known, also, bad):
+    for m in CCM_NAME.finditer(text):
+        if m.group(2) not in known.get(m.group(1), ()) and m.group(2) not in also:
+            bad.add_at(rel, text, m.start(), m.group(0), "resolves to nothing")
+
+
+def lost_sections(rel, text, readme, bad):
+    sections = " ".join(re.findall(r"(?m)^#+ (.*)$", readme))
+    for m in README_POINTER.finditer(text):
+        title = " ".join(next(filter(None, m.groups())).split())
+        if title not in sections:
+            bad.add_at(rel, text, m.start(), m.group(0), f"the README has no section {title!r}")
+
+
 def named_paths(root, plugin, rel, text, known, guides, bad):
     path, plugins, base = Path(rel), root / "plugins", root / "plugins" / plugin
     inside, md = path.relative_to(Path("plugins", plugin)).as_posix(), path.suffix == ".md"
     in_any = lambda target: any((p / target).exists() for p in plugins.glob("ccm-*"))
-    for m in re.finditer(r"(?<![\w-])(ccm-[a-z]+):([a-z][a-z0-9-]*)", text):
-        if m.group(2) not in known.get(m.group(1), ()) and not (path.name == "kinds.tsv" and m.group(2) in guides):
-            bad.add_at(rel, text, m.start(), m.group(0), "resolves to nothing")
+    unresolved(rel, text, known, guides if path.name == "kinds.tsv" else (), bad)
     for m in re.finditer(re.escape(VAR) + r"/([\w./-]+)", text):
         target = m.group(1).rstrip("/.,;:")
         if text[m.end():m.end() + 1] and text[m.end()] in "<*{":
@@ -248,20 +263,22 @@ def main():
         known[plugin] = {f.parent.name for f in base.glob("skills/*/SKILL.md")} | {f.stem for kind in ("commands", "agents") for f in base.glob(kind + "/*.md")}
         rows = [line.split("\t") for lane in base.glob("parts/*/lane.tsv") for line in lane.read_text().splitlines()]
         known[plugin] |= {row[0].split(":", 1)[1] for row in rows if row[1:2] in (["hook"], ["mod"]) and row[0].startswith(plugin + ":")}
+    if (root / "openai/catalog.py").is_file():
+        codex = runpy.run_path(str(root / "openai/catalog.py"))
+        known.update({"$" + plugin: {codex["LISTINGS"][part][0] for part in parts} for plugin, (_, _, parts) in codex["PLUGINS"].items()})
     old_names = {name for _, name in NAMES}
     guides = {f.parent.name: f.parts[-4] for f in root.glob("plugins/ccm-*/skills/*/references/*/guide.md") if f.parent.name in old_names}
 
     bad = Findings()
     repo_wide(files, bad)
     for rel, text in files.items():
+        if REPO_DOCS.match(rel):
+            unresolved(rel, text, known, (), bad)
+            lost_sections(rel, text, files.get("openai/README.md" if rel.startswith("openai/") else "README.md", ""), bad)
         plugin = rel.split("/")[1] if rel.startswith("plugins/ccm-") else ""
         if not plugin or Path(rel).suffix not in TEXT or "/vendor/" in rel or Path(rel).name == "CHANGELOG.md":
             continue
-        sections = " ".join(re.findall(r"(?m)^#+ (.*)$", files.get(f"plugins/{plugin}/README.md", "")))
-        for m in README_POINTER.finditer(text):
-            title = " ".join(next(filter(None, m.groups())).split())
-            if title not in sections:
-                bad.add_at(rel, text, m.start(), m.group(0), f"the README has no section {title!r}")
+        lost_sections(rel, text, files.get(f"plugins/{plugin}/README.md", ""), bad)
         if "__tests__" in rel:
             continue
         named_paths(root, plugin, rel, text, known, guides, bad)

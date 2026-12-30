@@ -52,7 +52,7 @@ each() { # $1 label prefix; one finding per stdin line
   while IFS= read -r line; do [ -n "$line" ] && finding "$1$line"; done
 }
 
-# allow_md, the symlink skip, the jargon exemption and the file set below copy validate.sh (the authority); done-gate-tests.sh asserts only allow_md, so the rest can drift.
+# allow_md, the symlink skip and the file set below copy validate.sh (the authority); done-gate-tests.sh asserts only allow_md, so the rest can drift.
 allow_md='^(README|CHANGELOG|ROADMAP)\.md$|^skills/[^/]+/SKILL\.md$|^skills/[^/]+/references/.+\.md$|^commands/[^/]+\.md$|^agents/[^/]+\.md$|^evals/.+\.md$'
 # These three take a plugins ROOT, not one plugin: run each once, filter by name.
 rootwide=$( { pc_hook_shebang plugins; pc_hook_timeout plugins; pc_plugin_dependencies plugins; } 2>/dev/null ) || true
@@ -71,10 +71,7 @@ for p in "${changed[@]}"; do
     pc_doc_location "$f" "$allow_md" >/dev/null || finding "doc-location: $f"
   done < <(find "$p" -name '*.md' 2>/dev/null)
   while IFS= read -r f; do
-    case "$f" in
-      plugins/ccm-work/*) ;;
-      *) hit=$(pc_jargon "$f") || finding "jargon: $f [$hit]" ;;
-    esac
+    hit=$(pc_jargon "$f") || finding "jargon: $f [$hit]"
     hit=$(pc_removed_refs "$f") || finding "removed-refs: $f [$hit]"
   done < <(
     {

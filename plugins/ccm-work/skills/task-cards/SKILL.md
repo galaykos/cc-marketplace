@@ -34,15 +34,15 @@ decided about each sentence, attributes carry the evidence. Standing of every ru
 
 <must>
 <change>exact edits at file level — create X, extract Y into Z, wire A to B</change>
-<interface consumer="04" kind="signature">the signature or data shape card 04 reads</interface>
+<interface consumer="04" kind="signature">the signature or data shape card 04 reads</interface> <!-- jargon-ok -->
 <invariant id="I2">the spec row's Invariant cell, verbatim</invariant>
 <contract section="Data Model"/>
 <skill name="ccm-code:laravel-best-practices"/>
 </must>
 
 <must-not>
-<file path="src/billing/discounts.ts" reason="card 05 owns it; the tempting fix is not this card's"/>
-<rule reason="card 04 imports this signature">rename or add parameters</rule>
+<file path="src/billing/discounts.ts" reason="card 05 owns it; the tempting fix is not this card's"/> <!-- jargon-ok -->
+<rule reason="card 04 imports this signature">rename or add parameters</rule> <!-- jargon-ok -->
 <rule reason="the user decides what this card leaves open">settle a gap, a contradiction or a choice the user would notice: leave that part undone and return it under QUESTIONS, with the options and what each costs</rule>
 </must-not>
 
@@ -209,7 +209,7 @@ Once `00-INDEX.md` is written, before the task-runner handoff, in order:
 
 ## Anti-patterns
 
-- Cards that only make sense in conversation order; hidden dependencies (card 04 quietly assumes card 02's helper → `<depends-on>`); criteria that restate the diff ("function X exists") instead of behavior.
+- Cards that only make sense in conversation order; hidden dependencies (card 04 quietly assumes card 02's helper → `<depends-on>`); criteria that restate the diff ("function X exists") instead of behavior. <!-- jargon-ok -->
 - A `<must-not>` whose `reason` restates the prohibition: the lint sees a non-empty attribute, a reader an empty one.
 - A "misc cleanup" card (leftovers become real cards or non-goals); splitting below verifiability.
 - Duplicating the whole spec into every card. Context is what THIS card needs.

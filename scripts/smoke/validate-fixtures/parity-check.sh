@@ -147,7 +147,7 @@ bestpractices-skill: _parity_none/'
 
   printf '%s\t%s\t%s\tccm-code\t%s\n' glob '*.parity' parity-none high glob '*.parity' api-design high \
     glob '**/routes/parity.php' api-design low content '\bclass\b' api-design high content '\bfunction\b' security-review high >> "$SR/rules.tsv"
-  echo 'echo laravel-best-practices' >> "$SR/hooks/route.sh"
+  echo 'echo laravel-best-practices tdd' >> "$SR/hooks/route.sh"
   echo 'add parity-none ccm-code' >> "$SR/hooks/prime.sh"
 
   printf '## [0.0.0]\n' > CHANGELOG.md
@@ -179,7 +179,9 @@ SH
 
   printf 'gate\tccm-work:task-cards\tanimate a button on hover\n' >> scripts/trigger-corpus.tsv
   echo "Type /$old:parity." >> CLAUDE.md
-  mkdir -p "$P/.claude" && : > "$P/.claude/_parity" && git add -f "$P/.claude/_parity"
+  echo 'Resolve card 09 first.' >> "$W/README.md"
+  mkdir -p "$P/.claude" "$PART/__tests__" && : > "$P/.claude/_parity" && : > "$PART/__tests__/_parity.py" && : > "$P/tests/_parity.test.sh" \
+    && git add -f "$P/.claude/_parity" "$PART/__tests__/_parity.py" "$P/tests/_parity.test.sh"
 ) || { echo "FAIL: a fault was not planted in the mirror"; exit 1; }
 
 out=$( cd "$MIRROR" && bash scripts/validate.sh 2>&1 ) && vrc=0 || vrc=$?
@@ -191,8 +193,8 @@ printf '%s\n' "$out" | grep -F "$SK/SKILL.md: body is " | grep -qE ' [0-9]+ byte
   && echo "PASS: budget FAIL fires" || { echo "FAIL: budget check did not fire"; rc=1; }
 printf '%s\n' "$out" | grep -qF "$DOC: non-functional doc inside a plugin" \
   && echo "PASS: doc-location FAIL fires" || { echo "FAIL: doc-location check did not fire"; rc=1; }
-# validate.sh's own jargon wiring: the find path set, the plugins/ccm-work/
-# skip arm, and the "[$hit]" interpolation. Calling pc_jargon directly (below)
+# validate.sh's own jargon wiring: the find path set, no plugin skipped, and the
+# "[$hit]" interpolation. Calling pc_jargon directly (below)
 # cannot catch an empty bracket or a broken call site.
 printf '%s\n' "$out" | grep -qF "$SK/SKILL.md: leaked internal taskmaster jargon [card 07]" \
   && echo "PASS: jargon wiring fires with populated hit" \
@@ -275,6 +277,7 @@ reaches "a CHANGELOG.md of another version"      "CHANGELOG.md top version '0.0.
 
 reaches "a 301-character line"                   "is 301 characters, over the 300-char ceiling"
 reaches "a skill named like a built-in"          "$DV/SKILL.md: skill or command name collides with a built-in Claude Code skill [dataviz]"
+reaches "task jargon in ccm-work"                "$W/README.md: leaked internal taskmaster jargon [card 09]"
 reaches "a dangling handoff"                     "$DV/SKILL.md: unresolved cross-plugin handoff [ccm-work:parity-none ]"
 reaches "an agent() sample with no agentType"    "$DV/SKILL.md: Workflow agent() sample spawns [ccm-work:verifier ] without agentType"
 reaches "a command of an unknown plugin"         "$DV/SKILL.md: reference '/parity-none:x' names unknown plugin 'parity-none'"
@@ -302,6 +305,7 @@ reaches "an alias that grew into a copy"         "lines — an alias regressing 
 
 reaches "a routed skill nobody ships"            "skill-router references skill 'parity-none' with no matching"
 reaches "a skill name in route.sh"               "skill-router route.sh carries literal skill name(s): laravel-best-practices"
+reaches "a folded guide in route.sh"             "carries literal skill name(s): laravel-best-practices tdd"
 reaches "two rows on one glob"                   "rules.tsv unresolved co-fire ("
 reaches "a glob that never matches"              "rules.tsv unreachable row ("
 reaches "a low-confidence row"                   "rules.tsv row not high-confidence ("
@@ -327,6 +331,8 @@ reaches "a twin marker nobody can parse"         "twin $HP/parts/p/hooks/ig.sh (
 reaches "a harness with no transcript_path"      "harness-payload-fallback-only scripts/smoke/_parity.sh:ig.sh"
 reaches "an old command"                         "/$old:parity: old-command: that plugin is gone"
 reaches "session state tracked in a plugin"      "$P/.claude/_parity: session tooling state tracked inside a plugin"
+reaches "a __tests__ folder in a plugin"         "$PART/__tests__/_parity.py: test harness inside a plugin"
+reaches "a *.test.sh in a plugin"                "$P/tests/_parity.test.sh: test harness inside a plugin"
 
 # The small mirror: what stops validate.sh at once, and two faults the plants above rule out.
 SM="$MIRROR/small"

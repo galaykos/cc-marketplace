@@ -126,10 +126,8 @@ as a suggestion, because installing both loads two doctrines for one job.
 
 **Recorded, curated by hand.** No script verifies that a name in the Rows table
 still exists in the official marketplace, that its mechanism is still what the
-third column says, or that the Signal fired. `pc_scout_names` deliberately does
-not read this file: it checks names against THIS marketplace, and every name here
-is foreign to it by construction. Recount rather than trust the row count, and
-re-verify names against the live directory when this file is touched:
+third column says, or that the Signal fired. Recount rather than trust the row
+count, and re-verify names against the live directory when this file is touched:
 
 ```bash
 curl -s https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/.claude-plugin/marketplace.json \

@@ -325,9 +325,32 @@ pc_switch_reads() {
              END { if (found) print "CC_SUGGEST" }' "$1" ;;
     esac
   } 2>/dev/null \
-    | grep -vxE 'CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR|CLAUDE_CONFIG_DIR|CLAUDE_CODE_SESSION_ID|CLAUDE_PLUGIN_DATA' \
+    | grep -vxE 'CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR|CLAUDE_CONFIG_DIR|CLAUDE_CODE_SESSION_ID|CLAUDE_CODE_ENTRYPOINT|CLAUDE_PLUGIN_DATA' \
     | LC_ALL=C sort -u
   return 0
+}
+
+# pc_switch_listed <plugins_root> — an off switch that a script or module in hooks/ or parts/<part>/hooks/ reads (pc_switch_reads) with no row in its plugin's README, the name in the second column: prints "switch-unlisted <plugin> <NAME> <file>", returns 1.
+# Misses a read pc_switch_reads cannot see, one in a script outside those folders, a row with a wrong default or text, and a declared option no hook reads.
+# Why, limits, history: rationale/derivations/scripts.md § Switch listed in the README
+pc_switch_listed() {
+  local root="${1:-plugins}" bad=0 f p v
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    p=${f#"$root"/}; p=${p%%/*}
+    while IFS= read -r v; do
+      [ -n "$v" ] || continue
+      grep -qE "^\|[^|]*\|[[:space:]]*\`$v\`[[:space:]]*\|" "$root/$p/README.md" 2>/dev/null && continue
+      printf 'switch-unlisted %s %s %s\n' "$p" "$v" "${f#"$root/$p/"}"
+      bad=1
+    done <<SWITCHES
+$(pc_switch_reads "$f")
+SWITCHES
+  done <<HOOKS
+$(find "$root"/*/hooks "$root"/*/parts/*/hooks -type f \( -name '*.sh' -o -name '*.ts' -o -name '*.tsx' -o -name '*.mts' \
+  -o -name '*.cts' -o -name '*.js' -o -name '*.mjs' \) ! -name cc-kit.ts 2>/dev/null | LC_ALL=C sort)
+HOOKS
+  return $bad
 }
 
 # pc_offswitch_named <plugins_root> — a registered hook that can refuse (deny/ask, exit 2, decision block) and reads an off switch it names in no non-comment prose: "offswitch-unnamed …".

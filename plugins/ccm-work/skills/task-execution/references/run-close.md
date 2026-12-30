@@ -52,9 +52,9 @@ files alone needs no round.
 Before the gates, since a fix is a commit, show every finding of the run that is still open: the ones you hold to be wrong,
 with the line that contradicts them, the ones outside the cards' files or criteria, and the mediums and lows. One line
 each, numbered. Then ask two multi-select questions over the list (past four findings the user types the numbers): which
-to fix now, and which to drop; one picked in neither stays on the backlog, and the question says so. Fixing costs a loop
+to fix now, and which to drop; one picked in neither stays on the backlog, and the question says so. Fixing costs a loop <!-- jargon-ok -->
 and a fresh mark pass; leaving one costs what the finding says. A picked one goes through the bounded loop. No answer: none is dropped, and each stands in the report on its own
-`Open finding:` line. Hands-off: fix nothing more, put them on the backlog and log it.
+`Open finding:` line. Hands-off: fix nothing more, put them on the backlog and log it. <!-- jargon-ok -->
 
 ## Both completion gates
 

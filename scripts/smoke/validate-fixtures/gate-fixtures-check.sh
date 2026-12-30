@@ -5,7 +5,7 @@
 # 2026-09-25 session review, pc_plugin_dependencies from the 2026-09-26 suite
 # retirement, pc_agent_tool_fit from the 2026-10-13 session retro, and pc_gating_catch and
 # pc_plugin_root_quoting from the 2026-10-15 host review, with official-validate.sh's report
-# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), pc_browser_copies (PR #358), and pc_scan_floor, pc_hidden_chars and pc_prose_fidelity (100x-engineer-skill review, 2026-12-09). Each gets BOTH arms: a planted violation that must be
+# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), pc_browser_copies (PR #358), pc_scan_floor, pc_hidden_chars and pc_prose_fidelity (100x-engineer-skill review, 2026-12-09), and pc_switch_listed. Each gets BOTH arms: a planted violation that must be
 # named, and a clean twin that must not be. A check that only ever runs against the live
 # tree proves nothing on the day the tree is clean, which is the day it lands.
 #
@@ -550,6 +550,28 @@ if [ -z "$out" ]; then
 else
   fail "switch-reads: a .sh comment naming module reads earns no switch" "got: $out"
 fi
+
+# ---- pc_switch_listed: a switch in the README's prose is not one in its options table ----
+SL="$T/sl"; mkdir -p "$SL/a/hooks" "$SL/a/parts/p/hooks"
+cat > "$SL/a/parts/p/hooks/x.sh" <<'SH'
+#!/bin/bash
+[ "${CC_FX_ROW:-on}" = off ] && exit 0
+[ "$(cc_option CC_FX_PROSE on)" = off ] && exit 0
+case "${CLAUDE_CODE_ENTRYPOINT:-}" in sdk*) exit 0 ;; esac
+SH
+echo "const v = await \$.env.get('CC_FX_MOD')" > "$SL/a/hooks/m.ts"
+echo "const v = await \$.env.get('CC_SUGGEST')" > "$SL/a/hooks/cc-kit.ts"
+printf '%s\n' 'Set `CC_FX_PROSE` to off.' '' '| Option | Variable | Default | What it does |' '|---|---|---|---|' '| `cc_fx_row` | `CC_FX_ROW` | `on` | x |' > "$SL/a/README.md"
+out=$(pc_switch_listed "$SL") && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "switch-unlisted a CC_FX_MOD hooks/m.ts
+switch-unlisted a CC_FX_PROSE parts/p/hooks/x.sh" ] && pass "switch-listed: a switch with no row is named, in a part's script and in a module; a host variable and the kit are not" \
+  || fail "switch-listed: a switch with no row is named" "rc=$r got: ${out:-<empty>}"
+printf '%s\n' '| `cc_fx_mod` | `CC_FX_MOD` | `on` | x |' '| (variable only) | `CC_FX_PROSE` | `on` | x |' >> "$SL/a/README.md"
+out=$(pc_switch_listed "$SL") && r=0 || r=$?
+[ "$r" -eq 0 ] && [ -z "$out" ] && pass "switch-listed: a row for each passes silently" || fail "switch-listed: a row for each passes silently" "rc=$r got: $out"
+grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF 'swlist_gap=$(pc_switch_listed plugins)' \
+  && grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF '[ -n "$swlist_gap" ] && lane_err "$swlist_gap"' \
+  && pass "wiring: validate.sh fails on pc_switch_listed" || fail "wiring: validate.sh fails on pc_switch_listed" "no call"
 
 # ---- pc_version_stamp_tail -----------------------------------------------------
 mkskill() { mkdir -p "$T/$1/skills/$2"; cat > "$T/$1/skills/$2/SKILL.md"; }

@@ -59,6 +59,17 @@ run --shard 1/2 --weights "$T/weights"; check 'a shard runs what it lists' '0|pl
 run --shard 8/9; check 'a shard that holds no harness exits 2' '2|plugin-tests: shard 8/9 holds no harness' "$rc|$out"
 run --shard 2/2; check 'a shard beyond the count exits 2' 2 "$rc"
 run --weights "$T/none"; check 'a weights file that is not there exits 2' "2|plugin-tests: no weights file $T/none" "$rc|$(last)"
+eval "$(sed -n '/^pick() {$/,/^}$/p' scripts/plugin-tests.sh)"
+got=$(shard=0 count=2 weights='3 b'; for l in 'a b c d e' 'e c a d b'; do printf '%s\n' $l | pick | tr '\n' ' '; done)
+check 'the order the harnesses come in does not change a shard' 'b e b e ' "$got"
+if grep -qix 'en_US[.]utf-\{0,1\}8' <<< "$(locale -a 2> /dev/null)"; then
+  put "$r/$sec/B.test.sh" 'echo ran-B'; put "$r/$sec/a.test.sh" 'echo ran-a'
+  LC_ALL=C run --list --shard 0/2; want=$out
+  LC_ALL=en_US.UTF-8 run --list --shard 0/2; check 'a shard holds the same harnesses in the C and the en_US.UTF-8 locale' "0|$want" "$rc|$out"
+  rm "$r/$sec/B.test.sh" "$r/$sec/a.test.sh"
+else
+  echo 'SKIP a shard in the C and the en_US.UTF-8 locale (no en_US.UTF-8 here)'
+fi
 
 run --view "$T/view"; v=$T/view
 check '--view builds the view and runs nothing' '0|' "$rc|$(ran)"

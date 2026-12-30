@@ -28,7 +28,6 @@ on the date above; re-read both before trusting a row after that date.
 ## Standing
 
 **Recorded, curated by hand.** No script re-reads a licence, an install line or a signal.
-`pc_scout_names` does not read this file: every name in it is foreign to this marketplace.
 GitHub's licence field reports the root `LICENSE` only, so it shows rtk as Apache-2.0 and
 never the engine's BUSL-1.1; read `engine/LICENSE` by hand. Recheck:
 

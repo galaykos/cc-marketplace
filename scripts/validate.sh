@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# validate.sh — BLOCKING structure gate: marketplace and plugin.json parity, frontmatter and SKILL budgets, doc location, jargon and removed refs, dead names and paths (check-names.py), routing, lanes, README tables, and the pc_* battery (scripts/lib/plugin-checks.sh); a FAIL line per finding, exit 1 if any.
+# validate.sh — BLOCKING structure gate: marketplace and plugin.json parity, frontmatter and SKILL budgets, doc and harness location, jargon and removed refs, dead names and paths (check-names.py), routing, lanes, README tables, and the pc_* battery (scripts/lib/plugin-checks.sh); a FAIL line per finding, exit 1 if any.
 # Misses: behaviour (no hook or skill runs), cost (context-budget.sh), the host schema (official-validate.sh), history (check-version-bumps.sh); several checks only WARN, and each pc_* header names its own residuals.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/validate.sh
 set -u
@@ -142,12 +142,8 @@ done
 n_content=0
 while IFS= read -r mdf; do
   [ -f "$mdf" ] && n_content=$((n_content + 1))
-  # The jargon exemption is ccm-work's alone (it ships the task pipeline); every other check here walks it too.
-  case "$mdf" in
-    plugins/ccm-work/*) ;;
-    *) hit=$(pc_jargon "$mdf") \
-         || err "$mdf: leaked internal taskmaster jargon [$hit] — scrub it or mark the line <!-- jargon-ok -->" ;;
-  esac
+  hit=$(pc_jargon "$mdf") \
+    || err "$mdf: leaked internal taskmaster jargon [$hit] — scrub it or mark the line <!-- jargon-ok -->"
   rhit=$(pc_removed_refs "$mdf") \
     || err "$mdf: references removed marketplace artifact [$rhit] — reroute to a live plugin/skill or mark the line <!-- removed-ok -->"
   ohit=$(pc_host_overlap "$mdf") \
@@ -293,9 +289,9 @@ if [ -d "$SR" ]; then
         # pass this resolution loop by definition — it needs its own err)
     } | sort -u
   )
-  # route.sh must stay rules-driven: any literal known-skill name in it is an err
-  route_lits=$(grep -v '^[[:space:]]*#' "$SR/hooks/route.sh" 2>/dev/null | grep -oE '[a-z][a-z0-9-]{3,}' | sort -u \
-    | grep -xF -f <(for skd in plugins/*/skills/*/; do basename "$skd"; done | sort -u) || true)
+  # route.sh must stay rules-driven: any literal name of a skill or of a guide folded into one is an err. Misses a name put together at run time.
+  route_lits=$(grep -v '^[[:space:]]*#' "$SR/hooks/route.sh" 2>/dev/null | grep -oE '[a-z][a-z0-9-]{2,}' | sort -u \
+    | grep -xF -f <(for skd in plugins/*/skills/*/ plugins/*/skills/*/references/*/guide.md; do basename "${skd%/guide.md}"; done | sort -u) || true)
   [ -z "$route_lits" ] \
     || err "skill-router route.sh carries literal skill name(s): $(echo $route_lits) — must stay rules.tsv-driven"
 
@@ -590,6 +586,10 @@ $offsw_gap
 EOF
 fi
 
+# An off switch a hook reads has a row in the options table of its plugin's README (pc_switch_listed).
+swlist_gap=$(pc_switch_listed plugins) || true
+[ -n "$swlist_gap" ] && lane_err "$swlist_gap" "a hook reads this off switch and the plugin's README does not list it — add its row to the README's options table (Option, Variable, Default, What it does), or drop the read"
+
 # A version-pinning skill's stamp carries an npm:/composer:/pypi: tail for --live (WARN; the tail, never its truth — pc_version_stamp_tail).
 stamptail_gap=$(pc_version_stamp_tail plugins) || true
 if [ -n "$stamptail_gap" ]; then
@@ -665,7 +665,7 @@ sf=$(pc_scan_floor jargon-removed-handoff "$n_content" \
 sf=$(pc_scan_floor doc-location "$n_md" ':(glob)plugins/**/*.md') || lane_err "$sf" "$floor_hint"
 sf=$(pc_scan_floor lane-files "$n_lane" ':(glob)plugins/*/lane.tsv' ':(glob)plugins/*/parts/*/lane.tsv') || lane_err "$sf" "$floor_hint"
 
-# Names (HARD): a ccm-* name or path in shipped text resolves, and no tracked file uses an old plugin or a deleted build file as live (scripts/check-names.py's header).
+# Names (HARD): a ccm-* name in shipped text or a repository document resolves, a path in shipped text too, and no tracked file uses an old plugin or a deleted build file as live (scripts/check-names.py's header).
 names_out=$(python3 scripts/check-names.py 2>&1); names_rc=$?
 if [ "$names_rc" -ne 0 ]; then
   [ -n "$names_out" ] || names_out="scripts/check-names.py failed (exit $names_rc) and printed nothing"
@@ -706,6 +706,12 @@ fi
 while IFS= read -r f; do
   err "$f: session tooling state tracked inside a plugin — 'git rm -r --cached' it"
 done < <(git ls-files 'plugins/*' 2>/dev/null | grep -E '/\.(claude|cc-artifacts)/' || true)
+
+# ---- No test harness inside a plugin -----------------------------------------
+# A tracked __tests__ file or *.test.sh under plugins/ ships to every user, and scripts/plugin-tests.sh runs only tests/. Misses an untracked one and a harness under any other name; plugins/*/tests/*.test.ts are mod tests, which stay.
+while IFS= read -r f; do
+  err "$f: test harness inside a plugin — it ships to every user and nothing runs it; move it to tests/<plugin>/<part>/"
+done < <(git ls-files 'plugins/*' 2>/dev/null | grep -E '/__tests__/|\.test\.sh$' || true)
 
 # ---- One severity vocabulary on review surfaces --------------------------------
 # One severity scale (critical/high/medium/low) on review surfaces: divergent format definitions fail, words do not; spec-adversary is exempt.

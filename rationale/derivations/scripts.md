@@ -1908,6 +1908,9 @@ removed-ref, host-overlap or handoff gates — task-runner/commands/run.md carri
 <!-- host-ok --> nothing had read.
 ```
 
+2026-12-30: there is no exemption any more, here or in done-gate.sh. The merge into `ccm-work` had widened it from two of the
+old plugins to eleven. The lines that mean a task card or a run's own backlog carry `<!-- jargon-ok -->` instead.
+
 ### Dispatch-binding gate
 
 ```text
@@ -2067,6 +2070,9 @@ name in route.sh — must resolve to a real plugins/*/skills/<skill>/SKILL.md.
 route.sh sources its skills from rules.tsv at runtime and carries no literals
 post-W2-M1; the grep catches any that get re-introduced. Locks A1's phantom fix.
 ```
+
+2026-12-30: the names of the guides folded into a skill count too, and a name of three letters (`tdd`, `erd`), which the
+pattern had skipped.
 
 ### rules.tsv overlap gate
 
@@ -2363,6 +2369,14 @@ are other hands than the one adding the check. Per-message attribution is out of
 for a static reader; that half is agent-graded, and pc_offswitch_named's header says so.
 ```
 
+### Switch listed in the README
+
+`generate.sh --check` failed when a hook read an off switch the README table did not list, because it wrote that table from
+`pc_switch_reads`. The check went with the generator on 2026-12-29; `pc_switch_listed` is it again since 2026-12-30, per plugin,
+since each `ccm-*` README has its own options table. It names a missing row and writes none. The generator also listed every
+`userConfig` key, read by a hook or not; that half has no successor. `CLAUDE_CODE_ENTRYPOINT`, which the later part's `due.sh`
+reads, is set by Claude Code and joined the host variables `pc_switch_reads` leaves out.
+
 ### Version stamp tail
 
 ```text
@@ -2454,6 +2468,11 @@ and per-machine and must never be part of that. The root .gitignore rule is
 anchored to the repo root, so nested `.claude/` dirs slipped through unnoticed
 until they were already committed; this is the check that would have caught it.
 ```
+
+### No test harness inside a plugin
+
+Added 2026-12-30. The harnesses moved from the plugins to `tests/` the day before, and `scripts/plugin-tests.sh` reads only that
+folder, so one put back under `plugins/` would reach every user and never run.
 
 ### One severity vocabulary
 
