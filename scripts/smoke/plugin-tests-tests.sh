@@ -28,7 +28,7 @@ jq -n --arg r "$root" '
 put "$r/$sec/green.test.sh" 'echo ran-green'
 put "$r/$sec/red.test.sh" ': > "$(dirname "$0")/../../planted" && echo ran-red; exit 3'
 put "$r/$sec/gone.test.sh" 'echo ran-gone'
-put "$r/tests/all/fixes/view.test.sh" 'echo ran-all; [ "$PWD" = "$VIEW" ] && [ "$0" = "$VIEW/tests/all/fixes/view.test.sh" ] && [ -f "$VIEW/ccm-code/commands/security-audit.md" ]'
+put "$r/tests/all/fixes/view.test.sh" 'cat > /dev/null; echo ran-all; [ "$PWD" = "$VIEW" ] && [ "$0" = "$VIEW/tests/all/fixes/view.test.sh" ] && [ -f "$VIEW/ccm-code/commands/security-audit.md" ]'
 (cd "$r" && git init -q && git add -A) || exit 2
 put "$r/$sec/new.test.sh" 'echo ran-new'
 
@@ -37,7 +37,7 @@ last() { printf '%s\n' "$out" | tail -n 1; }
 ran() { printf '%s\n' "$out" | sed -n 's/^ran-//p' | tr '\n' ' '; }
 
 run; check 'a red harness is reported by path and exit code, and the run exits 1' "1|  $sec/red.test.sh: exit 3|plugin-tests: 5 harnesses, 1 red" "$rc|$(printf '%s\n' "$out" | tail -n 2 | tr '\n' '|' | sed 's/|$//')"
-check 'the untracked harness runs too, and each prints its output' 'all gone green new red ' "$(ran)"
+check 'a first harness that reads stdin leaves the rest their turn, the untracked one runs too, and each prints its output' 'all gone green new red ' "$(ran)"
 check 'a harness that writes into its plugin leaves the repo as it was, and the scratch folder is gone' "$sec/new.test.sh" "$(cd "$r" && git diff --name-only; git ls-files -o; ls -A "$T/tmp")"
 run "$sec/green.test.sh" tests/all/ tests/all/fixes; check 'paths select a file and a folder, one harness once, and a green run exits 0' '0|all green |plugin-tests: 2 harnesses, 0 red' "$rc|$(ran)|$(last)"
 put "$r/$sec/slow.test.sh" 'echo ran-slow; sleep 30'

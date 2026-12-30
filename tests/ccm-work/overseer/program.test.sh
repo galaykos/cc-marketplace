@@ -38,7 +38,7 @@ export OVERSEER_ROOT="$WS"
 SD="$WS/.cc-artifacts/overseer"
 # the session-root gate reads CLAUDE_CODE_SESSION_ID + ~/.claude/projects; the harness's project is a
 # temp dir, so a real session id would (correctly) refuse every init — unset it, test the gate explicitly below
-unset CLAUDE_CODE_SESSION_ID
+unset CLAUDE_CODE_SESSION_ID CLAUDE_CONFIG_DIR
 pass=0; fail=0
 ok()   { pass=$((pass+1)); }
 bad()  { fail=$((fail+1)); echo "FAIL: $1"; }

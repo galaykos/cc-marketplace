@@ -733,6 +733,23 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
         self.assertEqual(self.refreshed, ["ccm-code"])
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
+    def test_update_from_a_release_with_the_old_names(self):
+        import tomllib
+        from install import INDEX
+        self.market = self.project / "release"
+        for path, content in [
+            (INDEX, {"name": MARKETPLACE, "plugins": [
+                {"name": "code-review", "source": {"source": "local", "path": "./plugins/code-review"}}]}),
+            ("plugins/code-review/plugin.json", {"name": "code-review"}),
+        ]:
+            file = self.market / path
+            file.parent.mkdir(parents=True)
+            file.write_text(json.dumps(content))
+        _, text = self.move(table("code-review", True), "--update")
+        self.assertEqual(tomllib.loads(text)["plugins"], {"code-review@cc-openai": {"enabled": True}})
+        self.assertEqual(self.refreshed, ["code-review"])
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
     def test_move_refusals(self):
         old = table("code-review", True)
         config = self.project / ".codex/config.toml"
@@ -782,6 +799,7 @@ The `review-boundaries` skill and `ccm-design:direct-interface` stay. An event-d
             self.assertIn(said, out.getvalue())
             self.assertIn("`codex plugin marketplace upgrade cc-openai`", out.getvalue())
             self.assertNotIn("--update", out.getvalue())
+            self.assertNotIn("User selection:", out.getvalue())
             for doc in ("README.md", "INSTALL.md", "MARKETPLACE.md"):
                 self.assertIn(said, Path(__file__).with_name(doc).read_text())
             commands = [line.split() for line in out.getvalue().splitlines() if line.startswith("codex ")]

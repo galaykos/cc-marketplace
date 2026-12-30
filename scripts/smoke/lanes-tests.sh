@@ -277,13 +277,16 @@ rm -rf "$DC"
 PT=$(mktemp -d) || exit 2
 mkdir -p "$PT/foo/hooks" "$PT/foo/parts/one/hooks" "$PT/foo/parts/two"
 : > "$PT/foo/parts/one/hooks/remind.sh"
+echo 'exit 2' > "$PT/foo/parts/one/hooks/deny.sh"
 cat > "$PT/foo/hooks/hooks.json" <<'EOF'
-{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/one\" \"${CLAUDE_PLUGIN_ROOT}/parts/one/hooks/remind.sh\""}]}]}}
+{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/one\" \"${CLAUDE_PLUGIN_ROOT}/parts/one/hooks/remind.sh\""}]}],
+"PreToolUse":[{"hooks":[{"type":"command","command":"CLAUDE_PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}/parts/one\" \"${CLAUDE_PLUGIN_ROOT}/parts/one/hooks/deny.sh\""}]}]}}
 EOF
-printf 'foo:remind\thook\tany\thook-territory\ta checkable condition\t-\n' > "$PT/foo/parts/two/lane.tsv"
+printf 'foo:%s\thook\tany\thook-territory\ta checkable condition\t-\n' remind deny > "$PT/foo/parts/two/lane.tsv"
 run pc_lanes_coverage "$PT"; fails "[parts] a hook's row in another part's lane.tsv leaves it uncovered" "lane-missing hook foo:remind"
+fails "[parts] a deny-capable hook in a part needs its row there too" "lane-missing hook foo:deny (returns a permissionDecision)"
 mv "$PT/foo/parts/two/lane.tsv" "$PT/foo/parts/one/lane.tsv"
-run pc_lanes_coverage "$PT"; clean "[parts] the same row in its own part's lane.tsv covers it"
+run pc_lanes_coverage "$PT"; clean "[parts] the same rows in their own part's lane.tsv cover them"
 
 printf '{"modules":["./mods.ts"]}\n' > "$PT/foo/hooks/hooks.json"
 printf "import { register as one } from '../parts/one/hooks/entry'\nexport function register(h) { one(h) }\n" > "$PT/foo/hooks/mods.ts"

@@ -217,6 +217,8 @@ self_test() {
   check 'host: an offline container whose address is refused exits 2 and is ended, with nothing run' '2, 1 ended, 0 run' "$got"
   out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 2 harnesses, 1 red, 0 ran no case' 1); rc=$?
   check 'host: a run with a red harness exits 1' 1 "$rc"
+  out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 2 harnesses, 1 red, 0 ran no case' 0); rc=$?
+  check 'host: a run whose banner counts a red harness exits 1 though the container exits 0' 1 "$rc"
   out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 1 harnesses, 0 red, 0 ran no case' 0); rc=$?
   got=$rc; case "$out" in (*"ran 1 harnesses of 2 sent"*) ;; (*) got="$rc, no count line" ;; esac
   check 'host: a run that reports fewer harnesses than were sent exits 2' 2 "$got"
@@ -293,7 +295,7 @@ tree | COPYFILE_DISABLE=1 tar --null -T - -cf - \
     bash -c 'mkdir w && cd w && tar xf - && exec bash scripts/bash32-harnesses.sh --in-container "$@"' sh "${run[@]}" 2>&1 \
   | tee "$log"
 rc=${PIPESTATUS[2]}
-n=$(sed -n 's/^bash32-harnesses: bash 3\.2\.[^ ]* ran \([0-9][0-9]*\) harnesses, [0-9][0-9]* red, [0-9][0-9]* ran no case$/\1/p' "$log" | tail -n 1)
+read -r n nred <<< "$(sed -n 's/^bash32-harnesses: bash 3\.2\.[^ ]* ran \([0-9][0-9]*\) harnesses, \([0-9][0-9]*\) red, [0-9][0-9]* ran no case$/\1 \2/p' "$log" | tail -n 1)"
 [ -n "$n" ] || { echo "bash32-harnesses: the bash 3.2 run did not finish (exit $rc)"; exit 2; }
 [ "$n" -eq "${#run[@]}" ] || { echo "bash32-harnesses: bash 3.2 ran $n harnesses of ${#run[@]} sent (exit $rc)"; exit 2; }
-case $rc in (0 | 1) exit "$rc" ;; (*) exit 2 ;; esac
+case $rc in (0) [ "$nred" -eq 0 ]; exit ;; (1) exit 1 ;; (*) exit 2 ;; esac

@@ -118,6 +118,22 @@ out=$(pc_renames_ledger "$ROOT" 2>&1); rc=$?
   && ok "live repo ledger is consistent" \
   || bad "live repo ledger is consistent" "rc=$rc: $out"
 
+MPJ="$ROOT/.claude-plugin/marketplace.json"
+# ccm-guard's plugin-updater is lent: the old plugin of that name moves to ccm-updater.
+moves=$(for d in "$ROOT"/plugins/ccm-*/parts/*; do
+  part=${d##*/} plugin=${d%/parts/*}; plugin=${plugin##*/}
+  [ "$plugin/$part" = ccm-guard/plugin-updater ] || jq -r --arg part "$part" --arg to "$plugin" \
+    '.renames | select(has($part)) | if .[$part] == $to then "ok" else "\($part) moves to \(.[$part]), its part is in \($to)" end' "$MPJ"
+done)
+wrong=$(printf '%s\n' "$moves" | grep -vx ok)
+[ -n "$moves" ] && [ -z "$wrong" ] \
+  && ok "an old plugin moves to the ccm-* plugin that holds its part" \
+  || bad "an old plugin moves to the ccm-* plugin that holds its part" "${wrong:-no part has a rename}"
+
+jq -e '.forceRemoveDeletedPlugins == true' "$MPJ" >/dev/null \
+  && ok "forceRemoveDeletedPlugins is true" \
+  || bad "forceRemoveDeletedPlugins is true" "got $(jq -c .forceRemoveDeletedPlugins "$MPJ")"
+
 HINT="scripts/removed-plugins.tsv and marketplace.json renames disagree — every removed name needs a renames entry equal to its TSV successor, every chain must end at a current plugin or null without a cycle, and no renames key may be a live plugin; for renames-missing, add the entry (the jq command in scripts/removed-plugins.tsv's header rewrites the whole map, so run it only when every finding is renames-missing); for renames-orphan or renames-mismatch, add or correct the TSV row — never drop or retarget a committed renames key"
 if grep -v '^[[:space:]]*#' "$ROOT/scripts/validate.sh" | grep -A1 -F 'renames_gap=$(pc_renames_ledger .) || true' \
    | grep -qF "[ -n \"\$renames_gap\" ] && lane_err \"\$renames_gap\" \"$HINT\""; then

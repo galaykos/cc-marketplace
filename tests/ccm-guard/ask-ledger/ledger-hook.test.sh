@@ -32,6 +32,10 @@ check "1b a quoted phrase of four-plus words is not a name; a short quoted one i
 check "2 a clause-start capital is not a name" "$(run 'Build the parser. Then add tests for Stripe webhooks.' s2)" "Stripe"
 check "3 a question with a making verb writes no ledger" "$(run 'how do I add Redis caching?' s3)" ""
 check "4 a slash command writes no ledger" "$(run '/ccm-work:task build a Redis cache' s4)" ""
+held() { if [ -e "$TMP/cc-ask-ledger-$(printf '/nowhere/%s.jsonl' "$1" | cksum | cut -d' ' -f1)/free" ]; then echo held; else echo gone; fi; }
+check "4b a hands-off mark holds for its request, and the next plain one clears it" \
+  "$(run '/ccm-work:task --hands-off build a Stripe checkout' s4b; held s4b; run 'add a Paddle checkout' s4b >/dev/null; held s4b)" "held
+gone"
 check "5 a later work prompt appends without duplicates" "$(run 'now redo the sprites as Agumon and Gabumon, still Laravel' s1)" "digimon,2D Sprites,Laravel,React,Agumon,Gabumon"
 check "6 names inside code spans are ignored" "$(run 'fix the build; the error mentions `Vite` and ```Webpack```' s6)" ""
 check "7 stoplist words are not names" "$(run 'implement it on Monday and update the README, then Also the API' s7)" ""

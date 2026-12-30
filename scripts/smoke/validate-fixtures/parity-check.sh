@@ -128,6 +128,7 @@ old=taskmaster  # spelled apart, so check-names.py does not read this file as a 
   manifest _parity_name '{"name": "other", "description": "b", "author": {"name": "x"}}'
   manifest _parity_hooks '{"name": "_parity_hooks", "description": "Version-aware; defers to ccm-work:parity-none.", "author": {"name": "x"}, "dependencies": ["x"]}'
 
+  mkdir _parity_linked && printf -- '---\ndescription: Trigger words: a, b\n---\n' > _parity_linked/SKILL.md && ln -s ../../../_parity_linked "$P/skills/_parity_link"
   mkdir -p "$DV/references" && echo 'budget 34KB' > "$DV/references/r.md"
   { printf -- '---\nname: dataviz\ndescription: Use when proving that a document fault reaches the build.\n---\n\n%s\n\n' "$(printf 'x%.0s' $(seq 1 301))"
     printf '%s\n\n' 'Run /parity-none:x, then /ccm-code:parity-none, then ccm-work:parity-none.' \
@@ -189,6 +190,10 @@ rc=0
 [ "$vrc" -ne 0 ] \
   && echo "PASS: e2e planted mirror fails the build (validate.sh rc=$vrc)" \
   || { echo "FAIL: e2e validate.sh exited 0 on the planted mirror (want non-zero)"; rc=1; }
+printed=$(printf '%s\n' "$out" | grep -c '^FAIL: ')
+printf '%s\n' "$out" | grep -qxF "validate.sh: $printed faults" \
+  && echo "PASS: e2e every FAIL line printed counts toward the exit code" \
+  || { echo "FAIL: e2e $printed FAIL lines printed, the exit code rests on another count: $(printf '%s\n' "$out" | tail -n 1)"; rc=1; }
 printf '%s\n' "$out" | grep -F "$SK/SKILL.md: body is " | grep -qE ' [0-9]+ bytes, over the 16,000-byte ceiling' \
   && echo "PASS: budget FAIL fires" || { echo "FAIL: budget check did not fire"; rc=1; }
 printf '%s\n' "$out" | grep -qF "$DOC: non-functional doc inside a plugin" \
@@ -276,6 +281,7 @@ reaches "a README table with no rows"            "README.md section '### Parity'
 reaches "a CHANGELOG.md of another version"      "CHANGELOG.md top version '0.0.0' != marketplace metadata.version"
 
 reaches "a 301-character line"                   "is 301 characters, over the 300-char ceiling"
+reaches "a linked skill with a trigger list"      "$P/skills/_parity_link/SKILL.md: description carries a 'Trigger words:' list"
 reaches "a skill named like a built-in"          "$DV/SKILL.md: skill or command name collides with a built-in Claude Code skill [dataviz]"
 reaches "task jargon in ccm-work"                "$W/README.md: leaked internal taskmaster jargon [card 09]"
 reaches "a dangling handoff"                     "$DV/SKILL.md: unresolved cross-plugin handoff [ccm-work:parity-none ]"

@@ -228,6 +228,7 @@ cat > "$T/list-prune.json" <<EOF
 [{"id":"gone@mk","version":"0.1.0","scope":"local","projectPath":"$T/proj1"},
  {"id":"gone@mk","version":"0.1.0","scope":"local","projectPath":"$T/proj2"},
  {"id":"gone@mk","version":"0.1.0","scope":"local","projectPath":"$T/wt"},
+ {"id":"older@mk","version":"0.1.0","scope":"local","projectPath":"$T/proj1","enabled":true},
  {"id":"alpha@mk","version":"1.0.0","scope":"user"}]
 EOF
 LIST="$T/list-prune.json" run --prune --dry-run --all --no-refresh
@@ -239,6 +240,7 @@ has "prune dry-run: the worktree install is one of them" "remove    gone@mk  $T/
 LIST="$T/list-prune.json" run --prune --scope user --scope local --no-refresh
 eq  "prune: exit 0" 0 "$rc"
 eq  "prune: the folder's install is uninstalled from its folder, data kept for the others" "$T/proj1"$'\tplugin uninstall gone@mk --scope local --json --keep-data' "$(grep $'\tplugin uninstall' <<<"$log")"
+lacks "prune: a renamed plugin is not uninstalled" "plugin uninstall older@mk" "$log"
 lacks "prune: a removed plugin gets no update call" "plugin update gone@mk" "$log"
 has "prune: the user install still updates" "$H"$'\tplugin update alpha@mk --scope user --json' "$log"
 has "prune: summary counts it" "uninstalled      1" "$out"

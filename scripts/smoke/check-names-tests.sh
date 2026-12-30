@@ -13,8 +13,8 @@ check() { python3 -B scripts/check-names.py --root "$1" 2>&1; }
 track() { git -C "$1" init -q && git -C "$1" add -A; }
 unseen() { grep -vxF -f "$T/before"; }
 
-tree="$T/tree"; mkdir -p "$tree/plugins"
-cp -R plugins/ccm-* "$tree/plugins/" && printf 'Notes.\n' | tee "$tree/notes.md" > "$tree/practice.md" && track "$tree" || { echo "FAIL: no scratch copy"; exit 1; }
+tree="$T/tree"; mkdir -p "$tree/plugins" "$tree/openai"
+cp -R plugins/ccm-* "$tree/plugins/" && printf 'Notes.\n' | tee "$tree/notes.md" "$tree/README.md" "$tree/openai/notes.md" > "$tree/practice.md" && track "$tree" || { echo "FAIL: no scratch copy"; exit 1; }
 check "$tree" > "$T/before"
 # The three repo-wide rules may still find real leftovers in the plugins; every other rule must find nothing.
 false_alarms=$(grep -vE ': (old-command|old-path|dead-file): ' "$T/before")
@@ -47,6 +47,9 @@ plant "an old path" notes.md "It is in plugins/$old/hooks/intake.sh." "plugins/$
 plant "a deleted build file" notes.md "Run bash scripts/$gone --check." "scripts/$gone: dead-file"
 plant "a deleted harness" notes.md "Run bash scripts/smoke/validate-fixtures/$dead." "scripts/smoke/validate-fixtures/$dead: dead-file"
 plant "a command no plugin ships, in practice.md" practice.md 'Then type /ccm-work:no-such-part.' 'ccm-work:no-such-part: resolves to nothing'
+plant "a command no plugin ships, in README.md" README.md 'Then type /ccm-work:no-such-part.' 'ccm-work:no-such-part: resolves to nothing'
+plant "a command no plugin ships, in an openai document" openai/notes.md 'Then type /ccm-work:no-such-part.' 'ccm-work:no-such-part: resolves to nothing'
+plant "a command no plugin ships, in a hook's message" "$hook" 'msg="Run /ccm-work:no-such-part first"' 'ccm-work:no-such-part: resolves to nothing'
 plant "a pointer to a section the root README lost" practice.md 'The checks in `README.md`, "No such part", tell them apart.' 'the README has no section'
 plant "a Claude command typed as a Codex skill" practice.md 'Then type $ccm-code:review.' '$ccm-code:review: resolves to nothing'
 

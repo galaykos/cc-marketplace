@@ -6,7 +6,7 @@ set -u
 cd "$(dirname "$0")/.."
 . "$(dirname "$0")/lib/plugin-checks.sh" || { echo "FAIL: scripts/lib/plugin-checks.sh missing" >&2; exit 1; }
 fail=0
-err() { echo "FAIL: $1" >&2; fail=1; }
+err() { echo "FAIL: $1" >&2; fail=$((fail + 1)); }
 warn() { echo "WARN: $1" >&2; }
 
 command -v jq >/dev/null 2>&1 || { echo "FAIL: jq is required" >&2; exit 1; }
@@ -26,7 +26,7 @@ while IFS=$'\t' read -r name source; do
   [ "$jname" = "$name" ] || err "plugin '$name': plugin.json name is '$jname'"
 done < <(jq -r '.plugins[] | select(.source | type == "string") | [.name, .source] | @tsv' "$MP")
 
-# Scratch dirs under plugins/ draw one FAIL and are skipped below (rule: pc_stray_dirs' header); a heredoc, not a pipe, so fail=1 and STRAY_DIRS survive.
+# Scratch dirs under plugins/ draw one FAIL and are skipped below (rule: pc_stray_dirs' header); a heredoc, not a pipe, so fail and STRAY_DIRS survive.
 STRAY_DIRS=""
 stray_out=$(pc_stray_dirs plugins) || true
 while IFS= read -r l; do
@@ -681,7 +681,7 @@ case "$hc_rc" in
 esac
 
 # ---- Role-floor registry gate ------------------------------------------------
-# role-floors.md agrees with agent frontmatter and every pinned agent is classified; FAIL strings frozen by role-floors-check.sh; a heredoc keeps fail=1.
+# role-floors.md agrees with agent frontmatter and every pinned agent is classified; FAIL strings frozen by role-floors-check.sh; a heredoc keeps fail.
 RF=plugins/ccm-work/skills/delegation-contracts/references/role-floors.md
 rf_out=$(pc_role_floors "$RF" plugins) || true
 rf_exempt=""
@@ -741,4 +741,4 @@ else
   [ "$stale_n" -eq 0 ] && printf '  (none stale)\n'
 fi
 
-[ "$fail" -eq 0 ] && echo "OK: marketplace valid" || exit 1
+[ "$fail" -eq 0 ] && echo "OK: marketplace valid" || { echo "validate.sh: $fail faults"; exit 1; }
