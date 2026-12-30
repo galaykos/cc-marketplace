@@ -53,7 +53,7 @@ OLD_ALLOWED = re.compile(r"(?:ARCHIVE\.md|(?:.*/)?CHANGELOG\.md|(?:.*/)?old-name
 DEAD_ALLOWED = re.compile(r"(?:ARCHIVE\.md|(?:.*/)?CHANGELOG\.md|scripts/removed-plugins\.tsv|scripts/check-names\.py)$|rationale/")
 NAMES_SECTION = re.compile(r"^## Old and new names$.*?(?=^## |\Z)", re.M | re.S)
 OLD_COMMAND = re.compile(rf"(?:(?<![\w.@/-])([/$])|(?<![\w.@-]))({ALT}):([a-z][a-z0-9-]*)(?![\w-])")  # typed with / or $, any name counts
-OLD_PATH = re.compile(rf"(?<![\w.-])plugins/(?:{ALT})(?![\w-])")
+OLD_PATH = re.compile(rf"(?<![\w.-])(?<!old-plugins:)plugins/(?:{ALT})(?![\w-])")
 POINTER = re.compile(r"rationale/\S+\s+§\s+`?$")
 DEAD_FILE = re.compile(r"scripts/(?:generate\.sh|remove-plugin\.sh|build-ccm\.py|ccm-edits|lib/template-engine\.sh|taxonomy\.txt|plugin-corpus-baseline\.json"
                        r"|smoke/(?:(?:ccm-build|ccm-edits|chassis-template|preserve-block|remove-plugin|scout-names|template-engine)-tests|validate-fixtures/deference-check)\.sh)"

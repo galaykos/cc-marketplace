@@ -34,15 +34,15 @@ decided about each sentence, attributes carry the evidence. Standing of every ru
 
 <must>
 <change>exact edits at file level — create X, extract Y into Z, wire A to B</change>
-<interface consumer="04" kind="signature">the signature or data shape card 04 reads</interface> <!-- jargon-ok -->
+<interface consumer="04" kind="signature">the signature or data shape its consumer reads</interface>
 <invariant id="I2">the spec row's Invariant cell, verbatim</invariant>
 <contract section="Data Model"/>
 <skill name="ccm-code:laravel-best-practices"/>
 </must>
 
 <must-not>
-<file path="src/billing/discounts.ts" reason="card 05 owns it; the tempting fix is not this card's"/> <!-- jargon-ok -->
-<rule reason="card 04 imports this signature">rename or add parameters</rule> <!-- jargon-ok -->
+<file path="src/billing/discounts.ts" reason="owned by 05; the tempting fix is not this card's"/>
+<rule reason="04 imports this signature">rename or add parameters</rule>
 <rule reason="the user decides what this card leaves open">settle a gap, a contradiction or a choice the user would notice: leave that part undone and return it under QUESTIONS, with the options and what each costs</rule>
 </must-not>
 

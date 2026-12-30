@@ -56,7 +56,7 @@ for f in ARCHIVE.md CHANGELOG.md plugins/ccm-code/CHANGELOG.md rationale/derivat
 for f in templates/blocks/x.md scripts/smoke/ccm-install-tests.sh openai/test_port.py plugins/ccm-work/parts/task-runner/scripts/old-names.tsv tests/ccm-work/testing/x.test.sh; do put "$f" "$names"; done
 put .claude-plugin/marketplace.json "{\"renames\": {\"$old\": \"ccm-work\"}}"
 put openai/install.py "MOVED = {\"$old\": \"ccm-work\"}"
-put notes.md "parts/$old/hooks/intake.sh writes .cc-artifacts/$old/ (rationale/derivations/x.md § plugins/$old/hooks/intake.sh; rationale/derivations/x.md § scripts/$gone)"
+put notes.md "parts/$old/hooks/intake.sh writes .cc-artifacts/$old/ (rationale/derivations/x.md § plugins/$old/hooks/intake.sh; rationale/derivations/x.md § scripts/$gone); git show old-plugins:plugins/$old/README.md"
 put practice.md "$(printf '## Old and new names\n\n| %s | ccm-work |\n\n## After\n\n%s' "$names" "/$old:task")"
 cp scripts/check-names.py "$tree/scripts/"; git -C "$tree" add -A
 out=$(check "$tree" | unseen)
