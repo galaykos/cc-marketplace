@@ -274,7 +274,8 @@ With old plugins installed it changes nothing and prints
 followed by the `codex plugin remove` and `codex plugin add` commands. Paste them and the
 account has moved. If it reads `cc-openai` from another folder, the list first switches it to
 this build. If it reads the GitHub branch, the list starts with the command that refreshes it.
-`--all --scope user` does the same, with an add command for all four plugins.
+`--all --scope user` does the same, with an add command for all four plugins. So does naming
+plugins, for the old ones of their groups only.
 
 **ChatGPT.** Remove the old uploaded copies and add the new ZIPs by hand.
 

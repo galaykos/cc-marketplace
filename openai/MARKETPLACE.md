@@ -97,7 +97,7 @@ With old plugins installed it changes nothing and prints
 `Old plugins are installed. Nothing changed. Run these commands to move your account.`
 followed by the `codex plugin remove` and `codex plugin add` commands. Paste them and the
 account has moved. If it reads `cc-openai` from another folder, the list first switches it to
-this build.
+this build. `--all` and naming plugins do the same, the latter for the old ones of their groups only.
 
 If your account reads `cc-openai` from this branch, the list starts with the command that
 refreshes it. Paste it too: without it the old plugins are removed and the new ones are not found.

@@ -117,11 +117,16 @@ def source_commands(market):
 def user_install(args, names):
     # Running inside a trusted repo would include its enabled plugins in a user update.
     with tempfile.TemporaryDirectory() as cwd:
-        account = user_config() if args.all or args.update else {}
-        moves = successors(account.get("plugins", {}), names)
+        account = user_config()
+        moves = {new: old for new, old in successors(account.get("plugins", {}), names).items() if new or not args.plugins}
         if args.update:
-            result = subprocess.check_output(
-                ["codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json"], cwd=cwd)
+            try:
+                result = subprocess.check_output(
+                    ["codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json"], cwd=cwd)
+            except subprocess.CalledProcessError:
+                if not moves:
+                    raise
+                result = '{"installed": []}'  # the folder of the old build is gone, the list below switches it
             enabled = [row["name"] for row in json.loads(result)["installed"]
                        if row["enabled"] and row["installed"] and row["marketplaceName"] == MARKETPLACE]
             retired = sorted(set(enabled) - set(names) - {name for old in moves.values() for name in old})
@@ -138,7 +143,7 @@ def user_install(args, names):
                 for name in old:
                     print("codex plugin remove", plugin_id(name))
             for new in names:
-                if args.all or any(moves.get(new, {}).values()):
+                if not args.update or any(moves.get(new, {}).values()):
                     print("codex plugin add", plugin_id(new))
             return
         if args.update:

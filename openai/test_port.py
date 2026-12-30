@@ -235,7 +235,9 @@ Keep a log (see `x.md` (part 2)).
             ("craft-layer", "page-transitions", "**Arrival is not a transition:** first-load arrival choreography"),
             ("code-architecture", "system-design", "owner), offer a short decision record: what moves and why now"),
             ("approaches", "rollout-planning", "Write the removal date into the flag definition when you create it"),
-            ("devops", "compose-init", "Run `inspect-stack` first and consume that report instead of re-scanning"),
+            ("devops", "compose-init", "Follow the installed-versions guide of `inspect-stack` first and consume that report instead"),
+            ("database", "sql-best-practices", "Composite order: equality columns first"),
+            ("ui-ux", "design-tokens", "Duration and easing are tokens"),
             ("security", "threat-modeling", '"Accept" by never having considered it is not acceptance, and you cannot'),
             ("ui-ux", "shadcn-theming", "Non-token colors found during the work are not silent fixes"),
             ("code-review", "reuse-hygiene", "Pre-existing dead code passed mid-task: mention it, never delete it in"),
@@ -968,6 +970,36 @@ Retention sits in the `data-privacy` guide.
                     self.assertEqual("Nothing changed." in out.getvalue(), bool(removed))
                     self.assertEqual(ran.call_count, 0 if removed or extra else 1 + len(PLUGINS))
                     self.assertEqual(profile.read_text(), text)
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "reading the profile requires tomllib")
+    def test_account_move_by_name_and_without_the_old_folder(self):
+        from install import market_table
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        profile = self.project / "profile/config.toml"
+        gone = market_table({"source_type": "local", "source": "/gone"}) + "\n\n"
+        switch = [f"codex plugin marketplace remove {MARKETPLACE}", f"codex plugin marketplace add '{self.market}'"]
+        old = table("security", True) + table("brain", True) + table("command-guard", True)
+
+        def printed(text, *argv, listing=subprocess.CalledProcessError(1, "codex")):
+            profile.write_text(text)
+            out = StringIO()
+            with (redirect_stdout(out), patch("shutil.which", return_value="codex"),
+                  patch("install.subprocess.run") as ran, patch("install.subprocess.check_output", side_effect=listing)):
+                self.installer(self.market, *argv, "--scope", "user")
+            self.assertEqual(profile.read_text(), text)
+            return [line for line in out.getvalue().splitlines() if line.startswith("codex")], ran.call_count
+
+        self.assertEqual(printed(gone + old, "ccm-code"),
+                         (switch + ["codex plugin remove security@cc-openai", "codex plugin add ccm-code@cc-openai"], 0))
+        self.assertEqual(printed(gone + table("brain", True), "ccm-code"), ([], 2))
+        self.assertEqual(printed(gone + old, "--update"), (switch + [
+            "codex plugin remove brain@cc-openai", "codex plugin remove security@cc-openai",
+            "codex plugin remove command-guard@cc-openai",
+            "codex plugin add ccm-work@cc-openai", "codex plugin add ccm-code@cc-openai"], 0))
+        with self.assertRaises(SystemExit):
+            printed(gone + table("ccm-code", True), "--update")
 
     def test_move_table_matches_renames(self):
         from install import MOVED

@@ -140,10 +140,15 @@ WORDING = {
     "component-api.md": [(", as the ui-ux-engineer worker's rules say", "")],
     "compose-init.md": [
         ("Run this plugin's `installed-versions` skill first and consume that report",
-         "Run `inspect-stack` first and consume that report"),
+         "Follow the installed-versions guide of `inspect-stack` first and consume that report"),
         ("With AskUserQuestion:", "Ask:"),
     ],
     "contrast.mjs": [("theming-system", "surface/ink/accent")],
+    "design-tokens.md": [
+        (" This skill is the single source for that\nbound; `ui-ux-engineer`'s checklist cites it rather than carrying its own number.", ""),
+        ("The DISPLAY tier above these heading steps, the display-to-body CONTRAST that makes\n"
+         "hierarchy visible, and the static type contract are `theming-system`'s.\n\n", ""),
+    ],
     "divergence.mjs": [
         (" Corpus and limits: skills/creative-direction/references/register-corpus.md", ""),
         ("Shape and standing: '\n      + 'skills/creative-direction/references/voice-contract.md. '", "'"),
@@ -196,6 +201,7 @@ WORDING = {
         ("coverage-check and spec-redteam both read that heading", "coverage_ids.py reads that heading"),
         ("task-cards will cut exact cards; grill asks this every run", "plan-cards will cut exact cards; ask the user which"),
     ],
+    "sql-best-practices.md": [("and a filter that empties the result: `references/pgvector.md`.", "and a filter that empties the result.")],
     "system-design.md": [(
         "offer a decision record: `plan-before-code` § Decision records.",
         "offer a short decision record:\nwhat moves and why now, the shape chosen, what gets easier or harder, and why each rejected option lost.\n"

@@ -115,7 +115,8 @@ With plugins from an earlier release installed, `--update --scope user` changes 
 the `codex plugin remove` and `codex plugin add` commands. Paste them and the account has moved.
 If the account reads `cc-openai` from another folder, the list first switches it to this one.
 If it reads `cc-openai` from GitHub, the list starts with the command that refreshes it.
-`--all --scope user` does the same, with an add command for all four plugins.
+`--all --scope user` does the same, with an add command for all four plugins. So does naming
+plugins, for the old ones of their groups only.
 This check needs Python 3.11+.
 
 ChatGPT uses separate, individual plugin ZIPs. Use this bundle with local Codex.
