@@ -1,162 +1,32 @@
 {
   "@shared": {
+    "decision": "adapted",
+    "digest": "64ee083a1c6273d7efd179922d8babb51bf71a4824c5d2df23501f27e04f6fa2",
+    "reason": "Catalog, scripts, tests and templates follow the five ccm-* plugins. The build reads the ccm-* parts, the installer moves the old names, and CI and the documents name four Codex plugins."
+  },
+  "ccm-code": {
+    "decision": "adapted",
+    "digest": "3eeed49439b0918041c6f74279b69832772a49aa6176f8389437827016a8e9a4",
+    "reason": "Nine old plugins are parts of it now. Their skills, guides and checks ship as one Codex plugin under the new names."
+  },
+  "ccm-design": {
+    "decision": "adapted",
+    "digest": "1eb772ea09f30deffa30ee37aaaf95e004394ff392178c6206ee07692f4e40e0",
+    "reason": "Four old plugins are parts of it now. build-preview takes its scripts from parts/design-kit and names .git/info/exclude."
+  },
+  "ccm-guard": {
+    "decision": "adapted",
+    "digest": "a95cf118fcbceefdaa26b7ae4aff6baa83a26b2d8c18aa196d72a27186bf044b",
+    "reason": "check-claims, audit-scope and scan-changes ship as one Codex plugin; session-hud and skill-router stay Claude Code only."
+  },
+  "ccm-updater": {
     "decision": "claude-only",
-    "digest": "c0d1dde71d7a10a3a4b4b8186c74d50d31476950aaa375d008fb069ec9a3b285",
-    "reason": "ccm-updater and the ccm-* build scripts produce Claude plugins only. The Codex build reads plugins/ entries with a local source and skips the ccm-* ones, so no Codex file changes."
+    "digest": "d2a1be83dabd3cab7b4cf154bfe04c052f2384bc4d938530728d9ae7451ff70e",
+    "reason": "Updates Claude Code installs. Codex updates through openai/install.py --update."
   },
-  "all-plugins": {
-    "decision": "claude-only",
-    "digest": "8bf565b54e2a159840b9f3b4062b9cd852c6379c9880227b4e73af0b9a3c3f48",
-    "reason": "skips the ccm-* rebuilds; HOST_ONLY plugin."
-  },
-  "api-design": {
-    "decision": "claude-only",
-    "digest": "e840a67663db384d669957dfbf22623f870a8c4e0284038736a2b0c5705ec92b",
-    "reason": "the folder of the local preview page in the api-design skill; design-contract output is unchanged."
-  },
-  "approaches": {
-    "decision": "claude-only",
-    "digest": "2270d4b59d475c4ca029f4854eacf9d09ea3107b3eb41679fc7c79da8e708e5f",
-    "reason": "one sentence in the consult skill, which the port does not ship."
-  },
-  "ask-ledger": {
-    "decision": "claude-only",
-    "digest": "813b1ec783f6c7dec4e5e88628f601b5067b9bf9df79e68d84940b8c713ead9a",
-    "reason": "Stop gate filter and lane text; ask-ledger ships nothing to Codex."
-  },
-  "brain": {
-    "decision": "claude-only",
-    "digest": "892a6350e59e921a9a72bf6014dded173555ca59024f889a9df51a422eff7451",
-    "reason": "Text of a Claude SessionStart hook and the indexer agent; map-project has its own prompt."
-  },
-  "candor": {
-    "decision": "claude-only",
-    "digest": "78f120d98dc0e74da3ae869fb69591089db6f69dac4591ebe6b46b363aeab784",
-    "reason": "terse-output word rules and two Claude hooks; check-claims has its own prompt and no brevity levels."
-  },
-  "code-architecture": {
-    "decision": "claude-only",
-    "digest": "645ed023d6dee1ef440fbf41fea995756d274fc012bc60979413c0a6de224a09",
-    "reason": "a cleanup test no longer drives command-guard."
-  },
-  "code-review": {
-    "decision": "claude-only",
-    "digest": "590acae39119e462ec6e4e310ae112fb55a7b92733caa181231ec4fa085bfb3f",
-    "reason": "the comment hooks and their path helper, which the port does not ship."
-  },
-  "craft-layer": {
-    "decision": "shared",
-    "digest": "7983218ad2545ce59d9757de4fd3c6ac0b0b4c2e3200e3cf88993334bd3d58ff",
-    "reason": "gates.spec.ts ships through template/craft-gates; the audit command and motion-tiers wording are Claude text."
-  },
-  "database": {
-    "decision": "shared",
-    "digest": "c14978cefd7301f3ae9c21b709474caedb93a7fcccfe76494a0e0b95afcf4a33",
-    "reason": "guard.sh comments only; the built hook carries the new wording, no rule changed."
-  },
-  "debugging": {
-    "decision": "claude-only",
-    "digest": "e245f2a1e4641b5590f27644ef1beff729aca9fc08370b7ea6499693e7a76a21",
-    "reason": "the fix-chain hook, which the port does not ship."
-  },
-  "design-kit": {
-    "decision": "claude-only",
-    "digest": "c430e60f7aa9932854ea8f425d5e9268dbe497998fd68ed4fd0cc309e13d9ea9",
-    "reason": "One wait condition in viewer.test.sh and its version entry; no shipped behaviour changed."
-  },
-  "devops": {
-    "decision": "claude-only",
-    "digest": "7557b857f1856e3774d5995627af141bda6f35a6d8558b1a7330271f01708b0d",
-    "reason": "README and changelog wording."
-  },
-  "git-workflow": {
-    "decision": "claude-only",
-    "digest": "ad733777367c59fa4a952093a3f961143a46e08a47a8cac66d46e91d8cd66481",
-    "reason": "scratch-ignore inventory rows, a Claude command and script."
-  },
-  "hindsight": {
-    "decision": "claude-only",
-    "digest": "176e04c1db92a15b5dd7fec5f7be7243b069775c0d6d8af8c2a9378a0f559aad",
-    "reason": "Harvest hand-off and a Claude Code subagent limit; nothing is copied into the build."
-  },
-  "laravel": {
-    "decision": "claude-only",
-    "digest": "9c2e709be83d624ae2acc02499332e53b12372722d30eed10e8a6cfac3649af4",
-    "reason": "Worker agent text and a reference page outside the build; output is identical."
-  },
-  "overseer": {
-    "decision": "claude-only",
-    "digest": "001ae9e5f2f5412e189a548e4010428026363b6e3879cf78944852ef91e2b951",
-    "reason": "skill-path.sh finds guides; the port does not ship it."
-  },
-  "plugin-updater": {
-    "decision": "claude-only",
-    "digest": "1c66591f228454f84c86aafec90cfc937d1472a732b3481b7833048326686bcb",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
-  },
-  "resilience": {
-    "decision": "claude-only",
-    "digest": "e6af6bbca3b271b3f2dcee10f32fbd1da174528f4134d3761904b7092e13fd1b",
-    "reason": "Worker agent text and effort pins; output is identical."
-  },
-  "secret-scanning": {
-    "decision": "claude-only",
-    "digest": "3e258e349fca5c14005b9f071d87ff2e39075fa2f32979be8cc13525ea9079d5",
-    "reason": "output-scan.sh, which the port does not ship."
-  },
-  "security": {
-    "decision": "shared",
-    "digest": "6a0bf4a16292685ab3c34c821c27c939809715de027af10bcda7ecfdcac1ab2a",
-    "reason": "write-scan.sh is copied as is; the constant-command exemption reads only the written text."
-  },
-  "session-hud": {
-    "decision": "claude-only",
-    "digest": "d7cf70d22e0055ee8090e7ce07dc14576685ee5162d2cf955c311abf8186123a",
-    "reason": "A Claude status line has no corresponding portable plugin surface."
-  },
-  "skill-router": {
-    "decision": "claude-only",
-    "digest": "708e257e1cd54ae9550cbf30d6392bcbb0d5dd26ef5fc0094098c310753cbd81",
-    "reason": "hooks find a skill shipped as a guide; HOST_ONLY plugin."
-  },
-  "stack-scan": {
-    "decision": "claude-only",
-    "digest": "eca57bce0fbe34572d4d9a7c27b6747ecf6e02449cb8e994eb36bc8b40092c2a",
-    "reason": "sync-plan.sh ignores ccm-*; the port does not ship it."
-  },
-  "task-runner": {
-    "decision": "claude-only",
-    "digest": "e8832e14b5528cb98e88b5ac5ba957c1faf98c9d2522616074497478a3757a2d",
-    "reason": "dispatch-lint.sh reads a Claude transcript; three wording edits in panels the port does not ship."
-  },
-  "taskmaster": {
-    "decision": "claude-only",
-    "digest": "f12a03ed0c2200ee1c33393e10772363cb1957b4a75f59010799545d4f861bc7",
-    "reason": "skills-stamp-lint.sh finds guides; the port does not ship it."
-  },
-  "testing": {
-    "decision": "shared",
-    "digest": "78fa736f4b1392794d269a573bcb99a5355bdb00a55fdefae9b8eee6ab52e8ac",
-    "reason": "tdd guide: run the tests for the touched code at each step; ships through GUIDES."
-  },
-  "ui-libraries": {
-    "decision": "shared",
-    "digest": "554a8c2ca066274127e68c4ba8e7a7b7acf0f3fa09a63e95d682e6c0e23bc736",
-    "reason": "MUI Grid is flexbox, plus wording in the Aceternity and ReUI guides; ships through GUIDES."
-  },
-  "ui-ux": {
-    "decision": "claude-only",
-    "digest": "c8047b8476f4c0e08b3bd6d64a265d71f8323b279948971e3e41b67d47233be3",
-    "reason": "the Artifact publish hook, its test and its lane row; Codex has no Artifact tool."
-  },
-  "ultra-deep-research": {
-    "decision": "claude-only",
-    "digest": "b08251ce37445cbf7281d1ada72a5b9045d4ba62a13d6f398d260c2a11bad8d6",
-    "reason": "Claude verifier agent and orchestration prose; verify-claims has its own prompt."
-  },
-  "web-dev": {
-    "decision": "claude-only",
-    "digest": "57d1fe8f298eed36825e96778a755bfb69beb30fe63d7506385947f113b0ee7b",
-    "reason": "a lane row; no hook text changed."
+  "ccm-work": {
+    "decision": "adapted",
+    "digest": "6220495ae07aa832358067c39bd09162fc86786c691886e944e9d7c512c7e2d6",
+    "reason": "Eleven old plugins are parts of it now. Their skills ship as one Codex plugin; plan-cards asks open choices as the Claude pipeline does."
   }
 }
