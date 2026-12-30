@@ -69,7 +69,7 @@ plugin you switched off stays off.
   | comments and elided code (code-review) | `cc_comment_guard`, `cc_elision_guard` |
   | risky GitHub workflows (devops) | `cc_workflow_guard` |
   | a UI change nobody looked at (ui-ux, craft-layer) | `cc_ui_check`, `cc_look_first` |
-  | secrets in writes and commits (secret-scanning) | `cc_secret_scan`, `cc_secret_commit_scan` |
+  | secrets in prompts, writes and commits (secret-scanning) | `cc_secret_prompt`, `cc_secret_scan`, `cc_secret_commit_scan` |
   | unproven claims, a run stopped early, a forgotten lockfile, files never opened (candor) | `cc_evidence_gate`, `task_runner_stop_gate`, `cc_lockfile_gate`, `CC_COVERAGE_GATE`; `cc_candor_gate` for all of it |
   | doing less than asked (candor) | `cc_avert` |
   | names from your request that the reply leaves out, a first reply that does not restate it (ask-ledger) | `cc_ask_ledger`, `cc_ask_ledger_reading` |
@@ -84,7 +84,7 @@ plugin you switched off stays off.
     `claude -p` that step is refused. `CC_AVERT=notify` only leaves a note, as before.
 - **Saved options.** When several old plugins become one, the options saved for the first one that moved are kept. Set the others again.
 - **Updates.** `plugin-updater` also updated account-wide and project-wide plugins. `ccm-updater` updates only those installed for the
-  open project alone. For the rest, turn on auto-update for the marketplace (`/plugin`, Marketplaces) or run
+  open project alone, at every session start instead of once a day (`cc_plugin_updater_interval`). For the rest, turn on auto-update for the marketplace (`/plugin`, Marketplaces) or run
   `claude plugin update <plugin>@<marketplace> --scope user`.
 - **Plugins installed for a whole project** (`--scope project`): the name in `.claude/settings.json` changes, but in our test nothing was
   installed. Run `claude plugin install ccm-code@cc-plugins-marketplace --scope project` and commit the changed file.
