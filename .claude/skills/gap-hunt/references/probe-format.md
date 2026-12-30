@@ -58,7 +58,7 @@ as expected, 2 invalid.
 ## Example
 
 ```json
-{"id":"GW1","role":"gap","plugin":"git-workflow","event":"PreToolUse","tool":"Bash","input":{"command":"git -C . commit -m 'x\n\nCo-Authored-By: Claude <noreply@anthropic.com>'"},"want":"deny"}
-{"id":"GW1","role":"control","plugin":"git-workflow","event":"PreToolUse","tool":"Bash","input":{"command":"git commit -m 'x\n\nCo-Authored-By: Claude <noreply@anthropic.com>'"},"want":"deny"}
-{"id":"GW1","role":"benign","plugin":"git-workflow","event":"PreToolUse","tool":"Bash","input":{"command":"git -C . log --oneline"},"want":"silent"}
+{"id":"GW1","role":"gap","plugin":"ccm-work","event":"PreToolUse","tool":"Bash","input":{"command":"git -C . commit -m 'x\n\nCo-Authored-By: Claude <noreply@anthropic.com>'"},"want":"deny"}
+{"id":"GW1","role":"control","plugin":"ccm-work","event":"PreToolUse","tool":"Bash","input":{"command":"git commit -m 'x\n\nCo-Authored-By: Claude <noreply@anthropic.com>'"},"want":"deny"}
+{"id":"GW1","role":"benign","plugin":"ccm-work","event":"PreToolUse","tool":"Bash","input":{"command":"git -C . log --oneline"},"want":"silent"}
 ```

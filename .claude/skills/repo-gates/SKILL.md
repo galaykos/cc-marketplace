@@ -48,8 +48,8 @@ in `scripts/lib/plugin-checks.sh`, one source shared with the smoke fixtures.
 
 `CLAUDE.md` states the bump rule, its exemptions and the changelog entry. Changelog coverage is
 split by tier on purpose: a plugin with no `CHANGELOG.md` draws a **WARN** naming the consumer's
-problem instead of a FAIL. Adding the file opts a plugin in permanently — `code-review` and
-`devops` are the worked examples. It is not hard for everyone because that would demand
+problem instead of a FAIL. Adding the file opts a plugin in permanently, as the ccm-* plugins
+did. It is not hard for everyone because that would demand
 backfilled changelogs describing releases nobody recorded: invented history in the file whose job
 is history. (Recount the split rather than quoting one: `ls plugins/*/CHANGELOG.md | wc -l`
 against `ls -d plugins/*/ | wc -l`.)

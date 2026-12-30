@@ -42,7 +42,7 @@ claude plugin install ccm-updater@cc-plugins-marketplace --scope user
 Each plugin's README lists all its commands, skills, hooks and options.
 
 **They ask, they do not decide.** With `ccm-work` on, no project file is written until you have answered a question about the
-request. Say "no questions" or "you decide" in a request to skip that.
+request. Say "no questions" or "you decide" in a request to skip that. A `claude -p` job is held the same way.
 
 ## Moving from the older plugins
 
@@ -57,6 +57,8 @@ Good to know:
 
 - You get the whole group: a project that had only `laravel` gets all of `ccm-code`. A plugin you switched off stays off, but
   if another one of its group was on, its part comes back with the group.
+- Two checks are stricter: `cc_clarify_gate` (a question before the first file change) was off, and `cc_avert` (asks before Claude
+  does less than you asked) only left a note. [ARCHIVE.md](ARCHIVE.md) says how to switch them off.
 - `ccm-updater` updates only what is installed for the open project alone, not account-wide or project-wide plugins.
 - When several old plugins become one, the saved options of the first are kept. Set the others again.
 - A plugin installed for a whole project (`--scope project`) changes its name in `.claude/settings.json` but may have to be

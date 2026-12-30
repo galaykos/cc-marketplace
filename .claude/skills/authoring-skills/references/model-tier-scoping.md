@@ -59,7 +59,7 @@ the skill say which of its sections exist for that worker's benefit.
 
 ## Worked example
 
-`code-architecture/skills/plan-before-code/SKILL.md` carries the markers:
+`ccm-work/skills/plan-before-code/SKILL.md` carries the markers:
 its file-map protocol is Compensation (worker-tier); its ownership
 boundaries and skip-clause are All models.
 

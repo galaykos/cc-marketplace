@@ -75,9 +75,9 @@ Best-stated, and the sharpest sentence in the repo on the subject — the header
 That is the whole idea: a gate rarely proves the thing you want proved. It
 narrows the ways to fail silently. Say which ways, and say what is left.
 
-craft-layer states the same rule as a **declared blind spot**
-(`skills/asset-sourcing/references/component-sourcing.md`,
-`references/licence-discipline.md`) — a fourth vocabulary for one law.
+ccm-design states the same rule as a **declared blind spot**
+(`ccm-design/skills/asset-sourcing/references/component-sourcing.md` and
+`licence-discipline.md` beside it) — a fourth vocabulary for one law.
 
 **Cost of getting it wrong:** a check trusted as a guarantee for months while
 nothing enforces it. The teeth table in the body is the taxonomy; this law is
@@ -96,7 +96,7 @@ Named 16 times across 13 files, always with the same meaning. Best-stated,
 Related namings: *"variant theater spends the user's attention on a
 non-decision"* (`ccm-work/skills/erd`), *"No status theater"*
 (`ccm-work/skills/task-execution`), *"Verification is proportional, not
-theatrical"* (`code-architecture/skills/work-verification`).
+theatrical"* (`ccm-work/skills/work-verification`).
 
 The test is mechanical: **name what the ceremony would catch that nothing else
 catches.** If there is no answer, it is theater — including when it is your own.

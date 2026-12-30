@@ -13,7 +13,9 @@ any mix of content directories:
       skills/<skill>/SKILL.md      knowledge loaded on contextual triggers
       agents/<agent>.md            delegated personas for the Agent tool
       commands/<command>.md        explicit user-invoked slash actions
-      hooks/hooks.json             mechanical event handlers + scripts
+      hooks/hooks.json             which script runs on which event
+      parts/<part>/hooks/<name>.sh the hook scripts, kept with their part
+      parts/<part>/lane.tsv        what the part's hooks, skills and agents own
       README.md                    optional, recommended once non-trivial
 
 Every content directory is optional; ship only the kinds the plugin

@@ -664,7 +664,7 @@ everything that can stop a tool call or a turn.
 | ccm-design, ccm-work | Asks before a page from the mockups folder is published to claude.ai instead of served on your machine, every time. | `CC_PREVIEW_GUARD=off` |
 
 Almost every guard fails open, so a broken install is as quiet as a clean one. `/skill-doctor`
-and the read-only checks in `README.md`, "Is any of this actually working?", tell the two apart.
+and the script named in `README.md`, "Turning things off", tell the two apart.
 Three do not. ccm-work sends a card back when its lint crashes, and while a `/ccm-work:start`
 program is open it refuses a subagent whose model it cannot read. ccm-guard refuses the writes it
 scans for secrets when its pattern file is missing or broken. Turning a guard off is not a fix.

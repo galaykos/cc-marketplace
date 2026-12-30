@@ -1,7 +1,8 @@
 # removed-plugins.tsv: every plugin whose .claude-plugin/plugin.json git history deleted.
 # name<TAB>successor<TAB>removed<TAB>prose_match<TAB>reason
 # Tab-separated, no header row, '#' lines are comments. Read with: awk -F'\t' '/^#/{next} …'
-# Rows are sorted by name; rows appended later by remove-plugin.sh may sit unsorted at the end.
+# Add a row by hand in the commit that deletes the plugin, with its renames key in .claude-plugin/marketplace.json: validate.sh
+#   (pc_renames_ledger) fails while the two disagree. Order is free; the oldest rows are sorted by name, later ones follow them.
 # removed: the deleting (or renaming) commit's author date, --date=short.
 # successor: a current plugin, or the literal null. Name one only when a single plugin absorbed
 #   the removed one AND it registers no blocking hook the removed one lacked, because a renames

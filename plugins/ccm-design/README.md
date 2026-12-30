@@ -241,4 +241,4 @@ claude plugin eval ./plugins/ccm-design --max-cost-usd 0 --no-publish --trust-pl
 claude plugin eval ./plugins/ccm-design --ablation with-without --runs 5 --allow-tools Write Edit --no-publish --trust-plugin
 ```
 
-`--allow-tools` grants the tools a case asks for; without it such a case measures nothing. Results of earlier runs are in the README of the older plugin a case came from: `git show old-plugins:plugins/<name>/README.md`.
+`--allow-tools` grants the tools a case asks for; without it such a case measures nothing. Results of earlier runs, where a case has any, are in the README or CHANGELOG of the older plugin it came from: `git show old-plugins:plugins/<name>/README.md`, or `CHANGELOG.md` in the same folder.
