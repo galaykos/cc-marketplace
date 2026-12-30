@@ -1389,6 +1389,8 @@ The header called this "the one script writer" while task-runner's `register-run
 
 Round 2 (2026-12-09): the header now reads "the one writer … where taskmaster is installed", and names `templates/blocks/phase-writer.md`'s fallback, which writes the same file for hosts without it. A command, agent or skill body spelling the JSON or deleting the file fails `validate.sh` (`pc_phase_handwrite`), no longer a grep in task-runner's harness. The harness pins `--cwd=<dir>`.
 
+2026-12-30: the block and its fallback went, so the header says "the one writer" with no condition (`rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md).
+
 ## plugins/taskmaster/scripts/preview-check.sh
 
 ### Why it exists (2026-11-13, taskmaster 0.59.0)

@@ -132,54 +132,6 @@ git -C "$REPO" checkout -q --detach
 git -C "$REPO" checkout -q feature
 (cd "$REPO" && bash "$RR" --index "$IDX" --fresh >/dev/null 2>&1)
 
-# 3f) an installed copy sits at <cache>/<marketplace>/<plugin>/<version>/, where the dev-tree sibling
-# never exists, and `find | sort -V` over full paths sorts by marketplace name first (2026-10-31).
-CACHE="$HOME/.claude/plugins/cache"; INST="$CACHE/cc-plugins-marketplace/ccm-work/0.49.10/scripts"
-mkdir -p "$INST" "$CACHE/lonely/ccm-work/1.0.0/scripts"
-cp "$RR" "$PLUGIN/scripts/phase.sh" "$INST/"; cp "$RR" "$PLUGIN/scripts/phase.sh" "$CACHE/lonely/ccm-work/1.0.0/scripts/"
-for v in zz-other/taskmaster/9.9.9 zz-other/ccm-work/9.9.9 cc-plugins-marketplace/taskmaster/0.50.6 cc-plugins-marketplace/taskmaster/0.50.10 cc-plugins-marketplace/ccm-work/0.50.6; do
-  mkdir -p "$CACHE/$v/scripts"; printf '#!/bin/sh\necho %s > "%s"\n' "$v" "$WS/picked" > "$CACHE/$v/scripts/phase-sentinel.sh"
-done
-# PATH without claude: a directory holding it is replaced by links to everything else in it, so a jq or git beside it stays.
-NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | { n=0; while IFS= read -r d || [ -n "$d" ]; do
-  if [ -x "$d/claude" ]; then n=$((n + 1)); s="$WS/nocli$n"; mkdir -p "$s"
-    for e in "$d"/*; do [ "${e##*/}" = claude ] || ln -s "$e" "$s/" 2>/dev/null; done; printf '%s:' "$s"
-  else printf '%s:' "$d"; fi; done; }); NOCLI=${NOCLI%:}
-pick() { rm -f "$WS/picked"; (cd "$REPO" && PATH="$1" bash "$2" --index "$IDX" --fresh --session s-p >/dev/null 2>"$WS/err"); cat "$WS/picked" 2>/dev/null; }
-if PATH="$NOCLI" command -v claude >/dev/null 2>&1; then bad "installed copy, no CLI" "claude still on the filtered PATH"
-else
-  got=$(pick "$NOCLI" "$INST/register-run.sh")
-  [ "$got" = cc-plugins-marketplace/taskmaster/0.50.10 ] && ok "installed, no CLI: runs its own marketplace's newest taskmaster, not another marketplace's" \
-    || bad "installed, no CLI: runs its own marketplace's newest taskmaster" "picked=<$got>"
-  got=$(pick "$NOCLI" "$CACHE/lonely/ccm-work/1.0.0/scripts/register-run.sh")
-  [ "$got" = zz-other/taskmaster/9.9.9 ] && grep -q 'may not be the copy' "$WS/err" \
-    && ok "no taskmaster in its own marketplace: the cache-wide copy runs and stderr says it may not be the loaded one" \
-    || bad "cache-wide fallback says so on stderr" "picked=<$got> err=<$(cat "$WS/err")>"
-fi
-STUB="$WS/stub"; mkdir -p "$STUB"
-jq -n --arg z "$CACHE/zz-other/ccm-work/9.9.9" --arg c "$CACHE/cc-plugins-marketplace/ccm-work/0.50.6" '[
-  {id:"ccm-work@zz-other",enabled:true,scope:"project",projectPath:"/elsewhere",installPath:$z},
-  {id:"ccm-work@zz-other",enabled:false,scope:"user",installPath:$z},
-  {id:"ccm-work@cc-plugins-marketplace",enabled:true,scope:"user",installPath:$c}]' > "$WS/list.json"
-printf '#!/bin/sh\n[ "$*" = "plugin list --json" ] && cat "%s"\n' "$WS/list.json" > "$STUB/claude"; chmod +x "$STUB/claude"
-got=$(pick "$STUB:$NOCLI" "$INST/register-run.sh")
-[ "$got" = cc-plugins-marketplace/ccm-work/0.50.6 ] && ok "installed, with the CLI: runs the enabled install's installPath, not the newest on disk or another project's" \
-  || bad "installed, with the CLI: runs the enabled install's installPath" "picked=<$got>"
-# A writer that exits 0 without the per-session file (these stubs write none, as a taskmaster before 0.56.0 would): phase.sh's
-# fallback writes it and says so, as register-run itself did before phase.sh.
-[ "$(jq -r '.phase + "|" + .session_id' "$REPO/.cc-artifacts/cc-phase/s-p.json" 2>/dev/null)" = "build|s-p" ] && grep -q 'wrote no per-session sentinel' "$WS/err" \
-  && ok "a writer that exits 0 without the per-session file: the fallback writes it and says so on stderr" \
-  || bad "a writer that writes nothing: the fallback writes it" "err=<$(cat "$WS/err")> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
-# taskmaster not installed: the registry lists no taskmaster (the stub copies above stay in the cache), so no writer runs and
-# the fallback writes the build sentinel, silently, as register-run's own hand-write did before phase.sh.
-jq -n '{version: 2, plugins: {"ccm-code@cc-plugins-marketplace": [{scope: "user", installPath: "unused"}]}}' > "$HOME/.claude/plugins/installed_plugins.json"
-rm -f "$WS/picked"; out=$(cd "$REPO" && PATH="$NOCLI" bash "$INST/register-run.sh" --index "$IDX" --fresh --session s-n 2>"$WS/err"); r=$?
-[ "$r" = 0 ] && [ ! -s "$WS/err" ] && [ ! -e "$WS/picked" ] && [ "$(jq -r '.phase + "|" + .owner + "|" + .session_id' "$REPO/.cc-artifacts/cc-phase/s-n.json" 2>/dev/null)" = "build|ccm-work:run|s-n" ] \
-  && case "$out" in registered*) true ;; *) false ;; esac \
-  && ok "taskmaster not installed: registers (exit 0), the fallback writes the build sentinel, nothing on stderr" \
-  || bad "taskmaster not installed" "rc=$r out=<$out> err=<$(cat "$WS/err")> picked=<$(cat "$WS/picked" 2>/dev/null)> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
-rm -f "$HOME/.claude/plugins/installed_plugins.json"
-
 # 5) ownership (0.56.0): the run names the session that registered it, the one ccm-guard's Stop gate holds. Before it, a
 # second session in the repo was held by a run it never registered and told the run file might be left over.
 own() { jq -r '.session_id // "none"' "$SENT" 2>/dev/null; }
@@ -263,7 +215,13 @@ KILLMV="$WS/killmv"; mkdir -p "$KILLMV"; printf '#!/bin/sh\nkill -TERM "$PPID"\n
   || bad "TERM before the rename" "rc=$r left:<$(ls -A "$TR" | grep '^\.active-run\.' | tr '\n' ' ')>"
 
 # 8) the no-gate line (0.68.17): a run nothing will hold at its close says so in one stderr line, and says nothing when that cannot
-# be told. The installed copy of § 3f runs here: beside a source checkout's candor the script reads candor as enabled.
+# be told. An installed copy runs here: beside a source checkout's candor the script reads candor as enabled.
+INST="$HOME/.claude/plugins/cache/cc-plugins-marketplace/ccm-work/0.49.10/scripts"; mkdir -p "$INST"; cp "$RR" "$INST/"
+# PATH without claude: a directory holding it is replaced by links to everything else in it, so a jq or git beside it stays.
+NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | { n=0; while IFS= read -r d || [ -n "$d" ]; do
+  if [ -x "$d/claude" ]; then n=$((n + 1)); s="$WS/nocli$n"; mkdir -p "$s"
+    for e in "$d"/*; do [ "${e##*/}" = claude ] || ln -s "$e" "$s/" 2>/dev/null; done; printf '%s:' "$s"
+  else printf '%s:' "$d"; fi; done; }); NOCLI=${NOCLI%:}
 if [ -e /etc/claude-code/managed-settings.json ] || [ -e "/Library/Application Support/ClaudeCode/managed-settings.json" ]; then
   echo "SKIP: this machine has managed settings, which the script reads last; the no-gate cases are NOT exercised"
 else

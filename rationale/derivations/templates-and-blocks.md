@@ -1215,6 +1215,8 @@ One jq process per call, plus two globs. On this session's transcripts (20 MB ma
 
 ## templates/blocks/phase-writer.md
 
+2026-12-30: the block is gone, and with it the search and the fallback. Both served plugins installed alone; since the ccm-* plugins became the only ones (2026-12-29) `phase-sentinel.sh` ships in the same plugin as the three `phase.sh` that ran the block, so its first step always answered. Each `phase.sh` now runs that file with its caller's arguments. Compared on 29 calls in scratch projects, one difference: two equal writes within one second no longer print "wrote no per-session sentinel; writing it here", which was false. What follows is history.
+
 Written 2026-12-08 when the block shipped (task-runner, git-workflow and code-architecture `scripts/phase.sh`; backlog P03, rows WP7, F47, H07), not moved from code; round 2 the next day. Standing: `recorded`; the byte-for-byte copies are a **gate** (`pc_shared_blocks`, pair `phase-writer:cc_phase_(writer|newest|run)`), the resolver's and the fallback's behaviour is a **gate** through `plugins/task-runner/scripts/__tests__/phase.test.sh` (CI runs every plugin harness, under bash 5 and bash 3.2), and a command, agent or skill telling the model to write or delete the sentinel by hand fails `validate.sh` (`pc_phase_handwrite`).
 
 ### Why it exists
@@ -1283,7 +1285,7 @@ Written 2026-12-10 when the block shipped (skill-router 0.35.4, brain 0.5.3, tas
 
 Four hooks in four plugins read task-runner's `active-run.json` and scope files with code of their own, and none read `scope-<id>.json` (F50) or could tell a live run from an abandoned one. Plugins install alone, so task-runner's `scripts/run-state.sh` cannot be sourced: the block finds it and runs it, and each caller keeps its own read for status 1.
 
-- **Not `phase-writer.md`'s chain.** That block asks `claude plugin list --json` first. Measured 2026-12-10: 0.81-0.85 s a call, and one caller runs on every Edit. So the registry file is read (19 ms with a 60-row registry), and `enabledPlugins` in the project's and the user's settings stands in for the CLI's `enabled`: the first of settings.local.json, settings.json, the user's settings.json that names the plugin decides. Its marketplace and cache steps are left out too: a copy the registry does not name for this project is not one to run from a hook, and the caller has its own read.
+- **Not `phase-writer.md`'s chain** (that block is gone since 2026-12-30). That block asks `claude plugin list --json` first. Measured 2026-12-10: 0.81-0.85 s a call, and one caller runs on every Edit. So the registry file is read (19 ms with a 60-row registry), and `enabledPlugins` in the project's and the user's settings stands in for the CLI's `enabled`: the first of settings.local.json, settings.json, the user's settings.json that names the plugin decides. Its marketplace and cache steps are left out too: a copy the registry does not name for this project is not one to run from a hook, and the caller has its own read.
 - **Nothing is said.** A missing, older or failing script is status 1 with no output; the callers are hooks whose stderr a user sees.
 - **`run-state.sh` itself:** 17 ms on a live run, 35 ms at worst (every probe), bash 5, 2026-12-10.
 - **What it misses:** an install recorded under a path that is none of the root, the payload cwd, `CLAUDE_PROJECT_DIR` or (project scope) the main checkout; a plugin turned off by managed settings. Both end in the caller's own read or in a read of the same files by another version.

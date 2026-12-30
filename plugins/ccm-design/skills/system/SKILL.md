@@ -37,7 +37,7 @@ block as open questions in the reply, and write neither of the last two.
    and `url=…/previews/kit.html`. Give the user that URL; the gallery at the base
    URL lists it too. On its first run in a repo dk.sh adds `.cc-artifacts/design-kit/` and
    `__design-kit__/` to `.git/info/exclude`, this clone's own ignore list, which git never commits
-   (`DESIGN_KIT_IGNORE=off` skips it); repeat its `design-kit: added …` line.
+   (`DESIGN_KIT_IGNORE=off` skips it); repeat its `ccm-design: added …` line.
 4. Repo target only: draft `contract.json` beside `tokens.json` (shape and readers:
    `references/contract.md`) from the component inventory: the card or panel primitive as
    `surface`, its folder as `primitives`, the layout files as `shell.owner`, the UI source root

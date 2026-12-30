@@ -247,7 +247,7 @@ else
   printf 'SKIP: jq or remind.sh absent — two-session cases skipped\n'
 fi
 
-# ---- 13. --cwd=<dir>: other plugins' scripts/phase.sh read the project from --cwd <dir> and --cwd=<dir> before passing them here.
+# ---- 13. --cwd=<dir>: the other parts' scripts/phase.sh pass it here as they get it.
 E="$T/eq proj"; mkdir -p "$E"
 "$S" write build --owner ccm-work:run --session EQ --cwd="$E" >/dev/null 2>&1; RC=$?
 [ "$RC" = 0 ] && [ -f "$E/.cc-artifacts/cc-phase/EQ.json" ] && ok "--cwd=<dir> writes at that directory's root" || bad "--cwd=<dir> write" "rc=$RC"

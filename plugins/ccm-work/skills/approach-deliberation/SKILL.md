@@ -1,6 +1,6 @@
 ---
 name: approach-deliberation
-description: Use before file-level planning when the shape of a change is still open — a new capability, a refactor, rewrite, migration or rework, "what's the best way to…". Also when choosing between writing it and using a package or service (CSV import, auth, payments, search), when asking which design pattern fits, and when a change must reach users in stages (5% first, feature flag, canary, quick rollback). Which files to touch: ccm-work:plan-before-code.
+description: Use before file-level planning when the shape of a change is still open — a new capability, a refactor, rewrite, migration or rework, "what's the best way to…", "compare two approaches". Also when choosing between writing it and using a package or service (CSV import, auth, payments, search), when asking which design pattern fits, and when a change must reach users in stages (5% first, feature flag, canary, quick rollback). Which files to touch: ccm-work:plan-before-code.
 ---
 
 ## Guides in this skill

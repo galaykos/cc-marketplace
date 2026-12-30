@@ -571,7 +571,7 @@ shblk_gap=$(pc_shared_blocks plugins templates/blocks) || true
 clver_gap=$(pc_changelog_versions plugins) || true
 [ -n "$clver_gap" ] && lane_err "$clver_gap" "a plugin CHANGELOG.md holds one version heading twice — restore the file and add the new entry once"
 
-# Only ccm-work's phase-sentinel.sh and the phase-writer block's fallback write the phase sentinel — pc_phase_handwrite.
+# Only ccm-work's phase-sentinel.sh writes the phase sentinel — pc_phase_handwrite.
 phw_gap=$(pc_phase_handwrite plugins) || true
 [ -n "$phw_gap" ] && lane_err "$phw_gap" "a command, agent or skill tells the model to write or delete the phase sentinel by hand — run ccm-work's parts/task-runner/scripts/phase.sh (or its parts/taskmaster/scripts/phase-sentinel.sh) write|clear instead"
 

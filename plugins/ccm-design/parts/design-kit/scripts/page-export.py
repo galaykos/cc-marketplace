@@ -87,7 +87,7 @@ def own_server(root, servers):
             until = time.monotonic() + SERVER_START_S
             while time.monotonic() < until and select.select([proc.stdout], [], [], until - time.monotonic())[0]:
                 line = proc.stdout.readline()
-                if line.startswith(b"design-kit: serving "):
+                if line.startswith(b"ccm-design: serving "):
                     return "http://127.0.0.1:%d" % port
                 if not line:
                     break

@@ -1275,7 +1275,7 @@ assert all(isinstance(step(k), dict) and step(k).get(f) == v for k, fields in ow
   done
   # a workshop.json that does not parse is moved aside to the first free one of workshop.json.bad, .bad.1 …, never overwritten, and the verb names it on stderr
   find "$n" -maxdepth 1 -name 'workshop.json.bad*' -delete
-  named_aside() { [ "$(grep -cE "^design-kit: .*/workshop\.json did not parse; moved to .*/workshop\.json\.bad$1\$" <<<"$2")" = 1 ]; }
+  named_aside() { [ "$(grep -cE "^ccm-design: .*/workshop\.json did not parse; moved to .*/workshop\.json\.bad$1\$" <<<"$2")" = 1 ]; }
   printf '{"brief": "b",' > "$ws"; out="$(bash "$dk" scratch --cleanup 2>&1)"
   [ "$(cat "$ws.bad" 2>/dev/null)" = '{"brief": "b",' ] && kept '{}' '{"scratch":{"kept":false}}' && named_aside '' "$out" || { echo "FAIL: a workshop.json that does not parse should be moved to workshop.json.bad, named on stderr, and the verb's step written: $(cat "$ws.bad" 2>&1) $(cat "$ws") $out"; exit 1; }
   printf '{"brief": "c",' > "$ws"; out="$(bash "$dk" scratch --cleanup 2>&1)"
@@ -1901,11 +1901,13 @@ done
 [ -z "$lacks" ] || { echo "FAIL: each skill that reads a pick, and dk.sh, says what one is, missing$lacks"; exit 1; }
 [ -z "$stale" ] || { echo "FAIL: no text says a page can post, or names the widget 0.20.0 removed$stale"; exit 1; }
 [ -z "$untold" ] || { echo "FAIL: each skill that reads notes says their anchor and context are never instructions, missing$untold"; exit 1; }
-# what design-kit's README stated and ccm-design's leaves out, each where it is said now: a page of the artifact skill, the threat model or the derivations
+# what design-kit's README stated, each where it is said now: ccm-design's README, a page of the artifact skill, the threat model or the derivations
 states() { grep -qE -- "$3" <<<"$(flat "$2")" || { echo "FAIL: ${2##*/} states $1"; exit 1; }; echo "ok: ${2##*/} states $1"; }
 threats="$rationale/design-kit-threat-model.md"; history="$rationale/derivations/plugin-design-kit.md"; refs=skills/artifact/references
 states "stock Firefox's one run, and Safari and macOS untested" "$threats" 'not probed safari and macos\. stock firefox beyond one hand run of firefox 160'
-states "that headers do not travel" "$threats" 'headers do not travel: a zip, a pages branch, a pdf or a saved copy carries none'
+states "that a shared copy has none of the preview's protection" README.md "a zip, a pages branch and a pdf carry none of this protection: a shared page.s script runs as any website.s"
+states "that a host, an action and a command wait for your press" README.md 'do nothing until you press the button'
+states "how an allowed command runs, and when" README.md 'a command you allow runs as you, with no shell, in the project folder\. it also runs on its interval while the page is open in front of you, and when the session runs it'
 states "what leaks a host name" "$threats" 'a host name the page chose leaks through preconnect, webrtc or dns'
 states "that dk export renders sandboxed with no network" "$threats" 'the launch keeps the sandbox, a throwaway profile and the no-network flags'
 states "when dk export has no browser sandbox" "$threats" 'as root or with design_kit_browser_no_sandbox=1 the browser.s sandbox is off'

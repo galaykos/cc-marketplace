@@ -119,7 +119,7 @@ cmd = ("f=$(python3 -I -c 'import json,sys; print((json.load(sys.stdin).get(\"to
 hook = {"hooks": {"PostToolUse": [{"matcher": "Edit|Write|MultiEdit",
                                     "hooks": [{"type": "command", "command": cmd, "timeout": 15}]}]}}
 print(json.dumps(hook, indent=2))
-print("design-kit: nothing was installed. Merge the JSON above into .claude/settings.json (this project) or ~/.claude/settings.json, "
+print("ccm-design: nothing was installed. Merge the JSON above into .claude/settings.json (this project) or ~/.claude/settings.json, "
       "under \"hooks\". After an edit it hands Claude the drift table (exit 2) when the edited file has a hit; a clean file, "
       "a file it does not scan and a project with no tokens stay silent. The path names this plugin version: re-run after an update.",
       file=sys.stderr)
@@ -161,8 +161,8 @@ try:
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", **how) as fh: fh.write(new)
 except OSError as exc:
-    print("design-kit: could not write %s (%s), so git does not ignore %s and %s" % (shown, exc.strerror or exc, pats[0], pats[1])); sys.exit(0)
-print("design-kit: added %s and %s to %s (this clone's own ignore list, never committed; DESIGN_KIT_IGNORE=off to skip)" % (pats[0], pats[1], shown))
+    print("ccm-design: could not write %s (%s), so git does not ignore %s and %s" % (shown, exc.strerror or exc, pats[0], pats[1])); sys.exit(0)
+print("ccm-design: added %s and %s to %s (this clone's own ignore list, never committed; DESIGN_KIT_IGNORE=off to skip)" % (pats[0], pats[1], shown))
 PY
 }
 ensure_ignored

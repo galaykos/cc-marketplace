@@ -2604,7 +2604,7 @@ try:
         ok("a starting server writes nothing while servers.lock is held", lambda: [e for e in rows() if e.get("pid") == proc.pid], [])
     def wrote():
         said = proc.stdout.readline().decode("utf-8", "replace") if select.select([proc.stdout], [], [], 10)[0] else ""
-        return [said.startswith("design-kit: serving "), os.stat(dir + "/servers.json").st_ino != before, projects()]
+        return [said.startswith("ccm-design: serving "), os.stat(dir + "/servers.json").st_ino != before, projects()]
     ok("a server writes its entry by one rename and prunes the dead ones", wrote, [True, True, sorted([main, "kept", "proj x"])])
     def terminated():
         proc.terminate()

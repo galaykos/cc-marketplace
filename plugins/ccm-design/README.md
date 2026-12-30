@@ -126,6 +126,18 @@ Set one under `/config`, or with its environment variable, which wins. When an o
 | `cc_ui_check` | `CC_UI_CHECK` | `on` | Send the turn back once when a UI file changed and was not checked in a browser since: on, warn (print, never send back) or off. |
 | `craft_boost` | `CRAFT_BOOST` | `on` | The ultra-craft prompt boost that raises model and effort: on or off. |
 
+## What a preview page can and cannot do
+
+Boards, decks and artifacts open from a small server on your machine.
+
+- **Who can open it.** This machine only. With `--lan`, whoever has the link with its key, over plain HTTP: others on the network can read the key and the page on the way. A `--lan` server ends after 60 minutes, any server after 4 hours with no request and no open page, and `dk serve --stop` ends it at once.
+- **What the page can do.** It runs in a sandbox: it cannot read another page, the viewer around it or your cookies. A host it wants to load files from, an action it wants to send and a command it wants to show data from do nothing until you press the button.
+- **Commands.** A command you allow runs as you, with no shell, in the project folder. It also runs on its interval while the page is open in front of you, and when the session runs it. Allow only what you would run yourself.
+- **Hosts.** A host you allow receives whatever the page writes into a request's address, for as long as it stays allowed.
+- **Shared copies.** A zip, a pages branch and a PDF carry none of this protection: a shared page's script runs as any website's.
+
+What can still leak or mislead you, and what to do about each: [the threat model](https://github.com/galaykos/cc-marketplace/blob/master/rationale/design-kit-threat-model.md).
+
 ## Permission rules
 
 Three rules cover design-kit's scripts, wherever the plugin is installed: `Bash(bash */design-kit/*scripts/dk.sh*)` for ordinary use,

@@ -76,8 +76,8 @@ cc_phase_file_legacy() {
 # then reads the files itself. The copy run: the source-checkout sibling <plugin_root>/../task-runner, else a row for this project in
 # installed_plugins.json (local, then project, then user scope; the higher version) whose plugin no enabledPlugins setting turns off.
 # cc_run_get <key>: filter over that output; prints the value of each <key>= line. Needs jq; writes nothing.
-# Misses: an install recorded under another path of this project, a managed-settings switch. Never runs the claude CLI, which
-# templates/blocks/phase-writer.md asks first: it takes 0.8 s, and these callers are hooks.
+# Misses: an install recorded under another path of this project, a managed-settings switch. Never runs the claude CLI:
+# it takes 0.8 s, and these callers are hooks.
 cc_run_state() {
   local f=scripts/run-state.sh cfg="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}" pd="${CLAUDE_PROJECT_DIR:-}" at="" here="" main="" d p out sets=()
   pd="${pd%/}"

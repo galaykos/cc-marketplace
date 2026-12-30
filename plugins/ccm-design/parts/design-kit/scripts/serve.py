@@ -219,7 +219,7 @@ def workshop(root):
             aside = next((p for p in names if not os.path.lexists(p)), names[-1]) if broken else None
             isolate.replace_file(path, json.dumps(ws, indent=1).encode("utf-8"), aside)
             if aside:
-                print("design-kit: %s did not parse; moved to %s" % (path, aside), file=sys.stderr)
+                print("ccm-design: %s did not parse; moved to %s" % (path, aside), file=sys.stderr)
 
 
 def checks_dir(root):
@@ -1548,7 +1548,7 @@ class Handler(SimpleHTTPRequestHandler):
 def _idle_exit(srv, state, limit_s, stop):
     while not stop.wait(min(30.0, max(0.5, limit_s / 10))):
         if state["streams"] == 0 and time.monotonic() - state["last"] >= limit_s:
-            print(f"design-kit: no request and no open page for {limit_s / 60:g} min; exiting", file=sys.stderr, flush=True)
+            print(f"ccm-design: no request and no open page for {limit_s / 60:g} min; exiting", file=sys.stderr, flush=True)
             srv.shutdown()
             return
 
@@ -1688,13 +1688,13 @@ def main(argv=None):
     idle_minutes = _minutes("DESIGN_KIT_IDLE_MINUTES", 240.0)
     if idle_minutes > 0:
         threading.Thread(target=_idle_exit, args=(srv, state, idle_minutes * 60, stop), daemon=True).start()
-        print(f"design-kit: idle shutdown after {idle_minutes:g} min with no request and no open page (DESIGN_KIT_IDLE_MINUTES; 0 = off)", file=sys.stderr, flush=True)
+        print(f"ccm-design: idle shutdown after {idle_minutes:g} min with no request and no open page (DESIGN_KIT_IDLE_MINUTES; 0 = off)", file=sys.stderr, flush=True)
     else:
-        print("design-kit: idle shutdown off (DESIGN_KIT_IDLE_MINUTES=0)", file=sys.stderr, flush=True)
+        print("ccm-design: idle shutdown off (DESIGN_KIT_IDLE_MINUTES=0)", file=sys.stderr, flush=True)
     signal.signal(signal.SIGTERM, _terminated)
     try:
         Handler.servers_note = _servers_update({"port": args.port, "project": _project_name(root), "pid": os.getpid(), "start": start_token(os.getpid()) or ""})
-        print(f"design-kit: serving {root} on http://{bind}:{args.port}/" + (f"?key={Handler.key}" if Handler.key else ""), flush=True)
+        print(f"ccm-design: serving {root} on http://{bind}:{args.port}/" + (f"?key={Handler.key}" if Handler.key else ""), flush=True)
         srv.serve_forever()
     except (KeyboardInterrupt, SystemExit):
         pass

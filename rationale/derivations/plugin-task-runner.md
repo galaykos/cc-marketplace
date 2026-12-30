@@ -2164,6 +2164,8 @@ that is not valid JSON, which nothing reads back today but breaks the first tool
 
 ## plugins/task-runner/scripts/phase.sh
 
+2026-12-30: the search for a separate taskmaster plugin and the fallback writer went, and the script runs `../../taskmaster/scripts/phase-sentinel.sh` alone: ccm-work ships that writer beside it, so no later step could run. What follows is what stood before; why: `rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md.
+
 Written 2026-12-08 when the script shipped (backlog P03, WP7), not moved from code. Standing: `gate` for the copy (`pc_shared_blocks` holds its `cc_phase_writer` block to `templates/blocks/phase-writer.md`, and task-runner's `scripts/__tests__/phase.test.sh` holds the whole file equal to task-runner's copy but for its pointer line).
 
 - **What it is.** The same script in task-runner, git-workflow and code-architecture: the state-root, phase-file and phase-writer blocks, then one line calling `cc_phase_run` with this plugin's root and every argument unchanged. Without taskmaster (or with one before 0.56.0) the block's fallback writes or clears the same file the commands used to write by hand (round 2, 2026-12-09). No taskmaster for the project: it runs nothing, prints nothing and exits 0, for a write and a clear alike. Why the resolver is a block and what it decides: `rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md.
@@ -2237,6 +2239,8 @@ Exit 1 is a detached head; any other failure records no branch, which every read
 ```
 
 ### Which phase-sentinel.sh runs (2026-10-31)
+
+2026-12-30: no search is left; `phase.sh` runs the writer ccm-work ships beside it (`rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md).
 
 An installed plugin sits at `<cache>/<marketplace>/<plugin>/<version>/`, so the dev-tree sibling
 `$here/../../taskmaster` never exists there and the cache-wide `find | sort -V | tail -1` was the
